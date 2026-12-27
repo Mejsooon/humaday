@@ -21,7 +21,7 @@ vi.mock("@/features/calendar/settings-actions", () => ({}));
 vi.mock("@/features/projects/block-tasks", () => ({}));
 vi.mock("./calendar", () => ({}));
 vi.mock("./assistant", () => ({}));
-vi.mock("@/features/assistant/actions", () => Object.fromEntries(["stopAnswer", "rateAnswer", "setConversationSources", "openConversation", "deleteConversation", "forgetMemory", "waitForData", "setReturn", "dropReturn", "answerReturn", "postponeReturn", "endReturn", "saveConsent", "saveAddressForm", "saveChangeModules", "saveWebSearch", "saveTalkSwitch", "editMemory", "forgetMemories", "restoreMemories", "deleteAllConversations", "withdrawConsent"].map((name) => [name, vi.fn()])));
+vi.mock("@/features/assistant/actions", () => Object.fromEntries(["stopAnswer", "rateAnswer", "setConversationSources", "openConversation", "deleteConversation", "forgetMemory", "waitForData", "setReturn", "dropReturn", "answerReturn", "postponeReturn", "endReturn", "saveConsent", "saveAddressForm", "saveChangeModules", "saveWebSearch", "saveTalkSwitch", "saveOnboardingAnswers", "editMemory", "forgetMemories", "restoreMemories", "deleteAllConversations", "withdrawConsent"].map((name) => [name, vi.fn()])));
 vi.mock("@/features/assistant/changes/change-actions", () => Object.fromEntries(["applyChange", "applyFill", "applyMenu", "applyPlan", "chooseChange", "declineChange", "redoChange", "refreshChange", "undoChange"].map((name) => [name, vi.fn()])));
 vi.mock("./habits", () => ({}));
 vi.mock("./notifications", () => ({}));
@@ -1323,6 +1323,11 @@ it("keeps the agreement with installed apps", () => {
         "saveTalkSwitch",
         "active",
         "{"type":"array","prefixItems":[{"$ref":"#/$defs/__schema0"},{"$ref":"#/$defs/__schema0"}],"items":false,"minItems":2,"maxItems":2,"$defs":{"__schema0":{"anyOf":[{"type":"string"},{"type":"number"},{"type":"boolean"},{"type":"null"},{"type":"array","items":{"$ref":"#/$defs/__schema0"}},{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"$ref":"#/$defs/__schema0"}}]}}}",
+      ],
+      [
+        "saveOnboardingAnswers",
+        "active",
+        "{"type":"array","prefixItems":[{"$ref":"#/$defs/__schema0"}],"items":false,"minItems":1,"maxItems":1,"$defs":{"__schema0":{"anyOf":[{"type":"string"},{"type":"number"},{"type":"boolean"},{"type":"null"},{"type":"array","items":{"$ref":"#/$defs/__schema0"}},{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"$ref":"#/$defs/__schema0"}}]}}}",
       ],
       [
         "editMemory",

@@ -44,6 +44,8 @@ const detailsSchema = z.object({
   link: z.object({ href: z.string().startsWith("/"), label: z.string() }).optional().catch(undefined),
   // The card "Czego mi brakuje". expectedOn: when there will be enough at the present pace; null = not at this pace
   need: z.object({ rows: z.array(z.object({ key: z.enum(["nights", "blocks"]), have: z.number(), need: z.number() })).min(1), expectedOn: z.iso.date().nullable() }).optional().catch(undefined),
+  // The goals that the advice was made from, for the row "Wzięte pod uwagę"
+  goals: z.array(z.object({ id: z.string(), text: z.string() })).min(1).optional().catch(undefined),
   // A message that the assistant started by itself, so there is no question to answer again
   self: z.literal(true).optional().catch(undefined),
 });

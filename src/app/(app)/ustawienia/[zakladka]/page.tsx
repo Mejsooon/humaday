@@ -162,7 +162,7 @@ async function Notifications() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
-  const { settings, devices, devicesLoadError, habits, timeZone } = await loadNotificationSettings(supabase, user.id);
+  const [{ settings, devices, devicesLoadError, habits, timeZone }, assistant] = await Promise.all([loadNotificationSettings(supabase, user.id), assistantEnabled()]);
   return (
     <NotificationsTab
       settings={settings}
@@ -170,6 +170,7 @@ async function Notifications() {
       devicesLoadError={devicesLoadError}
       habits={habits}
       timeZone={timeZone}
+      assistant={assistant}
       desktop={isDesktopApp((await headers()).get("user-agent"))}
     />
   );

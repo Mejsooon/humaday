@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { getUser, loadAccess, loadConversation, loadUsage } = vi.hoisted(() => ({ getUser: vi.fn(), loadAccess: vi.fn(), loadConversation: vi.fn(), loadUsage: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser } }) }));
 vi.mock("@/features/assistant/access", () => ({ loadAccess }));
-vi.mock("@/features/assistant/load-conversations", () => ({ loadConversation, loadUsage }));
+vi.mock("@/features/assistant/load-conversations", () => ({ loadUsage }));
+vi.mock("@/features/assistant/nudges/start-nudge", () => ({ openConversationOf: loadConversation }));
 
 import { GET } from "./route";
 
@@ -21,7 +22,7 @@ describe("GET /api/rozmowy/[id]", () => {
     const response = await get();
     expect(await response.json()).toEqual({ conversation: { id: "c1", messages: [] }, usage: { question: 3 } });
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(loadConversation).toHaveBeenCalledWith(expect.anything(), "u1", "c1");
+    expect(loadConversation).toHaveBeenCalledWith(expect.anything(), "u1", "c1", expect.any(Function));
   });
 
   it("no session, no such conversation, no assistant, a read error", async () => {

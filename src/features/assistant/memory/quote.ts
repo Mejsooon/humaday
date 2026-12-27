@@ -8,6 +8,9 @@ export function quoteIsIn(quote: string, message: string): boolean {
   return part.split(" ").length < 3 ? part === whole : ` ${whole} `.includes(` ${part} `);
 }
 
+// Of a reason, which is kept in the own words of the person: two words are enough, because they are kept as they stand
+export const isSaid = (part: string, message: string): boolean => wordsOf(part) !== "" && ` ${wordsOf(message)} `.includes(` ${wordsOf(part)} `);
+
 // The whole sentence around the quote, because a part of it can say the opposite: "mam alergii" from "nie mam alergii".
 // null = the quote goes over several sentences.
 export const sentenceOf = (quote: string, message: string): string | null =>

@@ -1,5 +1,8 @@
+import { after } from "next/server";
+
 import { loadAccess } from "@/features/assistant/access";
-import { loadConversation, loadUsage } from "@/features/assistant/load-conversations";
+import { loadUsage } from "@/features/assistant/load-conversations";
+import { openConversationOf } from "@/features/assistant/nudges/start-nudge";
 import { createClient } from "@/lib/supabase/server";
 
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -13,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!user) return reply({ code: "session" }, 401);
   try {
     const { id } = await params;
-    const [access, conversation, usage] = await Promise.all([loadAccess(supabase, user.id), loadConversation(supabase, user.id, id), loadUsage(supabase)]);
+    const [access, conversation, usage] = await Promise.all([loadAccess(supabase, user.id), openConversationOf(supabase, user.id, id, after), loadUsage(supabase)]);
     return access.enabled && conversation ? reply({ conversation, usage }) : reply({ code: "missing" }, 404);
   } catch {
     console.error("Assistant conversation not read");

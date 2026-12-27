@@ -17,6 +17,9 @@ export const MOCK_PAGES = [
 // What it says when it prepares a return: the first sentence, the rest and the question of the card
 export const MOCK_RETURN = "Próbny powrót: dane są sprawdzone. Idzie zgodnie z ustaleniem.\n\nZostawiamy to tak na kolejny tydzień?";
 
+// The first message of a conversation that a notification has opened
+export const MOCK_NUDGE = "Próbna wiadomość asystenta: ta pora wyraźnie nie pasuje. Można przenieść to na rano.";
+
 type Model = Extract<LanguageModel, { specificationVersion: "v4" }>;
 type Chunk = Awaited<ReturnType<Model["doStream"]>>["stream"] extends ReadableStream<infer T> ? T : never;
 type Call = { tool: string; input: string };

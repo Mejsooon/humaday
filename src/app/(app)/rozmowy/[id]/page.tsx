@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 
 import { LoadedConversation } from "@/features/assistant/chat-screen";
-import { loadConversation } from "@/features/assistant/load-conversations";
+import { openConversationOf } from "@/features/assistant/nudges/start-nudge";
 import { createClient } from "@/lib/supabase/server";
 
 type Params = Promise<{ id: string }>;
@@ -17,7 +17,7 @@ async function OpenConversation({ params }: { params: Params }) {
   if (!user) redirect("/logowanie");
 
   const { id } = await params;
-  const conversation = await loadConversation(supabase, user.id, id);
+  const conversation = await openConversationOf(supabase, user.id, id, after);
   // A missing conversation or someone else's
   if (!conversation) notFound();
   return <LoadedConversation conversation={conversation} />;

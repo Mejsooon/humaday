@@ -100,7 +100,7 @@ describe("an agreement whose day has come", () => {
       { conversation_id: TALK, role: "assistant", status: "done", text: "Sen w dni biegania miał być dłuższy. Trwał średnio 8 h, od wt. 10.11.\n\nTak zostaje?", sources: ["sleep"], details: { counts: [["sleep", expect.any(String)]] } },
     ]);
     expect(table("assistant_returns")[0]).toMatchObject({ state: "ready", answer_message_id: ownMessages()[0].id, days_shown: 1, last_shown_on: TODAY });
-    expect(mocks.settleReturn).toHaveBeenCalledWith("r1", USER, expect.objectContaining({ inputTokens: 2000, outputTokens: 20 }));
+    expect(mocks.settleReturn).toHaveBeenCalledWith("r1", USER, expect.objectContaining({ inputTokens: 2000, outputTokens: 20 }), "return");
     // The conversation is new again on the list
     const [talk] = table("assistant_conversations");
     expect(Date.parse(talk.last_message_at as string)).toBeGreaterThan(Date.parse(talk.opened_at as string));

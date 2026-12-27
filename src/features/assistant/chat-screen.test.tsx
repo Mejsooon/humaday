@@ -17,7 +17,7 @@ import type { ChatData } from "./load-chat";
 import type { ConversationSummary } from "./load-conversations";
 import { WEB_SEARCH } from "./sources";
 
-const access: Access = { enabled: true, hasSettings: true, plan: "free", consentedAt: "2026-12-01T00:00:00Z", consentVersion: 7, readModules: [], accountModules: ["projekty", "pieniadze"], sources: [], changeModules: [], webSearch: false, addressForm: "neutral", returnsOn: true, habitReviewOn: true, memoryOn: true, lastCardOn: null };
+const access: Access = { enabled: true, hasSettings: true, plan: "free", consentedAt: "2026-12-01T00:00:00Z", consentVersion: 8, readModules: [], accountModules: ["projekty", "pieniadze"], sources: [], changeModules: [], webSearch: false, addressForm: "neutral", returnsOn: true, habitReviewOn: true, memoryOn: true, lastCardOn: null };
 const entry = (id: string, rest: Partial<ConversationSummary> = {}): ConversationSummary => ({ id, title: `Rozmowa ${id}`, sources: [], lastMessageAt: "2026-12-17T15:24:00Z", preview: "Tekst", isNew: false, ...rest });
 const data = (rest: Partial<ChatData> = {}): ChatData => ({
   access,

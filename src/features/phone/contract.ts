@@ -1,6 +1,6 @@
 // The agreement between the server and the phone app (mobile/), imported by both. Installed apps are not updated all at
 // once: functions and optional fields may be added, a breaking change gets a new name.
-import type { stopAnswer, rateAnswer, setConversationSources, openConversation, deleteConversation, forgetMemory, waitForData, setReturn, dropReturn, answerReturn, postponeReturn, endReturn, saveConsent, saveAddressForm, saveChangeModules, saveWebSearch, saveTalkSwitch, editMemory, forgetMemories, restoreMemories, deleteAllConversations, withdrawConsent } from "@/features/assistant/actions";
+import type { saveOnboardingAnswers, stopAnswer, rateAnswer, setConversationSources, openConversation, deleteConversation, forgetMemory, waitForData, setReturn, dropReturn, answerReturn, postponeReturn, endReturn, saveConsent, saveAddressForm, saveChangeModules, saveWebSearch, saveTalkSwitch, editMemory, forgetMemories, restoreMemories, deleteAllConversations, withdrawConsent } from "@/features/assistant/actions";
 import type { Access } from "@/features/assistant/access";
 import type { ChangeView } from "@/features/assistant/changes/change-store";
 import type { ChatClock } from "@/features/assistant/conversation-groups";
@@ -587,6 +587,8 @@ export type PhoneFunctions = {
   saveChangeModules: Web<typeof saveChangeModules>;
   saveWebSearch: Web<typeof saveWebSearch>;
   saveTalkSwitch: Web<typeof saveTalkSwitch>;
+  // The answers of the first screens, after the account and the answer about health data
+  saveOnboardingAnswers: Web<typeof saveOnboardingAnswers>;
   editMemory: Web<typeof editMemory>;
   forgetMemories: Web<typeof forgetMemories>;
   restoreMemories: Web<typeof restoreMemories>;

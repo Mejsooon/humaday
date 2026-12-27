@@ -16,7 +16,9 @@ import { CONSENT_VERSION, hasConsent, loadAccess, type Access } from "./access";
 import { oneLine } from "./context/facts";
 import type { AddressForm } from "./instructions";
 import { MESSAGE_COLUMNS, toMessage } from "./load-conversations";
-import { MAX_MEMORIES, MAX_MEMORY_CHARS, restoreMemories as restoreStoredMemories, type MemoryView } from "./memory/memory-store";
+import { AREA_KEYS, goalSchema, LINK_KINDS, looksSecret, MAX_GOALS, MEMORY_KINDS, ORIGINS, type GoalInput } from "./memory/goals";
+import { goalColumns, MAX_MEMORIES, MAX_MEMORY_CHARS, restoreMemories as restoreStoredMemories, type MemoryView } from "./memory/memory-store";
+import { HARDEST, ONBOARDING_TOPICS, onboardingSchema, type OnboardingAnswers } from "./memory/onboarding-goals";
 import { dropReturn as dropStoredReturn, endReturn as endStoredReturn, isReturnDate, MAX_RETURN_CHARS, setReturnDate, storeReturn } from "./returns/return-store";
 import { changeableModules, CHANGES, MODULES, offeredModules, SOURCES, type ChangeModule, type ReadModule, type SourceKey } from "./sources";
 
@@ -27,6 +29,8 @@ const CONSENT_OUTDATED = "Treść zgody właśnie się zmieniła. Odśwież stro
 const NO_MESSAGE = "Nie znaleziono wiadomości.";
 const NO_CONVERSATION = "Nie znaleziono rozmowy.";
 const NO_CARD = "Tej karty już nie ma.";
+const SECRET = "To wygląda na hasło, numer karty albo klucz. Takich rzeczy tu nie zapisujemy.";
+const FULL = `Pamięć mieści ${MAX_MEMORIES} rzeczy. Zapomnij coś innego i spróbuj ponownie.`;
 const NO_MEMORY = "Tego już nie ma na liście.";
 // A return for data that never comes ends without a card
 const DATA_EXPIRES_DAYS = 60;
@@ -37,7 +41,12 @@ const addressFormSchema = z.enum(["neutral", "m", "f"] satisfies AddressForm[]);
 const modulesSchema = z.array(z.enum(Object.keys(MODULES) as [ReadModule, ...ReadModule[]])).max(20);
 const memorySchema = z.string().transform(oneLine).pipe(z.string().min(1).max(MAX_MEMORY_CHARS));
 const restoredSchema = z
-  .array(z.object({ id: idSchema, text: memorySchema, messageId: idSchema.nullable(), conversationId: idSchema.nullable(), createdAt: z.iso.datetime({ offset: true }) }))
+  .array(z.object({
+    id: idSchema, text: memorySchema, messageId: idSchema.nullable(), conversationId: idSchema.nullable(), createdAt: z.iso.datetime({ offset: true }),
+    // An older phone does not send these
+    kind: z.enum(MEMORY_KINDS).optional(), reason: memorySchema.nullish(), isMain: z.boolean().optional(), area: z.enum(AREA_KEYS).nullish(), linkKind: z.enum(LINK_KINDS).nullish(), linkId: idSchema.nullish(),
+    targetAmount: z.number().positive().nullish(), targetOn: isoDateSchema.nullish(), origin: z.enum(ORIGINS).optional(), confirmedAt: z.iso.datetime({ offset: true }).nullish(),
+  }))
   .min(1)
   .max(MAX_MEMORIES);
 const changesSchema = z.array(z.enum(Object.keys(CHANGES) as [ChangeModule, ...ChangeModule[]])).max(20);
@@ -298,8 +307,64 @@ export async function editMemory(id: string, text: string): Promise<ActionResult
   const { supabase, userId } = await session();
   const parsed = memorySchema.safeParse(text);
   if (!idSchema.safeParse(id).success) return { ok: false, message: NO_MEMORY };
+  if (parsed.success && looksSecret(parsed.data)) return { ok: false, message: SECRET };
   if (!parsed.success) return { ok: false, message: `Wpisz od 1 do ${MAX_MEMORY_CHARS} znaków.` };
-  return finish(await supabase.from("assistant_memories").update({ text: parsed.data }).eq("id", id).eq("user_id", userId).select("id"), SAVE_ERROR, NO_MEMORY);
+  return finish(await supabase.from("assistant_memories").update({ text: parsed.data, confirmed_at: new Date().toISOString() }).eq("id", id).eq("user_id", userId).select("id"), SAVE_ERROR, NO_MEMORY);
+}
+
+const roomLeft = async (supabase: SupabaseClient<Database>, userId: string) => {
+  const [profile, memories] = await Promise.all([
+    supabase.from("profiles").select("health_consent").eq("user_id", userId).maybeSingle(),
+    supabase.from("assistant_memories").select("id, kind, text").eq("user_id", userId),
+  ]);
+  const error = profile.error ?? memories.error;
+  if (error) console.error("Assistant action:", error.code);
+  return error || !profile.data ? null : { health: profile.data.health_consent, memories: memories.data!, goals: memories.data!.filter((m) => m.kind === "goal") };
+};
+
+// id null = a new goal, from the settings or from "Po co Ci to?" of a new habit or project. It waits there for the consent of
+// the assistant: without one nothing of it goes to the model.
+export async function saveGoal(id: string | null, input: GoalInput, origin: "settings" | "habit" | "project" = "settings"): Promise<ActionResult & { id?: string }> {
+  const { supabase, userId } = await session();
+  const parsed = goalSchema.safeParse(input);
+  if (!parsed.success || !z.enum(["settings", "habit", "project"]).safeParse(origin).success) return { ok: false, message: SAVE_ERROR };
+  const { text, ...goal } = parsed.data;
+  if (looksSecret(text) || looksSecret(goal.reason ?? "")) return { ok: false, message: SECRET };
+  const values = { text, ...goalColumns(goal), confirmed_at: new Date().toISOString() };
+  const goals = () => supabase.from("assistant_memories");
+  if (id !== null) {
+    if (!idSchema.safeParse(id).success) return { ok: false, message: NO_MEMORY };
+    return finish(await goals().update(values).eq("id", id).eq("user_id", userId).eq("kind", "goal").select("id"), SAVE_ERROR, NO_MEMORY);
+  }
+  const room = await roomLeft(supabase, userId);
+  if (!room) return { ok: false, message: SAVE_ERROR };
+  if (room.health === false) return { ok: false, message: "Nowy cel dodasz po zgodzie na dane o zdrowiu." };
+  if (room.goals.length >= MAX_GOALS) return { ok: false, message: `Możesz mieć ${MAX_GOALS} celów. Zapomnij jeden i spróbuj ponownie.` };
+  if (room.memories.length >= MAX_MEMORIES) return { ok: false, message: FULL };
+  const { data, error } = await goals().insert({ ...values, user_id: userId, kind: "goal", origin }).select("id").single();
+  const result = finish({ data: data && [data], error }, SAVE_ERROR);
+  return result.ok ? { ...result, id: data!.id } : result;
+}
+
+// The answers from before the account, which the phone sends once there is one. A second call adds nothing.
+export async function saveOnboardingAnswers(answers: OnboardingAnswers): Promise<ActionResult> {
+  const { supabase, userId } = await session();
+  const parsed = onboardingSchema.safeParse(answers);
+  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
+  const room = await roomLeft(supabase, userId);
+  if (!room) return { ok: false, message: SAVE_ERROR };
+  // Asked and agreed: here a missing answer is not enough
+  if (room.health !== true) return { ok: false, message: "Najpierw odpowiedz na pytanie o dane o zdrowiu." };
+  const { text, area, reasons } = ONBOARDING_TOPICS[parsed.data.topic];
+  const hardest = HARDEST[parsed.data.hardest];
+  const row = { user_id: userId, origin: "onboarding", confirmed_at: new Date().toISOString() };
+  const rows = [
+    { ...row, kind: "goal", text, area, reason: reasons[parsed.data.reason] as string },
+    ...(hardest ? [{ ...row, kind: "difficulty", text: hardest, area: null, reason: null }] : []),
+  ].filter((r) => !room.memories.some((m) => m.text === r.text));
+  if (rows.length === 0) return { ok: true };
+  if (room.memories.length + rows.length > MAX_MEMORIES || (rows[0].kind === "goal" && room.goals.length >= MAX_GOALS)) return { ok: false, message: FULL };
+  return finish(await supabase.from("assistant_memories").insert(rows), SAVE_ERROR);
 }
 
 export async function forgetMemory(id: string): Promise<ActionResult> {
@@ -323,7 +388,7 @@ export async function restoreMemories(rows: MemoryView[]): Promise<ActionResult>
   if (!parsed.success) return { ok: false, message: SAVE_ERROR };
   let fits = true;
   const result = await tried(async () => void (fits = await restoreStoredMemories(supabase, userId, parsed.data)));
-  return fits ? result : { ok: false, message: `Pamięć mieści ${MAX_MEMORIES} rzeczy. Zapomnij coś innego i spróbuj ponownie.` };
+  return fits ? result : { ok: false, message: FULL };
 }
 
 export async function withdrawConsent(): Promise<ActionResult> {

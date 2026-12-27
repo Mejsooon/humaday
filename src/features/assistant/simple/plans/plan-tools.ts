@@ -49,7 +49,7 @@ export function planTools(deps: SimpleDeps, seen: ReadonlySet<string>) {
       },
     }),
     ask: tool({
-      description: "Pokazuje pod odpowiedzią jedno pytanie z przyciskami przed ułożeniem planu. Kliknięcie wysyła odpowiedź jako następną wiadomość, a ta osoba może też napisać własną.",
+      description: "Pokazuje pod odpowiedzią jedno pytanie z przyciskami: przed ułożeniem planu, przy radzie z jedną zmianą i gdy trzeba wybrać. Kliknięcie wysyła odpowiedź jako następną wiadomość, a ta osoba może też napisać własną.",
       inputSchema: questionSchema,
       execute: async (question) =>
         deps.ask(question) ? "Pytanie jest pod odpowiedzią. Zakończ krótkim tekstem, nic więcej nie rób." : "Pytania nie ma, bo pod tą odpowiedzią jest już karta zmiany. Zapytaj w tekście.",
