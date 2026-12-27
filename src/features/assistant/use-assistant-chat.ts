@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import type { IsoDate } from "@/components/controls/calendar-math";
 import * as actions from "./actions";
 import { createChat, NEW, NO_DRAFT, type ChatConversation, type ChatHost, type LoadedChat, type LoadedList } from "./chat-core";
+import { chosenModel } from "./chosen-model";
 import type { AssistantUsage, ConversationSummary } from "./load-conversations";
 import type { SourceKey } from "./sources";
 
@@ -34,7 +35,7 @@ async function fetchList(): Promise<LoadedList | null> {
 
 // routed: the address shows the open conversation
 const webHost = (refresh: () => void, routed: boolean): ChatHost => ({
-  ask: (question) => fetch("/api/rozmowy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(question) }),
+  ask: (question) => fetch("/api/rozmowy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...question, model: chosenModel() }) }),
   readConversation: fetchConversation,
   readList: fetchList,
   actions,

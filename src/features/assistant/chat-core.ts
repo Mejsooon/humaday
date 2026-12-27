@@ -105,7 +105,7 @@ export function answerProblem({ status, failure }: ChatMessage): string | null {
   if (status === "stopped") return "Odpowiedź zatrzymana.";
   if (status !== "error") return null;
   if (!failure) return "Nie udało się dokończyć odpowiedzi. Twoja wiadomość została.";
-  const what = failure.code === "credit" ? "Asystent ma przerwę: skończyły się środki na ten miesiąc." : failure.code === "provider" ? "Nie udało się połączyć z modelem." : "Nie udało się wczytać danych.";
+  const what = failure.code === "credit" ? "Skończyły się środki na ten model." : failure.code === "provider" ? "Nie udało się połączyć z modelem." : "Nie udało się wczytać danych.";
   return `${what} Twoja wiadomość została${failure.refunded ? ", a pytanie nie odjęło się od limitu pytań." : ". Pytanie policzyło się do limitu."}`;
 }
 

@@ -24,6 +24,7 @@ const data = (rest: Partial<ChatData> = {}): ChatData => ({
   conversations: [],
   usage: { question: 0, plan: 0, spent: 0, resetsOn: "2027-01-01" },
   clock: { timezone: "Europe/Warsaw", today: "2026-12-17", weekStart: "mon", clock: "24" },
+  models: ["sonnet"],
   voiceOn: false,
   ...rest,
 });

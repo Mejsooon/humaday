@@ -68,7 +68,7 @@ async function ask(question: string, steps: Step[], extra: Partial<Parameters<ty
     });
   }
   const { read_modules: allowed } = db.tables.assistant_settings[0] as { read_modules: SourceKey[] };
-  await writeSimpleAnswer({ conversation: { id: TALK, title: "A", sources: [] }, question: { id: questionId, seq: seq * 2, text: question }, messageId, supabase: db.client as never, userId: USER, requestId: "r", allowed, send: (e) => void events.push(e), ...extra });
+  await writeSimpleAnswer({ conversation: { id: TALK, title: "A", sources: [] }, question: { id: questionId, seq: seq * 2, text: question }, messageId, supabase: db.client as never, userId: USER, requestId: "r", engine: "sonnet", allowed, send: (e) => void events.push(e), ...extra });
   return { stored: db.tables.assistant_messages.find((m) => m.id === messageId)!, last: events.at(-1)!, events };
 }
 // The same plan gives the same numbers
@@ -183,7 +183,7 @@ it("a meal plan waits on its card, and the next question knows what was in it", 
 });
 
 const NO_CREDIT = Object.assign(new Error("Insufficient funds"), { statusCode: 402 });
-it.each([["at once", NO_CREDIT], ["after a retry", new RetryError({ message: "Failed", reason: "errorNotRetryable", errors: [new Error("busy"), NO_CREDIT] })]])("says when the credits have run out, and gives the question back: %s", async (_, error) => {
+it.each([["at once", NO_CREDIT], ["at Anthropic", new Error("Your credit balance is too low to access the Anthropic API.")], ["after a retry", new RetryError({ message: "Failed", reason: "errorNotRetryable", errors: [new Error("busy"), NO_CREDIT] })]])("says when the credits have run out, and gives the question back: %s", async (_, error) => {
   mocks.doStream.mockRejectedValue(error);
   const { last, stored } = await ask("Co mam jutro?", []);
   expect(last).toEqual({ t: "error", code: "credit", refunded: true, usd: 0 });
@@ -192,14 +192,14 @@ it.each([["at once", NO_CREDIT], ["after a retry", new RetryError({ message: "Fa
 
 it("stores what an answer cost, also when it failed or was stopped", async () => {
   // 100 tokens in and 10 out in every step of these tests
-  const step = (100 * 1 + 10 * 5) / 1e6;
+  const step = (100 * 2 + 10 * 10) / 1e6;
   const cost = (mock: typeof mocks.finishRequest) => mock.mock.lastCall!.at(-1).usd;
   const done = await ask("Co mam?", [READ, { text: "Nic." }]);
   expect(cost(mocks.finishRequest)).toBeCloseTo(2 * step, 8);
   expect((done.last as { usd: number }).usd).toBeCloseTo(2 * step, 8);
 
   await ask("Sprawdź w sieci", [{ search: "sen", calls: [["read", { module: "sport" }]] }, { text: "Osiem godzin." }]);
-  expect(cost(mocks.finishRequest)).toBeCloseTo(2 * step + 0.005, 8);
+  expect(cost(mocks.finishRequest)).toBeCloseTo(2 * step + 0.01, 8);
 
   const fail = () => { throw new Error("down"); };
   const failed = await ask("Co mam?", [READ, { before: fail }]);
@@ -215,7 +215,7 @@ it("a step that breaks off counts as a full one, because nobody tells its tokens
   mocks.doStream.mockImplementationOnce(async () => ({ stream: simulateReadableStream({ chunks: [{ type: "stream-start", warnings: [] }, { type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: "Masz" }, { type: "error", error: new Error("broken") }] as never[] }) }));
   const { last } = await ask("Co mam?", []);
   expect(last).toMatchObject({ t: "error", usd: 0.1 });
-  expect(mocks.refundRequest).toHaveBeenLastCalledWith("r", USER, expect.objectContaining({ outputTokens: 20_000, usd: 0.1 }));
+  expect(mocks.refundRequest).toHaveBeenLastCalledWith("r", USER, expect.objectContaining({ outputTokens: 10_000, usd: 0.1 }));
 });
 
 describe("made plans and their limit", () => {

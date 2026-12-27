@@ -72,7 +72,7 @@ describe("what the assistant may read", () => {
 
   it("without a consent it tells where the data goes, and the first switch is the consent", async () => {
     tab({ allowed: null, changes: [] });
-    expect(screen.getByText(/trafiają przez firmę Vercel do firmy OpenAI, .*na serwery w Stanach Zjednoczonych/)).toBeInTheDocument();
+    expect(screen.getByText(/trafiają do firmy, której model wybierzesz w rozmowie, .*na serwery w Stanach Zjednoczonych/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Wycofaj zgodę" })).toBeNull();
     for (const s of screen.getAllByRole("switch")) expect(s).not.toBeChecked();
     fireEvent.click(toggle("Sport"));

@@ -16,6 +16,8 @@ import type { ChatClock } from "./conversation-groups";
 import { MAX_QUESTION_CHARS } from "./instructions";
 import { ASSISTANT_LIMITS, COST_LIMITS, usdText } from "./limits";
 import type { Access } from "./access";
+import type { ModelKey } from "./models";
+import { ModelMenu } from "./model-menu";
 import { PlanMenu } from "./plan-menu";
 import { ASSISTANT_SETTINGS_HREF } from "./settings-href";
 import { offeredModules, SOURCES, sourceLabel, type SourceKey } from "./sources";
@@ -86,6 +88,7 @@ export function ChatComposer({
   access,
   clock,
   limited,
+  models,
   voiceOn,
   onVoiceOpen,
   fieldRef,
@@ -96,6 +99,7 @@ export function ChatComposer({
   clock: ChatClock;
   // What is used up this month
   limited: "question" | "cost" | null;
+  models: ModelKey[];
   voiceOn: boolean;
   // From the question about the microphone to the text
   onVoiceOpen: (open: boolean) => void;
@@ -328,6 +332,7 @@ export function ChatComposer({
                   {length >= COUNTER_FROM && (
                     <span className={cn("text-[12.5px] tabular-nums", length > MAX_QUESTION_CHARS ? "font-medium text-destructive-foreground" : "text-muted-foreground")}>{`${length} / ${MAX_QUESTION_CHARS} znaków`}</span>
                   )}
+                  <ModelMenu models={models} disabled={limited !== null} focusField={focusField} />
                   <Usage chat={chat} plan={plan} />
                   {voiceOn && (
                     <button

@@ -11,6 +11,7 @@ import { MESSAGE_COLUMNS, toMessage, type AnswerDetails, type Message } from "./
 import type { StoredNotes } from "./simple/note-tools";
 import { ASSISTANT_SETTINGS_HREF } from "./settings-href";
 import type { SourceKey } from "./sources";
+import type { ModelKey } from "./models";
 import type { StoredQuestion } from "./store-question";
 
 type Db = SupabaseClient<Database>;
@@ -35,6 +36,8 @@ export type Input = StoredQuestion & {
   supabase: Db;
   userId: string;
   requestId: string;
+  // The model chosen for this question
+  engine: ModelKey;
   // Sources the user lets the assistant read now. Those of the conversation are pinned, the rest is picked by the question.
   allowed: SourceKey[];
   // Must not throw, also after the browser has left

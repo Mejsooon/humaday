@@ -56,7 +56,8 @@ const usage = { inputTokens: { total: 1000, noCache: 1000, cacheRead: 0, cacheWr
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.stubEnv("AI_GATEWAY_API_KEY", "test");
+  vi.stubEnv("ANTHROPIC_API_KEY", "test");
+  vi.stubEnv("AI_GATEWAY_API_KEY", "");
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   for (const method of ["error", "info"] as const) vi.spyOn(console, method).mockImplementation(() => {});
   before = undefined;
@@ -145,7 +146,7 @@ describe("an agreement whose day has come", () => {
     ["the limit of the day", () => mocks.reserveReturn.mockResolvedValue({ ok: false, reason: "today" })],
     ["the limit of the month", () => mocks.reserveReturn.mockResolvedValue({ ok: false, reason: "cost" })],
     ["no key of the database", () => mocks.reserveReturn.mockRejectedValue(new Error("Assistant: no SUPABASE_SECRET_KEY"))],
-    ["no key of the model", () => vi.stubEnv("AI_GATEWAY_API_KEY", "")],
+    ["no key of the model", () => vi.stubEnv("ANTHROPIC_API_KEY", "")],
     ["a failure of the model", () => mocks.doStream.mockRejectedValue(new Error("down"))],
     ["an empty text", () => (steps = [[" "]])],
     ["the module switched off right after it was read", () => mocks.settleReturn.mockImplementation(async () => void (settings().read_modules = ["calendar"]))],
@@ -166,7 +167,7 @@ describe("an agreement whose day has come", () => {
 
   it("one that breaks off after a known cost counts at least as what was booked", async () => {
     const usual = mocks.doStream.getMockImplementation()!;
-    for (const [tokens, usd] of [[1000, 0.1], [200_000, 0.2]]) {
+    for (const [tokens, usd] of [[1000, 0.1], [100_000, 0.2]]) {
       settings().last_card_on = null;
       db.tables.assistant_returns = [agreed()];
       steps = [[["read", { module: "sleep" }]]];

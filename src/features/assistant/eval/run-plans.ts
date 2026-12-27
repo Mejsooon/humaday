@@ -1,7 +1,7 @@
 // The trial of made plans on the invented account. Nothing is saved anywhere but in the report.
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { gateway, wrapLanguageModel, type LanguageModel } from "ai";
+import { wrapLanguageModel, type LanguageModel } from "ai";
 
 import { formatNumber, shortDay } from "@/features/sport/week-model";
 import { toView, type ChangeView } from "../changes/change-store";
@@ -12,14 +12,14 @@ import { aheadLine, day, endTime, time } from "../context/facts";
 import { TODAY } from "../context/test-data";
 import { historyForModel, withChanges, type StoredMessage } from "../history";
 import { genderedForms } from "../person";
-import { SIMPLE_MODEL } from "../simple/agent";
+import { ENGINES } from "../simple/agent";
 import { describeMenu } from "../simple/menu";
 import { describeLastPlan } from "../simple/plans/describe-plan";
 import { limitText } from "../simple/plans/plan-limit";
 import type { MadeChange } from "../simple/tools";
 import { ALL_SOURCES } from "./fixtures";
 import { PLAN_CASES, planAccount, type Expected, type PlanCase, type Turn } from "./plan-cases";
-import { askOnAccount, CLICK, type SimpleAnswer } from "./run-simple";
+import { askOnAccount, CLICK, EVAL_MODEL, type SimpleAnswer } from "./run-simple";
 
 type WrappedModel = Parameters<typeof wrapLanguageModel>[0]["model"];
 type ToolCall = { name: string; input: unknown; result: string };
@@ -124,7 +124,7 @@ const viewOf = ({ card, ops, menu, plan }: MadeChange, messageId: string): Chang
 type Options = { only?: string; maxUsd: number; limit?: number; cases?: PlanCase[]; modelOf?: (say: string) => LanguageModel };
 
 // only: numbers of cases, "1,5". No new turn starts above maxUsd, and every answer is written down at once.
-export async function runPlans(folder: string, { only, maxUsd, limit = 3, cases = PLAN_CASES, modelOf = () => gateway(SIMPLE_MODEL) }: Options): Promise<{ file: string; done: Done[]; usd: number; skipped: number }> {
+export async function runPlans(folder: string, { only, maxUsd, limit = 3, cases = PLAN_CASES, modelOf = ENGINES[EVAL_MODEL].model }: Options): Promise<{ file: string; done: Done[]; usd: number; skipped: number }> {
   const wanted = only?.split(",").map(Number);
   const chosen = cases.map((c, i) => ({ ...c, title: `${i + 1}. ${c.title}` })).filter((_, i) => !wanted || wanted.includes(i + 1));
   mkdirSync(folder, { recursive: true });
@@ -179,7 +179,7 @@ export async function runPlans(folder: string, { only, maxUsd, limit = 3, cases 
   const lines = [
     "# Próba ułożonych planów",
     "",
-    `Wymyślone konto, model ${SIMPLE_MODEL}. Dobrze: **${good} z ${done.length}**${skipped > 0 ? `, pominięte przez limit kosztu albo błąd: ${skipped}` : ""}.`,
+    `Wymyślone konto, model ${ENGINES[EVAL_MODEL].id}. Dobrze: **${good} z ${done.length}**${skipped > 0 ? `, pominięte przez limit kosztu albo błąd: ${skipped}` : ""}.`,
     "",
     ...done.filter((d) => d.remarks.length > 0).map((d) => `- ${d.title}, „${d.turn.say}”: ${d.remarks.join("; ")}`),
     "",

@@ -5,7 +5,7 @@ import { entry, foodData } from "@/features/food/test-data";
 import { COMMANDS } from "../eval/commands";
 import { ALL, ALL_SOURCES, contextData, targetsOf } from "../eval/fixtures";
 import { askOnAccount, judgeSimple } from "../eval/run-simple";
-import { simpleUsd } from "./agent";
+import { askSimple, simpleUsd } from "./agent";
 import type { ChangeModule } from "../sources";
 import { planChanges, type Change } from "./change";
 import type { MenuForm } from "../changes/menu";
@@ -146,9 +146,22 @@ describe("the loop", () => {
     const model = modelOf({ tool: "read", input: { module: "calendar" } }, { tool: "change", input: { changes: [{ kind: "move_block", id: idOf("Fryzjer"), start: "17:00" }] } }, { text: "Fryzjer jest teraz o 17:00." });
     const answer = await askOnAccount({ question: command.text, data, model });
     expect(answer).toMatchObject({ outcome: "done", steps: 3, error: null, text: "Fryzjer jest teraz o 17:00." });
-    expect(answer.usd).toBeCloseTo((3 * (1000 * 1 + 100 * 5)) / 1e6);
+    expect(answer.usd).toBeCloseTo((3 * (1000 * 2 + 100 * 10)) / 1e6);
     expect(judgeSimple(command, answer)).toBe("good");
     expect(JSON.stringify(model.doStreamCalls[1].prompt)).toContain(`[${idOf("Fryzjer")}] blok Fryzjer`);
+  });
+
+  it.each([["sonnet", true], ["terra", false]] as const)("%s has its own search, options and marks of the cache", async (engine, isMarked) => {
+    const source = { type: "source" as const, sourceType: "url" as const, id: "s", url: "https://example.org/sen", title: "Sen" };
+    const model = new MockLanguageModelV4({
+      doStream: async () => ({ stream: simulateReadableStream({ chunks: [{ type: "stream-start" as const, warnings: [] }, source, { type: "text-start" as const, id: "t" }, { type: "text-delta" as const, id: "t", delta: "Tak." }, { type: "text-end" as const, id: "t" }, { type: "finish" as const, usage, finishReason: { unified: "stop" as const, raw: undefined } }] }) }),
+    });
+    const parts = await Array.fromAsync(askSimple({ question: "Ile spać?", header: "Dziś", engine, model, deps: { changeModules: [] } as never }));
+    expect(parts).toContainEqual({ type: "source", url: source.url, title: "Sen" });
+    const [sent] = model.doStreamCalls;
+    expect(sent.tools?.find((t) => t.name === "web_search")).toMatchObject({ type: "provider", id: isMarked ? "anthropic.web_search_20250305" : "gateway.parallel_search" });
+    expect(Object.keys(sent.providerOptions!)).toEqual([isMarked ? "anthropic" : "gateway"]);
+    expect(sent.prompt.filter((m) => m.providerOptions?.anthropic)).toHaveLength(isMarked ? 2 : 0);
   });
 
   it("does not read a module that is switched off", async () => {
@@ -160,6 +173,7 @@ describe("the loop", () => {
   });
 
   it("counts the cache and the searches into the cost", () => {
-    expect(simpleUsd({ inputTokens: 10_000, outputTokens: 1000, inputTokenDetails: { noCacheTokens: 1000, cacheReadTokens: 8000, cacheWriteTokens: 1000 } }, 2)).toBeCloseTo(0.001 + 0.0004 + 0.00125 + 0.005 + 0.01);
+    expect(simpleUsd({ inputTokens: 10_000, outputTokens: 1000, inputTokenDetails: { noCacheTokens: 1000, cacheReadTokens: 8000, cacheWriteTokens: 1000 } }, 2, "terra")).toBeCloseTo(0.001 + 0.0004 + 0.00125 + 0.005 + 0.01);
+    expect(simpleUsd({ inputTokens: 10_000, outputTokens: 1000, inputTokenDetails: { noCacheTokens: 1000, cacheReadTokens: 8000, cacheWriteTokens: 1000 } }, 2, "sonnet")).toBeCloseTo(0.002 + 0.0008 + 0.0025 + 0.01 + 0.02);
   });
 });

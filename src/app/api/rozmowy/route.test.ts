@@ -14,7 +14,7 @@ vi.mock("@/features/assistant/context/load-context", async (original) => ({ ...(
 import { SourceError } from "@/features/assistant/context/load-context";
 import { ABANDONED_AFTER_MS } from "@/features/assistant/limits";
 import { finishRequest } from "@/features/assistant/requests";
-import { MAX_OUTPUT_TOKENS, SIMPLE_MODEL } from "@/features/assistant/simple/agent";
+import { ENGINES } from "@/features/assistant/simple/agent";
 import { GET, maxDuration, POST } from "./route";
 
 const ME = "00000000-0000-4000-8000-00000000000a";
@@ -62,7 +62,7 @@ function model(parts: (string | Error | (() => void))[] = ["Masz 23 bloki. ", "[
     for (const part of parts) {
       await Promise.resolve();
       if (part instanceof Error) {
-        if (hasOutput || part.name === "TimeoutError") yield { ...SPENT, outputTokens: MAX_OUTPUT_TOKENS, usd: 0.1 } as SimplePart;
+        if (hasOutput || part.name === "TimeoutError") yield { ...SPENT, outputTokens: ENGINES.sonnet.maxOutputTokens, usd: 0.1 } as SimplePart;
         throw part;
       }
       if (typeof part === "function") part();
@@ -80,6 +80,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
   vi.stubEnv("SUPABASE_SECRET_KEY", "secret");
+  vi.stubEnv("ANTHROPIC_API_KEY", "test");
   vi.stubEnv("AI_GATEWAY_API_KEY", "test");
   for (const method of ["error", "info"] as const) vi.spyOn(console, method).mockImplementation(() => {});
   user = { id: ME };
@@ -223,7 +224,8 @@ describe("refusals write nothing", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("without the key of the model, before anything is reserved", async () => {
+  it("without the key of any model, before anything is reserved", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("AI_GATEWAY_API_KEY", "");
     await refused(ASK, 503, { code: "off" });
     expect(rpc).not.toHaveBeenCalled();
@@ -248,6 +250,29 @@ describe("refusals write nothing", () => {
   });
 });
 
+describe("the chosen model", () => {
+  const engineOf = async (body: object) => {
+    tables.assistant_requests = [];
+    await answered({ ...ASK, ...body });
+    return [mocks.askSimple.mock.lastCall![0].engine, request().model];
+  };
+
+  it("answers and is written down; without a choice it is Sonnet", async () => {
+    expect(await engineOf({ model: "terra" })).toEqual(["terra", ENGINES.terra.id]);
+    expect(await engineOf({ model: "sonnet" })).toEqual(["sonnet", ENGINES.sonnet.id]);
+    expect(await engineOf({})).toEqual(["sonnet", ENGINES.sonnet.id]);
+    expect((await call({ ...ASK, model: "gpt" })).status).toBe(400);
+  });
+
+  it("gives way to the other one when its key is gone", async () => {
+    vi.stubEnv("AI_GATEWAY_API_KEY", "");
+    expect(await engineOf({ model: "terra" })).toEqual(["sonnet", ENGINES.sonnet.id]);
+    vi.stubEnv("AI_GATEWAY_API_KEY", "test");
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    expect(await engineOf({})).toEqual(["terra", ENGINES.terra.id]);
+  });
+});
+
 describe("a question", () => {
   it("streams and stores the answer with what it cost", async () => {
     const events = await answered(ASK);
@@ -259,7 +284,7 @@ describe("a question", () => {
     expect(events.at(-1)).toMatchObject({ t: "done", message: { id: start.messageId, status: "done", text }, usd: 0.0004 });
     expect(shape().slice(4)).toEqual([["user", "done", "Trzecie"], ["assistant", "done", text]]);
     expect(messages()[4].id).toBe(start.userMessageId);
-    expect(request()).toMatchObject({ status: "done", kind: "question", conversation_id: TALK, model: SIMPLE_MODEL, input_tokens: 100, output_tokens: 20, cost_usd: 0.0004 });
+    expect(request()).toMatchObject({ status: "done", kind: "question", conversation_id: TALK, model: ENGINES.sonnet.id, input_tokens: 100, output_tokens: 20, cost_usd: 0.0004 });
     expect(rpc).toHaveBeenCalledWith("reserve_assistant_request", { p_user: ME, p_kind: "question", p_conversation: TALK });
   });
 
@@ -558,7 +583,7 @@ describe("failures", () => {
     model(["Gotowe.", stop]);
     expect((await answered(ASK)).at(-1)).toEqual(failed("stopped"));
     expect(shape().at(-1)).toEqual(["assistant", "stopped", ""]);
-    expect(request()).toMatchObject({ status: "done", model: SIMPLE_MODEL, output_tokens: 20, cost_usd: 0.0004 });
+    expect(request()).toMatchObject({ status: "done", model: ENGINES.sonnet.id, output_tokens: 20, cost_usd: 0.0004 });
   });
 
   it("stop also wins over a later provider error", async () => {
@@ -695,7 +720,7 @@ describe("refunds the provider still charges for", () => {
       refunds(4);
       model(parts);
       expect((await answered(ASK)).at(-1)).toEqual(error(true));
-      expect(request()).toMatchObject({ status: "refunded", output_tokens: MAX_OUTPUT_TOKENS, cost_usd: 0.1 });
+      expect(request()).toMatchObject({ status: "refunded", output_tokens: ENGINES.sonnet.maxOutputTokens, cost_usd: 0.1 });
       expect((await answered(ASK)).at(-1)).toEqual(error(false));
     }
   });

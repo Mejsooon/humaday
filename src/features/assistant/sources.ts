@@ -36,8 +36,8 @@ export const changeableModules = (modules: readonly ReadModule[]) => (Object.key
 
 // Part of the consent: a change needs a new CONSENT_VERSION
 export const DESTINATION_PARTS = [
-  { title: "Pytania", text: "Pytanie z rozmową, potrzebny do niego wycinek danych i cele wybrane na koncie trafiają przez firmę Vercel do firmy OpenAI, która prowadzi model GPT, także na serwery w Stanach Zjednoczonych. Według ich zasad nie są używane do uczenia modeli ani przechowywane, poza tym, co trzeba zatrzymać z mocy prawa albo do sprawdzenia nadużyć. Nigdy nie trafia tam całe konto ani hasła." },
-  { title: "Pamięć", text: "Asystent zapisuje też to, co sam o sobie powiesz albo wpiszesz: cele i powody, trudności, upodobania i samopoczucie, także o śnie i zdrowiu. Dodaje je do kolejnych pytań i porównuje z danymi, na które pozwalasz, więc też trafiają do OpenAI." },
+  { title: "Pytania", text: "Pytanie z rozmową, potrzebny do niego wycinek danych i cele wybrane na koncie trafiają do firmy, której model wybierzesz w rozmowie, także na serwery w Stanach Zjednoczonych. Model Sonnet prowadzi Anthropic. Usuwa dane zwykle w ciągu 30 dni, a dłużej trzyma tylko wtedy, gdy wymaga tego prawo albo sprawdzenie nadużyć. Ten model odpowiada, gdy nic nie wybierzesz, i gdy asystent odzywa się sam. Model Terra prowadzi OpenAI, a dane idą tam przez firmę Vercel. Według ich zasad nie są używane do uczenia modeli ani przechowywane, poza tym, co trzeba zatrzymać z mocy prawa albo do sprawdzenia nadużyć. Nigdy nie trafia tam całe konto ani hasła." },
+  { title: "Pamięć", text: "Asystent zapisuje też to, co sam o sobie powiesz albo wpiszesz: cele i powody, trudności, upodobania i samopoczucie, także o śnie i zdrowiu. Dodaje je do kolejnych pytań i porównuje z danymi, na które pozwalasz, więc też trafiają do firmy, której model odpowiada." },
   { title: "Powroty", text: "Sam wraca do ustaleń, raz w miesiącu przegląda jeden słaby nawyk i wysyła powiadomienie, gdy coś kilka razy nie wyjdzie albo plan kłóci się z celem. Czyta przy tym tylko dane, na które pozwalasz. Wszystko to wyłączysz w Ustawieniach." },
   { title: "Głosówki", text: "Głosówka trafia przez firmę Vercel do firmy Microsoft, także na serwery poza Unią Europejską, i wraca jako tekst. Według ich zasad nagranie nie jest przechowywane ani używane do uczenia modeli. Z nagrania zapisujemy tylko tekst, który wyślesz, i jego długość." },
 ] as const;
@@ -45,7 +45,7 @@ export const DATA_DESTINATION = DESTINATION_PARTS.map(({ text }) => text).join("
 
 // What is new in the text since the version before, for people who have agreed to that one
 export const NEWS_PARTS = [
-  "Nowe w zgodzie: na pytania odpowiada model firmy OpenAI zamiast Anthropic. Pytania, pamięć i potrzebne dane trafiają do niej przez firmę Vercel, także do Stanów Zjednoczonych, a zapytania do internetu do wyszukiwarki firmy Parallel.",
+  "Nowe w zgodzie: w rozmowie możesz wybrać model Terra firmy OpenAI zamiast modelu Sonnet firmy Anthropic. Wtedy pytania, pamięć i potrzebne dane trafiają do OpenAI przez firmę Vercel, także do Stanów Zjednoczonych, a zapytania do internetu do wyszukiwarki firmy Parallel.",
   "Wcześniej doszło: asystent zapisuje Twoje cele z powodami, trudności i samopoczucie, także wpisane poza rozmową, i porównuje je z danymi, na które pozwalasz. Sam wysyła powiadomienie, gdy coś kilka razy nie wyjdzie albo plan kłóci się z celem. Wyłączysz to w Ustawieniach.",
   "Wcześniej doszło: w Rozmowach można nagrać głosówkę. Trafia przez firmę Vercel do firmy Microsoft, także na serwery poza Unią Europejską, i wraca jako tekst. Według ich zasad nagranie nie jest przechowywane.",
   "Wcześniej doszło: asystent zapisuje krótkie rzeczy, które sam o sobie powiesz, także o śnie i zdrowiu, gdy powiesz to wprost. Sam wraca do ustaleń i raz w miesiącu przegląda jeden słaby nawyk, czytając tylko dane, na które pozwalasz. Każde z tych trzech wyłączysz w Ustawieniach.",
@@ -57,7 +57,7 @@ export const CONSENT_NEWS = NEWS_PARTS.join(" ");
 // Part of the consent too
 export const WEB_SEARCH = {
   label: "Szukaj w internecie",
-  description: "Asystent sam układa krótkie zapytanie, które trafia przez firmę Vercel do wyszukiwarki firmy Parallel. Ma nie wpisywać w nie niczego osobistego, ale może się pomylić. Każde zapytanie widać w krokach odpowiedzi.",
+  description: "Asystent sam układa krótkie zapytanie, które przy modelu Sonnet trafia do wyszukiwarki używanej przez Anthropic, a przy modelu Terra przez firmę Vercel do wyszukiwarki firmy Parallel. Ma nie wpisywać w nie niczego osobistego, ale może się pomylić. Każde zapytanie widać w krokach odpowiedzi.",
 };
 
 // Which grammatical forms the assistant uses when it writes to this person

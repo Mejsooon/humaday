@@ -1,5 +1,5 @@
 // The trial of the actions: the real model on the account in memory, with the app's own server actions and an undo at
-// the end. Costs money: ASSISTANT_EVAL=actions with AI_GATEWAY_API_KEY. ASSISTANT_EVAL_ONLY="1,5" only these commands,
+// the end. Costs money: ASSISTANT_EVAL=actions with the key as in eval.test.ts. ASSISTANT_EVAL_ONLY="1,5" only these commands,
 // ASSISTANT_EVAL_MAX_USD starts nothing new above it.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -44,6 +44,7 @@ import type { AnswerEvent } from "../answer-store";
 import type { ChangeModule, SourceKey } from "../sources";
 import { writeSimpleAnswer } from "../write-simple-answer";
 import { ACTION_COMMANDS } from "./action-commands";
+import { EVAL_MODEL } from "./run-simple";
 
 const TALK = "c0000000-0000-4000-8000-000000000001";
 const account = new AsyncLocalStorage<Account>();
@@ -65,7 +66,7 @@ async function tryCommand(text: string, seed?: (db: Account) => void) {
     const { read_modules: allowed } = db.tables.assistant_settings[0] as { read_modules: SourceKey[] };
     const events: AnswerEvent[] = [];
     const started = performance.now();
-    await writeSimpleAnswer({ conversation: { id: TALK, title: "A", sources: [] }, question: { id: uid("q"), seq: 1, text }, messageId: uid("a"), supabase: db.client as never, userId: USER, requestId: "r", allowed, send: (e) => void events.push(e) });
+    await writeSimpleAnswer({ conversation: { id: TALK, title: "A", sources: [] }, question: { id: uid("q"), seq: 1, text }, messageId: uid("a"), supabase: db.client as never, userId: USER, requestId: "r", engine: EVAL_MODEL, allowed, send: (e) => void events.push(e) });
     const seconds = Math.round((performance.now() - started) / 1000);
     const last = events.at(-1)! as Extract<AnswerEvent, { t: "done" }>;
     const change = last.t === "done" ? last.change : undefined;
