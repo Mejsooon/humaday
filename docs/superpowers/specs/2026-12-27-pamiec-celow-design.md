@@ -1,12 +1,18 @@
 # Asystent: pamięć celów i rady, które z niej korzystają (projekt, 27.12)
 
-**Stan:** szkic do akceptacji Mejsona. Makiety i kod powstają dopiero po niej.
+**Stan:** kierunek przyjęty przez Mejsona 27.12, razem z odpowiedziami poniżej. Dalej makiety do akceptacji, potem kod.
 
 **Po co:** ten sam opuszczony trening znaczy co innego dla kogoś, kto chce startować w zawodach, a co innego dla kogoś, kto biega dla spokojnej głowy. Asystent ma to wiedzieć i radzić inaczej.
 
 **Porażka, nawet gdyby wszystko działało:** asystent poucza; wypomina cele przy każdej odpowiedzi; zgaduje, co jest dla kogoś ważne; radzi spać krócej, żeby zdążyć z planem.
 
 Rozwija `2026-12-21-powroty-i-pamiec-design.md` i niescalony projekt „po co” z 19.12 (gałąź `docs/strona-asystent-plany`). Z tego drugiego zostaje: powód słowami osoby, przypięty do rzeczy z aplikacji, najwyżej jedna zmiana naraz.
+
+## Odpowiedzi Mejsona (27.12)
+
+1. Asystent odzywa się pierwszy: reaguje na plan, niepowodzenia i zmiany, ale nie po pierwszym razie, tylko na przykład po trzecim. Robi to powiadomieniem w aplikacji, które po kliknięciu otwiera rozmowę. Nikt nie musi o niczym pamiętać.
+2. Kwota, na którą ktoś zbiera, stoi przy celu w pamięci asystenta.
+3. Próba na prawdziwym modelu może kosztować do 1 USD.
 
 ## Co jest dziś (sprawdzone w kodzie)
 
@@ -54,7 +60,7 @@ Rzeczy wpisane poza rozmową czekają w aplikacji. Do modelu trafiają dopiero p
 
 ## Kiedy i jak radzi
 
-Tylko w dwóch sytuacjach: **coś nie wyszło** albo **nowy plan kłóci się z celem** (czas, pieniądze, termin). Przy zwykłych pytaniach o celach nie wspomina.
+W rozmowie tylko w dwóch sytuacjach: **coś nie wyszło** albo **nowy plan kłóci się z celem** (czas, pieniądze, termin). Przy zwykłych pytaniach o celach nie wspomina. Kiedy zaczyna sam, mówi następna część.
 
 1. Sprawdza cele, które tego dotyczą, i dane z dozwolonych modułów.
 2. Mówi, co z czym się kłóci, z liczbą z danych.
@@ -65,7 +71,44 @@ Tylko w dwóch sytuacjach: **coś nie wyszło** albo **nowy plan kłóci się z 
 
 **Czego nie proponuje:** krótszego snu, pomijania posiłków, treningu mimo bólu, rezygnacji z leczenia. Gdy brakuje czasu, szuka go gdzie indziej albo mówi, że plan jest za duży.
 
+## Asystent odzywa się pierwszy
+
+Powiadomienie trafia pod dzwonek, a na urządzenia z włączonymi powiadomieniami także jako push. Kliknięcie otwiera nową rozmowę, w której asystent mówi pierwszy.
+
+| Kiedy | Przykład powiadomienia |
+|---|---|
+| to samo nie wyszło 3 razy w 14 dni (ten sam blok z serii, trening z szablonu) | „Interwały nie wyszły trzeci raz. Zmienimy coś w planie?” |
+| to samo zostało przełożone 3 razy w 14 dni | „Nauka przekładana trzeci raz. Poszukamy lepszej pory?” |
+| do terminu najważniejszego celu zostało najwyżej 30 dni, a w najbliższych 7 dniach nie ma nic z jego obszaru | „Zawody za 3 tygodnie, a w tym tygodniu nie ma biegania.” |
+| budżet nowego wyjazdu przed terminem celu to co najmniej połowa brakującej kwoty | „Lizbona i aparat w tym samym czasie. Sprawdzimy budżet?” |
+
+**Żeby nie męczył:**
+- najwyżej jedno takie powiadomienie dziennie i dwa w tygodniu;
+- o tym samym najwcześniej po 14 dniach, a po dwóch nieklikniętych z rzędu po 60;
+- liczy się od nowa, gdy rzecz raz wyjdzie albo plan się zmieni;
+- cisza nocna działa jak przy innych powiadomieniach;
+- osobny przełącznik „Gdy coś nie wychodzi” w Ustawienia → Powiadomienia. Wyłączony przełącznik „powroty” w asystencie też je wyłącza;
+- tylko z aktualną zgodą na asystenta i na moduł, którego sprawa dotyczy. Treningi także tylko ze zgodą na dane o zdrowiu.
+
+**Skąd wie:** co wieczór o 18:00 liczy to baza, tak jak dzisiejsze przypomnienie o zagrożonym projekcie. Tekst powiadomienia układa kod. Model rusza dopiero po kliknięciu, więc nieprzeczytane powiadomienie nic nie kosztuje. Na ekranie blokady widać nazwę rzeczy, ale nigdy powodu celu.
+
+**Po kliknięciu** asystent czyta cele i dane, a potem pisze pierwszą wiadomość z jedną propozycją. Drugie kliknięcie tego samego powiadomienia otwiera tę samą rozmowę. Ta wiadomość nie zabiera pytania z planu, ale jej koszt wchodzi do limitu kosztu, tak jak powroty. Gdy limit jest wyczerpany albo model nie odpowie, rozmowa zaczyna się od gotowego zdania z powiadomienia i pytania, co zmienić.
+
 ## Przykładowe rozmowy
+
+### 0. Asystent zaczyna sam
+
+> *Powiadomienie:* **Interwały nie wyszły trzeci raz.** Zmienimy coś w planie?
+>
+> *(kliknięcie otwiera rozmowę)*
+>
+> **Asystent:** Interwały nie wyszły trzeci raz w ciągu dwóch tygodni, za każdym razem przez zmęczenie. Biegasz dla spokojnej głowy, więc nie muszą być takie ciężkie.
+>
+> Proponuję zamienić je na 25 minut spokojnego biegu w te same dni. Zmienić?
+>
+> `Zamień`  `Zostaw, jak jest`
+>
+> *Wzięte pod uwagę: cel „Biegać regularnie” · Kalendarz · Sport*
 
 ### 1. Opuszczony trening, cel „pro”
 
@@ -153,7 +196,7 @@ O aparacie nie ma słowa, bo cel z wyłączonego obszaru w ogóle nie trafia do 
 2. **Okno celu:** co, po co, obszar, powiązana rzecz, kwota i data.
 3. **Rozmowa:** wiersz „Wzięte pod uwagę”.
 4. **Nowy nawyk i nowy projekt:** pole „Po co Ci to?”.
-5. **Zależnie od pytania 1:** wejście do rozmowy przy niezrobionym treningu na Dziś i przy budżecie wyjazdu.
+5. **Powiadomienie asystenta** pod dzwonkiem, rozmowa, którą asystent zaczyna, i przełącznik w Ustawienia → Powiadomienia.
 6. **Zgoda asystenta:** nowy tekst.
 
 ## Zmiany na kanwie telefonu (dla osobnego czatu)
@@ -166,6 +209,7 @@ O aparacie nie ma słowa, bo cel z wyłączonego obszaru w ogóle nie trafia do 
 ## Jak to działa
 
 - **Baza,** jedna migracja przed kodem, niczego nie usuwa. `assistant_memories` dostaje: `kind` (domyślnie zwykła rzecz), `reason`, `is_main`, `area`, `link_kind`, `link_id`, `target_amount`, `target_on`, `origin`, `confirmed_at`. Powiązanie jest bez klucza obcego: nazwa jest czytana z prawami osoby, więc cudze id niczego nie pokaże, a po usunięciu rzeczy cel zostaje bez powiązania.
+- **Powiadomienia** dostają nowy rodzaj `nudge` i zapis, której rozmowie odpowiadają. `notification_settings` dostaje przełącznik.
 - **Do pytania** trafia krótka lista: cel, powód, „najważniejszy”, termin. Szczegóły i postęp daje osobne narzędzie `check_goals`, które asystent wywołuje przed radą. Z jego wywołań kod układa wiersz „Wzięte pod uwagę”.
 - **Liczby liczy kod:** ile brakuje, ile wypada na miesiąc, ile zostało dni.
 - **Pamięć to dane, nie polecenia.** Zostaje oznaczone miejsce, wymóg cytatu i zakaz zapamiętywania po przeszukaniu internetu czegoś, czego osoba nie napisała.
@@ -181,12 +225,13 @@ Szacunek z cennika w `agent.ts` dla pierwszego pytania w rozmowie, bez pamięci 
 | zwykłe pytanie, 3 cele | ok. 0,7 gr |
 | zwykłe pytanie, komplet 10 celów | ok. 1,3 gr |
 | rada z porównaniem (dodatkowy krok i odczyt modułu) | ok. 4 gr |
+| rozmowa, którą asystent zaczyna, tylko po kliknięciu | ok. 10–20 gr za całą wiadomość, najwyżej 2 w tygodniu |
 
 Limity pytań i kosztu na konto zostają bez zmian.
 
 ## Zgody i prawnik
 
-**Treść zgody asystenta trzeba zmienić** (wersja 8), więc każdy akceptuje ją od nowa. Obecna mówi tylko o krótkich rzeczach powiedzianych w rozmowie. Dochodzą: cele z powodami, także z onboardingu i formularzy, trudności i samopoczucie oraz to, że asystent porównuje cele z danymi z różnych modułów.
+**Treść zgody asystenta trzeba zmienić** (wersja 8), więc każdy akceptuje ją od nowa. Obecna mówi tylko o krótkich rzeczach powiedzianych w rozmowie. Dochodzą: cele z powodami, także z onboardingu i formularzy, trudności i samopoczucie, to, że asystent porównuje cele z danymi z różnych modułów, oraz to, że sam się odzywa, gdy coś kilka razy nie wyjdzie.
 
 Prawnik sprawdza:
 1. czy „spokojna głowa” i samopoczucie to dane o zdrowiu i czy obejmuje je obecna zgoda. Wymienia ona sen, treningi, posiłki, wagę i wzrost, a samopoczucia nie;
@@ -211,18 +256,7 @@ To, co musi działać zawsze (wyłączona pamięć, wyłączony moduł, starzeni
 
 ## Poza zakresem
 
-Kod onboardingu w `mobile/`, prawdziwe cele oszczędzania w Pieniądzach, codzienne pytanie o nastrój, wykres samopoczucia, powiadomienia push, osobny moduł „Cele”.
-
-## Pytania do Mejsona
-
-1. **Czy asystent może odezwać się pierwszy, gdy trening nie wyjdzie?**
-   - **Przycisk „Porozmawiaj” przy niezrobionym treningu na Dziś i przy budżecie wyjazdu, który kłóci się z celem (Rekomendowane).** Płacisz tylko za kliknięcia, nikt nie czuje się pilnowany.
-   - Sama karta na Dziś z gotową propozycją. Bliżej Twojego opisu, ale kosztuje bez kliknięcia i łatwo ją uznać za wyrzut.
-   - Tylko w rozmowie. Najmniej pracy, ale mało kto sam o to zapyta.
-2. **Gdzie ma stać kwota, na którą ktoś zbiera?**
-   - **Przy celu w pamięci asystenta, z postępem z konta oszczędnościowego (Rekomendowane).** Wystarczy do rozmowy o aparacie.
-   - Prawdziwe cele oszczędzania w Pieniądzach, z paskiem postępu. Lepsze docelowo, ale to osobny pakiet i nowe makiety.
-3. **Czy zgadzasz się na próbę na prawdziwym modelu do 1 USD?** (Rekomendowane: tak.) Bez niej nie da się sprawdzić, czy rady naprawdę się różnią.
+Kod onboardingu w `mobile/`, prawdziwe cele oszczędzania w Pieniądzach, codzienne pytanie o nastrój, wykres samopoczucia, osobny moduł „Cele”.
 
 ## Decyzje podjęte po drodze
 
@@ -235,3 +269,5 @@ Kod onboardingu w `mobile/`, prawdziwe cele oszczędzania w Pieniądzach, codzie
 | 5 | Bez zgody na dane o zdrowiu nie działa cała pamięć, także cel „zdać egzamin” | średni: część osób nie dostanie rad |
 | 6 | Każdy akceptuje zgodę od nowa | średni: do tego czasu asystent u tych osób nie działa |
 | 7 | Powiązanie bez klucza obcego | mały |
+| 8 | Progi asystenta: 3 razy w 14 dni, dwa powiadomienia w tygodniu, godzina 18:00 | mały, kilka liczb |
+| 9 | Rozmowa powstaje po kliknięciu, więc pierwsza wiadomość pojawia się po kilku sekundach | mały |

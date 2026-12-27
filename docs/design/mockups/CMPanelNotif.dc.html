@@ -148,6 +148,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           <sc-for list="{{g.items}}" as="it" hint-placeholder-count="3"><a href="{{it.h}}" class="{{it.cls}}" onClick="{{it.open}}">
             <span class="o-nic" style="{{it.icS}}" aria-hidden="true">
               <sc-if value="{{it.isBlock}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></sc-if>
+              <sc-if value="{{it.isNudge}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></sc-if>
               <sc-if value="{{it.isRenew}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></sc-if>
               <sc-if value="{{it.isSport}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></sc-if>
               <sc-if value="{{it.isHabit}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg></sc-if>
@@ -184,7 +185,7 @@ class Component extends DCLogic {
     // ekran Dziś pamięta przeczytane; sam panel trzyma je u siebie
     const own = typeof this.props.onRead === 'function', read = (own ? this.props.read : st.read) || {}, setRead = (r) => own ? this.props.onRead(r) : this.setState({ read: r });
     const tab = st.tab || 'all';
-    // 15 z 18 rodzajów z aplikacji; bez lotu, odprawy i płatności za wyjazd, bo najbliższy wyjazd jest w styczniu
+    // 16 z 19 rodzajów z aplikacji; bez lotu, odprawy i płatności za wyjazd, bo najbliższy wyjazd jest w styczniu
     const ALL0 = [
       ['a', 'Dziś', 'block', 'Jak poszło: Wykład — Statystyka?', '13:00–14:30 · potwierdź na Dziś', '14:31', 'CMTodayFlow'],
       ['b', 'Dziś', 'meal', 'Odhacz obiad', 'Kurczak teriyaki z ryżem', '14:30', 'CMNutrition'],
@@ -195,6 +196,7 @@ class Component extends DCLogic {
       ['g', 'Dziś', 'sport', 'Dziś w planie: Bieg 10 km', 'Sport · start 16:00', '08:00', 'CMSport'],
       ['h', 'Dziś', 'habit', 'Pora na: Suplementy', 'Przypomnienie nawyku', '08:00', 'CMHabits'],
       ['i', 'Dziś', 'today', 'Plan na dziś', '6 bloków · 5 nawyków · 4 posiłki', '07:30', 'CMTodayFlow'],
+      ['z', 'Wcześniej', 'nudge', 'Interwały nie wyszły trzeci raz', 'Asystent · zmienimy coś w planie?', 'pon.', 'CMChatNudge'],
       ['j', 'Wcześniej', 'habit', 'Pora na: Bez telefonu po 23:00', 'Przypomnienie nawyku', 'pon.', 'CMHabits'],
       ['k', 'Wcześniej', 'bed', 'Pora się wyciszyć', 'Cel snu: 8 h', 'pon.', 'CMHabits'],
       ['l', 'Wcześniej', 'moon', 'Podsumuj dzień', 'Zrobione 2 z 3 bloków · do potwierdzenia 1', 'pon.', 'CMTodayFlow'],
@@ -205,9 +207,9 @@ class Component extends DCLogic {
       ['q', 'Wcześniej', 'record', 'Nowy rekord: wyciskanie na ławce', 'Sport · szacowany 1RM 84,5 kg', 'czw.', 'CMSport']
     ].map(([k, g, type, title, sub, when, h]) => ({ k, g, type, title, sub, when, h: h + '.dc.html' }));
     const BLUE = 'background:#eef2fd;color:#2643a8', ORG = 'background:#fff1e8;color:#9a3412', GRN = 'background:#ecf5ee;color:#2f5239', YEL = 'background:#fdf4d7;color:#7a5a06';
-    const IC = { block: BLUE, renew: 'background:#f3effe;color:#5b21b6', sport: ORG, habit: GRN, record: YEL, today: YEL, moon: BLUE, bed: GRN, limit: YEL, risk: ORG, meal: ORG };
+    const IC = { nudge: 'background:#18181b;color:#fff', block: BLUE, renew: 'background:#f3effe;color:#5b21b6', sport: ORG, habit: GRN, record: YEL, today: YEL, moon: BLUE, bed: GRN, limit: YEL, risk: ORG, meal: ORG };
     const ALL = none ? [] : ALL0;
-    const initUnread = { a: true, b: true, c: true };
+    const initUnread = { z: true, a: true, b: true, c: true };
     const isUnread = (it) => !!initUnread[it.k] && !read[it.k];
     const vis = ALL.filter((it) => tab === 'all' || isUnread(it));
     const groups = ['Dziś', 'Wcześniej'].map((g) => ({
@@ -216,7 +218,7 @@ class Component extends DCLogic {
         const u = isUnread(it);
         return Object.assign({}, it, {
           unread: u, cls: 'o-nt-i' + (u ? ' o-un' : ''), dotC: 'o-udot' + (u ? '' : ' o-off'), dotL: u ? 'nieprzeczytane' : '', icS: IC[it.type],
-          isRenew: it.type === 'renew', isBlock: it.type === 'block', isHabit: it.type === 'habit', isRecord: it.type === 'record', isSport: it.type === 'sport',
+          isNudge: it.type === 'nudge', isRenew: it.type === 'renew', isBlock: it.type === 'block', isHabit: it.type === 'habit', isRecord: it.type === 'record', isSport: it.type === 'sport',
           isSun: it.type === 'today', isMoon: it.type === 'moon' || it.type === 'bed', isWallet: it.type === 'limit', isFolder: it.type === 'risk', isMeal: it.type === 'meal',
           open: () => { setRead(Object.assign({}, read, { [it.k]: true })); if (typeof this.props.onClose === 'function') this.props.onClose(); }
         });
@@ -234,7 +236,7 @@ class Component extends DCLogic {
       unreadN, hasUnread: unreadN > 0,
       tabAll: tab === 'all' ? 'true' : 'false', tabUnread: tab === 'unread' ? 'true' : 'false',
       pickAll: () => this.setState({ tab: 'all' }), pickUnread: () => this.setState({ tab: 'unread' }),
-      readAll: () => setRead({ a: true, b: true, c: true })
+      readAll: () => setRead({ z: true, a: true, b: true, c: true })
     };
   }
 }
