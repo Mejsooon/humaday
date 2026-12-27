@@ -10,7 +10,7 @@ Ostatnia aktualizacja: 2026-12-26 (nowa marka w webie; okno „Wybierz termin”
 - **Makiety:** kanwa „Humaday Web Design”, jej kopia i aplikacja są zgodne. Świadome uproszczenia: `makiety-porownanie-2026-12-23.md`.
 - **Bezpieczeństwo:** poprawki po przeglądzie, CSP bez nonce, zgoda na dane o zdrowiu i wiek 16+ są w `main` (PR 193–200).
 - **Aplikacja na Windows:** pakiety 1–5 z sześciu są w `main` (PR 206–211): okno, instalator bez podpisu, logowanie Google przez przeglądarkę, ikona przy zegarze, skróty, start z systemem, powiadomienia systemowe, widok 80%, wydania z tagu i aktualizacje w tle. Wszystkie pięć Mejson sprawdził (23–24.12), także aktualizację z 0.5.0 na 0.5.1. Wydania: GitHub Releases. Projekt: `specs/2026-12-23-aplikacja-desktopowa-design.md`.
-- **Nowa marka** „Humaday” jest w webie na produkcji (PR 264). Nazwa: `src/lib/brand.ts`, logo: `src/components/brand/logo-paths.ts`, ikony: `node scripts/brand/render.mjs`. Program na komputer ma ją na gałęzi `feat/desktop-brand`, bez nowego wydania: nazwa, ikony, identyfikator `app.humaday.desktop` z dawnym `guid` instalatora, więc aktualizacja zastępuje 0.5.1. Osobne etapy: telefon, adresy i domeny, baza.
+- **Nowa marka** „Humaday” jest w webie na produkcji (PR 264). Nazwa: `src/lib/brand.ts`, logo: `src/components/brand/logo-paths.ts`, ikony: `node scripts/brand/render.mjs`. Program na komputer ma ją w `main` (PR 268), pierwsze wydanie z nią to 0.6.0: nazwa, ikony, identyfikator `app.humaday.desktop` z dawnym `guid` instalatora, więc aktualizacja zastępuje 0.5.1. Osobne etapy: telefon, adresy i domeny, baza.
 - **Asystent** działa tylko na kontach z `profiles.assistant_enabled`.
 
 ## W toku
