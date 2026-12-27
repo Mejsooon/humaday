@@ -40,6 +40,18 @@ export async function siteOrigin(): Promise<string> {
   return `${proto}://${host}`;
 }
 
+// Both addresses of the app. The old one stays for installed programs and phones that have it built in.
+const APP_ORIGINS = ["https://humaday.app", "https://rhytm-v2.vercel.app"];
+
+// Google must return to the address where the sign-in started, because the PKCE verifier is in that address's cookies.
+// The Host header can be forged, so it only chooses between the app's own addresses.
+export async function signInOrigin(): Promise<string> {
+  const main = await siteOrigin();
+  const requestHeaders = await headers();
+  const current = `https://${requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host")}`;
+  return APP_ORIGINS.includes(current) ? current : main;
+}
+
 const isRateLimit = (error: AuthError) => error.code === "over_request_rate_limit" || error.status === 429;
 
 // "password": a wrong attempt. An unconfirmed e-mail counts too, because Supabase says that only after the right
