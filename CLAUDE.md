@@ -22,7 +22,11 @@ Każda rozmowa zaczyna się od przeczytania dwóch plików:
 
 1. **Pełny redesign webu od A do Z** według makiet z kanwy, sekcja po sekcji, tylko układ na laptopa.
 2. **Potem aplikacja desktopowa w Electronie** (Windows i macOS), zbudowana z tego webu.
-3. **Telefon w Expo (iOS i Android)**, od decyzji Mejsona z 2026-12-24: osobna aplikacja w `mobile/` według artefaktu „Rhytm Mobile Design” (`3b7353cd-09e7-4264-94fd-95dd64c9899a`), który jest dla telefonu wiążący tak jak kanwa webu dla webu. Projekt i pakiety: `docs/superpowers/specs/2026-12-24-aplikacja-mobilna-design.md`.
+3. **Telefon w Expo (iOS i Android)**, od decyzji Mejsona z 2026-12-24: osobna aplikacja w `mobile/` według dwóch kanw, które są dla telefonu wiążące tak jak kanwa webu dla webu. Projekt i pakiety: `docs/superpowers/specs/2026-12-24-aplikacja-mobilna-design.md`.
+   - **„Humaday Mobile Design (1)”** (`3b7353cd-09e7-4264-94fd-95dd64c9899a`): cała aplikacja w jednym telefonie, onboarding i logowanie, Dziś, Kalendarz, Nawyki i sen, Moduły, Sport, Pieniądze, Nauka, Projekty, Podróże, Odżywianie.
+   - **„Humaday Mobile Design (2)”** (`b8e6400f-4817-4c7d-a35f-ec0f270e3593`): Hasła, Strony, Ustawienia, Powiadomienia, Asystent, Pomoc i opinie.
+   - Na planszy jest najwyżej jeden ekran (decyzja Mejsona z 2026-12-27). Pliki źródłowe ekranów (`MToday`, `MSport` i pozostałe) są na obu kanwach, więc zmianę w takim pliku zapisz na obu.
+   - Od 2026-12-27 obowiązuje nowy wygląd i onboarding z tych kanw. Kod w `mobile/` ma jeszcze stary; lista różnic jest w dzienniku z tego dnia.
 
 Web zostaje tylko na laptopa: widoków poniżej 800 px, makiet telefonu w `docs/design/mockups` i przebiegu `mobile` w e2e nadal nie ma.
 
