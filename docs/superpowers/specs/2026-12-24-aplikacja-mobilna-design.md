@@ -7,7 +7,7 @@
 rhytm ma być pod ręką tam, gdzie dzieje się dzień: na siłowni, w drodze i wieczorem w łóżku. Telefon pyta „Jak poszło?”, zapisuje trening w trakcie i odhacza nawyki, a dane są te same co na komputerze.
 
 **Dobrze zrobione oznacza:**
-- każdy ekran zgadza się z makietą z kanw „Humaday Mobile Design 1” i „Humaday Mobile Design 2” (do 27.12.2026 jedna kanwa „Rhytm Mobile Design”);
+- każdy ekran zgadza się z makietą z kanw „Humaday Mobile Design (1)” i „Humaday Mobile Design (2)” (do 27.12.2026 jedna kanwa „Rhytm Mobile Design”);
 - zmiana na telefonie jest widoczna na komputerze po odświeżeniu i odwrotnie;
 - zasady (serie, limity, powtarzanie bloków) mają jedno źródło w kodzie;
 - brak zasięgu nie kasuje treningu ani odhaczeń.

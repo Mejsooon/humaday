@@ -1,6 +1,6 @@
 # Telefon (Expo)
 
-- Projekt: `docs/superpowers/specs/2026-12-24-aplikacja-mobilna-design.md`. Wygląd: kanwy „Humaday Mobile Design 1” i „Humaday Mobile Design 2” (podział w głównym `CLAUDE.md`). Makieta wygrywa z poradami Expo o natywnych kontrolkach.
+- Projekt: `docs/superpowers/specs/2026-12-24-aplikacja-mobilna-design.md`. Wygląd: kanwy „Humaday Mobile Design (1)” i „Humaday Mobile Design (2)” (podział w głównym `CLAUDE.md`). Makieta wygrywa z poradami Expo o natywnych kontrolkach.
 - Expo zmienia się co wydanie. Przed użyciem API czytaj `https://docs.expo.dev/versions/v58.0.0/` (dopisz `.md` do adresu), nie pamięć.
 - Paczki dodawaj przez `pnpm exec expo install <paczka>`, nie przez `pnpm add`.
 - `@/…` to wspólny kod webu (`../src`), tylko pliki bez Next.js, Reacta i przeglądarki. Pilnuje tego `src/shared.test.ts`. `~/…` to kod telefonu.
