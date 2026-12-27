@@ -11,6 +11,8 @@ import { hasConsent, isOutdated } from "@/features/assistant/access";
 import { loadEnabledAccess } from "@/features/assistant/load-chat";
 import { loadHistorySummary, loadUsage as loadAssistantUsage } from "@/features/assistant/load-conversations";
 import { loadRecentRows, toView } from "@/features/assistant/changes/change-store";
+import { loadGoalLinks, loadLinkOptions } from "@/features/assistant/memory/goal-links";
+import { GOAL_AREAS } from "@/features/assistant/memory/goals";
 import { loadMemories } from "@/features/assistant/memory/memory-store";
 import { offeredModules } from "@/features/assistant/sources";
 import { AssistantTab } from "@/features/settings/assistant-tab";
@@ -210,7 +212,7 @@ async function Assistant() {
 
   const access = await loadEnabledAccess(supabase, user.id);
   if (!access) notFound();
-  const [usage, history, recent, memories, { timezone, today, clock }] = await Promise.all([
+  const [usage, history, recent, memories, { timezone, today, clock, weekStart }] = await Promise.all([
     loadAssistantUsage(supabase),
     loadHistorySummary(supabase, user.id),
     loadRecentRows(supabase, user.id),
@@ -218,6 +220,11 @@ async function Assistant() {
     loadTripProfile(supabase, user.id),
   ]);
   const offered = offeredModules(access.accountModules);
+  const areas = Object.values(GOAL_AREAS).filter(({ source }) => offered.some((key) => key === source));
+  const [linked, options] = await Promise.all([
+    loadGoalLinks(supabase, user.id, memories, today),
+    loadLinkOptions(supabase, user.id, today, areas.flatMap(({ link }) => link ?? [])),
+  ]);
   return (
     <AssistantTab
       plan={access.plan}
@@ -233,6 +240,7 @@ async function Assistant() {
       addressForm={access.addressForm}
       talk={{ habitReviewOn: access.habitReviewOn, returnsOn: access.returnsOn, memoryOn: access.memoryOn }}
       memories={memories}
+      links={{ linked: Object.fromEntries(linked), options, weekStart }}
       history={history}
     />
   );

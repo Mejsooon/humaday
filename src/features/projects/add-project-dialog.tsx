@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ReasonField, saveReason, undoBoth } from "@/features/assistant/memory/reason-field";
 import { LINK } from "@/features/learn/courses-side";
 import { plPlural } from "@/features/sport/model";
 import { DateField, FERR, FLD, INPUT, SEG, SwitchRow, useSave, useUndoToast } from "@/features/sport/sport-dialog";
@@ -107,6 +108,7 @@ export function AddProjectDialog({
   const [due, setDue] = useState<IsoDate | null>(null);
   const [repo, setRepo] = useState("");
   const [description, setDescription] = useState("");
+  const [reason, setReason] = useState("");
   const [milestones, setMilestones] = useState<{ key: number; name: string; to: IsoDate | null }[]>([{ key: 0, name: "", to: null }]);
   const series = useSeries({ saved: null, enabled: false, planHours: 3, today: data.today });
   // Empty fields turn red only after an attempt to go on, and only the step on the screen is checked
@@ -198,9 +200,10 @@ export function AddProjectDialog({
     const result = await send(() => addProject(values));
     if (!result) return;
     if (!result.ok) return setError(result.message);
-    const { undo, notice } = "undo" in result ? result : {};
+    const { undo, notice, id } = "undo" in result ? result : {};
+    const goalId = id ? await saveReason({ text: title, reason, area: "projects", linkKind: "project", linkId: id, targetOn: due }) : null;
     const blocks = notice ? NO_ROOM : values.series ? ` · bloki: ${seriesLabel(values.series)}${state === "plan" ? ", od startu" : ""}` : "";
-    undoToast(`Dodano „${title}”${valid.length > 0 ? ` · ${milestonesLabel(valid.length)}` : ""}${blocks}`, undo === undefined ? undefined : () => undoProject(undo));
+    undoToast(`Dodano „${title}”${valid.length > 0 ? ` · ${milestonesLabel(valid.length)}` : ""}${blocks}`, undo === undefined ? undefined : () => undoBoth(() => undoProject(undo), goalId));
     onSaved(values);
     onClose();
   }
@@ -265,6 +268,8 @@ export function AddProjectDialog({
               className={cn(DESCRIPTION, "min-h-[58px]")}
             />
           </div>
+
+          <ReasonField value={reason} onChange={setReason} />
     </>,
     <>
           <div className="grid grid-cols-2 items-start gap-4">

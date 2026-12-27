@@ -57,7 +57,7 @@ describe("first run", () => {
     await user.click(screen.getByRole("switch", { name: /Nawyki/ }));
     expect(screen.getByText("Co może czytać · 2 z 5")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Zacznij" }));
-    expect(saveConsent).toHaveBeenCalledExactlyOnceWith(["habits", "money"], null, 7, false, false);
+    expect(saveConsent).toHaveBeenCalledExactlyOnceWith(["habits", "money"], null, 8, false, false);
 
     // The action refreshes the layout; nothing is pinned, the server picks
     rerender(<ChatScreen data={data({ access: { ...access, readModules: ["habits", "money"], sources: ["sleep", "habits", "money"] } })}>{null}</ChatScreen>);
@@ -73,7 +73,7 @@ describe("first run", () => {
     for (const s of readSwitches()) expect(s).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Odznacz wszystkie" }));
     await user.click(screen.getByRole("button", { name: "Zacznij bez danych" }));
-    expect(saveConsent).toHaveBeenCalledExactlyOnceWith([], null, 7, false, false);
+    expect(saveConsent).toHaveBeenCalledExactlyOnceWith([], null, 8, false, false);
   });
 
   it("changes are off until asked for, and end with the last module that can be changed", async () => {
@@ -93,7 +93,7 @@ describe("first run", () => {
     await user.click(changes);
     await user.click(screen.getByRole("switch", { name: /Pieniądze/ }));
     await user.click(screen.getByRole("button", { name: "Zacznij" }));
-    expect(saveConsent).toHaveBeenCalledExactlyOnceWith(["calendar", "money"], null, 7, true, false);
+    expect(saveConsent).toHaveBeenCalledExactlyOnceWith(["calendar", "money"], null, 8, true, false);
   });
 
   it("the web is off until asked for, also without any module, and is saved with the consent", async () => {
@@ -108,7 +108,7 @@ describe("first run", () => {
     await user.click(screen.getByRole("button", { name: "Odznacz wszystkie" }));
     await user.click(web);
     await user.click(screen.getByRole("button", { name: "Zacznij bez danych" }));
-    expect(saveConsent).toHaveBeenCalledExactlyOnceWith([], null, 7, false, true);
+    expect(saveConsent).toHaveBeenCalledExactlyOnceWith([], null, 8, false, true);
   });
 
   it("the form of address is asked for too, neutral unless changed, and saved before the consent", async () => {

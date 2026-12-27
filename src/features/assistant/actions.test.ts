@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect }));
 
-import { deleteAllConversations, deleteConversation, dropReturn, editMemory, forgetMemories, forgetMemory, openConversation, rateAnswer, restoreMemories, saveAddressForm, saveChangeModules, saveConsent, saveTalkSwitch, saveWebSearch, setConversationSources, setReturn, stopAnswer, waitForData, withdrawConsent } from "./actions";
+import { deleteAllConversations, deleteConversation, dropReturn, editMemory, forgetMemories, forgetMemory, openConversation, rateAnswer, restoreMemories, saveAddressForm, saveChangeModules, saveConsent, saveGoal, saveOnboardingAnswers, saveTalkSwitch, saveWebSearch, setConversationSources, setReturn, stopAnswer, waitForData, withdrawConsent } from "./actions";
 import { loadAccess } from "./access";
 import type { ReadModule } from "./sources";
 
@@ -347,7 +347,7 @@ describe("returns and memory", () => {
     meanwhile = null;
     const message = (id: string, seq: number, role: string, text: string, details: object = {}, user_id = "u1", sources: string[] = []) => ({ id, seq, role, text, details, user_id, conversation_id: ID, status: "done", sources, rating: null, created_at: "2026-11-17T10:00:00Z" });
     tables = {
-      profiles: [{ user_id: "u1", timezone: "Europe/Warsaw" }],
+      profiles: [{ user_id: "u1", timezone: "Europe/Warsaw", health_consent: true }],
       assistant_messages: [message("q0", 1, "user", "Dawne"), message("q1", 2, "user", "😀".repeat(201)), message(ID, 3, "assistant", "Jeszcze nie wiem.", { citations: {}, counts: [], suggestions: [], unverified: [], need }, "u1", ["sleep"]), message(OTHER, 4, "assistant", "x", { citations: {}, counts: [], suggestions: [], unverified: [], need }, "u2")],
       assistant_returns: [],
       assistant_habit_reviews: [],
@@ -363,6 +363,37 @@ describe("returns and memory", () => {
     createClient.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) }, from: db.from });
   });
   afterEach(() => void vi.useRealTimers());
+
+  const GOAL = { text: "Start na 10 km", reason: "Chcę biegać", area: "sport" as const, linkKind: null, linkId: null, targetAmount: null, targetOn: null, isMain: false };
+
+  it("a goal is saved only with the consent to health data, without secrets and up to the limit", async () => {
+    expect(await saveGoal(null, { ...GOAL, reason: "hasło: Kot123!x" })).toMatchObject({ ok: false });
+    tables.profiles[0].health_consent = false;
+    expect(await saveGoal(null, GOAL)).toMatchObject({ ok: false });
+    tables.profiles[0].health_consent = true;
+    expect(await saveGoal(null, GOAL)).toMatchObject({ ok: true });
+    expect(tables.assistant_memories.at(-1)).toMatchObject({ user_id: "u1", kind: "goal", text: "Start na 10 km", reason: "Chcę biegać", area: "sport", origin: "settings" });
+    for (let n = 1; n < 10; n++) expect(await saveGoal(null, { ...GOAL, text: `Cel ${n}` })).toMatchObject({ ok: true });
+    expect(await saveGoal(null, { ...GOAL, text: "Za dużo" })).toMatchObject({ ok: false });
+  });
+
+  it("only an own goal is corrected, never another memory", async () => {
+    tables.assistant_memories.push({ id: "c0000000-0000-4000-8000-000000000003", user_id: "u2", kind: "goal", text: "Cudzy cel" });
+    for (const id of [ID, "c0000000-0000-4000-8000-000000000003"]) expect(await saveGoal(id, GOAL)).toMatchObject({ ok: false });
+    expect(tables.assistant_memories.map((m) => m.text)).toEqual(["Ma psa", "Cudze", "Cudzy cel"]);
+  });
+
+  it("the first answers of the phone are saved once, and only after the consent to health data", async () => {
+    const answers = { topic: "training", reason: 2, hardest: "evening" } as const;
+    tables.profiles[0].health_consent = null;
+    expect(await saveOnboardingAnswers(answers)).toMatchObject({ ok: false });
+    tables.profiles[0].health_consent = true;
+    for (let n = 0; n < 2; n++) expect(await saveOnboardingAnswers(answers)).toEqual({ ok: true });
+    expect(tables.assistant_memories.slice(2).map((m) => [m.kind, m.text, m.reason, m.origin])).toEqual([
+      ["goal", "Regularnie trenować", "dla spokojnej głowy", "onboarding"],
+      ["difficulty", "Wieczorem najtrudniej to zmieścić", null, "onboarding"],
+    ]);
+  });
 
   it("a day is set by hand, from tomorrow on the clock of the person", async () => {
     for (const date of ["2026-11-18", "2027-05-18", "2026-02-30"]) expect(await setReturn(ID, date), date).toMatchObject({ ok: false });

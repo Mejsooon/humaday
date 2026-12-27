@@ -2,10 +2,8 @@
 // answer is saved, so a stopped or deleted answer changes nothing.
 import { loadFood } from "@/features/food/load-food";
 import { MAX_WEEKS_AHEAD } from "@/features/food/model";
-import { loadLearn } from "@/features/learn/load-learn";
-import { loadMoney } from "@/features/money/load-money";
 import { loadSport } from "@/features/sport/load-sport";
-import { loadTravel, loadTripProfile } from "@/features/travel/load-travel";
+import { loadTripProfile } from "@/features/travel/load-travel";
 import { localClock } from "@/features/travel/model";
 import { hasConsent, loadAccess } from "./access";
 import { CHECK_STEP, countLine, createSteps, FIRST_STEP, JOIN_STEP, planLine, readLine, searchLine, WRITE_STEP, writingLine } from "./agent/steps";

@@ -27,8 +27,8 @@ beforeEach(() => {
 it("tells where each thing comes from, the newest first", () => {
   render(card([DOG, CODE]));
   expect(screen.getByText("2 rzeczy")).toBeInTheDocument();
-  expect(screen.getByText("z rozmowy „Drony” · dziś")).toBeInTheDocument();
-  expect(screen.getByText("z usuniętej rozmowy · pt. 13.11")).toBeInTheDocument();
+  expect(screen.getByText("zwyczaj · z rozmowy „Drony” · dziś")).toBeInTheDocument();
+  expect(screen.getByText("zwyczaj · z usuniętej rozmowy · pt. 13.11")).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: /^Popraw/ }).map((b) => b.getAttribute("aria-label"))).toEqual(["Popraw: W środy pracuje", "Popraw: Ma psa"]);
 });
 
