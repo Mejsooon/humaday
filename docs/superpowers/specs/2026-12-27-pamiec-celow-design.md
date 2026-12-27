@@ -192,7 +192,7 @@ O aparacie nie ma słowa, bo cel z wyłączonego obszaru w ogóle nie trafia do 
 
 ## Ekrany na laptopa
 
-1. **Ustawienia → Asystent → „Co o Tobie pamiętam”:** na górze „Cele” (powód, obszar, „Najważniejszy”, „Popraw”, „Zapomnij”, „Dodaj cel”), niżej „Trudności i preferencje”, „Samopoczucie” i „Pozostałe”, każda rzecz z datą i źródłem.
+1. **Ustawienia → Asystent:** nowa sekcja „Cele” (powód, obszar, „Najważniejszy”, „Popraw”, „Zapomnij”, „Dodaj cel” z własnym oknem) nad „Co o Tobie pamiętam”. W pamięci każdy wpis ma na początku opisu rodzaj: zwyczaj, trudność, upodobanie albo samopoczucie. Osobnych grup nie ma, bo przy kilku wpisach dawałyby same nagłówki.
 2. **Okno celu:** co, po co, obszar, powiązana rzecz, kwota i data.
 3. **Rozmowa:** wiersz „Wzięte pod uwagę”.
 4. **Nowy nawyk i nowy projekt:** pole „Po co Ci to?”.

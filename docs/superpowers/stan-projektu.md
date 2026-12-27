@@ -15,7 +15,7 @@ Ostatnia aktualizacja: 2026-12-26 (nowa marka w webie; okno „Wybierz termin”
 
 ## W toku
 
-- `feat/assistant-goals-memory`: pamięć celów asystenta i rady, które z niej korzystają. Projekt `specs/2026-12-27-pamiec-celow-design.md` czeka na akceptację Mejsona; kodu i makiet jeszcze nie ma.
+- `feat/assistant-goals-memory`: pamięć celów asystenta i rady, które z niej korzystają. Projekt `specs/2026-12-27-pamiec-celow-design.md` przyjęty 27.12. Szkic makiet w kopii repo czeka na akceptację Mejsona, kanwa jest jeszcze stara; kodu nie ma.
 - `docs/strona-asystent-plany` (PR 144): dzienniki strony, filmów i rolek z innych rozmów. Nie zamykać ani nie usuwać, bo tych wpisów nie ma w `main`. Scalenie wymaga połączenia dzienników z 19 i 21–23.12.
 - `docs/makiety-dzis-2212`: makiety telefonu i ich dziennik, osobna rozmowa.
 
