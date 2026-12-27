@@ -75,8 +75,8 @@ insert into public.sport_sessions (user_id, type, title, start_local, template_i
 select pg_temp.a(), 'gym', 'Interwały', d.day + time '17:00', '00000000-0000-0000-0000-0000000db0f1', d.day + time '20:00'
 from unnest(array[date '2026-12-06', date '2026-12-08', date '2026-12-10']) as d (day);
 select is(pg_temp.evening('2026-12-11'), array['Nauka: nie wyszło trzeci raz', 'Interwały: nie wyszło trzeci raz'], 'a training that did not work out three times');
-insert into public.blocks (id, user_id, title, start_local, duration_min, timezone)
-values ('00000000-0000-0000-0000-0000000db002', pg_temp.a(), 'Projekt', '2026-12-20 10:00', 60, 'UTC');
+insert into public.blocks (id, user_id, title, start_local, duration_min, timezone, updated_at)
+values ('00000000-0000-0000-0000-0000000db002', pg_temp.a(), 'Projekt', '2026-12-20 10:00', 60, 'UTC', '2026-12-01');
 insert into public.block_statuses (block_id, user_id, occurrence_date, moves, moved_at)
 values ('00000000-0000-0000-0000-0000000db002', pg_temp.a(), '2026-12-20', 3, '2026-12-11 12:00');
 select is(cardinality(pg_temp.evening('2026-12-12')), 2, 'a third one in the week waits');
