@@ -32,7 +32,7 @@ export function ReasonField({ value, onChange }: { value: string; onChange: (val
 // The id of the new goal, null when there is nothing to save. The habit or the project is stored already, so a failure is only told.
 export async function saveReason({ text, reason, ...goal }: Pick<GoalInput, "area" | "linkKind" | "linkId" | "targetOn"> & { text: string; reason: string }): Promise<string | null> {
   if (!reason.trim()) return null;
-  const result = await saveGoal(null, { ...goal, text, reason, targetAmount: null, isMain: false }, goal.linkKind === "habit" ? "habit" : "project").catch(() => null);
+  const result = await saveGoal(null, { ...goal, text: text.slice(0, MAX_GOAL_CHARS), reason, targetAmount: null, isMain: false }, goal.linkKind === "habit" ? "habit" : "project").catch(() => null);
   if (!result?.ok) toast.error(`Powód się nie zapisał. ${result?.message ?? "Dodasz go w Ustawieniach asystenta."}`);
   return result?.id ?? null;
 }

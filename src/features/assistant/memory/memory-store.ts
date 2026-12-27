@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { IsoDate } from "@/components/controls/calendar-math";
 import type { Database } from "@/types/database";
 import { clean } from "../context/facts";
-import { GOAL_AREAS, isStale, type GoalFields, type GoalInput } from "./goals";
+import { GOAL_AREAS, isStale, MAX_GOALS, type GoalFields, type GoalInput } from "./goals";
 
 type Db = SupabaseClient<Database>;
 
@@ -49,21 +49,24 @@ export async function storeMemories(supabase: Db, userId: string, items: NewMemo
 }
 
 // What the person has just confirmed or added to a goal
-export type KeptMemory = { id: string } & Partial<Pick<GoalFields, "reason" | "targetAmount" | "targetOn">>;
-export async function keepMemory(supabase: Db, userId: string, { id, reason, targetAmount, targetOn }: KeptMemory): Promise<void> {
-  const { error } = await supabase.from("assistant_memories").update({ confirmed_at: new Date().toISOString(), ...(reason && { reason }), ...(targetAmount && { target_amount: targetAmount }), ...(targetOn && { target_on: targetOn }) }).eq("id", id).eq("user_id", userId);
+export type KeptMemory = { id: string; text?: string } & Partial<Pick<GoalFields, "reason" | "targetAmount" | "targetOn">>;
+export async function keepMemory(supabase: Db, userId: string, { id, text, reason, targetAmount, targetOn }: KeptMemory): Promise<void> {
+  const { error } = await supabase.from("assistant_memories").update({ confirmed_at: new Date().toISOString(), ...(text && { text }), ...(reason && { reason }), ...(targetAmount && { target_amount: targetAmount }), ...(targetOn && { target_on: targetOn }) }).eq("id", id).eq("user_id", userId);
   if (error) throw new Error(`Assistant memory not kept: ${error.code}`);
 }
 
-// The same things again after "Cofnij", with their day. false = they would not fit. A thing that is still there stays as it is.
-export async function restoreMemories(supabase: Db, userId: string, rows: Omit<MemoryView, "conversationTitle">[]): Promise<boolean> {
+// The same things again after "Cofnij", with their day. Returns what has no room for them, null = they are back. A thing that is still there stays as it is.
+export async function restoreMemories(supabase: Db, userId: string, rows: Omit<MemoryView, "conversationTitle">[]): Promise<"memories" | "goals" | null> {
   const [stored, talks] = await Promise.all([
-    supabase.from("assistant_memories").select("id, is_main").eq("user_id", userId),
+    supabase.from("assistant_memories").select("id, is_main, kind").eq("user_id", userId),
     supabase.from("assistant_conversations").select("id").eq("user_id", userId).in("id", rows.flatMap((r) => r.conversationId ?? [])),
   ]);
   const error = stored.error ?? talks.error;
   if (error) throw new Error(`Assistant memories: ${error.code}`);
-  if (new Set([...stored.data!, ...rows].map((r) => r.id)).size > MAX_MEMORIES) return false;
+  const together = (list: { id: string; kind?: string }[]) => new Set(list.map((r) => r.id)).size;
+  const all = [...stored.data!, ...rows];
+  if (together(all) > MAX_MEMORIES) return "memories";
+  if (together(all.filter((r) => r.kind === "goal")) > MAX_GOALS) return "goals";
   const known = new Set(talks.data!.map((c) => c.id));
   // The place of the most important goal may have been given to another one meanwhile
   const hasMain = stored.data!.some((r) => r.is_main);
@@ -76,7 +79,7 @@ export async function restoreMemories(supabase: Db, userId: string, rows: Omit<M
     { onConflict: "id", ignoreDuplicates: true },
   );
   if (failed) throw new Error(`Assistant memories not restored: ${failed.code}`);
-  return true;
+  return null;
 }
 
 export async function deleteMemories(supabase: Db, userId: string, ids: string[]): Promise<void> {

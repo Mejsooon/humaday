@@ -1,6 +1,6 @@
 # Pamięć celów asystenta: plan wdrożenia
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Asystent zna cele, powody i trudności osoby, radzi z ich pomocą i sam zaczyna rozmowę, gdy coś kilka razy nie wyjdzie.
 
@@ -40,8 +40,8 @@
 - `facts`: `{kind: missed|moved|deadline|budget, title, times?, reasons?, isHealth, goalId?, tripId?, days?}`.
 - `add_assistant_nudges(p_now timestamptz, p_user uuid default null)`; `reserve_assistant_nudge(p_user uuid, p_conversation uuid) returns jsonb` (rodzaj `nudge`, 0,10 USD z góry, raz na rozmowę); `notification_settings.nudge_enabled default true`; rodzaj `nudge` w `notifications` i `push_log`.
 
-- [ ] pgTAP: obce konto nic nie widzi; pola celu tylko przy celu; drugi najważniejszy zdejmuje pierwszy; stary zapis bez nowych kolumn działa; trzy niezrobione z rzędu dają jedno powiadomienie i sprawę, dwa nie; zrobione zeruje licznik; dzień drugi nie powtarza; trzecia sprawa w tygodniu czeka; stara zgoda, wyłączone powroty, przełącznik, moduł i zdrowie blokują; powód celu nie stoi w tekście; budżet i termin; rezerwacja raz na rozmowę.
-- [ ] Migracja, typy, eksport, commit. pgTAP biegnie w CI.
+- [x] pgTAP: obce konto nic nie widzi; pola celu tylko przy celu; drugi najważniejszy zdejmuje pierwszy; stary zapis bez nowych kolumn działa; trzy niezrobione z rzędu dają jedno powiadomienie i sprawę, dwa nie; zrobione zeruje licznik; dzień drugi nie powtarza; trzecia sprawa w tygodniu czeka; stara zgoda, wyłączone powroty, przełącznik, moduł i zdrowie blokują; powód celu nie stoi w tekście; budżet i termin; rezerwacja raz na rozmowę.
+- [x] Migracja, typy, eksport, commit. pgTAP biegnie w CI.
 
 ### Task 2: Pamięć i cele na serwerze
 
@@ -53,8 +53,8 @@
 - `loadGoalLinks(supabase, userId, goals): Promise<Map<string, GoalLink>>`, `loadLinkOptions(supabase, userId): Promise<LinkOptions>`.
 - Akcje: `saveGoal(id: string | null, input: GoalInput, origin?: "settings" | "habit" | "project"): Promise<ActionResult & {id?: string}>`, `saveOnboardingAnswers({topic, reason, hardest})`.
 
-- [ ] Testy: progi 14/60/90/180 dni, cel z wyłączonego modułu odpada, karta i hasło odrzucone, a „10 km w 50 min” nie, 1900 zł do końca maja od 27.12 to 380 zł na miesiąc, jedenasty cel odrzucony, brak zgody na zdrowie odrzuca, „Cofnij” oddaje powód i nie zabiera miejsca najważniejszemu.
-- [ ] Kod, testy zielone, commit.
+- [x] Testy: progi 14/60/90/180 dni, cel z wyłączonego modułu odpada, karta i hasło odrzucone, a „10 km w 50 min” nie, 1900 zł do końca maja od 27.12 to 380 zł na miesiąc, jedenasty cel odrzucony, brak zgody na zdrowie odrzuca, „Cofnij” oddaje powód i nie zabiera miejsca najważniejszemu.
+- [x] Kod, testy zielone, commit.
 
 ### Task 3: Asystent
 
@@ -62,8 +62,8 @@
 
 **Produces:** `remember` z `kind`, `reason`, `area`, `target_on`, `target_amount`; `keep_memory {id, quote, reason?, target_on?, target_amount?}` (potwierdza albo uzupełnia); `check_goals {ids}`; `AnswerDetails.goals?: {id, text}[]` ułożone przez kod z wywołań `check_goals`.
 
-- [ ] Testy: nagłówek ma cel z powodem i terminem, a nie ma celu z wyłączonego modułu ani starego samopoczucia; powód bez pokrycia w wiadomości odrzucony; `check_goals` zwraca liczby i wpisuje cele do `details.goals`; po szukaniu w sieci nic się nie zmienia; zgoda w wersji 7 jest nieaktualna.
-- [ ] Kod, testy zielone, commit.
+- [x] Testy: nagłówek ma cel z powodem i terminem, a nie ma celu z wyłączonego modułu ani starego samopoczucia; powód bez pokrycia w wiadomości odrzucony; `check_goals` zwraca liczby i wpisuje cele do `details.goals`; po szukaniu w sieci nic się nie zmienia; zgoda w wersji 7 jest nieaktualna.
+- [x] Kod, testy zielone, commit.
 
 ### Task 4: Sprawa i rozmowa, którą zaczyna asystent
 
@@ -71,18 +71,18 @@
 
 **Produces:** `startNudge(supabase, userId, id): Promise<(() => Promise<void>) | null>`: zakłada rozmowę i oddaje resztę pracy do `after()`; `null` = nic do zrobienia.
 
-- [ ] Testy: drugie otwarcie nic nie zakłada; limit albo błąd modelu daje gotowe zdanie i pytanie; wyłączone powroty dają 404 bez rozmowy; usunięta rozmowa nie wraca; przerwana wiadomość dostaje gotowe zdanie.
-- [ ] Kod, testy zielone, commit.
+- [x] Testy: drugie otwarcie nic nie zakłada; limit albo błąd modelu daje gotowe zdanie i pytanie; wyłączone powroty dają 404 bez rozmowy; usunięta rozmowa nie wraca; przerwana wiadomość dostaje gotowe zdanie.
+- [x] Kod, testy zielone, commit.
 
 ### Task 5: Ekrany
 
 **Files:** Create `src/features/settings/assistant-goals.tsx`, `goal-dialog.tsx`, `src/features/assistant/memory/goals-row.tsx`, `reason-field.tsx`; modify `assistant-memory.tsx`, `assistant-tab.tsx`, `answer-message.tsx`, `habit-dialog.tsx`, `add-project-dialog.tsx`, strona ustawień. Kilka testów zachowania.
 
-- [ ] Testy: „Zapomnij” i „Cofnij” celu oddaje wszystkie pola; „Zapisz” nieaktywne bez treści; bez zgody na zdrowie „Dodaj cel” nieaktywne i pole „Po co Ci to?” ukryte; nowy nawyk z powodem zapisuje cel powiązany z nawykiem, a „Cofnij” usuwa oba.
-- [ ] Zrzuty 1440 i 1920 porównane z makietami, poprawki makiet i kanwy, commit.
+- [x] Testy: „Zapomnij” i „Cofnij” celu oddaje wszystkie pola; „Zapisz” nieaktywne bez treści; bez zgody na zdrowie „Dodaj cel” nieaktywne i pole „Po co Ci to?” ukryte; nowy nawyk z powodem zapisuje cel powiązany z nawykiem, a „Cofnij” usuwa oba.
+- [x] Zrzuty 1440 i 1920 porównane z makietami, poprawki makiet i kanwy, commit.
 
 ### Task 6: Próby, przegląd i PR
 
-- [ ] `eval/`: przypadki ze specu, do 1 USD razem; koszt pytania wpisany do specu.
-- [ ] e2e: otwarcie sprawy z dzwonka na próbnym modelu.
-- [ ] Niezależny przegląd całej gałęzi, poprawki, `pnpm -s test`, `typecheck`, `lint`, PR, zielone CI, dziennik, stan projektu, „Do decyzji”.
+- [x] `eval/`: przypadki ze specu, do 1 USD razem; koszt pytania wpisany do specu.
+- [x] e2e: otwarcie sprawy z dzwonka na próbnym modelu.
+- [x] Niezależny przegląd całej gałęzi, poprawki, `pnpm -s test`, `typecheck`, `lint`, PR, zielone CI, dziennik, stan projektu, „Do decyzji”.

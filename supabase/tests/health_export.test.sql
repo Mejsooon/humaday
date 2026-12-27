@@ -17,7 +17,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000bd001","r
 select is(
   (select array_agg(k.key order by k.key collate "C") from jsonb_object_keys(public.export_health_data()) as k(key)),
   (select array_agg(p.tablename::text order by p.tablename::text collate "C") from pg_policies as p
-    where p.schemaname = 'public' and p.policyname = p.tablename || '_health_consent' and p.tablename <> 'notifications'),
+    where p.schemaname = 'public' and (p.policyname = p.tablename || '_health_consent' and p.tablename <> 'notifications' or p.policyname = 'assistant_nudges_select_own')),
   'the same tables as the ones closed without the consent');
 
 set local role authenticated;

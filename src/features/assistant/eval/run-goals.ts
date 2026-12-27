@@ -64,7 +64,7 @@ export async function askWithGoals({ say, goals, without = [], isNudge }: GoalCa
     ...(isNudge && { toolNames: ["read", "find_items", "check_goals", "ask"] }),
     extraTools: {
       ...goalTools({ memories, used, today: TODAY, mayUse: (source) => allowed.includes(source), links: async () => LINKS }),
-      ...noteTools({ notes, question: say, today: TODAY, memoryOn: true, returnsOn: true, isFromWeb: () => false, memories, room: { all: 40, goals: 8 }, mayRead: async (source) => allowed.includes(source), measure: async () => NO_NEED as never }),
+      ...noteTools({ notes, question: say, today: TODAY, memoryOn: true, returnsOn: true, isFromWeb: () => false, memories, room: { all: 40, goals: 8 }, mayRead: async (source) => allowed.includes(source), mayUse: (source) => allowed.includes(source), measure: async () => NO_NEED as never }),
     },
   });
   return { ...answer, goals: used.map(({ id }) => id), notes };

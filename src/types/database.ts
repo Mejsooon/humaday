@@ -298,6 +298,7 @@ export type Database = {
           id: string;
           is_health: boolean;
           opened_at: string | null;
+          reserved_at: string | null;
           topic: string;
           user_id: string;
         };
@@ -308,6 +309,7 @@ export type Database = {
           id?: string;
           is_health: boolean;
           opened_at?: string | null;
+          reserved_at?: string | null;
           topic: string;
           user_id: string;
         };

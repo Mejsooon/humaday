@@ -100,8 +100,11 @@ export async function openConversationOf(supabase: Db, userId: string, id: strin
     const { error } = await supabase.from("assistant_conversations").insert({ id, user_id: userId, title: titleOf(nudge.facts.title), sources: nudge.sources, last_message_at: now, opened_at: now });
     // 23505: opened at the same time in another window
     if (error && error.code !== "23505") throw new Error(`Assistant nudge conversation: ${error.code}`);
-    const { error: openedError } = await supabase.from("assistant_nudges").update({ opened_at: now }).eq("id", id).eq("user_id", userId);
-    if (openedError) throw new Error(`Assistant nudge not opened: ${openedError.code}`);
+  }
+  // Also for a conversation from an attempt that stopped before this, or it would come back after it is deleted
+  if (!nudge.isOpened) {
+    const { error } = await supabase.from("assistant_nudges").update({ opened_at: now }).eq("id", id).eq("user_id", userId);
+    if (error) throw new Error(`Assistant nudge not opened: ${error.code}`);
   }
   const { error } = await supabase.from("assistant_messages").insert({ id, conversation_id: id, user_id: userId, role: "assistant", status: "pending", text: "", details: { citations: {}, counts: [], suggestions: [], unverified: [], self: true } });
   if (error && error.code !== "23505") throw new Error(`Assistant nudge message: ${error.code}`);

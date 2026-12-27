@@ -498,6 +498,13 @@ describe("returns and memory", () => {
       expect(await restoreMemories([row(ID)])).toEqual({ ok: true });
     });
 
+    it("never goes above 10 goals", async () => {
+      tables.assistant_memories.push(...Array.from({ length: 10 }, (_, n) => ({ id: uid(n + 10), user_id: "u1", text: "x", kind: "goal" })));
+      const goal = { kind: "goal", origin: "settings", reason: null, isMain: false, area: null, linkKind: null, linkId: null, targetAmount: null, targetOn: null, confirmedAt: null };
+      expect(await restoreMemories([row(ID, goal)])).toMatchObject({ ok: false, message: expect.stringContaining("10 celów") });
+      expect(await restoreMemories([row(ID)])).toEqual({ ok: true });
+    });
+
     it("a failed save is told", async () => {
       failing = "insert assistant_memories";
       expect(await restoreMemories([row(ID)])).toMatchObject({ ok: false });

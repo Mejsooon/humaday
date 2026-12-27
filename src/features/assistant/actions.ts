@@ -31,6 +31,7 @@ const NO_CONVERSATION = "Nie znaleziono rozmowy.";
 const NO_CARD = "Tej karty już nie ma.";
 const SECRET = "To wygląda na hasło, numer karty albo klucz. Takich rzeczy tu nie zapisujemy.";
 const FULL = `Pamięć mieści ${MAX_MEMORIES} rzeczy. Zapomnij coś innego i spróbuj ponownie.`;
+const FULL_GOALS = `Możesz mieć ${MAX_GOALS} celów. Zapomnij jeden i spróbuj ponownie.`;
 const NO_MEMORY = "Tego już nie ma na liście.";
 // A return for data that never comes ends without a card
 const DATA_EXPIRES_DAYS = 60;
@@ -339,7 +340,7 @@ export async function saveGoal(id: string | null, input: GoalInput, origin: "set
   const room = await roomLeft(supabase, userId);
   if (!room) return { ok: false, message: SAVE_ERROR };
   if (room.health === false) return { ok: false, message: "Nowy cel dodasz po zgodzie na dane o zdrowiu." };
-  if (room.goals.length >= MAX_GOALS) return { ok: false, message: `Możesz mieć ${MAX_GOALS} celów. Zapomnij jeden i spróbuj ponownie.` };
+  if (room.goals.length >= MAX_GOALS) return { ok: false, message: FULL_GOALS };
   if (room.memories.length >= MAX_MEMORIES) return { ok: false, message: FULL };
   const { data, error } = await goals().insert({ ...values, user_id: userId, kind: "goal", origin }).select("id").single();
   const result = finish({ data: data && [data], error }, SAVE_ERROR);
@@ -386,9 +387,9 @@ export async function restoreMemories(rows: MemoryView[]): Promise<ActionResult>
   const { supabase, userId } = await session();
   const parsed = restoredSchema.safeParse(rows);
   if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  let fits = true;
-  const result = await tried(async () => void (fits = await restoreStoredMemories(supabase, userId, parsed.data)));
-  return fits ? result : { ok: false, message: FULL };
+  let full: "memories" | "goals" | null = null;
+  const result = await tried(async () => void (full = await restoreStoredMemories(supabase, userId, parsed.data)));
+  return full ? { ok: false, message: full === "goals" ? FULL_GOALS : FULL } : result;
 }
 
 export async function withdrawConsent(): Promise<ActionResult> {

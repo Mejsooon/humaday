@@ -49,6 +49,14 @@ it("two windows at once make one conversation, one message and one cost", async 
   expect(askModel.mock.calls[0][1]).toContain("podane powody: ");
 });
 
+it("a conversation that was left without its mark gets it on the next opening", async () => {
+  await open();
+  db.tables.assistant_nudges[0].opened_at = null;
+  db.tables.assistant_messages = [];
+  await open();
+  expect(db.tables.assistant_nudges[0].opened_at).not.toBeNull();
+});
+
 it("a used up limit and a failed model give the ready sentence with a question", async () => {
   for (const fail of [() => reserveNudge.mockResolvedValue({ ok: false, reason: "cost" }), () => askModel.mockRejectedValue(new Error("x")), () => askModel.mockResolvedValue(null)]) {
     db.tables.assistant_conversations = [];

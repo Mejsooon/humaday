@@ -1,5 +1,5 @@
 begin;
-select plan(35);
+select plan(40);
 
 -- A has everything switched on; B is a foreign account. Both live in UTC, and "now" of the tests is 2026-12-10 18:01.
 insert into auth.users (id, email) values
@@ -70,7 +70,7 @@ select ok((select n.facts ->> 'times' = '3' and n.facts -> 'reasons' = '["tired"
   from public.assistant_nudges as n join public.notifications as nt on nt.ref = n.id::text where n.user_id = pg_temp.a()), 'the facts and the address of the conversation');
 
 -- A second topic, and then the limit of the week
-insert into public.workout_templates (id, user_id, name) values ('00000000-0000-0000-0000-0000000db0f1', pg_temp.a(), 'Interwały');
+insert into public.workout_templates (id, user_id, name, plan_since) values ('00000000-0000-0000-0000-0000000db0f1', pg_temp.a(), 'Interwały', '2026-12-01');
 insert into public.sport_sessions (user_id, type, title, start_local, template_id, skipped_at)
 select pg_temp.a(), 'gym', 'Interwały', d.day + time '17:00', '00000000-0000-0000-0000-0000000db0f1', d.day + time '20:00'
 from unnest(array[date '2026-12-06', date '2026-12-08', date '2026-12-10']) as d (day);
@@ -111,6 +111,21 @@ insert into public.block_statuses (block_id, user_id, occurrence_date, status, d
 values ('00000000-0000-0000-0000-0000000db001', pg_temp.a(), '2026-12-10', 'done', '2026-12-10 17:00');
 select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'done once: it counts from the beginning');
 
+-- A changed plan counts from the beginning too
+insert into public.sport_sessions (user_id, type, title, start_local, template_id, template_date, skipped_at)
+select pg_temp.a(), 'gym', 'Interwały', d.day + time '17:00', '00000000-0000-0000-0000-0000000db0f1', d.day, timestamp '2026-12-10 12:00'
+from unnest(array[date '2026-12-04', date '2026-12-06', date '2026-12-08']) as d (day);
+update public.workout_templates as t set plan_since = '2026-12-10' where t.id = '00000000-0000-0000-0000-0000000db0f1';
+select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'the days before a new plan do not count');
+delete from public.workout_templates as t where t.id = '00000000-0000-0000-0000-0000000db0f1';
+select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'nor do those of a deleted one');
+delete from public.sport_sessions as s where s.user_id = pg_temp.a();
+insert into public.block_statuses (block_id, user_id, occurrence_date, moves, moved_at)
+values ('00000000-0000-0000-0000-0000000db002', pg_temp.a(), '2026-12-20', 3, '2026-12-09 12:00');
+update public.blocks as b set updated_at = '2026-12-10 12:00' where b.id = '00000000-0000-0000-0000-0000000db002';
+select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'nor do the moves before a change of the block');
+delete from public.block_statuses as s where s.block_id = '00000000-0000-0000-0000-0000000db002';
+
 -- ---------- Goals ----------
 insert into public.trips (id, user_id, title, country, start_date, end_date, budget, created_at)
 values ('00000000-0000-0000-0000-0000000db0a1', pg_temp.a(), 'Lizbona', 'PT', '2027-03-12', '2027-03-14', 3000, '2026-12-10 12:00');
@@ -130,6 +145,10 @@ select n.id, n.user_id, 'Race' from public.assistant_nudges as n where n.user_id
 select is(
   (select array[public.reserve_assistant_nudge(pg_temp.a(), n.id) ->> 'ok', public.reserve_assistant_nudge(pg_temp.a(), n.id) ->> 'reason'] from public.assistant_nudges as n where n.user_id = pg_temp.a()),
   array['true', 'today'], 'one conversation is paid for once');
+delete from public.assistant_conversations as c where c.user_id = pg_temp.a();
+update public.assistant_nudges as n set opened_at = null where n.user_id = pg_temp.a();
+select is((select public.reserve_assistant_nudge(pg_temp.a(), n.id) ->> 'reason' from public.assistant_nudges as n where n.user_id = pg_temp.a()), 'today', 'also after the conversation was deleted');
+select ok(not has_column_privilege('authenticated', 'public.assistant_nudges', 'reserved_at', 'UPDATE'), 'and the user cannot take that back');
 
 select * from finish();
 rollback;

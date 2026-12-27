@@ -20,7 +20,10 @@ type Clock = Pick<ChatClock, "timezone" | "today">;
 const KIND_NAMES = { plain: "zwyczaj", goal: "cel", difficulty: "trudność", preference: "upodobanie", mood: "samopoczucie" };
 const GHOST = "h-8 px-3 text-[13.5px]";
 
-export function sourceOf({ conversationTitle, createdAt }: MemoryView, { timezone, today }: Clock): string {
+const ORIGINS = { settings: "wpisany w Ustawieniach", habit: "wpisany przy nawyku", project: "wpisany przy projekcie", onboarding: "z pierwszych pytań" };
+
+export function sourceOf({ conversationTitle, createdAt, origin = "chat" }: MemoryView, { timezone, today }: Clock): string {
+  if (origin !== "chat") return ORIGINS[origin];
   const date = localDate(createdAt, timezone);
   return `${conversationTitle === null ? "z usuniętej rozmowy" : `z rozmowy „${conversationTitle}”`} · ${date >= today ? "dziś" : shortDay(date)}`;
 }

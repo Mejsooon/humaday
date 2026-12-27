@@ -14,7 +14,7 @@ import { oneLine } from "../context/facts";
 import { errorText } from "../error-text";
 import { loadGoalLinks } from "../memory/goal-links";
 import { goalTools, type UsedGoal } from "../memory/goal-tools";
-import { AREA_KEYS, isForModel, looksSecret, MAX_GOALS, MEMORY_KINDS } from "../memory/goals";
+import { AREA_KEYS, GOAL_AREAS, isForModel, looksSecret, MAX_GOALS, MEMORY_KINDS } from "../memory/goals";
 import { deleteMemories, keepMemory, loadModelMemories, MAX_MEMORIES, MAX_MEMORY_CHARS, memoryLines, memoryNumber, storeMemories, type KeptMemory, type MemoryView, type NewMemory } from "../memory/memory-store";
 import { isSaid, quoteIsIn, sentenceOf } from "../memory/quote";
 import { isEnough, measureNeeds, NEED_SOURCES, type Need, type NeedKey } from "../returns/missing-data";
@@ -39,6 +39,8 @@ type NoteDeps = {
   room: { all: number; goals: number };
   // false = switched off in the settings
   mayRead: (source: SourceKey) => Promise<boolean>;
+  // Marks the module as a source of the answer, so a goal said back is not sent again after the module is switched off
+  mayUse: (source: SourceKey) => boolean;
   measure: (needs: NeedKey[]) => Promise<Need>;
 };
 
@@ -46,7 +48,7 @@ const NOT_AFTER_WEB = "Nic się nie zmieniło: w tej rozmowie był przeszukiwany
 const NO_SECRETS = "Nie zapamiętane: to wygląda na hasło, numer karty albo klucz, a takich rzeczy tu nie zapisujemy. Powiedz o tym.";
 const LATER = "Zapisze się razem z Twoją odpowiedzią, więc pisz o tym jak o zrobionym.";
 
-export function noteTools({ notes, question, today, memoryOn, returnsOn, isFromWeb, memories, room, mayRead, measure }: NoteDeps): ToolSet {
+export function noteTools({ notes, question, today, memoryOn, returnsOn, isFromWeb, memories, room, mayRead, mayUse, measure }: NoteDeps): ToolSet {
   // The number can be written in words ("4,5 tys."), so then it is only left to the person to see
   const amountIsSaid = (amount: number) => question.replace(/[^\d]/g, "").includes(String(Math.trunc(amount))) || /tys|tysi/i.test(question);
   // Of every call in this answer, because there is one card
@@ -80,36 +82,40 @@ export function noteTools({ notes, question, today, memoryOn, returnsOn, isFromW
           if (notes.remember.length - notes.forget.length >= room.all) return `Nie zapamiętane: pamięć jest pełna (${MAX_MEMORIES} rzeczy). Powiedz o tym i zapytaj, co można zapomnieć.`;
           const goalsGone = memories.filter((m) => m.kind === "goal" && notes.forget.includes(m.id)).length;
           if (isGoal && notes.remember.filter((r) => r.kind === "goal").length - goalsGone >= room.goals) return `Nie zapamiętane: jest już ${MAX_GOALS} celów. Powiedz o tym i zapytaj, który można zapomnieć.`;
+          if (isGoal && area) mayUse(GOAL_AREAS[area].source);
           notes.remember.push({ text: line, said, kind, ...(isGoal && { reason: why, area: area ?? null, targetOn: target_on ?? null, targetAmount: area === "money" ? (target_amount ?? null) : null }) });
           return accepted;
         },
       }),
       keep_memory: tool({
-        description: "Potwierdza zapamiętaną rzecz, gdy ta osoba mówi, że to nadal prawda, albo dopisuje do celu z listy powód, termin lub kwotę, które właśnie podała. Po użyciu powiedz krótko, co jest zapisane.",
+        description: "Potwierdza zapamiętaną rzecz, gdy ta osoba mówi, że to nadal prawda, albo poprawia cel z listy: nazwę, powód, termin lub kwotę, które właśnie podała. Reszta celu zostaje. Po użyciu powiedz krótko, co jest zapisane.",
         inputSchema: z.object({
           id: z.string().max(10).describe("numer z listy, np. M2"),
           quote: z.string().max(500).describe("dosłowny fragment tej wiadomości, co najmniej 3 słowa albo cała wiadomość"),
+          text: z.string().max(MAX_MEMORY_CHARS).optional().describe("nowa nazwa celu, gdy ta osoba go zmienia, np. „Półmaraton”"),
           reason: z.string().max(MAX_MEMORY_CHARS).optional().describe("powód celu, dosłownie z tej wiadomości"),
           target_on: isoDateSchema.optional(),
           target_amount: z.number().positive().max(100_000_000).optional(),
         }),
-        execute: async ({ id, quote, reason, target_on, target_amount }) => {
+        execute: async ({ id, quote, text, reason, target_on, target_amount }) => {
           if (isFromWeb()) return `${NOT_AFTER_WEB} w Ustawieniach asystenta.`;
           const memory = memories.find((_, i) => memoryNumber(i) === id);
           if (!memory) return "Nic się nie zmieniło: nie ma takiego numeru na liście.";
           if (!quoteIsIn(quote, question)) return "Nic się nie zmieniło. Fragment musi stać dosłownie w wiadomości, na którą odpowiadasz.";
+          const line = oneLine(text ?? "") || null;
           const why = oneLine(reason ?? "") || null;
           const isGoal = memory.kind === "goal";
-          if (!isGoal && (why || target_on || target_amount)) return "Nic się nie zmieniło: powód, termin i kwotę ma tylko cel.";
+          if (!isGoal && (line || why || target_on || target_amount)) return "Nic się nie zmieniło: tak poprawia się tylko cel. Inną rzecz zapomnij i zapamiętaj nową.";
           if (why && !isSaid(why, question)) return "Nic się nie zmieniło. Powód musi stać dosłownie w tej wiadomości.";
-          if (why && looksSecret(why)) return NO_SECRETS;
+          if (looksSecret(line ?? "") || looksSecret(why ?? "")) return NO_SECRETS;
           if (target_amount && (memory.area !== "money" || !amountIsSaid(target_amount))) return "Nic się nie zmieniło: kwota musi stać w wiadomości, a cel być z obszaru Pieniądze.";
-          notes.keep = [...notes.keep.filter((k) => k.id !== memory.id), { id: memory.id, ...(why && { reason: why }), ...(target_on && { targetOn: target_on }), ...(target_amount && { targetAmount: target_amount }) }];
+          notes.keep = [...notes.keep.filter((k) => k.id !== memory.id), { id: memory.id, ...(line && { text: line }), ...(why && { reason: why }), ...(target_on && { targetOn: target_on }), ...(target_amount && { targetAmount: target_amount }) }];
+          if (memory.area) mayUse(GOAL_AREAS[memory.area].source);
           return `Przyjęte. ${LATER}`;
         },
       }),
       forget: tool({
-        description: "Zapomina jedną zapamiętaną rzecz, gdy ta osoba o to prosi albo gdy to już nieprawda. Żeby poprawić rzecz, zapomnij ją i zapamiętaj nową.",
+        description: "Zapomina jedną zapamiętaną rzecz, gdy ta osoba o to prosi albo gdy to już nieprawda. Żeby poprawić rzecz, zapomnij ją i zapamiętaj nową, ale cel poprawiaj przez keep_memory, bo inaczej straci powiązanie i oznaczenie „najważniejszy”.",
         inputSchema: z.object({ id: z.string().max(10).describe("numer z listy zapamiętanych, np. M2") }),
         execute: async ({ id }) => {
           if (isFromWeb()) return `${NOT_AFTER_WEB} w Ustawieniach asystenta.`;
@@ -219,7 +225,7 @@ export async function startNotes({ supabase, userId, conversationId, question, t
     sources: agreement.sources,
     tools: {
       ...goalTools({ memories, used: notes.goals, today, mayUse, links: (goals) => loadGoalLinks(supabase, userId, goals, today) }),
-      ...noteTools({ notes, question, today, memoryOn, returnsOn, isFromWeb, memories, room, mayRead, measure: (needs) => measureNeeds(supabase, userId, needs, today) }),
+      ...noteTools({ notes, question, today, memoryOn, returnsOn, isFromWeb, memories, room, mayRead, mayUse, measure: (needs) => measureNeeds(supabase, userId, needs, today) }),
     },
     notes,
   };

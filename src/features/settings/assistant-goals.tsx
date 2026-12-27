@@ -24,17 +24,16 @@ export type GoalLinks = { linked: Record<string, GoalLink>; options: LinkOptions
 
 const fullDate = (date: IsoDate) => date.split("-").reverse().join(".");
 const money = (amount: number) => String(amount).replace(".", ",");
-const ORIGINS = { settings: "wpisany w Ustawieniach", habit: "wpisany przy nawyku", project: "wpisany przy projekcie", onboarding: "z pierwszych pytań" };
 
 function goalLine(goal: MemoryView, link: GoalLink | undefined, clock: Clock): string {
-  const { area, targetAmount, targetOn, origin = "chat" } = goal;
+  const { area, targetAmount, targetOn } = goal;
   const label = area && GOAL_AREAS[area].linkLabel;
   const thing = link && label ? `„${link.name}”` : null;
   return [
     area && GOAL_AREAS[area].label,
     targetAmount ? (link?.balance !== undefined ? `${money(link.balance)} z ${money(targetAmount)} zł na koncie ${thing}` : `${money(targetAmount)} zł${thing ? ` na koncie ${thing}` : ""}`) : thing && `${label!.toLowerCase()} ${thing}`,
     targetOn && `do ${fullDate(targetOn)}`,
-    origin === "chat" ? sourceOf(goal, clock) : ORIGINS[origin],
+    sourceOf(goal, clock),
   ]
     .filter(Boolean)
     .join(" · ");

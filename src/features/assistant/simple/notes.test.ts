@@ -353,6 +353,13 @@ it("a confirmed thing starts counting again, and a goal gets the reason it had n
   expect(db.tables.assistant_memories[0]).toMatchObject({ reason: "Spokojna głowa", confirmed_at: NOW.toISOString() });
 });
 
+it("a goal corrected in the conversation keeps its place, link and date", async () => {
+  db.tables.assistant_memories = [goal("Start na 10 km", { area: "sport", is_main: true, target_on: "2027-03-14", link_kind: "training", link_id: uid("t") })];
+  const { stored } = await ask("Zmieniam cel na półmaraton", [["keep_memory", { id: "M1", quote: "Zmieniam cel na półmaraton", text: "Półmaraton" }]]);
+  expect(db.tables.assistant_memories).toMatchObject([{ text: "Półmaraton", is_main: true, target_on: "2027-03-14", link_id: uid("t") }]);
+  expect(stored).toMatchObject({ sources: ["sport"] });
+});
+
 it("the 11th goal is refused, also when the others are hidden from the model", async () => {
   db.tables.assistant_memories = Array.from({ length: 10 }, (_, i) => goal(`Cel ${i}`, { area: "money" }));
   await ask("Chcę wystartować na 10 km", [["remember", { text: "Start na 10 km", quote: "Chcę wystartować na 10 km", kind: "goal" }]]);

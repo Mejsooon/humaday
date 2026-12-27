@@ -1,17 +1,17 @@
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { loadChat, loadConversation } = vi.hoisted(() => ({ loadChat: vi.fn(), loadConversation: vi.fn() }));
+const { loadChat, openConversationOf } = vi.hoisted(() => ({ loadChat: vi.fn(), openConversationOf: vi.fn() }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
   redirect: vi.fn(),
 }));
-vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
+vi.mock("next/server", () => ({ after: vi.fn(), connection: vi.fn(async () => {}) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) } }) }));
 vi.mock("@/features/assistant/load-chat", () => ({ loadChat }));
-vi.mock("@/features/assistant/load-conversations", () => ({ loadConversation }));
+vi.mock("@/features/assistant/nudges/start-nudge", () => ({ openConversationOf }));
 vi.mock("@/features/assistant/chat-screen", () => ({ ChatScreen: () => null, LoadedConversation: () => null }));
 
 import ConversationPage from "./[id]/page";
@@ -35,10 +35,10 @@ describe("/rozmowy", () => {
   });
 
   it("an unknown or foreign conversation → notFound()", async () => {
-    loadConversation.mockResolvedValue(null);
+    openConversationOf.mockResolvedValue(null);
     await expect(page()).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(loadConversation).toHaveBeenCalledWith(expect.anything(), "u1", "c1");
-    loadConversation.mockResolvedValue({ id: "c1" });
+    expect(openConversationOf).toHaveBeenCalledWith(expect.anything(), "u1", "c1", expect.any(Function));
+    openConversationOf.mockResolvedValue({ id: "c1" });
     await expect(page()).resolves.toBeTruthy();
   });
 });

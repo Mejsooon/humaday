@@ -60,6 +60,8 @@ create table public.assistant_nudges (
   facts jsonb not null,
   is_health boolean not null,
   opened_at timestamptz,
+  -- Paid for. Only the server writes it, so deleting the conversation does not make room for a second one.
+  reserved_at timestamptz,
   created_at timestamptz not null default now()
 );
 create unique index assistant_nudges_day_idx on public.assistant_nudges (user_id, for_date);
@@ -190,7 +192,10 @@ begin
           select coalesce(ss.template_id::text, md5(ss.type || ':' || lower(btrim(ss.title)))) as what,
             ss.title, ss.skip_reason, ss.skipped_at, ss.start_local
           from public.sport_sessions as ss
+          left join public.workout_templates as wt on wt.id = ss.template_id
           where u.sport_on and ss.user_id = u.user_id and ss.start_local::date > v_day - 14 and ss.start_local::date <= v_day
+            -- A changed plan starts from the beginning, and a deleted one (only its date is left) does not count
+            and (ss.start_local::date >= wt.plan_since or (ss.template_id is null and ss.template_date is null))
         ) as w
         where w.skipped_at is not null and not exists (
           select 1 from public.sport_sessions as d
@@ -206,6 +211,7 @@ begin
         from public.blocks as b
         join public.block_statuses as st on st.block_id = b.id
         where u.calendar_on and b.user_id = u.user_id and st.moves > 0 and st.moved_at > p_now - interval '14 days'
+          and (b.updated_at is null or st.moved_at > b.updated_at)
           and not exists (
             select 1 from public.block_statuses as d
             where d.block_id = b.id and d.status in ('done', 'partial') and d.decided_at > st.moved_at)
@@ -321,17 +327,14 @@ begin
   if not found then
     return jsonb_build_object('ok', false, 'reason', 'disabled');
   end if;
-  if not exists (select 1 from public.assistant_nudges as n where n.id = p_conversation and n.user_id = p_user)
-    or exists (
-      select 1 from public.assistant_requests as r
-      where r.user_id = p_user and r.kind = 'nudge' and r.conversation_id = p_conversation
-    ) then
+  if not exists (select 1 from public.assistant_nudges as n where n.id = p_conversation and n.user_id = p_user and n.reserved_at is null) then
     return jsonb_build_object('ok', false, 'reason', 'today');
   end if;
   if public.assistant_spent(p_user) >= public.assistant_cost_limit(v_plan) then
     return jsonb_build_object('ok', false, 'reason', 'cost');
   end if;
 
+  update public.assistant_nudges as n set reserved_at = now() where n.id = p_conversation;
   insert into public.assistant_requests (user_id, conversation_id, kind, status, cost_usd, finished_at)
   values (p_user, p_conversation, 'nudge', 'done', 0.10, now())
   returning id into v_id;
@@ -340,3 +343,34 @@ end;
 $$;
 revoke execute on function public.reserve_assistant_nudge(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.reserve_assistant_nudge(uuid, uuid) to service_role;
+
+-- 5. The export after a withdrawn consent -------------------------------------------------------------------------------------
+
+create or replace function public.export_health_data()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_table text;
+  v_rows jsonb;
+  v_result jsonb := '{}';
+begin
+  if v_user is null then
+    raise exception 'not_authenticated';
+  end if;
+  -- The tables with a "<table>_health_consent" policy, and the nudges, of which a policy hides those about training
+  foreach v_table in array array[
+    'sleep_logs', 'workout_templates', 'workout_template_items', 'template_skips', 'sport_sessions', 'runs', 'activities',
+    'gym_sets', 'food_goals', 'food_entries', 'assistant_nudges'
+  ] loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(t)), ''[]'') from public.%I as t where t.user_id = $1', v_table)
+      into v_rows using v_user;
+    v_result := v_result || jsonb_build_object(v_table, v_rows);
+  end loop;
+  return v_result;
+end;
+$$;
