@@ -52,7 +52,7 @@ export function planTools(deps: SimpleDeps, seen: ReadonlySet<string>) {
       description: "Pokazuje pod odpowiedzią jedno pytanie z przyciskami: przed ułożeniem planu, przy radzie z jedną zmianą i gdy trzeba wybrać. Kliknięcie wysyła odpowiedź jako następną wiadomość, a ta osoba może też napisać własną.",
       inputSchema: questionSchema,
       execute: async (question) =>
-        deps.ask(question) ? "Pytanie jest pod odpowiedzią. Zakończ krótkim tekstem, nic więcej nie rób." : "Pytania nie ma, bo pod tą odpowiedzią jest już karta zmiany. Zapytaj w tekście.",
+        deps.ask(question) ? "Pytanie jest pod odpowiedzią. Teraz napisz tekst, który stoi nad nim: przy radzie jeden albo dwa krótkie akapity o tym, co widać w danych (z liczbą) i skąd ta propozycja, przed układaniem planu jedno zdanie. Nie wyliczaj odpowiedzi z przycisków i nic więcej nie rób." : "Pytania nie ma, bo pod tą odpowiedzią jest już karta zmiany. Zapytaj w tekście.",
     }),
   };
 }
