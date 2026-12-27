@@ -4,6 +4,7 @@ const {
   signInWithPassword,
   signInWithOAuth,
   userAgent,
+  host,
   signUpMock,
   resendMock,
   resetForEmail,
@@ -24,6 +25,7 @@ const {
   signInWithPassword: vi.fn(),
   signInWithOAuth: vi.fn(),
   userAgent: { value: "Chrome/156.0.0.0" },
+  host: { value: "localhost:3000" },
   signUpMock: vi.fn(),
   resendMock: vi.fn(),
   resetForEmail: vi.fn(),
@@ -67,7 +69,7 @@ vi.mock("next/headers", () => ({
   headers: async () =>
     new Headers({
       "x-forwarded-for": "1.2.3.4, 5.6.7.8",
-      host: "localhost:3000",
+      host: host.value,
       "user-agent": userAgent.value,
     }),
   cookies: async () => ({ get: cookieGet, getAll: () => [{ name: "sb-x-auth-token.0" }, { name: "inne" }], set: cookieSet, delete: cookieDelete }),
@@ -509,6 +511,36 @@ describe("signInWithGoogle", () => {
     signInWithOAuth.mockResolvedValue({ data: { url: "https://x.supabase.co/auth/v1/authorize" }, error: null });
     await expect(signInWithGoogle(form({ remember: "on" }))).rejects.toThrow("REDIRECT:https://x.supabase.co/auth/v1/authorize");
     expect(signInWithOAuth).toHaveBeenLastCalledWith({ provider: "google", options: { redirectTo: `http://localhost:3000${returnPath}` } });
+  });
+});
+
+describe("signInWithGoogle on two addresses", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://humaday.app");
+    signInWithOAuth.mockResolvedValue({ data: { url: "https://x.supabase.co/auth/v1/authorize" }, error: null });
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    host.value = "localhost:3000";
+  });
+
+  it.each([
+    ["humaday.app", "https://humaday.app"],
+    ["rhytm-v2.vercel.app", "https://rhytm-v2.vercel.app"],
+    ["evil.com", "https://humaday.app"],
+    ["humaday.app.evil.com", "https://humaday.app"],
+    ["evil.com/humaday.app", "https://humaday.app"],
+  ])("started on %s returns to %s", async (address, origin) => {
+    host.value = address;
+    await expect(signInWithGoogle(form({}))).rejects.toThrow("REDIRECT:");
+    expect(signInWithOAuth).toHaveBeenLastCalledWith({ provider: "google", options: { redirectTo: expect.stringMatching(`^${origin}/auth/`) } });
+  });
+
+  it("e-mails keep the main address", async () => {
+    host.value = "rhytm-v2.vercel.app";
+    resendMock.mockResolvedValue({ error: null });
+    await resendConfirmation("a@b.pl", "tok");
+    expect(resendMock.mock.lastCall?.[0].options.emailRedirectTo).toBe("https://humaday.app/auth/confirm");
   });
 });
 
