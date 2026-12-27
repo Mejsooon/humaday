@@ -6,7 +6,7 @@
 - Pod każdą makietą na kanwie jest notatka „… — z czego się składa” (bloki shadcn / ReUI / Kibo / Magic UI). Notatki są tylko na kanwie (`project/canvas.json`).
 - Małe pliki (ok. 750 B) to warianty większej makiety: `<dc-import name="…">` z innym propsem (`open`, `mode`, `empty`…).
 - `support.js` to lokalny podgląd makiet; `index.html` — lista ekranów po sekcjach kanwy.
-- Odświeżenie: pobierz pliki `project/*` z artefaktu i podmień w całości razem z obrazkami z `_blob` (od 26.12: logo `d6bceafd…`, pasy na Dziś `1121927d…` dzień, `b6c55e12…` noc, `b84e0091…` świt, nagłówek maili `cd91e184…`, mała ikona aplikacji `765b2e09…` i skrypt `f99a0de1…`, który rysuje krajobraz i asystenta).
+- Odświeżenie: pobierz pliki `project/*` z artefaktu i podmień w całości razem z obrazkami z `_blob` (od 26.12: logo `d6bceafd…`, pasy na Dziś `1121927d…` dzień, `b6c55e12…` noc, `b84e0091…` świt, nagłówek maili `cd91e184…`, mała ikona aplikacji `765b2e09…`, pełna ikona aplikacji `d2179b2d…` i skrypt `f99a0de1…`, który rysuje krajobraz i asystenta).
 - Zrzut: `pnpm -s mockups:shots <Nazwa…>` (1440 × 900) albo `node .superpowers/shots.mjs docs/design/mockups <katalog> <Nazwa…>`.
 
 ## Ekrany według sekcji kanwy
