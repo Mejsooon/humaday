@@ -58,7 +58,7 @@ O certyfikacie Mejson zdecydował po uwadze o ostrzeżeniach, na przykładzie [L
 - wyczyścić schowek po sekrecie;
 - odebrać polecenia „dodaj blok”, „zapisz bieg”, „sprawdź powiadomienia” i „zablokuj sejf”.
 
-Web rozpoznaje aplikację po tym obiekcie, a serwer po dopisku `RhytmDesktop/<wersja>` w `User-Agent`. Dzięki temu lista sesji w Ustawieniach pokaże „rhytm · Windows”.
+Web rozpoznaje aplikację po tym obiekcie, a serwer po dopisku `RhytmDesktop/<wersja>` w `User-Agent`. Dzięki temu lista sesji w Ustawieniach pokaże „Humaday · Windows”.
 
 **Google:**
 1. Web w aplikacji prosi Supabase o powrót na nową stronę `/auth/desktop`.

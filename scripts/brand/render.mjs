@@ -1,5 +1,6 @@
-// Draws every image of the brand in public/ from its sources: src/components/brand/logo-paths.ts (the mark),
-// src/components/brand/line-art.ts (the landscape and the assistant) and app-icon.svg (the icon of the installed app).
+// Draws every image of the brand in public/ and desktop/ from its sources: src/components/brand/logo-paths.ts (the
+// mark), src/components/brand/line-art.ts (the landscape and the assistant), app-icon.svg (the icon of the installed
+// app) and app-icon-small.svg (the same below 32 px).
 // Usage: node scripts/brand/render.mjs
 // After a change raise ?v= in src/app/layout.tsx, src/app/manifest.ts, public/sw.js and supabase/templates, because the
 // browser remembers an image by its address.
@@ -10,7 +11,9 @@ import { figure, landscape } from "../../src/components/brand/line-art.ts";
 import { MARK, SMALL_MARK, WORDMARK } from "../../src/components/brand/logo-paths.ts";
 
 const PUBLIC = new URL("../../public/", import.meta.url);
+const DESKTOP = new URL("../../desktop/", import.meta.url);
 const APP_ICON = readFileSync(new URL("app-icon.svg", import.meta.url));
+const SMALL_APP_ICON = readFileSync(new URL("app-icon-small.svg", import.meta.url));
 
 const element = ({ d, fill = "none", stroke, width = 1, opacity = 1 }) =>
   `<path d="${d}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${+width.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"` : ""}${opacity === 1 ? "" : ` opacity="${opacity}"`}/>`;
@@ -18,7 +21,7 @@ const svg = (content, w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="$
 const draw = (shapes) => shapes.map(element).join("");
 const mark = (paths) => paths.map(([color, d]) => `<path fill="${color}" fill-rule="evenodd" d="${d}"/>`).join("");
 
-const save = (name, data) => writeFileSync(new URL(name, PUBLIC), data);
+const save = (name, data, folder = PUBLIC) => writeFileSync(new URL(name, folder), data);
 // The density keeps the edges sharp: the drawing is turned into pixels at its final size or larger
 const png = (source, w, h = w) => sharp(Buffer.from(source), { density: 288 }).resize(w, h).png({ compressionLevel: 9 }).toBuffer();
 
@@ -30,8 +33,9 @@ function ico(images) {
   let offset = header.length;
   images.forEach(({ size, data }, i) => {
     const at = 6 + 16 * i;
-    header.writeUInt8(size, at);
-    header.writeUInt8(size, at + 1);
+    // 256 is written as 0
+    header.writeUInt8(size % 256, at);
+    header.writeUInt8(size % 256, at + 1);
     header.writeUInt16LE(1, at + 4);
     header.writeUInt16LE(32, at + 6);
     header.writeUInt32LE(data.length, at + 8);
@@ -60,6 +64,7 @@ const STRIP = { w: 2560, h: 108 };
   const view = landscape(time, w, h, { horizon: 0.5, unit: 0.55, sunX: 1 - 330 / w, sunRadius: 17, lift: 0.8, gap: 11, clouds });
   const assistant = figure(w - 150, 44, 1.75, { closed: time === 0, hand: time === 1 ? 1 : 0, eyes: time ? [-1, 0.6] : [0, 0] });
   save(`landscape/${name}.svg`, svg(draw([...view, ...assistant]), w, h));
+  if (name === "night") save("assets/landscape.svg", svg(draw([...view, ...assistant]), w, h), DESKTOP);
   rmSync(new URL(`landscape/${name}.png`, PUBLIC), { force: true });
 });
 
@@ -67,3 +72,32 @@ const STRIP = { w: 2560, h: 108 };
 const mail = landscape(1, 1120, 360, { horizon: 0.66, unit: 1.1, sunX: 0.86, sunRadius: 36, lift: 1.6, clouds: [[0.12, 0.3, 1], [0.7, 0.24, 0.7]] });
 const logo = `<g transform="translate(390 84) scale(${340 / 1108})">${mark(MARK)}<path fill="#101411" d="${WORDMARK}"/></g>`;
 save("landscape/mail.png", await sharp(Buffer.from(svg(draw(mail) + logo, 1120, 360))).removeAlpha().png({ palette: true, quality: 95, compressionLevel: 9 }).toBuffer());
+
+// The desktop program. Windows shows the icon as it is, so the corners are cut here; macOS also expects a margin
+async function desktopIcon(size, margin = 0, corner = 0.22) {
+  const inner = Math.round(size * (1 - 2 * margin));
+  const shape = svg(`<rect width="${inner}" height="${inner}" rx="${inner * corner}"/>`, inner, inner);
+  const source = await sharp(inner < 32 ? SMALL_APP_ICON : APP_ICON).resize(inner, inner).png().toBuffer();
+  const cut = await sharp(source).composite([{ input: Buffer.from(shape), blend: "dest-in" }]).png().toBuffer();
+  const [before, after] = [Math.floor((size - inner) / 2), Math.ceil((size - inner) / 2)];
+  return sharp(cut).extend({ top: before, left: before, bottom: after, right: after, background: "#0000" }).png({ compressionLevel: 9 }).toBuffer();
+}
+const desktopIco = async (sizes) => ico(await Promise.all(sizes.map(async (size) => ({ size, data: await desktopIcon(size) }))));
+save("build/icon.ico", await desktopIco([16, 20, 24, 32, 40, 48, 64, 128, 256]), DESKTOP);
+save("assets/tray.ico", await desktopIco([16, 20, 24, 32, 40, 48]), DESKTOP);
+
+// An .icns file is a list of PNG images, each after its type and length
+const ICNS = [["icp4", 16], ["icp5", 32], ["icp6", 64], ["ic07", 128], ["ic08", 256], ["ic09", 512], ["ic10", 1024], ["ic11", 32], ["ic12", 64], ["ic13", 256], ["ic14", 512]];
+const block = (type, data) => {
+  const header = Buffer.from(`${type}0000`, "latin1");
+  header.writeUInt32BE(data.length + 8, 4);
+  return Buffer.concat([header, data]);
+};
+save("build/icon.icns", block("icns", Buffer.concat(await Promise.all(ICNS.map(async ([type, size]) => block(type, await desktopIcon(size, 100 / 1024, 0.225)))))), DESKTOP);
+
+// macOS colors this one itself, so only the shape counts: the head of the assistant
+const template = svg('<rect x="1.75" y="2.25" width="12.5" height="11.5" rx="4" fill="none" stroke="#000" stroke-width="1.5"/><path d="M5 6h2v4H5ZM9 6h2v4H9Z"/>', 16, 16);
+save("assets/trayTemplate.png", await png(template, 16), DESKTOP);
+save("assets/trayTemplate@2x.png", await png(template, 32), DESKTOP);
+
+save("assets/logo.svg", svg(`${mark(MARK)}<path fill="#101411" d="${WORDMARK}"/>`, 1108, 256), DESKTOP);

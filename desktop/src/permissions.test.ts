@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { mayUse } from "./permissions";
 
-const APP = "https://rhytm.example";
+const APP = "https://humaday.example";
 
 describe("mayUse", () => {
   it("allows the microphone and writing to the clipboard on the app's pages", () => {

@@ -1,5 +1,5 @@
-appId: pl.rhytm.desktop
-productName: Rhytm
+appId: app.humaday.desktop
+productName: Humaday
 directories:
   output: release
 files:
@@ -19,18 +19,22 @@ win:
 # with the hardened runtime, so both change once there is an Apple Developer account
 mac:
   target: dmg
-  artifactName: Rhytm-${version}-${arch}.${ext}
+  artifactName: Humaday-${version}-${arch}.${ext}
   icon: build/icon.icns
   category: public.app-category.productivity
   identity: "-"
   hardenedRuntime: false
   extendInfo:
-    NSMicrophoneUsageDescription: Rhytm nagrywa głosówki tylko wtedy, gdy klikniesz mikrofon.
+    NSMicrophoneUsageDescription: Humaday nagrywa głosówki tylko wtedy, gdy klikniesz mikrofon.
   protocols:
-    name: Rhytm
-    schemes: [rhytm]
+    name: Humaday
+    # The web still sends the former one, because installed programs know only it
+    schemes: [rhytm, humaday]
 nsis:
-  artifactName: Rhytm-Setup-${version}.${ext}
+  # The id that 0.5.1 and older were installed with (made from pl.rhytm.desktop). With another one Windows would keep both
+  # programs. Never change it
+  guid: 39af439a-e96c-5d4f-91fc-77d17626a49d
+  artifactName: Humaday-Setup-${version}.${ext}
   installerLanguages: [pl_PL]
   include: build/installer.nsh
 electronFuses:

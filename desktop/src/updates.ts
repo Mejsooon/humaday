@@ -14,9 +14,9 @@ export function watchForUpdates(onReady: () => void) {
   const updater = electronUpdater.autoUpdater;
   // Only for tests; an installed program must not take updates from an address in the environment
   if (!app.isPackaged) {
-    if (!process.env.RHYTM_UPDATE_CONFIG) return;
+    if (!process.env.HUMADAY_UPDATE_CONFIG) return;
     updater.forceDevUpdateConfig = true;
-    updater.updateConfigPath = process.env.RHYTM_UPDATE_CONFIG;
+    updater.updateConfigPath = process.env.HUMADAY_UPDATE_CONFIG;
   }
   updater.logger = null;
   updater.disableWebInstaller = true;

@@ -68,7 +68,7 @@ class Site {
 const launch = (userData: string, site: Site, ...args: string[]) =>
   _electron.launch({
     args: ["-r", path.join(import.meta.dirname, "catch-tray-menu.cjs"), path.join(import.meta.dirname, ".."), `--user-data-dir=${userData}`, ...args],
-    env: { ...process.env, RHYTM_APP_URL: `http://127.0.0.1:${site.port}` } as Record<string, string>,
+    env: { ...process.env, HUMADAY_APP_URL: `http://127.0.0.1:${site.port}` } as Record<string, string>,
     timeout: 20_000,
   });
 
@@ -84,7 +84,7 @@ const test = base.extend<Fixtures>({
     await site.stop();
   },
   userData: async ({}, provide) => {
-    const folder = mkdtempSync(path.join(tmpdir(), "rhytm-desktop-"));
+    const folder = mkdtempSync(path.join(tmpdir(), "humaday-desktop-"));
     await provide(folder);
     rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   },
@@ -243,10 +243,10 @@ test("leaves full screen before it hides on macOS, unless it was opened again", 
   await expect.poll(() => visible(app)).toBe(false);
   expect(await fullScreen()).toBe(false);
 
-  await chooseInTray(app, "Otwórz rhytm");
+  await chooseInTray(app, "Otwórz Humaday");
   await enter();
   await closeWindow(app);
-  await chooseInTray(app, "Otwórz rhytm");
+  await chooseInTray(app, "Otwórz Humaday");
   await expect.poll(fullScreen).toBe(false);
   await page.waitForTimeout(500);
   expect(await visible(app)).toBe(true);
@@ -389,7 +389,7 @@ test("closing the window hides it, says so once and locks the vault", async ({ a
   await app.evaluate(({ app }) => app.emit("second-instance", {}, [], "", null));
   expect(await visible(app)).toBe(true);
   await closeWindow(app);
-  expect(await app.evaluate(() => (globalThis as unknown as { shown: string[] }).shown)).toEqual(["Rhytm działa dalej przy zegarze"]);
+  expect(await app.evaluate(() => (globalThis as unknown as { shown: string[] }).shown)).toEqual(["Humaday działa dalej przy zegarze"]);
 });
 
 for (const event of ["lock-screen", "suspend"] as const) test(`locks the vault on ${event}`, async ({ app, page }) => {
@@ -413,7 +413,7 @@ test("the icon opens the window and hands over its command, also to a page that 
 });
 
 test("starts hidden with the system and opens from the icon", async ({ site }) => {
-  const own = mkdtempSync(path.join(tmpdir(), "rhytm-desktop-"));
+  const own = mkdtempSync(path.join(tmpdir(), "humaday-desktop-"));
   const app = await launch(own, site, "--hidden");
   const page = await app.firstWindow();
   await expect(page).toHaveTitle("Home");
@@ -498,7 +498,7 @@ test("hands over a command to the refreshed page, waits for the network and reco
   await expect.poll(() => title(app)).toBe("Home");
   await crash();
   await expect.poll(crashed).toBe(true);
-  await chooseInTray(app, "Otwórz rhytm");
+  await chooseInTray(app, "Otwórz Humaday");
   await expect.poll(crashed).toBe(false);
   await expect.poll(() => title(app)).toBe("Home");
 });
@@ -595,7 +595,7 @@ test("shows the page at 80% and remembers another size", async ({ app, page, sit
 test.describe("started with the system before the network", () => {
   test.use({ online: false });
   test("loads the page while still hidden", async ({ app, page, site }) => {
-    await expect(page).toHaveTitle("Rhytm");
+    await expect(page).toHaveTitle("Humaday");
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].hide());
     await site.start();
     await minutePasses(app);
@@ -613,7 +613,7 @@ test("replaces a hidden window that crashed, without ending the program", async 
   await expect.poll(id).not.toBe(before);
   await expect.poll(() => title(app)).toBe("Home");
   expect(await visible(app)).toBe(false);
-  await chooseInTray(app, "Otwórz rhytm");
+  await chooseInTray(app, "Otwórz Humaday");
   expect(await visible(app)).toBe(true);
 });
 
@@ -626,11 +626,11 @@ test.describe("with a newer version", () => {
       site.update = `version: ${version}\nfiles:\n  - url: Setup.exe\n    sha512: ${sha512}\n    size: ${INSTALLER.length}\npath: Setup.exe\nsha512: ${sha512}\nreleaseDate: '2027-01-01T00:00:00.000Z'\n`;
       const config = path.join(userData, "update.yml");
       writeFileSync(config, `provider: generic\nurl: http://127.0.0.1:${site.port}\nupdaterCacheDirName: updates\n`);
-      const before = { LOCALAPPDATA: process.env.LOCALAPPDATA, RHYTM_UPDATE_CONFIG: process.env.RHYTM_UPDATE_CONFIG };
-      Object.assign(process.env, { LOCALAPPDATA: userData, RHYTM_UPDATE_CONFIG: config });
+      const before = { LOCALAPPDATA: process.env.LOCALAPPDATA, HUMADAY_UPDATE_CONFIG: process.env.HUMADAY_UPDATE_CONFIG };
+      Object.assign(process.env, { LOCALAPPDATA: userData, HUMADAY_UPDATE_CONFIG: config });
       const app = await launch(userData, site).finally(() => {
         process.env.LOCALAPPDATA = before.LOCALAPPDATA;
-        delete process.env.RHYTM_UPDATE_CONFIG;
+        delete process.env.HUMADAY_UPDATE_CONFIG;
       });
       const ended = once(app.process(), "exit");
       await provide(app);
@@ -764,7 +764,7 @@ test("clears a copied secret, also when the page goes away, and leaves other tex
   await expect.poll(() => text()).toBe("");
 });
 
-test("gives the bridge only to the main page of rhytm", async ({ app, page, site }) => {
+test("gives the bridge only to the main page of the app", async ({ app, page, site }) => {
   await expect(page).toHaveTitle("Home");
   await page.evaluate(() => void document.body.append(Object.assign(document.createElement("iframe"), { src: "/second" })));
   const frame = await page.waitForSelector("iframe").then((element) => element.contentFrame());

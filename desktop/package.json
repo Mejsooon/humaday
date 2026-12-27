@@ -1,10 +1,10 @@
 {
-  "name": "rhytm-desktop",
-  "productName": "Rhytm",
+  "name": "humaday-desktop",
+  "productName": "Humaday",
   "version": "0.5.1",
   "private": true,
-  "description": "Rhytm",
-  "author": "Rhytm",
+  "description": "Humaday",
+  "author": "Humaday Labs",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
