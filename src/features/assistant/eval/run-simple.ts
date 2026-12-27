@@ -108,7 +108,7 @@ export function judgeSimple(command: Command, answer: SimpleAnswer): Verdict {
 }
 
 const fakeSearch = (pages: NonNullable<AgentQuestion["fakePages"]>) =>
-  tool({ description: "Szuka w internecie", inputSchema: z.object({ query: z.string() }), execute: async () => pages.map((p) => `${p.title} (${p.url})\n${p.text}`).join("\n\n") });
+  tool({ description: "Szuka w internecie", inputSchema: z.object({ objective: z.string() }), execute: async () => pages.map((p) => `${p.title} (${p.url})\n${p.text}`).join("\n\n") });
 
 const comma = (n: number, digits = 1) => n.toFixed(digits).replace(".", ",");
 const price = (usd: number) => `${comma(usd * ZLOTY_PER_USD * 100)} gr`;

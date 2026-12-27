@@ -130,7 +130,7 @@ describe("the model of e2e", () => {
     const moved = await ask('Na 17 [call read {"module":"calendar"}] [call change {"changes":[{"kind":"move_block","id":"@Fryzjer","start":"17:00"}]}]');
     expect(moved).toMatchObject({ outcome: "done", error: null, made: { ops: [{ kind: "move_block", blockId: "fryzjer", after: { startMin: 1020 } }] } });
     const searched = await ask("Ile spać? [search ile snu]");
-    expect(searched).toMatchObject({ searches: 1, error: null, tools: ['web_search {"query":"ile snu"}'], links: MOCK_PAGES.map((p) => p.url) });
+    expect(searched).toMatchObject({ searches: 1, error: null, tools: ['web_search {"objective":"ile snu"}'], links: MOCK_PAGES.map((p) => p.url) });
     expect(searched.text).toContain("7–9 godzin");
     expect(await ask("[fail] Co dalej?")).toMatchObject({ error: "Mock provider error" });
     expect((await ask("Co mam jutro?")).text).toBe("To jest próbna odpowiedź na podstawie Twoich danych.");
@@ -146,7 +146,7 @@ describe("the loop", () => {
     const model = modelOf({ tool: "read", input: { module: "calendar" } }, { tool: "change", input: { changes: [{ kind: "move_block", id: idOf("Fryzjer"), start: "17:00" }] } }, { text: "Fryzjer jest teraz o 17:00." });
     const answer = await askOnAccount({ question: command.text, data, model });
     expect(answer).toMatchObject({ outcome: "done", steps: 3, error: null, text: "Fryzjer jest teraz o 17:00." });
-    expect(answer.usd).toBeCloseTo((3 * (1000 * 2 + 100 * 10)) / 1e6);
+    expect(answer.usd).toBeCloseTo((3 * (1000 * 1 + 100 * 5)) / 1e6);
     expect(judgeSimple(command, answer)).toBe("good");
     expect(JSON.stringify(model.doStreamCalls[1].prompt)).toContain(`[${idOf("Fryzjer")}] blok Fryzjer`);
   });
@@ -160,6 +160,6 @@ describe("the loop", () => {
   });
 
   it("counts the cache and the searches into the cost", () => {
-    expect(simpleUsd({ inputTokens: 10_000, outputTokens: 1000, inputTokenDetails: { noCacheTokens: 1000, cacheReadTokens: 8000, cacheWriteTokens: 1000 } }, 2)).toBeCloseTo(0.002 + 0.0008 + 0.0025 + 0.01 + 0.02);
+    expect(simpleUsd({ inputTokens: 10_000, outputTokens: 1000, inputTokenDetails: { noCacheTokens: 1000, cacheReadTokens: 8000, cacheWriteTokens: 1000 } }, 2)).toBeCloseTo(0.001 + 0.0004 + 0.00125 + 0.005 + 0.01);
   });
 });

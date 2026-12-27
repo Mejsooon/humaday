@@ -1,5 +1,5 @@
 // The trial of the actions: the real model on the account in memory, with the app's own server actions and an undo at
-// the end. Costs money: ASSISTANT_EVAL=actions with ANTHROPIC_API_KEY. ASSISTANT_EVAL_ONLY="1,5" only these commands,
+// the end. Costs money: ASSISTANT_EVAL=actions with AI_GATEWAY_API_KEY. ASSISTANT_EVAL_ONLY="1,5" only these commands,
 // ASSISTANT_EVAL_MAX_USD starts nothing new above it.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdirSync, writeFileSync } from "node:fs";

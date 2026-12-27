@@ -1,3 +1,4 @@
+import { RetryError } from "ai";
 import { MockLanguageModelV4, simulateReadableStream } from "ai/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,7 +59,7 @@ async function ask(question: string, steps: Step[], extra: Partial<Parameters<ty
     mocks.doStream.mockImplementationOnce(async () => {
       before?.();
       const chunks = [
-        ...(search ? [{ type: "tool-call", toolCallId: "w", toolName: "web_search", input: JSON.stringify({ query: search }), providerExecuted: true }, { type: "tool-result", toolCallId: "w", toolName: "web_search", result: [] }, { type: "source", sourceType: "url", id: "1", url: "https://a.example/x", title: "Strona" }] : []),
+        ...(search ? [{ type: "tool-call", toolCallId: "w", toolName: "web_search", input: JSON.stringify({ objective: search, search_queries: [`${search} badania`] }), providerExecuted: true }, { type: "tool-result", toolCallId: "w", toolName: "web_search", result: { results: [{ url: "https://a.example/x", title: "Strona", excerpts: [] }] } }] : []),
         ...(text ? [{ type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: text }, { type: "text-end", id: "t" }] : []),
         ...calls.map(([toolName, input], i) => ({ type: "tool-call", toolCallId: `c${i}`, toolName, input: JSON.stringify(input) })),
         { type: "finish", usage, finishReason: { unified: calls.length > 0 ? "tool-calls" : "stop", raw: undefined } },
@@ -148,7 +149,7 @@ it("what went to the search stays written down when the answer fails", async () 
   const fail = () => { throw new Error("down"); };
   const { stored, last } = await ask("Sprawdź w sieci", [{ search: "kreatyna bieganie", calls: [["read", { module: "sport" }]] }, { before: fail }, { before: fail }, { before: fail }]);
   expect(last).toMatchObject({ t: "error", code: "provider" });
-  expect(stored).toMatchObject({ status: "error", details: { steps: [{ text: "Szukam: „kreatyna bieganie”" }] } });
+  expect(stored).toMatchObject({ status: "error", details: { steps: [{ text: "Szukam: „kreatyna bieganie”" }, { text: "Szukam: „kreatyna bieganie badania”" }] } });
 });
 
 it("a stopped answer changes nothing, and withdrawn consent ends it before the next step", async () => {
@@ -181,8 +182,9 @@ it("a meal plan waits on its card, and the next question knows what was in it", 
   expect(sent()).toContain("Obiad jest na karcie.");
 });
 
-it("says when the credits have run out, and gives the question back", async () => {
-  mocks.doStream.mockRejectedValue(new Error("Your credit balance is too low to access the Anthropic API."));
+const NO_CREDIT = Object.assign(new Error("Insufficient funds"), { statusCode: 402 });
+it.each([["at once", NO_CREDIT], ["after a retry", new RetryError({ message: "Failed", reason: "errorNotRetryable", errors: [new Error("busy"), NO_CREDIT] })]])("says when the credits have run out, and gives the question back: %s", async (_, error) => {
+  mocks.doStream.mockRejectedValue(error);
   const { last, stored } = await ask("Co mam jutro?", []);
   expect(last).toEqual({ t: "error", code: "credit", refunded: true, usd: 0 });
   expect(stored.status).toBe("error");
@@ -190,14 +192,14 @@ it("says when the credits have run out, and gives the question back", async () =
 
 it("stores what an answer cost, also when it failed or was stopped", async () => {
   // 100 tokens in and 10 out in every step of these tests
-  const step = (100 * 2 + 10 * 10) / 1e6;
+  const step = (100 * 1 + 10 * 5) / 1e6;
   const cost = (mock: typeof mocks.finishRequest) => mock.mock.lastCall!.at(-1).usd;
   const done = await ask("Co mam?", [READ, { text: "Nic." }]);
   expect(cost(mocks.finishRequest)).toBeCloseTo(2 * step, 8);
   expect((done.last as { usd: number }).usd).toBeCloseTo(2 * step, 8);
 
   await ask("Sprawdź w sieci", [{ search: "sen", calls: [["read", { module: "sport" }]] }, { text: "Osiem godzin." }]);
-  expect(cost(mocks.finishRequest)).toBeCloseTo(2 * step + 0.01, 8);
+  expect(cost(mocks.finishRequest)).toBeCloseTo(2 * step + 0.005, 8);
 
   const fail = () => { throw new Error("down"); };
   const failed = await ask("Co mam?", [READ, { before: fail }]);
@@ -213,7 +215,7 @@ it("a step that breaks off counts as a full one, because nobody tells its tokens
   mocks.doStream.mockImplementationOnce(async () => ({ stream: simulateReadableStream({ chunks: [{ type: "stream-start", warnings: [] }, { type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: "Masz" }, { type: "error", error: new Error("broken") }] as never[] }) }));
   const { last } = await ask("Co mam?", []);
   expect(last).toMatchObject({ t: "error", usd: 0.1 });
-  expect(mocks.refundRequest).toHaveBeenLastCalledWith("r", USER, expect.objectContaining({ outputTokens: 10_000, usd: 0.1 }));
+  expect(mocks.refundRequest).toHaveBeenLastCalledWith("r", USER, expect.objectContaining({ outputTokens: 20_000, usd: 0.1 }));
 });
 
 describe("made plans and their limit", () => {

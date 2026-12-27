@@ -1,8 +1,7 @@
 // The trial of made plans on the invented account. Nothing is saved anywhere but in the report.
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { anthropic } from "@ai-sdk/anthropic";
-import { wrapLanguageModel, type LanguageModel } from "ai";
+import { gateway, wrapLanguageModel, type LanguageModel } from "ai";
 
 import { formatNumber, shortDay } from "@/features/sport/week-model";
 import { toView, type ChangeView } from "../changes/change-store";
@@ -125,7 +124,7 @@ const viewOf = ({ card, ops, menu, plan }: MadeChange, messageId: string): Chang
 type Options = { only?: string; maxUsd: number; limit?: number; cases?: PlanCase[]; modelOf?: (say: string) => LanguageModel };
 
 // only: numbers of cases, "1,5". No new turn starts above maxUsd, and every answer is written down at once.
-export async function runPlans(folder: string, { only, maxUsd, limit = 3, cases = PLAN_CASES, modelOf = () => anthropic(SIMPLE_MODEL) }: Options): Promise<{ file: string; done: Done[]; usd: number; skipped: number }> {
+export async function runPlans(folder: string, { only, maxUsd, limit = 3, cases = PLAN_CASES, modelOf = () => gateway(SIMPLE_MODEL) }: Options): Promise<{ file: string; done: Done[]; usd: number; skipped: number }> {
   const wanted = only?.split(",").map(Number);
   const chosen = cases.map((c, i) => ({ ...c, title: `${i + 1}. ${c.title}` })).filter((_, i) => !wanted || wanted.includes(i + 1));
   mkdirSync(folder, { recursive: true });

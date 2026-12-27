@@ -42,6 +42,7 @@ describe("the folded row", () => {
   // Such a line is only in answers from before the simple agent
   it("a search and reading its pages follow each other, so their times add up", () => {
     expect(stepsLabel([{ text: searchLine("ile snu"), seconds: 2 }, { text: "Czytam 5 stron", seconds: 4 }, thought])).toBe("Sprawdzono 2 rzeczy · 8 s");
+    expect(stepsLabel([{ text: searchLine("ile snu") }, { text: searchLine("sen dorosłych badania") }, { text: CALENDAR }])).toBe("Sprawdzono 2 rzeczy");
   });
 
   it("never says that something was checked when nothing was", () => {

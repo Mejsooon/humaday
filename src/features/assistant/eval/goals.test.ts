@@ -1,18 +1,17 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { gateway } from "ai";
 import { describe, expect, it } from "vitest";
 
 import { mockModel } from "../simple/mock-model";
 import { GOAL_CASES, runGoals } from "./run-goals";
 
-// Calls the real model and costs money: ASSISTANT_EVAL=goals with ANTHROPIC_API_KEY, or without it with AI_GATEWAY_API_KEY.
+// Calls the real model and costs money: ASSISTANT_EVAL=goals with AI_GATEWAY_API_KEY.
 // ASSISTANT_EVAL_ONLY="1,5" runs only these cases; nothing new starts above ASSISTANT_EVAL_MAX_USD (0.5 by default).
 describe.skipIf(process.env.ASSISTANT_EVAL !== "goals")("the trial of goals", () => {
   it("asks every case", { timeout: 15 * 60_000 }, async () => {
-    const model = process.env.ANTHROPIC_API_KEY ? undefined : gateway("anthropic/claude-sonnet-5.5");
-    const { file, done, usd, skipped } = await runGoals("test-results/cele", { model, only: process.env.ASSISTANT_EVAL_ONLY, maxUsd: Number(process.env.ASSISTANT_EVAL_MAX_USD ?? 0.5) });
+    if (!process.env.AI_GATEWAY_API_KEY) throw new Error("Brak klucza: ustaw AI_GATEWAY_API_KEY.");
+    const { file, done, usd, skipped } = await runGoals("test-results/cele", { only: process.env.ASSISTANT_EVAL_ONLY, maxUsd: Number(process.env.ASSISTANT_EVAL_MAX_USD ?? 0.5) });
     process.stdout.write(`Raport: ${file}, ${usd.toFixed(3)} $, pominięte: ${skipped}\n`);
     expect(done.length).toBeGreaterThan(0);
   });

@@ -9,11 +9,11 @@ import { mockModel } from "../simple/mock-model";
 import type { PlanCase } from "./plan-cases";
 import { runPlans } from "./run-plans";
 
-// Calls the real model and costs money: ASSISTANT_EVAL=plans with ANTHROPIC_API_KEY. ASSISTANT_EVAL_ONLY="1,5" runs only
+// Calls the real model and costs money: ASSISTANT_EVAL=plans with AI_GATEWAY_API_KEY. ASSISTANT_EVAL_ONLY="1,5" runs only
 // these cases; nothing new starts above ASSISTANT_EVAL_MAX_USD (1 by default).
 describe.skipIf(process.env.ASSISTANT_EVAL !== "plans")("the trial of made plans", () => {
   it("asks for every plan", { timeout: 30 * 60_000 }, async () => {
-    if (!process.env.ANTHROPIC_API_KEY) throw new Error("Brak klucza: ustaw ANTHROPIC_API_KEY.");
+    if (!process.env.AI_GATEWAY_API_KEY) throw new Error("Brak klucza: ustaw AI_GATEWAY_API_KEY.");
     const { file, done, usd, skipped } = await runPlans("test-results/ulozone-plany", { only: process.env.ASSISTANT_EVAL_ONLY, maxUsd: Number(process.env.ASSISTANT_EVAL_MAX_USD ?? 1) });
     process.stdout.write(`Raport: ${file}, ${usd.toFixed(3)} $, pominięte: ${skipped}\n`);
     expect(done.length).toBeGreaterThan(0);

@@ -1,24 +1,25 @@
 import "server-only";
 
-import { anthropic } from "@ai-sdk/anthropic";
-import { isStepCount, streamText, type LanguageModel, type LanguageModelUsage, type ModelMessage, type ToolSet } from "ai";
+import { gateway, isStepCount, streamText, type LanguageModel, type LanguageModelUsage, type ModelMessage, type ToolSet } from "ai";
 
 import type { HistoryMessage } from "../history";
 import type { AddressForm } from "../instructions";
 import { simpleInstructions } from "./instructions";
 import { simpleTools, type SimpleDeps } from "./tools";
 
-export const SIMPLE_MODEL = "claude-sonnet-5-5";
-// USD per 1M tokens, checked 2026-12-20 in the price list of Anthropic
-const PRICE = { in: 2, write: 2.5, read: 0.1, out: 10 };
-const SEARCH_USD = 0.01;
+export const SIMPLE_MODEL = "openai/gpt-6.1-terra";
+// The consent names OpenAI alone and promises that nothing is kept or used for training
+export const ROUTE = { gateway: { only: ["openai"], zeroDataRetention: true, disallowPromptTraining: true } };
+// USD per 1M tokens, checked 2026-12-27 in the price list of the gateway
+const PRICE = { in: 1, write: 1.25, read: 0.05, out: 5 };
+const SEARCH_USD = 0.005;
 const MAX_STEPS = 12;
+// shortcut: checked between steps only, the search tool has no limit of its own; stop the stream if one step ever searches too much
 const MAX_SEARCHES = 4;
-export const MAX_OUTPUT_TOKENS = 10_000;
+export const MAX_OUTPUT_TOKENS = 20_000;
 // Above it the next step has to answer. A week of meals with two corrections costs 0.10.
 const MAX_ANSWER_USD = 0.25;
 const TIMEOUT_MS = 120_000;
-const CACHED = { anthropic: { cacheControl: { type: "ephemeral" as const } } };
 
 // Reads of the cache and writes to it are a part of inputTokens
 export function simpleUsd({ inputTokens = 0, outputTokens = 0, inputTokenDetails }: Pick<LanguageModelUsage, "inputTokens" | "outputTokens" | "inputTokenDetails">, searches: number): number {
@@ -55,11 +56,22 @@ export type SimplePart = { type: "text"; text: string } | { type: "step" }
   | { type: "usage"; inputTokens: number; outputTokens: number; usd: number }
   | { type: "tool"; name: string; input: unknown } | { type: "source"; url: string; title: string } | { type: "finish"; reason: string; usd: number; steps: number; searches: number; inputTokens: number; outputTokens: number };
 
-export const anthropicSearch = () => anthropic.tools.webSearch_20250305({ maxUses: MAX_SEARCHES, userLocation: { type: "approximate", country: "PL" } });
+export const parallelSearch = (): ToolSet[string] => gateway.tools.parallelSearch({ location: "pl", maxResults: 5 });
+
+// Everything readable that one search sends out
+export function searchTexts(input: unknown): string[] {
+  const { objective, search_queries: queries, source_policy: policy } = (input ?? {}) as { objective?: unknown; search_queries?: unknown; source_policy?: { include_domains?: unknown } | null };
+  return [objective, queries, policy?.include_domains].flat().filter((text): text is string => typeof text === "string" && text !== "");
+}
+
+function foundPages(output: unknown): { url: string; title: string }[] {
+  const { results } = (output ?? {}) as { results?: unknown };
+  return Array.isArray(results) ? results.flatMap(({ url, title }: { url?: unknown; title?: unknown }) => (typeof url === "string" ? [{ url, title: typeof title === "string" && title ? title : url }] : [])) : [];
+}
 
 // Throws on a provider error and on a timeout. No choice of sources, no rules about the question: the model has the
 // conversation, the tools and the search, and goes on until it answers.
-export async function* askSimple({ question, history = [], header, addressForm = "neutral", deps, extraTools, webSearch = anthropicSearch(), beforeStep, model = anthropic(SIMPLE_MODEL), abortSignal, toolNames, maxSteps = MAX_STEPS, maxOutputTokens = MAX_OUTPUT_TOKENS }: Input): AsyncGenerator<SimplePart> {
+export async function* askSimple({ question, history = [], header, addressForm = "neutral", deps, extraTools, webSearch = parallelSearch(), beforeStep, model = gateway(SIMPLE_MODEL), abortSignal, toolNames, maxSteps = MAX_STEPS, maxOutputTokens = MAX_OUTPUT_TOKENS }: Input): AsyncGenerator<SimplePart> {
   const all: ToolSet = { ...simpleTools(deps), ...extraTools, ...(webSearch && { web_search: webSearch }) };
   const tools: ToolSet = toolNames ? Object.fromEntries(Object.entries(all).filter(([name]) => toolNames.includes(name))) : all;
   const messages: ModelMessage[] = [...history.map(({ role, text }): ModelMessage => ({ role, content: text })), { role: "user", content: `(${header})\n\n${question}` }];
@@ -74,13 +86,12 @@ export async function* askSimple({ question, history = [], header, addressForm =
   const writing = new Map<string, { tool: string; input: string; day?: string }>();
   const { stream } = streamText({
     model,
-    instructions: { role: "system", content: simpleInstructions(addressForm), providerOptions: CACHED },
+    instructions: simpleInstructions(addressForm),
     messages,
     tools,
     maxOutputTokens,
     stopWhen: isStepCount(maxSteps),
-    // What was read in the earlier steps comes from the cache. The last step has to answer.
-    prepareStep: async ({ stepNumber, messages: sent }) => {
+    prepareStep: async ({ stepNumber }) => {
       if (stepNumber > 0) {
         try {
           await beforeStep?.();
@@ -90,14 +101,13 @@ export async function* askSimple({ question, history = [], header, addressForm =
         }
       }
       return {
-        // One mark, always on the last message: the marks of earlier steps would use up the four that are allowed
-        messages: sent.map((m, i) => (m.role === "assistant" ? m : { ...m, providerOptions: i === sent.length - 1 ? CACHED : undefined })),
-        // maxUses holds for one step only
         activeTools: Object.keys(tools).filter((name) => name !== "web_search" || searches < MAX_SEARCHES),
+        // The last step has to answer
         ...((stepNumber === maxSteps - 1 || usd + searches * SEARCH_USD > MAX_ANSWER_USD) && { toolChoice: "none" as const }),
       };
     },
-    providerOptions: { anthropic: { effort: "low" } },
+    reasoning: "low",
+    providerOptions: ROUTE,
     maxRetries: 2,
     timeout: TIMEOUT_MS,
     abortSignal,
@@ -133,7 +143,9 @@ export async function* askSimple({ question, history = [], header, addressForm =
       } else if (part.type === "tool-call") {
         if (part.toolName === "web_search") searches++;
         yield { type: "tool", name: part.toolName, input: part.input };
-      } else if (part.type === "source" && part.sourceType === "url") yield { type: "source", url: part.url, title: part.title ?? part.url };
+      } else if (part.type === "tool-result" && part.toolName === "web_search") {
+        for (const page of foundPages(part.output)) yield { type: "source", ...page };
+      }
       else if (part.type === "error") throw refusal ?? part.error;
       else if (part.type === "abort") throw new DOMException("Answer timed out", "TimeoutError");
       else if (part.type === "finish") yield { type: "finish", reason: part.finishReason, usd: simpleUsd(part.totalUsage, searches), steps, searches, inputTokens: part.totalUsage.inputTokens ?? 0, outputTokens: part.totalUsage.outputTokens ?? 0 };

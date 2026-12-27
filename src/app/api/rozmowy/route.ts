@@ -85,7 +85,7 @@ async function ask(request: Request): Promise<Response> {
   if (!access.enabled) return refuse(404, "missing");
   if (!hasConsent(access)) return refuse(403, "consent");
   if (!isAssistantOn()) {
-    console.error("Assistant: no ANTHROPIC_API_KEY");
+    console.error("Assistant: no AI_GATEWAY_API_KEY");
     return refuse(503, "off");
   }
 

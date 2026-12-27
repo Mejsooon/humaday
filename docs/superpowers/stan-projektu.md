@@ -15,6 +15,7 @@ Ostatnia aktualizacja: 2026-12-27 (pamięć celów asystenta, PR 271). Skrócony
 
 ## W toku
 
+- `feat/assistant-terra`: asystent na GPT-6.1 Terra przez Vercel AI Gateway, zgoda w wersji 9. Gotowe do decyzji, bez migracji; przed scaleniem mała płatna próba i doładowanie bramki.
 - `docs/strona-asystent-plany` (PR 144): dzienniki strony, filmów i rolek z innych rozmów. Nie zamykać ani nie usuwać, bo tych wpisów nie ma w `main`. Scalenie wymaga połączenia dzienników z 19 i 21–23.12.
 - `docs/makiety-dzis-2212`: makiety telefonu i ich dziennik, osobna rozmowa.
 

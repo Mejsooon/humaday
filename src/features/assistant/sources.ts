@@ -36,8 +36,8 @@ export const changeableModules = (modules: readonly ReadModule[]) => (Object.key
 
 // Part of the consent: a change needs a new CONSENT_VERSION
 export const DESTINATION_PARTS = [
-  { title: "Pytania", text: "Pytanie z rozmową, potrzebny do niego wycinek danych i cele wybrane na koncie trafiają do firmy Anthropic, która prowadzi model Claude, także na serwery w Stanach Zjednoczonych. Anthropic usuwa je zwykle w ciągu 30 dni, a dłużej trzyma tylko wtedy, gdy wymaga tego prawo albo sprawdzenie nadużyć. Nigdy nie trafia tam całe konto ani hasła." },
-  { title: "Pamięć", text: "Asystent zapisuje też to, co sam o sobie powiesz albo wpiszesz: cele i powody, trudności, upodobania i samopoczucie, także o śnie i zdrowiu. Dodaje je do kolejnych pytań i porównuje z danymi, na które pozwalasz, więc też trafiają do Anthropic." },
+  { title: "Pytania", text: "Pytanie z rozmową, potrzebny do niego wycinek danych i cele wybrane na koncie trafiają przez firmę Vercel do firmy OpenAI, która prowadzi model GPT, także na serwery w Stanach Zjednoczonych. Według ich zasad nie są używane do uczenia modeli ani przechowywane, poza tym, co trzeba zatrzymać z mocy prawa albo do sprawdzenia nadużyć. Nigdy nie trafia tam całe konto ani hasła." },
+  { title: "Pamięć", text: "Asystent zapisuje też to, co sam o sobie powiesz albo wpiszesz: cele i powody, trudności, upodobania i samopoczucie, także o śnie i zdrowiu. Dodaje je do kolejnych pytań i porównuje z danymi, na które pozwalasz, więc też trafiają do OpenAI." },
   { title: "Powroty", text: "Sam wraca do ustaleń, raz w miesiącu przegląda jeden słaby nawyk i wysyła powiadomienie, gdy coś kilka razy nie wyjdzie albo plan kłóci się z celem. Czyta przy tym tylko dane, na które pozwalasz. Wszystko to wyłączysz w Ustawieniach." },
   { title: "Głosówki", text: "Głosówka trafia przez firmę Vercel do firmy Microsoft, także na serwery poza Unią Europejską, i wraca jako tekst. Według ich zasad nagranie nie jest przechowywane ani używane do uczenia modeli. Z nagrania zapisujemy tylko tekst, który wyślesz, i jego długość." },
 ] as const;
@@ -45,19 +45,19 @@ export const DATA_DESTINATION = DESTINATION_PARTS.map(({ text }) => text).join("
 
 // What is new in the text since the version before, for people who have agreed to that one
 export const NEWS_PARTS = [
-  "Nowe w zgodzie: asystent zapisuje Twoje cele z powodami, trudności i samopoczucie, także wpisane poza rozmową, i porównuje je z danymi, na które pozwalasz. Sam wysyła powiadomienie, gdy coś kilka razy nie wyjdzie albo plan kłóci się z celem. Wyłączysz to w Ustawieniach.",
+  "Nowe w zgodzie: na pytania odpowiada model firmy OpenAI zamiast Anthropic. Pytania, pamięć i potrzebne dane trafiają do niej przez firmę Vercel, także do Stanów Zjednoczonych, a zapytania do internetu do wyszukiwarki firmy Parallel.",
+  "Wcześniej doszło: asystent zapisuje Twoje cele z powodami, trudności i samopoczucie, także wpisane poza rozmową, i porównuje je z danymi, na które pozwalasz. Sam wysyła powiadomienie, gdy coś kilka razy nie wyjdzie albo plan kłóci się z celem. Wyłączysz to w Ustawieniach.",
   "Wcześniej doszło: w Rozmowach można nagrać głosówkę. Trafia przez firmę Vercel do firmy Microsoft, także na serwery poza Unią Europejską, i wraca jako tekst. Według ich zasad nagranie nie jest przechowywane.",
   "Wcześniej doszło: asystent zapisuje krótkie rzeczy, które sam o sobie powiesz, także o śnie i zdrowiu, gdy powiesz to wprost. Sam wraca do ustaleń i raz w miesiącu przegląda jeden słaby nawyk, czytając tylko dane, na które pozwalasz. Każde z tych trzech wyłączysz w Ustawieniach.",
-  "Wcześniej: model działa tylko u Anthropic. Nie ma już zapasowych serwerów Amazon i Google ani firmy Parallel, która szukała w internecie.",
   "Wcześniej doszło: asystent może zrobić w module wszystko to, co Ty. Usunięcie zawsze czeka na Twoje kliknięcie, a zmiany można cofać, dopóki nic do nich nie dojdzie. W Pieniądzach widzi pojedyncze wpisy, a w Podróżach także wydatki i rezerwacje bez ich numerów.",
-  "Dane z rozmowy trafiają bezpośrednio do Anthropic, także do Stanów Zjednoczonych, a zapytania do wyszukiwarki układa asystent, który widzi Twoje dane. Doszły też szukanie w internecie, waga, przepisy i produkty w Odżywianiu oraz cele wybrane na koncie.",
+  "Wcześniej doszło: zapytania do wyszukiwarki układa asystent, który widzi Twoje dane. Doszły też szukanie w internecie, waga, przepisy i produkty w Odżywianiu oraz cele wybrane na koncie.",
 ];
 export const CONSENT_NEWS = NEWS_PARTS.join(" ");
 
 // Part of the consent too
 export const WEB_SEARCH = {
   label: "Szukaj w internecie",
-  description: "Asystent sam układa krótkie zapytanie, które trafia do wyszukiwarki używanej przez Anthropic. Ma nie wpisywać w nie niczego osobistego, ale może się pomylić. Każde zapytanie widać w krokach odpowiedzi.",
+  description: "Asystent sam układa krótkie zapytanie, które trafia przez firmę Vercel do wyszukiwarki firmy Parallel. Ma nie wpisywać w nie niczego osobistego, ale może się pomylić. Każde zapytanie widać w krokach odpowiedzi.",
 };
 
 // Which grammatical forms the assistant uses when it writes to this person

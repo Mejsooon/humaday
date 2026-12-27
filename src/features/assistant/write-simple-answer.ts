@@ -1,5 +1,7 @@
 // The answer of the agent. It reads and looks things up as it likes; a change is carried out only after the
 // answer is saved, so a stopped or deleted answer changes nothing.
+import { RetryError } from "ai";
+
 import { loadFood } from "@/features/food/load-food";
 import { MAX_WEEKS_AHEAD } from "@/features/food/model";
 import { loadSport } from "@/features/sport/load-sport";
@@ -20,7 +22,7 @@ import { historyForModel, MAX_HISTORY_MESSAGES, withChanges } from "./history";
 import { recentHistory } from "./instructions";
 import { loadCountedPlans, loadUsage, type AnswerDetails, type Message } from "./load-conversations";
 import { addCost, countPlan, finishRequest, refundRequest, saveCost, type ModelUsage } from "./requests";
-import { anthropicSearch, askSimple, SIMPLE_MODEL } from "./simple/agent";
+import { askSimple, parallelSearch, searchTexts, SIMPLE_MODEL } from "./simple/agent";
 import { isMock, mockModel } from "./simple/mock-model";
 import { mergeChanges } from "./simple/change";
 import { describeMenu } from "./simple/menu";
@@ -45,8 +47,8 @@ const aboutLine = ({ module, label, detail, ref }: AskAbout) =>
 const aboutOffLine = ({ module }: AskAbout) => `Pytanie dotyczy miejsca na ekranie z danymi, których ta osoba nie pozwala Ci czytać: ${SOURCES[module].short}. Powiedz, że ten moduł jest wyłączony w Ustawieniach asystenta.`;
 const rowsText = ({ card }: MadeChange) => card.rows.map((row) => row.filter(Boolean).join(" → ")).join("; ");
 
-// The credits of the month have run out; the API has no code of its own for it
-const isOutOfCredit = (error: unknown) => /credit balance is too low/i.test((error as Error | null)?.message ?? "");
+// The credits or the budget of the month have run out
+const isOutOfCredit = (error: unknown) => ((RetryError.isInstance(error) ? error.lastError : error) as { statusCode?: number } | null)?.statusCode === 402;
 
 export async function writeSimpleAnswer(input: Input): Promise<void> {
   const { supabase, userId, conversation, question, requestId, messageId, send } = input;
@@ -240,7 +242,7 @@ export async function writeSimpleAnswer(input: Input): Promise<void> {
     let writingTool: string | null = null;
     let reason = "none";
     steps.think([FIRST_STEP, WRITE_STEP]);
-    for await (const part of askSimple({ question: question.text, history: recentHistory(historyForModel(rows, allowed)), header: about, addressForm: person.addressForm, deps, extraTools: noted.tools, webSearch: access.webSearch ? anthropicSearch() : null, beforeStep, ...(isMock() && { model: mockModel(question.text) }) })) {
+    for await (const part of askSimple({ question: question.text, history: recentHistory(historyForModel(rows, allowed)), header: about, addressForm: person.addressForm, deps, extraTools: noted.tools, webSearch: access.webSearch ? parallelSearch() : null, beforeStep, ...(isMock() && { model: mockModel(question.text) }) })) {
       if (part.type === "text") show(parser.push(part.text));
       else if (part.type === "step") {
         // Written before a tool, so it is not the answer
@@ -254,13 +256,14 @@ export async function writeSimpleAnswer(input: Input): Promise<void> {
         if (line) (part.tool === writingTool ? steps.change : steps.say)(line);
         writingTool = part.tool;
       } else if (part.type === "tool") {
-        const call = part.input as { query?: unknown; foods?: unknown[]; days?: unknown[] } | null;
+        const call = part.input as { foods?: unknown[]; days?: unknown[] } | null;
         if (part.name === "web_search") {
           searches++;
           // Kept also above the limit of lines: the person sees everything that left
-          if (typeof call?.query === "string") {
-            queries.push(searchLine(call.query));
-            steps.say(searchLine(call.query), undefined, true);
+          const lines = searchTexts(call).map(searchLine);
+          if (lines.length > 0) {
+            queries.push(...lines);
+            lines.forEach((line) => steps.say(line, undefined, true));
             // Written down at once, so that it is there also when the answer fails or is stopped
             const { error } = await supabase.from("assistant_messages").update({ details: { citations: {}, counts: [], suggestions: [], unverified: [], steps: queries.map((text) => ({ text, seconds: 0 })) } }).eq("id", messageId).eq("user_id", userId).eq("status", "pending");
             if (error) console.error("Assistant: query not stored", error.code);

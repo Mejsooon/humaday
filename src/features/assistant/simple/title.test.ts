@@ -26,15 +26,16 @@ describe("cleanTitle", () => {
 });
 
 describe("nameConversation", () => {
-  it("returns the title and the cost by the price of Haiku", async () => {
+  it("returns the title and the cost by the price of the model", async () => {
     const named = await nameConversation({ question: "Przesuń bieg", answer: "Gotowe", model: modelSaying("Przesunięcie biegu") });
     expect(named?.title).toBe("Przesunięcie biegu");
-    expect(named?.usd).toBeCloseTo((1000 * 0.1 + 10 * 0.5) / 1_000_000, 10);
+    expect(named?.usd).toBeCloseTo((1000 * 1 + 10 * 5) / 1_000_000, 10);
   });
   it("turns thinking off and leaves room for the title", async () => {
     const model = modelSaying("Plan tygodnia");
     await nameConversation({ question: "a", answer: "b", model });
-    expect(model.doGenerateCalls[0].providerOptions).toEqual({ anthropic: { thinking: { type: "disabled" } } });
+    expect(model.doGenerateCalls[0].reasoning).toBe("none");
+    expect(model.doGenerateCalls[0].providerOptions).toEqual({ gateway: { only: ["openai"], zeroDataRetention: true, disallowPromptTraining: true } });
     expect(model.doGenerateCalls[0].maxOutputTokens).toBe(60);
   });
   it("returns null when the model fails or says rubbish", async () => {

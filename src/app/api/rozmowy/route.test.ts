@@ -80,7 +80,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
   vi.stubEnv("SUPABASE_SECRET_KEY", "secret");
-  vi.stubEnv("ANTHROPIC_API_KEY", "test");
+  vi.stubEnv("AI_GATEWAY_API_KEY", "test");
   for (const method of ["error", "info"] as const) vi.spyOn(console, method).mockImplementation(() => {});
   user = { id: ME };
   seq = 100;
@@ -89,7 +89,7 @@ beforeEach(() => {
   work = [];
   tables = {
     profiles: [{ user_id: ME, assistant_enabled: true, plan: "free", modules: ["pieniadze"], timezone: "Europe/Warsaw" }],
-    assistant_settings: [{ user_id: ME, consented_at: ago(1000), consent_version: 8, read_modules: ["calendar", "habits", "money"], change_modules: [] }],
+    assistant_settings: [{ user_id: ME, consented_at: ago(1000), consent_version: 9, read_modules: ["calendar", "habits", "money"], change_modules: [] }],
     assistant_conversations: [
       { id: TALK, user_id: ME, title: "Tydzień", sources: ["calendar"], last_message_at: ago(60_000), opened_at: ago(60_000) },
       { id: FOREIGN, user_id: OTHER, title: "B", sources: ["money"], last_message_at: ago(60_000), opened_at: ago(60_000) },
@@ -199,7 +199,7 @@ describe("refusals write nothing", () => {
   it("assistant not enabled, no consent, an old consent", async () => {
     tables.assistant_settings[0].consent_version = 0;
     await refused(ASK, 403, { code: "consent" });
-    tables.assistant_settings[0] = { ...tables.assistant_settings[0], consent_version: 8, consented_at: null };
+    tables.assistant_settings[0] = { ...tables.assistant_settings[0], consent_version: 9, consented_at: null };
     await refused(ASK, 403, { code: "consent" });
     tables.assistant_settings = [];
     await refused(ASK, 403, { code: "consent" });
@@ -224,7 +224,7 @@ describe("refusals write nothing", () => {
   });
 
   it("without the key of the model, before anything is reserved", async () => {
-    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("AI_GATEWAY_API_KEY", "");
     await refused(ASK, 503, { code: "off" });
     expect(rpc).not.toHaveBeenCalled();
   });
@@ -755,7 +755,7 @@ describe("GET /api/rozmowy", () => {
       usage: { question: 3, plan: 0, spent: 0, resetsOn: expect.stringMatching(/-01$/) },
       access: { plan: "free", consented: true, returnsOn: true },
       clock: { timezone: expect.any(String), today: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), weekStart: "mon", clock: "24" },
-      voiceOn: false,
+      voiceOn: true,
     });
   });
 
