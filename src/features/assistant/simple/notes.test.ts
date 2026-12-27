@@ -305,3 +305,64 @@ it("does not measure a module that is switched off", async () => {
   expect(stored.details).not.toHaveProperty("need");
   expect(stored.sources).not.toContain("sleep");
 });
+
+// ---------- Goals ----------
+const goal = (text: string, o: Row = {}): Row => ({ ...remembered(text), kind: "goal", reason: null, is_main: false, area: null, link_kind: null, link_id: null, target_amount: null, target_on: null, origin: "settings", confirmed_at: null, ...o });
+
+it("the model gets goals with the reason and the deadline, but no goal of a module that is switched off and no old mood", async () => {
+  db.tables.assistant_memories = [
+    goal("Start na 10 km", { area: "sport", reason: "dla spokojnej głowy", is_main: true, target_on: "2027-03-14" }),
+    goal("Aparat", { area: "money", target_amount: 4500 }),
+    { ...remembered("Przytłacza go praca"), kind: "mood", created_at: "2026-10-01T10:00:00Z" },
+    { ...remembered("Po 19 brakuje siły"), kind: "difficulty", created_at: "2026-08-01T10:00:00Z" },
+  ];
+  await ask("Co dalej?", []);
+  expect(prompt()).toContain("[M2] Start na 10 km, najważniejszy, Sport, powód: „dla spokojnej głowy”, do 2027-03-14");
+  expect(prompt()).toContain("trudność: Po 19 brakuje siły (dawne: zapytaj");
+  expect(prompt()).not.toContain("Aparat");
+  expect(prompt()).not.toContain("Przytłacza");
+});
+
+it("a goal keeps only a reason that the person has written, and never a password", async () => {
+  const remember = (o: object): Call => ["remember", { text: "Start na 10 km", quote: "Chcę wystartować na 10 km", kind: "goal", area: "sport", ...o }];
+  await ask("Chcę wystartować na 10 km", [remember({ reason: "żeby schudnąć" })]);
+  expect(prompt()).toContain("Powód musi stać dosłownie");
+  await ask("Moje hasło do banku to Kot3k", [["remember", { text: "Hasło do banku to Kot3k", quote: "Moje hasło do banku to Kot3k" }]]);
+  expect(prompt()).toContain("wygląda na hasło");
+  expect(memories()).toEqual([]);
+  await ask("Chcę wystartować na 10 km, dla spokojnej głowy", [remember({ reason: "dla spokojnej głowy", target_on: "2027-03-14" })]);
+  expect(db.tables.assistant_memories).toMatchObject([{ text: "Start na 10 km", kind: "goal", reason: "dla spokojnej głowy", area: "sport", target_on: "2027-03-14" }]);
+});
+
+it("check_goals counts by itself, marks the goals in the answer and their data as its source", async () => {
+  db.tables.assistant_settings[0].read_modules = ["calendar", "money"];
+  db.tables.profiles[0].modules = ["pieniadze"];
+  const account = uid("Oszczędności");
+  db.tables.money_accounts = [{ id: account, user_id: USER, name: "Oszczędności", position: 0, deleted_at: null, archived_at: null }];
+  const { rpc } = db.client;
+  db.client.rpc = async (name, args) => (name === "money_balances" ? { data: [{ account_id: account, balance: 2600 }], error: null } : rpc(name, args));
+  db.tables.assistant_memories = [goal("Aparat", { area: "money", target_amount: 4500, target_on: "2027-05-31", link_kind: "account", link_id: account })];
+  const { stored } = await ask("Wyjazd za 3000 zł?", [["check_goals", { ids: ["M1", "M9"] }]]);
+  expect(prompt()).toContain("na koncie 2600 zł, brakuje 1900 zł, czyli po 317 zł miesięcznie");
+  expect(stored).toMatchObject({ sources: ["money"], details: { goals: [{ id: uid("Aparat"), text: "Aparat" }] } });
+});
+
+it("a confirmed thing starts counting again, and a goal gets the reason it had not", async () => {
+  db.tables.assistant_memories = [goal("Biegać regularnie", { area: "sport", created_at: "2026-01-01T10:00:00Z" })];
+  await ask("Spokojna głowa", [["keep_memory", { id: "M1", quote: "Spokojna głowa", reason: "Spokojna głowa" }]]);
+  expect(db.tables.assistant_memories[0]).toMatchObject({ reason: "Spokojna głowa", confirmed_at: NOW.toISOString() });
+});
+
+it("a goal corrected in the conversation keeps its place, link and date", async () => {
+  db.tables.assistant_memories = [goal("Start na 10 km", { area: "sport", is_main: true, target_on: "2027-03-14", link_kind: "training", link_id: uid("t") })];
+  const { stored } = await ask("Zmieniam cel na półmaraton", [["keep_memory", { id: "M1", quote: "Zmieniam cel na półmaraton", text: "Półmaraton" }]]);
+  expect(db.tables.assistant_memories).toMatchObject([{ text: "Półmaraton", is_main: true, target_on: "2027-03-14", link_id: uid("t") }]);
+  expect(stored).toMatchObject({ sources: ["sport"] });
+});
+
+it("the 11th goal is refused, also when the others are hidden from the model", async () => {
+  db.tables.assistant_memories = Array.from({ length: 10 }, (_, i) => goal(`Cel ${i}`, { area: "money" }));
+  await ask("Chcę wystartować na 10 km", [["remember", { text: "Start na 10 km", quote: "Chcę wystartować na 10 km", kind: "goal" }]]);
+  expect(prompt()).toContain("jest już 10 celów");
+  expect(memories()).toHaveLength(10);
+});

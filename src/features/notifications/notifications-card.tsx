@@ -31,6 +31,7 @@ export function NotificationsTab({
   devicesLoadError,
   habits,
   timeZone,
+  assistant,
   desktop = false,
 }: {
   settings: NotificationSettings;
@@ -38,6 +39,7 @@ export function NotificationsTab({
   devicesLoadError: boolean;
   habits: HabitReminderItem[];
   timeZone: string;
+  assistant: boolean;
   desktop?: boolean;
 }) {
   const push = usePushDevice();
@@ -58,6 +60,7 @@ export function NotificationsTab({
   // The same for health data without the consent
   const health = useHealthConsent();
   const groups = KIND_GROUPS.filter((g) => {
+    if (g.module === "Asystent") return assistant;
     const accountModule = ACCOUNT_MODULES.find((m) => m.label === g.module);
     return !accountModule || modules.includes(accountModule.key);
   })

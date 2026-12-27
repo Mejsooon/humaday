@@ -22,7 +22,7 @@ test.describe("assistant: returns and memory", () => {
     const userId = await createAccount(page, info.project.name);
     const admin = adminClient();
     expect((await admin.from("profiles").update({ plan: "free", assistant_enabled: enabled }).eq("user_id", userId)).error).toBeNull();
-    const settings = await admin.from("assistant_settings").insert({ user_id: userId, consented_at: new Date().toISOString(), consent_version: 7, read_modules: modules, change_modules: modules });
+    const settings = await admin.from("assistant_settings").insert({ user_id: userId, consented_at: new Date().toISOString(), consent_version: 8, read_modules: modules, change_modules: modules });
     expect(settings.error).toBeNull();
     return { userId, admin, today: warsawToday() };
   }
@@ -116,6 +116,29 @@ test.describe("assistant: returns and memory", () => {
     await expect.poll(stored).toEqual([]);
     await page.reload();
     await expect(memories.getByText("nic nie pamiętam", { exact: true })).toBeVisible();
+  });
+
+  test("a notification opens a conversation that the assistant starts, once", async ({ page }, info) => {
+    const { userId, admin, today } = await openAccount(page, info);
+    const nudge = await admin.from("assistant_nudges").insert({ user_id: userId, topic: "block:test", for_date: today, is_health: false, facts: { kind: "missed", title: "Interwały", times: 3, reasons: [] } }).select("id").single();
+    expect(nudge.error).toBeNull();
+    const { id } = nudge.data!;
+    const notification = await admin.from("notifications").insert({ user_id: userId, kind: "nudge", ref: id, for_date: today, title: "Interwały: nie wyszło trzeci raz", body: "Asystent · zmienimy coś w planie?", url: `/rozmowy/${id}` });
+    expect(notification.error).toBeNull();
+    const spent = async () => (await admin.from("assistant_requests").select("kind, status").eq("user_id", userId)).data;
+
+    await page.goto("/dzis");
+    await page.getByRole("button", { name: /^Powiadomienia/ }).click();
+    await page.getByRole("button", { name: /Interwały: nie wyszło trzeci raz/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/rozmowy/${id}$`));
+    await expect(thread(page).getByText(/^Próbna wiadomość asystenta/)).toBeVisible(PREPARED);
+    await expect.poll(spent).toEqual([{ kind: "nudge", status: "done" }]);
+    // The same message again, and it cost nothing more
+    await page.reload();
+    await expect(thread(page).getByText(/^Próbna wiadomość asystenta/)).toBeVisible();
+    await ask(page, "Tak, zmień to");
+    await expect(thread(page).getByText("Tak, zmień to")).toBeVisible(ANSWERED);
+    expect((await spent())?.filter((row) => row.kind === "nudge")).toHaveLength(1);
   });
 
   test("missing data is waited for, and the card comes once there is enough", async ({ page }, info) => {

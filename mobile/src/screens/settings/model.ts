@@ -85,11 +85,13 @@ const KIND_TEXTS: Record<KindKey, [string, string]> = {
   flight: ["Wylot", "3 godziny wcześniej, także w cichą noc"],
   checkin: ["Odprawa", "24 godziny przed wylotem"],
   payment: ["Płatność za rezerwację", "dzień przed terminem, o 9:00"],
+  nudge: ["Gdy coś nie wychodzi", "po trzecim razie albo gdy plan kłóci się z celem, najwyżej 2 w tygodniu"],
 };
 
 // Without the kinds of modules that are not on the account, and of health data without the consent
-export function kindGroups({ modules, hasHealth }: Pick<PhoneSettings, "modules" | "hasHealth">) {
+export function kindGroups({ modules, hasHealth, assistant }: Pick<PhoneSettings, "modules" | "hasHealth" | "assistant">) {
   return KIND_GROUPS.filter(({ module }) => {
+    if (module === "Asystent") return assistant !== null;
     const own = ACCOUNT_MODULES.find(({ label }) => label === module);
     return !own || modules.includes(own.key);
   })

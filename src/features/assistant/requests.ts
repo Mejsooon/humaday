@@ -138,15 +138,23 @@ export async function reserveReturn(userId: string, conversationId: string): Pro
   return returnReservationSchema.parse(data);
 }
 
+// The first message of a nudge, once for its conversation. Books the same as a return.
+export async function reserveNudge(userId: string, conversationId: string): Promise<ReturnReservation> {
+  const { data, error } = await secretClient().rpc("reserve_assistant_nudge", { p_user: userId, p_conversation: conversationId });
+  if (error?.code === "23503") return { ok: false, reason: "missing" };
+  if (error) throw new Error(`Assistant nudge reservation: ${error.code}`);
+  return returnReservationSchema.parse(data);
+}
+
 // Replaces the booked cost with the real one. Never throws: when it fails, the booked cost stays, which is the safe side.
-export async function settleReturn(id: string, userId: string, usage: ModelUsage): Promise<void> {
+export async function settleReturn(id: string, userId: string, usage: ModelUsage, kind: "return" | "nudge" = "return"): Promise<void> {
   try {
     const { error } = await secretClient()
       .from("assistant_requests")
       .update({ model: usage.model, input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_usd: usage.usd })
       .eq("id", id)
       .eq("user_id", userId)
-      .eq("kind", "return");
+      .eq("kind", kind);
     if (error) console.error("Assistant: return cost not stored", error.code);
   } catch (error) {
     console.error("Assistant: return cost not stored", (error as Error).name);

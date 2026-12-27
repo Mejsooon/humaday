@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { stopAnswer, rateAnswer, setConversationSources, openConversation, deleteConversation, forgetMemory, waitForData, setReturn, dropReturn, answerReturn, postponeReturn, endReturn, saveConsent, saveAddressForm, saveChangeModules, saveWebSearch, saveTalkSwitch, editMemory, forgetMemories, restoreMemories, deleteAllConversations, withdrawConsent } from "@/features/assistant/actions";
+import { saveOnboardingAnswers, stopAnswer, rateAnswer, setConversationSources, openConversation, deleteConversation, forgetMemory, waitForData, setReturn, dropReturn, answerReturn, postponeReturn, endReturn, saveConsent, saveAddressForm, saveChangeModules, saveWebSearch, saveTalkSwitch, editMemory, forgetMemories, restoreMemories, deleteAllConversations, withdrawConsent } from "@/features/assistant/actions";
 import { applyChange, applyFill, applyMenu, applyPlan, chooseChange, declineChange, redoChange, refreshChange, undoChange } from "@/features/assistant/changes/change-actions";
 import { changeOccurrence, createBlock, loadMoveBusy } from "@/features/calendar/actions";
 import { changeOccurrenceSchema, createBlockSchema, idSchema, isoDateSchema, taskTitleSchema } from "@/features/calendar/schemas";
@@ -477,6 +477,7 @@ export const PHONE_FUNCTIONS: PhoneList = {
   saveChangeModules: pageAction([actionInput, actionInput], saveChangeModules),
   saveWebSearch: pageAction([actionInput, actionInput], saveWebSearch),
   saveTalkSwitch: pageAction([actionInput, actionInput], saveTalkSwitch),
+  saveOnboardingAnswers: pageAction([actionInput], saveOnboardingAnswers),
   editMemory: pageAction([actionInput, actionInput], editMemory),
   forgetMemories: pageAction([actionInput], forgetMemories),
   restoreMemories: pageAction([actionInput], restoreMemories),

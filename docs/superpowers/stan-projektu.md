@@ -1,17 +1,17 @@
 # Stan projektu rhytm (aktualizuj na koniec każdego etapu)
 
-Ostatnia aktualizacja: 2026-12-26 (nowa marka w webie; okno „Wybierz termin”, PR 266). Skrócony 23.12: pełna historia etapów jest w dziennikach i w gicie (`git show 8658ab86:docs/superpowers/stan-projektu.md`).
+Ostatnia aktualizacja: 2026-12-27 (pamięć celów asystenta, PR 271). Skrócony 23.12: pełna historia etapów jest w dziennikach i w gicie (`git show 8658ab86:docs/superpowers/stan-projektu.md`).
 
 ## Gdzie jesteśmy
 
 **Web jest zbudowany i na produkcji:** Dziś, Kalendarz, Sport, Nawyki i sen, Pieniądze, Nauka, Projekty, Odżywianie, Podróże, Hasła, Strony, asystent (etapy 1–6), konto, onboarding, Ustawienia i Kosz. Mejson potwierdził 23.12, że funkcje działają, także mapa, zdjęcia i głosówki.
 
-- **Baza:** wszystkie migracje do `20270119100000_health_export` są na produkcji (sprawdzone 23.12). Nie cofać aplikacji do starszych wersji: nie znają nowszych danych.
+- **Baza:** wszystkie migracje do `20270124100000_assistant_goals` są na produkcji (sprawdzone 27.12). Nie cofać aplikacji do starszych wersji: nie znają nowszych danych.
 - **Makiety:** kanwa „Humaday Web Design”, jej kopia i aplikacja są zgodne. Świadome uproszczenia: `makiety-porownanie-2026-12-23.md`.
 - **Bezpieczeństwo:** poprawki po przeglądzie, CSP bez nonce, zgoda na dane o zdrowiu i wiek 16+ są w `main` (PR 193–200).
 - **Aplikacja na Windows:** pakiety 1–5 z sześciu są w `main` (PR 206–211): okno, instalator bez podpisu, logowanie Google przez przeglądarkę, ikona przy zegarze, skróty, start z systemem, powiadomienia systemowe, widok 80%, wydania z tagu i aktualizacje w tle. Wszystkie pięć Mejson sprawdził (23–24.12), także aktualizację z 0.5.0 na 0.5.1. Wydania: GitHub Releases. Projekt: `specs/2026-12-23-aplikacja-desktopowa-design.md`.
 - **Nowa marka** „Humaday” jest w webie na produkcji (PR 264). Nazwa: `src/lib/brand.ts`, logo: `src/components/brand/logo-paths.ts`, ikony: `node scripts/brand/render.mjs`. Program na komputer ma ją w `main` (PR 268), pierwsze wydanie z nią to 0.6.0: nazwa, ikony, identyfikator `app.humaday.desktop` z dawnym `guid` instalatora, więc aktualizacja zastępuje 0.5.1. Osobne etapy: telefon, adresy i domeny, baza.
-- **Asystent** działa tylko na kontach z `profiles.assistant_enabled`.
+- **Asystent** działa tylko na kontach z `profiles.assistant_enabled`. Od 27.12 zna cele i ich powody, bierze je pod uwagę w radach i sam zaczyna rozmowę z powiadomienia (PR 271). Zgoda ma wersję 8, prawnik jej jeszcze nie widział. Ekrany telefonu do tego robi osobny czat; serwer ma dla nich `saveOnboardingAnswers`.
 
 ## W toku
 

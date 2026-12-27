@@ -26,6 +26,7 @@ import { shortDay } from "@/features/sport/week-model";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { RecentChanges } from "./assistant-changes";
+import { AssistantGoals, type GoalLinks } from "./assistant-goals";
 import { AssistantMemory } from "./assistant-memory";
 import { TalkSwitches, type TalkSettings } from "./assistant-talk";
 import { useAutosave, useTrackSave } from "./autosave";
@@ -365,7 +366,7 @@ function History({ count, oldest }: HistorySummary) {
   }
 
   return (
-    <Section testId="assistant-history-card" nr="09" title="Historia rozmów" description="Rozmowy zostają, dopóki ich nie usuniesz. Pojedynczą usuniesz w Rozmowach.">
+    <Section testId="assistant-history-card" nr="10" title="Historia rozmów" description="Rozmowy zostają, dopóki ich nie usuniesz. Pojedynczą usuniesz w Rozmowach.">
       <RowError>{error}</RowError>
       <Row
         title="Zapisane rozmowy"
@@ -415,6 +416,7 @@ export function AssistantTab({
   addressForm,
   talk,
   memories,
+  links,
   history,
 }: {
   plan: Plan;
@@ -435,8 +437,11 @@ export function AssistantTab({
   // All off without a valid consent
   talk: TalkSettings;
   memories: MemoryView[];
+  links: GoalLinks;
   history: HistorySummary;
 }) {
+  // One list each, the same on every render: a new one means new data of the page
+  const [goals, others] = React.useMemo(() => [memories.filter((m) => m.kind === "goal"), memories.filter((m) => m.kind !== "goal")], [memories]);
   return (
     <>
       <Providers />
@@ -446,7 +451,8 @@ export function AssistantTab({
       <Talk addressForm={addressForm}>
         <TalkSwitches talk={talk} hasConsent={allowed !== null} readsHabits={allowed?.includes("habits") ?? false} />
       </Talk>
-      <AssistantMemory memories={memories} isOn={talk.memoryOn} hasConsent={allowed !== null} clock={clock} />
+      <AssistantGoals goals={goals} links={links} total={memories.length} isOn={talk.memoryOn} allowed={allowed} clock={clock} />
+      <AssistantMemory memories={others} isOn={talk.memoryOn} hasConsent={allowed !== null} clock={clock} />
       <History {...history} />
     </>
   );

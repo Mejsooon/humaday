@@ -44,6 +44,8 @@ const detailsSchema = z.object({
   link: z.object({ href: z.string().startsWith("/"), label: z.string() }).optional().catch(undefined),
   // The card "Czego mi brakuje". expectedOn: when there will be enough at the present pace; null = not at this pace
   need: z.object({ rows: z.array(z.object({ key: z.enum(["nights", "blocks"]), have: z.number(), need: z.number() })).min(1), expectedOn: z.iso.date().nullable() }).optional().catch(undefined),
+  // The goals that the advice was made from, for the row "Wzięte pod uwagę"
+  goals: z.array(z.object({ id: z.string(), text: z.string() })).min(1).optional().catch(undefined),
   // A message that the assistant started by itself, so there is no question to answer again
   self: z.literal(true).optional().catch(undefined),
 });
@@ -157,13 +159,15 @@ function cardsWithoutRow(messages: Message[], changes: ChangeView[], now: number
   });
 }
 
-// null = there is no such conversation on this account. Throws on a read error.
-export async function loadConversation(supabase: Db, userId: string, id: string): Promise<Conversation | null> {
+// null = there is no such conversation on this account. Throws on a read error. isAgain: read it from the database although this
+// render has read it already. React keeps every GET of a render, and only a request with its own signal goes out again.
+export async function loadConversation(supabase: Db, userId: string, id: string, { isAgain = false } = {}): Promise<Conversation | null> {
   if (!idSchema.safeParse(id).success) return null;
+  const fresh = <Query extends { abortSignal: (signal: AbortSignal) => Query }>(query: Query) => (isAgain ? query.abortSignal(new AbortController().signal) : query);
   const [conversation, rows, stored, returns, memories] = await Promise.all([
-    supabase.from("assistant_conversations").select("id, title, sources").eq("id", id).eq("user_id", userId).maybeSingle(),
+    fresh(supabase.from("assistant_conversations").select("id, title, sources").eq("id", id).eq("user_id", userId)).maybeSingle(),
     readAllPages((first, last) =>
-      supabase.from("assistant_messages").select(MESSAGE_COLUMNS).eq("conversation_id", id).eq("user_id", userId).order("seq", { ascending: true }).range(first, last),
+      fresh(supabase.from("assistant_messages").select(MESSAGE_COLUMNS).eq("conversation_id", id).eq("user_id", userId).order("seq", { ascending: true }).range(first, last)),
     ),
     loadConversationChanges(supabase, userId, id),
     loadReturns(supabase, userId, id),

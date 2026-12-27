@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, Bell, CalendarDays, CreditCard, Folder, ListChecks, Moon, Plane, Sun, Trophy, Utensils, Wallet } from "lucide-react";
+import { Activity, Bell, CalendarDays, CreditCard, Folder, ListChecks, MessageCircle, Moon, Plane, Sun, Trophy, Utensils, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 import { ActionPopover, Button } from "@/components/controls";
@@ -56,6 +56,7 @@ export const ICONS = {
   checkin: { Icon: Plane, className: PURPLE },
   payment: { Icon: CreditCard, className: PURPLE },
   bedtime: { Icon: Moon, className: GREEN },
+  nudge: { Icon: MessageCircle, className: "bg-[#18181b] text-white" },
 };
 // A kind added later in the database gets the bell instead of crashing the list
 const iconOfKind = (kind: string) =>

@@ -78,6 +78,7 @@ const TABLES: [string, string[], string][] = [
   ["assistant_returns", ["id"], "*"],
   ["assistant_memories", ["id"], "*"],
   ["assistant_habit_reviews", ["habit_id"], "*"],
+  ["assistant_nudges", ["id"], "*"],
   // Deleted habits and blocks in the trash; the rest of the trash lives in its own tables
   ["trash_items", ["id"], "*"],
   ["notifications", ["id"], "*"],
@@ -92,7 +93,7 @@ const TABLES: [string, string[], string][] = [
   ],
 ];
 
-// Closed by the database without the consent to health data; the export reads them through export_health_data()
+// Closed by the database without the consent to health data (of the nudges only those about training); the export reads them through export_health_data()
 const HEALTH_TABLES = [
   "sleep_logs",
   "workout_templates",
@@ -104,6 +105,7 @@ const HEALTH_TABLES = [
   "gym_sets",
   "food_goals",
   "food_entries",
+  "assistant_nudges",
 ];
 
 // Read page = PostgREST's max_rows limit (supabase/config.toml)

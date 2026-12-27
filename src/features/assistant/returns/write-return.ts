@@ -15,12 +15,16 @@ import { historyForModel, MAX_HISTORY_MESSAGES, withChanges } from "../history";
 import { recentHistory, type AddressForm } from "../instructions";
 import { RETURN_BOOKED_USD } from "../limits";
 import type { AnswerDetails } from "../load-conversations";
+import { loadGoalLinks } from "../memory/goal-links";
+import { goalTools, type UsedGoal } from "../memory/goal-tools";
+import { isForModel } from "../memory/goals";
 import { loadModelMemories, memoryLines } from "../memory/memory-store";
 import { plainAnswer } from "../plain-answer";
 import { reserveReturn, settleReturn, type ModelUsage } from "../requests";
 import { askSimple, SIMPLE_MODEL } from "../simple/agent";
 import { isAssistantOn } from "../simple/is-on";
-import { isMock, MOCK_RETURN, mockModel } from "../simple/mock-model";
+import { isMock, MOCK_NUDGE, MOCK_RETURN, mockModel } from "../simple/mock-model";
+import type { Question } from "../simple/plans/question";
 import { sourceReader } from "../simple/read-source";
 import type { SourceKey } from "../sources";
 import { touch } from "../store-question";
@@ -35,7 +39,9 @@ const TIMEOUT_MS = 40_000;
 const ASKED = "Jak poszło?";
 
 export type Moment = { now: Date; timezone: string } & SportClock;
-type Answer = { text: string; sources: SourceKey[]; counts: AnswerDetails["counts"] };
+type Answer = { text: string; sources: SourceKey[]; counts: AnswerDetails["counts"]; goals?: UsedGoal[] };
+// The first message of a nudge may look at the goals and end with a question to click
+type Nudge = { kind: "nudge"; ask: (question: Question) => void };
 // sources: what the text of the return was made from
 type Talk = { supabase: Db; userId: string; conversationId: string; sources: SourceKey[]; moment: Moment };
 
@@ -73,7 +79,8 @@ function returnQuestion({ kind, created_at }: ReturnRow, about: string, timezone
 }
 
 // null = the model gave no usable answer. Throws on any failure; then at least the booked cost stays.
-async function askModel({ supabase, userId, conversationId, sources: ownSources, moment: { now, timezone, today, nowMin } }: Talk, question: string, requestId: string): Promise<Answer | null> {
+export async function askModel({ supabase, userId, conversationId, sources: ownSources, moment: { now, timezone, today, nowMin } }: Talk, question: string, requestId: string, nudge?: Nudge): Promise<Answer | null> {
+  const kind = nudge?.kind ?? "return";
   const checkAccess = async () => {
     const access = await loadAccess(supabase, userId);
     if (!access.returnsOn || !isReadable({ sources: ownSources }, access.sources)) throw new Error("Assistant consent changed");
@@ -95,14 +102,22 @@ async function askModel({ supabase, userId, conversationId, sources: ownSources,
   const historySources = sent.filter((row) => row.role === "assistant").flatMap((row) => row.sources as SourceKey[]);
   const sources: SourceKey[] = [];
   const counts: Answer["counts"] = [];
+  const goals: UsedGoal[] = [];
+  const known = memories.filter((memory) => isForModel(memory, allowed, today));
+  const mayUse = (source: SourceKey) => {
+    if (!allowed.includes(source)) return false;
+    if (!sources.includes(source)) sources.push(source);
+    return true;
+  };
   const usedSources = () => [...new Set([...ownSources, ...sources, ...historySources])];
 
   const parts = askSimple({
     question,
     history: recentHistory(historyForModel(rows, allowed)),
-    header: [header, ...memoryLines(memories)].join("\n"),
+    header: [header, ...memoryLines(known, today)].join("\n"),
     addressForm: person.addressForm,
-    toolNames: READ_TOOLS,
+    toolNames: nudge ? [...READ_TOOLS, "check_goals", "ask"] : READ_TOOLS,
+    ...(nudge && { extraTools: goalTools({ memories: known, used: goals, today, mayUse, links: (linked) => loadGoalLinks(supabase, userId, linked, today) }) }),
     maxSteps: MAX_STEPS,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     webSearch: null,
@@ -115,7 +130,10 @@ async function askModel({ supabase, userId, conversationId, sources: ownSources,
       // Of the plans, which READ_TOOLS leave out
       sport: async () => null,
       planRefusal: async () => null,
-      ask: () => false,
+      ask: (asked) => {
+        nudge?.ask(asked);
+        return Boolean(nudge);
+      },
       read: sourceReader({ env: { supabase, userId, clock: { today, nowMin } }, readContext, checkAccess, weightKg: person.weightKg, sources, counts }),
       food: async () => {
         if (!(await checkAccess()).sources.includes("food")) return null;
@@ -127,7 +145,7 @@ async function askModel({ supabase, userId, conversationId, sources: ownSources,
       const { sources: readable } = await checkAccess();
       if (usedSources().some((s) => !readable.includes(s))) throw new Error("Assistant consent changed");
     },
-    ...(isMock() && { model: mockModel(question, MOCK_RETURN) }),
+    ...(isMock() && { model: mockModel(question, nudge ? MOCK_NUDGE : MOCK_RETURN) }),
   });
   let raw = "";
   let reason = "none";
@@ -143,15 +161,15 @@ async function askModel({ supabase, userId, conversationId, sources: ownSources,
   } catch (error) {
     // Some of the cost can be unknown, so never less than what was booked
     const spent = usage as ModelUsage | null;
-    if (spent) await settleReturn(requestId, userId, { ...spent, usd: Math.max(RETURN_BOOKED_USD, spent.usd) });
+    if (spent) await settleReturn(requestId, userId, { ...spent, usd: Math.max(RETURN_BOOKED_USD, spent.usd) }, kind);
     throw error;
   }
-  if (usage) await settleReturn(requestId, userId, usage);
+  if (usage) await settleReturn(requestId, userId, usage, kind);
   const parser = createAnswerParser();
   parser.push(raw);
   const text = parser.end().trim();
-  console.info("Assistant return", { result: reason, ...usage });
-  return reason === "stop" && text ? { text, sources: usedSources(), counts } : null;
+  console.info(`Assistant ${kind}`, { result: reason, ...usage });
+  return reason === "stop" && text ? { text, sources: usedSources(), counts, goals } : null;
 }
 
 // "missing": the conversation was deleted meanwhile

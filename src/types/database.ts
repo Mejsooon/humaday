@@ -227,6 +227,16 @@ export type Database = {
       };
       assistant_memories: {
         Row: {
+          kind: string;
+          reason: string | null;
+          is_main: boolean;
+          area: string | null;
+          link_kind: string | null;
+          link_id: string | null;
+          target_amount: number | null;
+          target_on: string | null;
+          origin: string;
+          confirmed_at: string | null;
           conversation_id: string | null;
           created_at: string;
           id: string;
@@ -235,6 +245,16 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          kind?: string;
+          reason?: string | null;
+          is_main?: boolean;
+          area?: string | null;
+          link_kind?: string | null;
+          link_id?: string | null;
+          target_amount?: number | null;
+          target_on?: string | null;
+          origin?: string;
+          confirmed_at?: string | null;
           conversation_id?: string | null;
           created_at?: string;
           id?: string;
@@ -243,6 +263,16 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          kind?: string;
+          reason?: string | null;
+          is_main?: boolean;
+          area?: string | null;
+          link_kind?: string | null;
+          link_id?: string | null;
+          target_amount?: number | null;
+          target_on?: string | null;
+          origin?: string;
+          confirmed_at?: string | null;
           conversation_id?: string | null;
           created_at?: string;
           id?: string;
@@ -259,6 +289,34 @@ export type Database = {
             referencedColumns: ["id", "user_id"];
           },
         ];
+      };
+      assistant_nudges: {
+        Row: {
+          created_at: string;
+          facts: Json;
+          for_date: string;
+          id: string;
+          is_health: boolean;
+          opened_at: string | null;
+          reserved_at: string | null;
+          topic: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          facts: Json;
+          for_date: string;
+          id?: string;
+          is_health: boolean;
+          opened_at?: string | null;
+          reserved_at?: string | null;
+          topic: string;
+          user_id: string;
+        };
+        Update: {
+          opened_at?: string | null;
+        };
+        Relationships: [];
       };
       assistant_messages: {
         Row: {
@@ -1896,6 +1954,7 @@ export type Database = {
           checkin_enabled: boolean;
           payment_enabled: boolean;
           bedtime_enabled: boolean;
+          nudge_enabled: boolean;
           user_id: string;
           weekly_summary: boolean;
           weekly_summary_at: string;
@@ -1927,6 +1986,7 @@ export type Database = {
           checkin_enabled?: boolean;
           payment_enabled?: boolean;
           bedtime_enabled?: boolean;
+          nudge_enabled?: boolean;
           user_id: string;
           weekly_summary?: boolean;
           weekly_summary_at?: string;
@@ -1958,6 +2018,7 @@ export type Database = {
           checkin_enabled?: boolean;
           payment_enabled?: boolean;
           bedtime_enabled?: boolean;
+          nudge_enabled?: boolean;
           user_id?: string;
           weekly_summary?: boolean;
           weekly_summary_at?: string;
@@ -3545,6 +3606,10 @@ export type Database = {
       };
       reserve_assistant_request: {
         Args: { p_conversation: string | null; p_kind: string; p_user: string };
+        Returns: Json;
+      };
+      reserve_assistant_nudge: {
+        Args: { p_conversation: string | null; p_user: string };
         Returns: Json;
       };
       reserve_assistant_return: {

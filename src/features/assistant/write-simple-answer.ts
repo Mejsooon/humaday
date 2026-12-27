@@ -2,10 +2,8 @@
 // answer is saved, so a stopped or deleted answer changes nothing.
 import { loadFood } from "@/features/food/load-food";
 import { MAX_WEEKS_AHEAD } from "@/features/food/model";
-import { loadLearn } from "@/features/learn/load-learn";
-import { loadMoney } from "@/features/money/load-money";
 import { loadSport } from "@/features/sport/load-sport";
-import { loadTravel, loadTripProfile } from "@/features/travel/load-travel";
+import { loadTripProfile } from "@/features/travel/load-travel";
 import { localClock } from "@/features/travel/model";
 import { hasConsent, loadAccess } from "./access";
 import { CHECK_STEP, countLine, createSteps, FIRST_STEP, JOIN_STEP, planLine, readLine, searchLine, WRITE_STEP, writingLine } from "./agent/steps";
@@ -186,7 +184,7 @@ export async function writeSimpleAnswer(input: Input): Promise<void> {
       },
     };
     const noted = await startNotes({
-      supabase, userId, conversationId: conversation.id, question: question.text, today: profile.today, access, isFromWeb,
+      supabase, userId, conversationId: conversation.id, question: question.text, today: profile.today, access, isFromWeb, mayUse: env.mayUse!,
       mayRead: async (source) => {
         if (!(await checkAccess()).sources.includes(source)) {
           isOff = true;
@@ -220,7 +218,7 @@ export async function writeSimpleAnswer(input: Input): Promise<void> {
       ...(place ? [isPlaceOn ? aboutLine(place) : aboutOffLine(place)] : []),
       aheadLine(profile.today, profile.weekStart),
       ...(profile.weekStart === "sun" ? ["Tydzień tej osoby zaczyna się w niedzielę."] : []),
-      ...(person.goals.length > 0 ? [`Cele tej osoby: ${person.goals.join(", ").toLowerCase()}.`] : []),
+      ...(person.goals.length > 0 ? [`Wybrane na początku: ${person.goals.join(", ").toLowerCase()}.`] : []),
       ...(conversation.sources.length > 0 ? [`Do tej rozmowy ta osoba wybrała dane: ${conversation.sources.filter((s) => allowed.includes(s)).map((s) => SOURCES[s].short).join(", ")}. Zacznij od nich.`] : []),
       ...(menu ? [describeMenu(menu.form, await readFood())] : []),
       ...(plan ? [describeLastPlan(plan.form, plan.picks)] : []),
@@ -291,7 +289,7 @@ export async function writeSimpleAnswer(input: Input): Promise<void> {
     else if (!text) failure = "empty";
     else {
       send({ t: "replace", text });
-      details = { citations: {}, counts, suggestions: [], unverified: [], steps: steps.list(), ...(ask && { ask }), ...(pages.size > 0 && { pages: [...pages.values()] }), ...(isFromWeb() && { web: true as const }), ...((isOff || changeModules.length < allowed.length) && /wyłącz/i.test(text) && { link: SETTINGS }), ...(noted.notes.need && { need: noted.notes.need }) };
+      details = { citations: {}, counts, suggestions: [], unverified: [], steps: steps.list(), ...(ask && { ask }), ...(pages.size > 0 && { pages: [...pages.values()] }), ...(isFromWeb() && { web: true as const }), ...((isOff || changeModules.length < allowed.length) && /wyłącz/i.test(text) && { link: SETTINGS }), ...(noted.notes.need && { need: noted.notes.need }), ...(noted.notes.goals.length > 0 && { goals: noted.notes.goals }) };
       if (change) cardId = crypto.randomUUID();
       // Runs beside the saving of the card; only the title made of the question is ever replaced
       if (!isMock() && stored.length === 0 && conversation.title === titleOf(question.text)) naming = (input.name ?? nameConversation)({ question: question.text, answer: own ? text : "" });

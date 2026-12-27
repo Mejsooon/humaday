@@ -182,6 +182,7 @@ describe("GET /api/eksport", () => {
       "assistant_returns",
       "assistant_memories",
       "assistant_habit_reviews",
+      "assistant_nudges",
       "trash_items",
       "notifications",
       "feedback",
@@ -234,7 +235,7 @@ describe("GET /api/eksport", () => {
   it("after a withdrawn consent health data still comes, and a failed read is reported instead of empty tables", async () => {
     state.respond = (table, start) =>
       table === "profiles" && start === 0 ? { data: [{ user_id: "u1", health_consent: false }], error: null } : { data: [], error: null };
-    const health = ["sleep_logs", "workout_templates", "workout_template_items", "template_skips", "sport_sessions", "runs", "activities", "gym_sets", "food_goals", "food_entries"];
+    const health = ["sleep_logs", "workout_templates", "workout_template_items", "template_skips", "sport_sessions", "runs", "activities", "gym_sets", "food_goals", "food_entries", "assistant_nudges"];
     state.rpc.mockResolvedValue({ data: Object.fromEntries(health.map((t) => [t, [{ id: t }]])), error: null });
     const json = JSON.parse(await (await GET()).text());
     expect(state.rpc).toHaveBeenCalledWith("export_health_data");

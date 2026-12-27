@@ -37,15 +37,16 @@ export const changeableModules = (modules: readonly ReadModule[]) => (Object.key
 // Part of the consent: a change needs a new CONSENT_VERSION
 export const DESTINATION_PARTS = [
   { title: "Pytania", text: "Pytanie z rozmową, potrzebny do niego wycinek danych i cele wybrane na koncie trafiają do firmy Anthropic, która prowadzi model Claude, także na serwery w Stanach Zjednoczonych. Anthropic usuwa je zwykle w ciągu 30 dni, a dłużej trzyma tylko wtedy, gdy wymaga tego prawo albo sprawdzenie nadużyć. Nigdy nie trafia tam całe konto ani hasła." },
-  { title: "Pamięć", text: "Asystent zapisuje też krótkie rzeczy, które sam o sobie powiesz, także o śnie i zdrowiu, gdy powiesz to wprost. Dodaje je do kolejnych pytań, więc też trafiają do Anthropic." },
-  { title: "Powroty", text: "Sam wraca do ustaleń i raz w miesiącu przegląda jeden słaby nawyk, czytając tylko dane, na które pozwalasz. Każde z tych trzech wyłączysz w Ustawieniach." },
+  { title: "Pamięć", text: "Asystent zapisuje też to, co sam o sobie powiesz albo wpiszesz: cele i powody, trudności, upodobania i samopoczucie, także o śnie i zdrowiu. Dodaje je do kolejnych pytań i porównuje z danymi, na które pozwalasz, więc też trafiają do Anthropic." },
+  { title: "Powroty", text: "Sam wraca do ustaleń, raz w miesiącu przegląda jeden słaby nawyk i wysyła powiadomienie, gdy coś kilka razy nie wyjdzie albo plan kłóci się z celem. Czyta przy tym tylko dane, na które pozwalasz. Wszystko to wyłączysz w Ustawieniach." },
   { title: "Głosówki", text: "Głosówka trafia przez firmę Vercel do firmy Microsoft, także na serwery poza Unią Europejską, i wraca jako tekst. Według ich zasad nagranie nie jest przechowywane ani używane do uczenia modeli. Z nagrania zapisujemy tylko tekst, który wyślesz, i jego długość." },
 ] as const;
 export const DATA_DESTINATION = DESTINATION_PARTS.map(({ text }) => text).join(" ");
 
 // What is new in the text since the version before, for people who have agreed to that one
 export const NEWS_PARTS = [
-  "Nowe w zgodzie: w Rozmowach można nagrać głosówkę. Trafia przez firmę Vercel do firmy Microsoft, także na serwery poza Unią Europejską, i wraca jako tekst. Według ich zasad nagranie nie jest przechowywane.",
+  "Nowe w zgodzie: asystent zapisuje Twoje cele z powodami, trudności i samopoczucie, także wpisane poza rozmową, i porównuje je z danymi, na które pozwalasz. Sam wysyła powiadomienie, gdy coś kilka razy nie wyjdzie albo plan kłóci się z celem. Wyłączysz to w Ustawieniach.",
+  "Wcześniej doszło: w Rozmowach można nagrać głosówkę. Trafia przez firmę Vercel do firmy Microsoft, także na serwery poza Unią Europejską, i wraca jako tekst. Według ich zasad nagranie nie jest przechowywane.",
   "Wcześniej doszło: asystent zapisuje krótkie rzeczy, które sam o sobie powiesz, także o śnie i zdrowiu, gdy powiesz to wprost. Sam wraca do ustaleń i raz w miesiącu przegląda jeden słaby nawyk, czytając tylko dane, na które pozwalasz. Każde z tych trzech wyłączysz w Ustawieniach.",
   "Wcześniej: model działa tylko u Anthropic. Nie ma już zapasowych serwerów Amazon i Google ani firmy Parallel, która szukała w internecie.",
   "Wcześniej doszło: asystent może zrobić w module wszystko to, co Ty. Usunięcie zawsze czeka na Twoje kliknięcie, a zmiany można cofać, dopóki nic do nich nie dojdzie. W Pieniądzach widzi pojedyncze wpisy, a w Podróżach także wydatki i rezerwacje bez ich numerów.",

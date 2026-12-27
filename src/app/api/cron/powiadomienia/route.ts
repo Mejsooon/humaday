@@ -26,7 +26,7 @@ const bodySchema = z.object({ notifications: z.array(z.unknown()) });
 
 const KNOWN_KINDS: string[] = [
   ...["habit", "block", "renewal", "sport", "renewed", "record", "streak"],
-  ...["today", "summary", "ask", "week", "limit", "risk", "meal", "flight", "checkin", "payment", "bedtime", "night"],
+  ...["today", "summary", "ask", "week", "limit", "risk", "meal", "flight", "checkin", "payment", "bedtime", "night", "nudge"],
 ];
 
 // How many notifications are sent at once (each has its own 10 s timeout)

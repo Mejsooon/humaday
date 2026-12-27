@@ -11,6 +11,7 @@ import { StepDialog } from "@/components/step-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ReasonField, saveReason, undoBoth } from "@/features/assistant/memory/reason-field";
 import { addDays, weekdayOf } from "@/features/calendar/view-range";
 import { showLimit } from "@/features/plan/limits";
 import { hhmm, parseHour } from "@/features/sport/model";
@@ -101,6 +102,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
   const archivedMatch = habit ? undefined : archived.find((a) => a.name.trim().toLowerCase() === trimmedName.toLowerCase());
   // A new habit is added in three steps, an edit is one dialog. A preset with a goal (reading) starts at its settings,
   // unless the first step has something to say: the same habit is in the archive
+  const [reason, setReason] = useState("");
   const [step, setStep] = useState(preset?.goal && !archivedMatch ? 2 : 1);
   const [error, setError] = useState("");
   const { pending, save: send } = useSave();
@@ -198,7 +200,8 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
         return setError(result.message);
       }
       const { id } = result;
-      undoToast(`Dodano „${trimmedName}”${isScheduled(today) ? ", jest już na dziś" : ""}`, id ? () => discardHabit(id) : undefined);
+      const goalId = id ? await saveReason({ text: trimmedName, reason, area: "habits", linkKind: "habit", linkId: id, targetOn: null }) : null;
+      undoToast(`Dodano „${trimmedName}”${isScheduled(today) ? ", jest już na dziś" : ""}`, id ? () => undoBoth(() => discardHabit(id), goalId) : undefined);
     }
     onOpenChange(false);
   }
@@ -263,6 +266,8 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
           </Button>
         </div>
       )}
+
+      {!habit && <ReasonField value={reason} onChange={setReason} />}
 
       <div className="grid flex-none grid-cols-2 gap-4">
         <div className={FLD}>

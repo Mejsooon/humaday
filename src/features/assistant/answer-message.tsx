@@ -14,6 +14,7 @@ import { textOver } from "./changes/card-texts";
 import type { ChangeView } from "./changes/change-store";
 import type { ChatClock } from "./conversation-groups";
 import { CARD_LINK } from "./draft-card";
+import { GoalsRow } from "./memory/goals-row";
 import { MemoryRow } from "./memory/memory-row";
 import { plainAnswer } from "./plain-answer";
 import { repeatsChange } from "./repeats-change";
@@ -122,6 +123,7 @@ export function AnswerMessage({ message, cards: [change, made] = [], returns, me
             </Link>
           )}
           <AnswerSteps message={message} clock={clock} />
+          {details?.goals && <GoalsRow goals={details.goals} />}
           {memories.map((memory) => (
             <MemoryRow key={memory.id} memory={memory} onForget={() => void chat.forgetMemory(memory.id)} />
           ))}
