@@ -73,7 +73,7 @@ test("the packaged program is signed, opens its links and says why it needs the 
 
 // Until 0.5.1 the program was called Rhytm and had another id. CI installs the real 0.5.1 from its release, and then the
 // new installer the way that version starts it. Only there: it changes the programs and the settings of the account
-test("an update from Rhytm 0.5.1 replaces it and keeps the data, the sign-in and the settings", async () => {
+test("an update from Rhytm 0.5.1 replaces it and keeps the profile and the settings", async () => {
   const former = process.env.FORMER_INSTALLER;
   test.skip(MAC, "macOS had no release before");
   test.skip(!process.env.CI || !former, "would replace the installed program");
@@ -95,8 +95,10 @@ test("an update from Rhytm 0.5.1 replaces it and keeps the data, the sign-in and
   const shortcuts = () =>
     [path.join(process.env.USERPROFILE!, "Desktop"), path.join(process.env.APPDATA!, "Microsoft/Windows/Start Menu/Programs")].map((place) => readdirSync(place).filter((name) => /^(Rhytm|Humaday)\.lnk$/.test(name)));
 
+  // Until 0.6.0 the program opened this address. Its data stays in the profile, but the new address does not see it
+  const FORMER_ADDRESS = "https://rhytm-v2.vercel.app/";
   // The address is the real one, because only there the page gets the bridge, but the answers come from the test
-  async function withProgram<T>(name: string, run: (page: Page) => Promise<T>): Promise<T> {
+  async function withProgram<T>(name: string, address: string, run: (page: Page) => Promise<T>): Promise<T> {
     const port = 9378;
     const program = spawn(path.join(folder, name), [`--remote-debugging-port=${port}`, "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]);
     const ended = once(program, "exit");
@@ -108,7 +110,7 @@ test("an update from Rhytm 0.5.1 replaces it and keeps the data, the sign-in and
         await expect(page.getByRole("heading", { name: "Nie ma internetu" })).toBeVisible({ timeout: 2000 });
       }).toPass({ timeout: 30_000 });
       await page.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: "<title>Page</title>" }));
-      await page.goto("https://rhytm-v2.vercel.app/");
+      await page.goto(address);
       return await run(page);
     } finally {
       program.kill();
@@ -119,7 +121,7 @@ test("an update from Rhytm 0.5.1 replaces it and keeps the data, the sign-in and
 
   execFileSync(former!, ["/S"]);
   expect(installed()).toEqual(["Rhytm 0.5.1"]);
-  await withProgram("Rhytm.exe", async (page) => {
+  await withProgram("Rhytm.exe", FORMER_ADDRESS, async (page) => {
     await page.evaluate(async () => {
       localStorage.setItem("kept", "yes");
       document.cookie = "session=kept; max-age=86400; secure";
@@ -139,9 +141,10 @@ test("an update from Rhytm 0.5.1 replaces it and keeps the data, the sign-in and
   expect(query(RUN, "/v", "pl.rhytm.desktop")).toContain(`"${program}" --hidden`);
   expect(query(`${LINK}\\shell\\open\\command`, "/ve")).toContain(`"${program}" "%1"`);
 
-  await withProgram("Humaday.exe", async (page) => {
-    expect(await page.evaluate(() => [localStorage.getItem("kept"), document.cookie])).toEqual(["yes", "session=kept"]);
+  await withProgram("Humaday.exe", "https://humaday.app/", async (page) => {
     expect(await startsWithSystem(page)).toBe(true);
+    await page.goto(FORMER_ADDRESS);
+    expect(await page.evaluate(() => [localStorage.getItem("kept"), document.cookie])).toEqual(["yes", "session=kept"]);
   });
 
   // The uninstaller copies itself and ends at once, so the result comes later
