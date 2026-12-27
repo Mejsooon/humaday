@@ -77,15 +77,15 @@ Powiadomienie trafia pod dzwonek, a na urządzenia z włączonymi powiadomieniam
 
 | Kiedy | Przykład powiadomienia |
 |---|---|
-| to samo nie wyszło 3 razy w 14 dni (ten sam blok z serii, trening z szablonu) | „Interwały nie wyszły trzeci raz. Zmienimy coś w planie?” |
-| to samo zostało przełożone 3 razy w 14 dni | „Nauka przekładana trzeci raz. Poszukamy lepszej pory?” |
+| to samo nie wyszło 3 razy w 14 dni (ten sam blok z serii, trening z szablonu) | „Interwały: nie wyszło trzeci raz. Zmienimy coś w planie?” |
+| to samo zostało przełożone 3 razy w 14 dni | „Nauka: przełożone trzeci raz. Poszukamy lepszej pory?” |
 | do terminu najważniejszego celu zostało najwyżej 30 dni, a w najbliższych 7 dniach nie ma nic z jego obszaru | „Zawody za 3 tygodnie, a w tym tygodniu nie ma biegania.” |
 | budżet nowego wyjazdu przed terminem celu to co najmniej połowa brakującej kwoty | „Lizbona i aparat w tym samym czasie. Sprawdzimy budżet?” |
 
 **Żeby nie męczył:**
 - najwyżej jedno takie powiadomienie dziennie i dwa w tygodniu;
 - o tym samym najwcześniej po 14 dniach, a po dwóch nieklikniętych z rzędu po 60;
-- liczy się od nowa, gdy rzecz raz wyjdzie albo plan się zmieni;
+- liczy się od nowa, gdy rzecz raz wyjdzie albo plan się zmieni. Liczą się tylko dni oznaczone jako niezrobione;
 - cisza nocna działa jak przy innych powiadomieniach;
 - osobny przełącznik „Gdy coś nie wychodzi” w Ustawienia → Powiadomienia. Wyłączony przełącznik „powroty” w asystencie też je wyłącza;
 - tylko z aktualną zgodą na asystenta i na moduł, którego sprawa dotyczy. Treningi także tylko ze zgodą na dane o zdrowiu.
@@ -98,7 +98,7 @@ Powiadomienie trafia pod dzwonek, a na urządzenia z włączonymi powiadomieniam
 
 ### 0. Asystent zaczyna sam
 
-> *Powiadomienie:* **Interwały nie wyszły trzeci raz.** Zmienimy coś w planie?
+> *Powiadomienie:* **Interwały: nie wyszło trzeci raz.** Zmienimy coś w planie?
 >
 > *(kliknięcie otwiera rozmowę)*
 >
