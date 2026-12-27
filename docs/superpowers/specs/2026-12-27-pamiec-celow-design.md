@@ -227,6 +227,14 @@ Szacunek z cennika w `agent.ts` dla pierwszego pytania w rozmowie, bez pamięci 
 | rada z porównaniem (dodatkowy krok i odczyt modułu) | ok. 4 gr |
 | rozmowa, którą asystent zaczyna, tylko po kliknięciu | ok. 10–20 gr za całą wiadomość, najwyżej 2 w tygodniu |
 
+**Zmierzone 27.12 na prawdziwym modelu** (20 odpowiedzi, razem ok. 0,90 USD, `ASSISTANT_EVAL=goals`):
+- rada po opuszczonym treningu: 0,06–0,07 USD z celem i 0,05 USD to samo pytanie bez celów, więc cel dokłada ok. 0,01–0,02 USD (4–8 gr);
+- zwykłe pytanie o dzień z dwoma celami: 0,02 USD, bez sprawdzania celów;
+- pytanie o budżet wyjazdu: ok. 0,045 USD;
+- pierwsza wiadomość po kliknięciu powiadomienia: 0,035–0,045 USD, a rezerwacja 0,10 USD wystarcza.
+
+Przy dwóch klikniętych powiadomieniach w tygodniu to najwyżej ok. 0,40 USD miesięcznie na osobę. W darmowym planie (limit 1 USD) to zauważalna część.
+
 Limity pytań i kosztu na konto zostają bez zmian.
 
 ## Zgody i prawnik
@@ -243,7 +251,7 @@ Do czasu odpowiedzi cała pamięć, z celami, działa tylko ze zgodą na dane o 
 
 ## Próby i testy
 
-**`eval/`, na wymyślonym koncie:**
+**`eval/run-goals.ts`, na wymyślonym koncie** (dziesięć przypadków, wszystkie dobre po poprawkach instrukcji; ostatnie brzmienie sprawdziły ponownie przypadki 2 i 5):
 - to samo zdanie o opuszczonym treningu: przy „pro” rada odejmuje coś innego, przy „spokojnej głowie” zmniejsza trening;
 - bez celu odpowiedź pyta o powód i żadnego nie zakłada;
 - przy wyłączonej pamięci i przy celu z wyłączonego modułu odpowiedź o nim nie wspomina;

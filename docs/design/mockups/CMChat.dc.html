@@ -1501,7 +1501,7 @@ const ACTS = [
 ];
 // asystent zaczyna sam, z powiadomienia: coś nie wyszło trzeci raz albo plan kłóci się z celem. Jedna propozycja, decyduje osoba
 const NUDGE = [
-  { id: 'trzeci', g: 'Dziś', tm: 'teraz', t: 'Interwały trzeci raz nie wyszły', cx: ['Sport · listopad', 'Kalendarz · 14 dni'], m: [{ day: 'Dziś, 16:24' },
+  { id: 'trzeci', g: 'Dziś', tm: 'teraz', t: 'Interwały: nie wyszło trzeci raz', cx: ['Sport · listopad', 'Kalendarz · 14 dni'], m: [{ day: 'Dziś, 16:24' },
     { self: true, ps: ['Interwały nie wyszły trzeci raz w ciągu dwóch tygodni. Za każdym razem powodem było zmęczenie, a przed biegiem były dwie godziny nauki.', 'Start na 10 km jest dla Ciebie najważniejszy, a egzamin ze statystyki dopiero w lutym. W czwartek można skrócić naukę do godziny i zacząć interwały o 17:30. Zmienić?'], bc: ['cel „Start na 10 km”'], srcs: [['Sport · listopad', '3 niezrobione'], ['Kalendarz · 14 dni', '23 bloki'], ['Nauka', '1 egzamin']],
       act: { k: 'ask', src: 'Kalendarz', t: 'Zmiana w czwartek', rows: [['Statystyka', '16:00–18:00', '16:00–17:00'], ['Interwały', '18:30', '17:30']], opts: [['Zmień', { ps: ['Zmienione. W piątek sprawdzę, jak poszło.'], act: { k: 'done', src: 'Kalendarz', t: 'Zmiany w planie', rows: [['Statystyka', '16:00–18:00', '16:00–17:00'], ['Interwały', '18:30', '17:30']], href: CALH }, srcs: [['Kalendarz · 14 dni', '23 bloki']] }], ['Zostaw, jak jest', { ps: ['Zostaje bez zmian.'], srcs: [['Kalendarz · 14 dni', '23 bloki']] }]] } }] },
   { id: 'budzet', g: 'Dziś', tm: 'teraz', t: 'Lizbona i nowy aparat', cx: ['Pieniądze · listopad', 'Podróże'], m: [{ day: 'Dziś, 16:24' }, { u: 'Zaplanuj mi weekend w Lizbonie 12–14 marca, budżet 3000 zł' },

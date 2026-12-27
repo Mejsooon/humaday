@@ -118,6 +118,29 @@ test.describe("assistant: returns and memory", () => {
     await expect(memories.getByText("nic nie pamiętam", { exact: true })).toBeVisible();
   });
 
+  test("a notification opens a conversation that the assistant starts, once", async ({ page }, info) => {
+    const { userId, admin, today } = await openAccount(page, info);
+    const nudge = await admin.from("assistant_nudges").insert({ user_id: userId, topic: "block:test", for_date: today, is_health: false, facts: { kind: "missed", title: "Interwały", times: 3, reasons: [] } }).select("id").single();
+    expect(nudge.error).toBeNull();
+    const { id } = nudge.data!;
+    const notification = await admin.from("notifications").insert({ user_id: userId, kind: "nudge", ref: id, for_date: today, title: "Interwały: nie wyszło trzeci raz", body: "Asystent · zmienimy coś w planie?", url: `/rozmowy/${id}` });
+    expect(notification.error).toBeNull();
+    const spent = async () => (await admin.from("assistant_requests").select("kind, status").eq("user_id", userId)).data;
+
+    await page.goto("/dzis");
+    await page.getByRole("button", { name: /^Powiadomienia/ }).click();
+    await page.getByRole("button", { name: /Interwały: nie wyszło trzeci raz/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/rozmowy/${id}$`));
+    await expect(thread(page).getByText(/^Próbna wiadomość asystenta/)).toBeVisible(PREPARED);
+    await expect.poll(spent).toEqual([{ kind: "nudge", status: "done" }]);
+    // The same message again, and it cost nothing more
+    await page.reload();
+    await expect(thread(page).getByText(/^Próbna wiadomość asystenta/)).toBeVisible();
+    await ask(page, "Tak, zmień to");
+    await expect(thread(page).getByText("Tak, zmień to")).toBeVisible(ANSWERED);
+    expect((await spent())?.filter((row) => row.kind === "nudge")).toHaveLength(1);
+  });
+
   test("missing data is waited for, and the card comes once there is enough", async ({ page }, info) => {
     const { userId, admin } = await openAccount(page, info, { modules: ["habits"] });
     for (const daysAgo of [1, 2, 3]) await seedSleep(userId, daysAgo, "23:00", "07:00");
