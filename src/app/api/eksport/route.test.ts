@@ -182,6 +182,7 @@ describe("GET /api/eksport", () => {
       "assistant_returns",
       "assistant_memories",
       "assistant_habit_reviews",
+      "assistant_nudges",
       "trash_items",
       "notifications",
       "feedback",
