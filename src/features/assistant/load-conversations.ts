@@ -159,13 +159,15 @@ function cardsWithoutRow(messages: Message[], changes: ChangeView[], now: number
   });
 }
 
-// null = there is no such conversation on this account. Throws on a read error.
-export async function loadConversation(supabase: Db, userId: string, id: string): Promise<Conversation | null> {
+// null = there is no such conversation on this account. Throws on a read error. isAgain: read it from the database although this
+// render has read it already. React keeps every GET of a render, and only a request with its own signal goes out again.
+export async function loadConversation(supabase: Db, userId: string, id: string, { isAgain = false } = {}): Promise<Conversation | null> {
   if (!idSchema.safeParse(id).success) return null;
+  const fresh = <Query extends { abortSignal: (signal: AbortSignal) => Query }>(query: Query) => (isAgain ? query.abortSignal(new AbortController().signal) : query);
   const [conversation, rows, stored, returns, memories] = await Promise.all([
-    supabase.from("assistant_conversations").select("id, title, sources").eq("id", id).eq("user_id", userId).maybeSingle(),
+    fresh(supabase.from("assistant_conversations").select("id, title, sources").eq("id", id).eq("user_id", userId)).maybeSingle(),
     readAllPages((first, last) =>
-      supabase.from("assistant_messages").select(MESSAGE_COLUMNS).eq("conversation_id", id).eq("user_id", userId).order("seq", { ascending: true }).range(first, last),
+      fresh(supabase.from("assistant_messages").select(MESSAGE_COLUMNS).eq("conversation_id", id).eq("user_id", userId).order("seq", { ascending: true }).range(first, last)),
     ),
     loadConversationChanges(supabase, userId, id),
     loadReturns(supabase, userId, id),

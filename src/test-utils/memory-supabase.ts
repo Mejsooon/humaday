@@ -136,6 +136,7 @@ export function memorySupabase(tables: Record<string, Row[]>, { before, defaults
         return query;
       },
       // The first page only
+      abortSignal: () => query,
       range: (_first: number, last: number) => {
         max = last + 1;
         return query;

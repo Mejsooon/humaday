@@ -93,7 +93,7 @@ export async function openConversationOf(supabase: Db, userId: string, id: strin
   if (isCutOff) {
     // The function that wrote it was killed
     await finishMessage(supabase, userId, nudge, null);
-    return loadConversation(supabase, userId, id);
+    return loadConversation(supabase, userId, id, { isAgain: true });
   }
   const now = new Date().toISOString();
   if (!conversation) {
@@ -110,5 +110,5 @@ export async function openConversationOf(supabase: Db, userId: string, id: strin
   if (error && error.code !== "23505") throw new Error(`Assistant nudge message: ${error.code}`);
   // The one whose row it is also writes it
   if (!error) later(() => writeNudge(supabase, userId, nudge));
-  return loadConversation(supabase, userId, id);
+  return loadConversation(supabase, userId, id, { isAgain: true });
 }
