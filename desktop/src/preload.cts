@@ -23,5 +23,5 @@ const bridge = {
 };
 
 // Not on the offline screen, which is a local file
-const origin = process.argv.find((argument) => argument.startsWith("--rhytm-origin="))?.slice("--rhytm-origin=".length);
+const origin = process.argv.find((argument) => argument.startsWith("--humaday-origin="))?.slice("--humaday-origin=".length);
 if (location.origin === origin) contextBridge.exposeInMainWorld("rhytmDesktop", bridge);

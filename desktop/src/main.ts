@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rm, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, Notification, powerMonitor, session, shell, Tray, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from "electron";
@@ -20,6 +20,8 @@ const TRAY_ICON = path.join(import.meta.dirname, "../assets", MAC ? "trayTemplat
 // Started with Windows (macOS says it in the login item settings): only the icon by the clock, without the window
 const HIDDEN = "--hidden";
 const LOGIN_ITEM = { args: [HIDDEN] };
+// The name in the registry, the same as in build/installer.nsh
+const LOGIN_ITEM_NAME = "pl.rhytm.desktop";
 // A window hidden for longer may hold an old version of the page
 const STALE_MS = 12 * 60 * 60 * 1000;
 // A command from the icon waits this long for the page to load
@@ -253,7 +255,7 @@ function hideWindow(window: BrowserWindow) {
   if (existsSync(hintShown)) return;
   writeFileSync(hintShown, "");
   showNotification(
-    "Rhytm działa dalej przy zegarze",
+    "Humaday działa dalej przy zegarze",
     MAC
       ? "Wrócisz z Docka albo z menu ikony na górze ekranu. Żeby zamknąć program, wybierz z tego menu „Zakończ”."
       : "Kliknij ikonę, żeby wrócić. Może być schowana pod strzałką. Żeby zamknąć program, wybierz z jej menu „Zakończ”.",
@@ -275,12 +277,12 @@ async function restartToUpdate() {
 function announceUpdate() {
   updateReady = true;
   showTrayMenu();
-  if (notificationsOn()) showNotification("Nowa wersja rhytm jest gotowa", "Kliknij, żeby uruchomić program ponownie. Możesz też poczekać: zainstaluje się, gdy go zakończysz.", () => void restartToUpdate());
+  if (notificationsOn()) showNotification("Nowa wersja Humaday jest gotowa", "Kliknij, żeby uruchomić program ponownie. Możesz też poczekać: zainstaluje się, gdy go zakończysz.", () => void restartToUpdate());
 }
 
 function createTray() {
   tray = new Tray(TRAY_ICON);
-  tray.setToolTip("Rhytm");
+  tray.setToolTip("Humaday");
   // On macOS a click opens the menu
   if (!MAC) tray.on("click", showWindow);
   showTrayMenu();
@@ -289,7 +291,7 @@ function createTray() {
 function showTrayMenu() {
   tray?.setContextMenu(
     Menu.buildFromTemplate([
-      { label: "Otwórz rhytm", click: showWindow },
+      { label: "Otwórz Humaday", click: showWindow },
       { type: "separator" },
       { label: "Dodaj blok", click: () => sendCommand("add-block") },
       { label: "Zapisz bieg", click: () => sendCommand("log-run") },
@@ -300,7 +302,7 @@ function showTrayMenu() {
   );
 }
 
-// Only the page of rhytm itself, never a frame inside it
+// Only the page of the app itself, never a frame inside it
 const fromApp = (event: IpcMainEvent | IpcMainInvokeEvent) =>
   event.senderFrame !== null && event.senderFrame === event.sender.mainFrame && isAppUrl(event.senderFrame.url, APP_ORIGIN);
 
@@ -318,7 +320,7 @@ function answerPage() {
   handle("get-info", () => ({ version: app.getVersion(), startWithSystem: startsWithSystem(), notifications: notificationsOn() }));
   handle("set-start-with-system", (on) => {
     if (typeof on !== "boolean") throw new Error("Not a boolean");
-    app.setLoginItemSettings({ ...LOGIN_ITEM, openAtLogin: on });
+    app.setLoginItemSettings({ ...LOGIN_ITEM, name: LOGIN_ITEM_NAME, openAtLogin: on });
     return startsWithSystem();
   });
   handle("set-notifications", (on) => {
@@ -387,7 +389,7 @@ function mayLeave(window: BrowserWindow) {
   showWindow();
   const choice = dialog.showMessageBoxSync(window, {
     type: "question",
-    title: "Rhytm",
+    title: "Humaday",
     message: "Zmiany mogły się jeszcze nie zapisać.",
     detail: "Zostań na chwilę, żeby się zapisały, albo wyjdź bez czekania.",
     buttons: ["Zostań", "Wyjdź"],
@@ -445,15 +447,15 @@ function viewMenu(): MenuItemConstructorOptions {
 const macMenu = () =>
   Menu.buildFromTemplate([
     {
-      label: "Rhytm",
+      label: "Humaday",
       submenu: [
-        { role: "about", label: "O programie Rhytm" },
+        { role: "about", label: "O programie Humaday" },
         { type: "separator" },
-        { role: "hide", label: "Ukryj Rhytm" },
+        { role: "hide", label: "Ukryj Humaday" },
         { role: "hideOthers", label: "Ukryj pozostałe" },
         { role: "unhide", label: "Pokaż wszystkie" },
         { type: "separator" },
-        { role: "quit", label: "Zakończ Rhytm" },
+        { role: "quit", label: "Zakończ Humaday" },
       ],
     },
     {
@@ -488,12 +490,12 @@ function createWindow(url: string, hidden: boolean) {
     height: 900,
     minWidth: 1024,
     minHeight: 700,
-    title: "Rhytm",
+    title: "Humaday",
     show: false,
     backgroundColor: "#ffffff",
     webPreferences: {
       preload: path.join(import.meta.dirname, "preload.cjs"),
-      additionalArguments: [`--rhytm-origin=${APP_ORIGIN}`],
+      additionalArguments: [`--humaday-origin=${APP_ORIGIN}`],
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -531,14 +533,18 @@ function createWindow(url: string, hidden: boolean) {
 // A development run must not share the profile and the lock with the installed program
 if (!app.isPackaged && !OWN_PROFILE) app.setPath("userData", `${app.getPath("userData")}-dev`);
 
+// Until 0.5.1 the program was called Rhytm. Its folder holds the sign-in and the settings, so it stays in use as it is
+const formerData = path.join(app.getPath("appData"), "Rhytm");
+if (app.isPackaged && !OWN_PROFILE && existsSync(formerData)) app.setPath("userData", formerData);
+
 // The web recognizes the app by this (src/lib/user-agent.ts)
 app.userAgentFallback += ` RhytmDesktop/${app.getVersion()}`;
 
 // Windows shows notifications only for a program that it knows from the Start menu, where the installer uses this id
-if (app.isPackaged && !MAC) app.setAppUserModelId("pl.rhytm.desktop");
+if (app.isPackaged && !MAC) app.setAppUserModelId("app.humaday.desktop");
 
 if (app.requestSingleInstanceLock()) {
-  if (app.isPackaged && !OWN_PROFILE) app.setAsDefaultProtocolClient("rhytm");
+  if (app.isPackaged && !OWN_PROFILE) for (const protocol of ["rhytm", "humaday"]) app.setAsDefaultProtocolClient(protocol);
   const openAgain = (commandLine: string[]) => {
     if (!mainWindow || commandLine.includes(HIDDEN)) return;
     const signInReturn = takeSignInReturn(commandLine);
@@ -582,6 +588,8 @@ if (app.requestSingleInstanceLock()) {
     powerMonitor.on("suspend", lockVault);
     setInterval(checkNotifications, NOTIFICATION_CHECK_MS);
     watchForUpdates(announceUpdate);
+    // Installers of over 100 MB downloaded before the change of the name; the new ones have another folder
+    if (app.isPackaged && !MAC && !OWN_PROFILE && process.env.LOCALAPPDATA) rm(path.join(process.env.LOCALAPPDATA, "rhytm-desktop-updater"), { recursive: true, force: true }, () => {});
   });
 } else {
   app.quit();

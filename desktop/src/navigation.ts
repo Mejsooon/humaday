@@ -28,9 +28,9 @@ export function isSignInUrl(url: string): boolean {
   return parsed !== null && parsed.protocol === "https:" && parsed.hostname.endsWith(".supabase.co") && parsed.pathname === "/auth/v1/authorize";
 }
 
-// The address of the sign-in code brought back from the browser, or null. Any page or program can call rhytm://, so
-// only this one shape is accepted and the page address is built here
+// The address of the sign-in code brought back from the browser, or null. Any page or program can call these
+// protocols, so only this one shape is accepted and the page address is built here
 export function signInReturnPath(link: string): string | null {
-  const code = /^rhytm:\/\/auth\/callback\?code=([\w-]{1,128})$/.exec(link)?.[1];
+  const code = /^(?:rhytm|humaday):\/\/auth\/callback\?code=([\w-]{1,128})$/.exec(link)?.[1];
   return code ? `/auth/callback?code=${code}` : null;
 }

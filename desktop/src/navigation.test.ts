@@ -2,21 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import { externalUrl, isAppUrl, isSignInUrl, signInReturnPath } from "./navigation";
 
-const APP = "https://rhytm.example";
+const APP = "https://humaday.example";
 
 describe("isAppUrl", () => {
   it("accepts any page of the app", () => {
-    expect(isAppUrl("https://rhytm.example/dzis?widok=1#a", APP)).toBe(true);
+    expect(isAppUrl("https://humaday.example/dzis?widok=1#a", APP)).toBe(true);
   });
 
   it.each([
-    "https://rhytm.example.evil.com/",
-    "https://rhytm.example@evil.com/",
-    "https://evil.com/https://rhytm.example/",
-    "http://rhytm.example/",
-    "https://rhytm.example:8443/",
-    "file:///C:/rhytm.example",
-    "blob:https://rhytm.example/123",
+    "https://humaday.example.evil.com/",
+    "https://humaday.example@evil.com/",
+    "https://evil.com/https://humaday.example/",
+    "http://humaday.example/",
+    "https://humaday.example:8443/",
+    "file:///C:/humaday.example",
+    "blob:https://humaday.example/123",
     "javascript:alert(1)",
     "not an address",
     "",
@@ -48,6 +48,7 @@ describe("isSignInUrl", () => {
 describe("signInReturnPath", () => {
   it("builds the page address from the code", () => {
     expect(signInReturnPath("rhytm://auth/callback?code=3f2b-1")).toBe("/auth/callback?code=3f2b-1");
+    expect(signInReturnPath("humaday://auth/callback?code=3f2b-1")).toBe("/auth/callback?code=3f2b-1");
   });
 
   it.each([

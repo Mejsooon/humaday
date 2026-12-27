@@ -43,6 +43,18 @@ const ALLOWED = [
   "RhytmPhone/",
   "x-rhytm-version",
   "@rhytm/rhytm",
+  // The desktop program: its address, and what 0.5.1 and older left on the computer (desktop/e2e/packaged.spec.ts)
+  "rhytm-v2.vercel.app",
+  "pl.rhytm.desktop",
+  "was called Rhytm",
+  '"appData"), "Rhytm"',
+  "started Rhytm.exe",
+  "rhytm-desktop-updater",
+  "Classes\\rhytm",
+  "rhytm://",
+  "[rhytm, humaday]",
+  '["rhytm", "humaday"]',
+  "(?:rhytm|humaday)",
   // The title the database writes; currentTitle() replaces it
   'title === "rhytm"',
   // Words that make a master password weak
@@ -55,10 +67,10 @@ const ALLOWED = [
 const ROOT = path.resolve(__dirname, "../..");
 const files = (folder: string) =>
   readdirSync(path.join(ROOT, folder), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.(tsx?|css|js|html|svg)$/.test(entry.name) && !/\.test\.tsx?$|^test-data\.ts$|^brand\.test/.test(entry.name))
+    .filter((entry) => entry.isFile() && /\.(c?tsx?|css|js|html|svg|nsh)$/.test(entry.name) && !/\.test\.tsx?$|^test-data\.ts$|^brand\.test/.test(entry.name))
     .map((entry) => path.join(entry.parentPath, entry.name));
 // Read once, before the tests: with the whole suite running, reading every file takes seconds
-const former = [...files("src"), ...files("public"), ...files("supabase/templates")]
+const former = [...files("src"), ...files("public"), ...files("supabase/templates"), ...["src", "assets", "build"].flatMap((folder) => files(`desktop/${folder}`)), ...["package.json", "electron-builder.yml"].map((file) => path.join(ROOT, "desktop", file))]
   .map((file) => ({ file, text: readFileSync(file, "utf8") }))
   .filter(({ text }) => /rhytm/i.test(text));
 const without = (line: string) => ALLOWED.reduce((rest, allowed) => rest.replaceAll(allowed, ""), line);
