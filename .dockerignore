@@ -7,3 +7,5 @@
 !tsconfig.json
 !public
 !src
+**/*.test.ts
+**/*.test.tsx
