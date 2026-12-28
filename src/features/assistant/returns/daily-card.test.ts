@@ -57,6 +57,7 @@ const usage = { inputTokens: { total: 1000, noCache: 1000, cacheRead: 0, cacheWr
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("ANTHROPIC_API_KEY", "test");
+  vi.stubEnv("AI_GATEWAY_API_KEY", "");
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   for (const method of ["error", "info"] as const) vi.spyOn(console, method).mockImplementation(() => {});
   before = undefined;

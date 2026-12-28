@@ -21,8 +21,8 @@ import { isForModel } from "../memory/goals";
 import { loadModelMemories, memoryLines } from "../memory/memory-store";
 import { plainAnswer } from "../plain-answer";
 import { reserveReturn, settleReturn, type ModelUsage } from "../requests";
-import { askSimple, SIMPLE_MODEL } from "../simple/agent";
-import { isAssistantOn } from "../simple/is-on";
+import { askSimple, ENGINES } from "../simple/agent";
+import { modelsOn } from "../simple/is-on";
 import { isMock, MOCK_NUDGE, MOCK_RETURN, mockModel } from "../simple/mock-model";
 import type { Question } from "../simple/plans/question";
 import { sourceReader } from "../simple/read-source";
@@ -111,7 +111,9 @@ export async function askModel({ supabase, userId, conversationId, sources: ownS
   };
   const usedSources = () => [...new Set([...ownSources, ...sources, ...historySources])];
 
+  const [engine] = modelsOn();
   const parts = askSimple({
+    engine,
     question,
     history: recentHistory(historyForModel(rows, allowed)),
     header: [header, ...memoryLines(known, today)].join("\n"),
@@ -155,7 +157,7 @@ export async function askModel({ supabase, userId, conversationId, sources: ownS
       if (part.type === "text") raw += part.text;
       // Written before a tool, so it is not the answer
       else if (part.type === "step") raw = "";
-      else if (part.type === "usage") usage = { model: SIMPLE_MODEL, inputTokens: part.inputTokens, outputTokens: part.outputTokens, usd: part.usd };
+      else if (part.type === "usage") usage = { model: ENGINES[engine].id, inputTokens: part.inputTokens, outputTokens: part.outputTokens, usd: part.usd };
       else if (part.type === "finish") reason = part.reason;
     }
   } catch (error) {
@@ -174,7 +176,7 @@ export async function askModel({ supabase, userId, conversationId, sources: ownS
 
 // "missing": the conversation was deleted meanwhile
 async function prepare(talk: Talk, question: string): Promise<Answer | "missing" | null> {
-  if (!isAssistantOn()) return null;
+  if (modelsOn().length === 0) return null;
   try {
     const reservation = await reserveReturn(talk.userId, talk.conversationId);
     if (reservation.ok) return await askModel(talk, question, reservation.id);

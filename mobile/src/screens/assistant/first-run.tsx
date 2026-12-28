@@ -78,7 +78,7 @@ export function FirstRun({ data: { access, hasHealth }, isRenewed, canRead, onSh
           </Txt>
         </View>
         <CardList>
-          <SettingRow key="who" isStrong title="Kto odpowiada: model rhytm" detail="Pytania trafiają do firmy Anthropic, a głosówki do Microsoft, także poza Unię Europejską. Przeczytaj, co dokładnie i na jak długo." onPress={() => onSheet(destinationSheet(hasHealth))} />
+          <SettingRow key="who" isStrong title="Kto odpowiada: model rhytm" detail="Pytania trafiają do Anthropic albo OpenAI, a głosówki do Microsoft, także poza Unię Europejską. Przeczytaj, co dokładnie i na jak długo." onPress={() => onSheet(destinationSheet(hasHealth))} />
           {isRenewed && <SettingRow key="news" isStrong title="Co jeszcze się zmieniło" onPress={() => onSheet(newsSheet())} />}
         </CardList>
         {!hasHealth && (

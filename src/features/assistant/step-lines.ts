@@ -43,7 +43,8 @@ function totalSeconds(steps: Step[]): number {
 
 // "Sprawdzono 4 rzeczy · 6 s". The time is there once the steps are stored with the answer.
 export function stepsLabel(steps: { text: string; seconds?: number }[]): string {
-  const checked = new Set(steps.flatMap(({ text }) => (ALONE.test(text) ? [] : [text]))).size;
+  // One search has a line for each of its queries
+  const checked = new Set(steps.flatMap(({ text }, i) => (ALONE.test(text) || (isSearch(text) && i > 0 && isSearch(steps[i - 1].text)) ? [] : [text]))).size;
   const stored = steps.filter((step): step is Step => step.seconds !== undefined);
   const time = stored.length > 0 ? ` · ${Math.max(1, Math.round(totalSeconds(stored)))} s` : "";
   return `${checked > 0 ? `Sprawdzono ${plPlural(checked, "rzecz", "rzeczy", "rzeczy")}` : "Przygotowanie odpowiedzi"}${time}`;
