@@ -26,6 +26,9 @@ export const isUnlimited = (plan: string | undefined) => plan === "pro" || plan 
 
 // Changes by the connected apps in Free, enforced by the database
 export const MONTHLY_CHANGES = 25;
+// The safety limits of use_mcp in the database, for every plan
+export const DAILY_READS = 5000;
+export const DAILY_CHANGES = 500;
 
 // A year costs as much as 10 months
 export const PRICE = {

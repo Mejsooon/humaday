@@ -125,7 +125,8 @@ async function Shell({
           >
             Przejdź do treści
           </a>
-          {sidebar.assistant ? <AskProvider>{screens}</AskProvider> : claude ? <AskProvider claude={claude}>{screens}</AskProvider> : screens}
+          {/* Always there: when it came and went, a failed read on a refresh would unmount the screen with its unsaved form */}
+          <AskProvider claude={sidebar.assistant ? undefined : claude}>{screens}</AskProvider>
           <CommandMenu modules={modules} />
           <QuickAddHost />
           <DesktopCommands />

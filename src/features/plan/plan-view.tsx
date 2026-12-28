@@ -10,7 +10,7 @@ import { SportDialog } from "@/features/sport/sport-dialog";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_MODULES } from "@/features/modules/model";
-import { isUnlimited, LIMIT_INFO, LIMIT_KINDS, MONTHLY_CHANGES, planLabel, PRICE, type LimitKind, type Plan } from "./limits";
+import { isUnlimited, LIMIT_INFO, LIMIT_KINDS, DAILY_CHANGES, DAILY_READS, MONTHLY_CHANGES, planLabel, PRICE, type LimitKind, type Plan } from "./limits";
 
 type Period = "month" | "year";
 
@@ -184,6 +184,7 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
             </tbody>
           </table>
           <div className="flex min-h-[72px] items-center justify-end gap-2 rounded-b-[12px] border-t border-black/[.07] bg-[#fafafa] px-6 py-3">
+            {connections && <p className="mr-auto text-xs text-muted-foreground">Claude i ChatGPT bez limitu: do {DAILY_READS} odczytów i {DAILY_CHANGES} zmian dziennie.</p>}
             <Button onClick={() => setBuying(true)}>Przejdź na Pro · {price(period)}</Button>
           </div>
         </Section>

@@ -37,6 +37,7 @@ const reply = async (response: Response) => {
 const request = () => tables.assistant_requests.at(-1)!;
 
 beforeEach(() => {
+  vi.stubEnv("ASSISTANT_IN_APP", "1");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
   vi.stubEnv("SUPABASE_SECRET_KEY", "secret");
   vi.spyOn(console, "error").mockImplementation(() => {});

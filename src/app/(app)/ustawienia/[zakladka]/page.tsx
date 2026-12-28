@@ -113,7 +113,7 @@ async function Account({
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
-  const { email, newEmail, hasPassword, hasGoogle, sessions, sessionsLoadError, health, timeZone } = await loadAccountSettings(supabase, user.id);
+  const [{ email, newEmail, hasPassword, hasGoogle, sessions, sessionsLoadError, health, timeZone }, hadAssistant] = await Promise.all([loadAccountSettings(supabase, user.id), loadAssistantEnabled(supabase, user.id)]);
   const currentDevice = describeUserAgent((await headers()).get("user-agent"));
 
   return (
@@ -134,7 +134,7 @@ async function Account({
         timeZone={timeZone}
       />
       <ExportCard userId={user.id} />
-      {health && <HealthCard consent={health.consent} decidedAt={health.decidedAt} waiting={health.isWaiting} timeZone={timeZone} />}
+      {health && <HealthCard consent={health.consent} decidedAt={health.decidedAt} waiting={health.isWaiting} hadAssistant={hadAssistant} timeZone={timeZone} />}
       <DeleteAccountCard />
     </>
   );

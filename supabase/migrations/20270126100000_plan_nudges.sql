@@ -98,11 +98,9 @@ begin
         and not (
           exists (select 1 from public.assistant_nudges as n where n.user_id = u.user_id and n.topic = x.topic and n.for_date > v_day - 60)
           and (
-            select count(*) = 2 and bool_and(l.opened_at is null and not exists (
-              select 1 from public.notifications as nt
-              where nt.user_id = u.user_id and nt.kind = 'nudge' and nt.ref = l.id::text and nt.read_at is not null))
+            select count(*) = 2 and bool_and(l.opened_at is null)
             from (
-              select n.id, n.opened_at from public.assistant_nudges as n
+              select n.opened_at from public.assistant_nudges as n
               where n.user_id = u.user_id and n.topic = x.topic order by n.for_date desc limit 2
             ) as l))
       order by x.nr, x.topic
@@ -128,3 +126,26 @@ begin
 end;
 $$;
 revoke execute on function public.add_assistant_nudges(timestamptz, uuid) from public, anon, authenticated;
+
+-- A notification is deleted after 30 days and the silence is counted over 60, so the reading is kept with the nudge.
+-- The older ones, which open a conversation, are marked by the conversation itself.
+-- shortcut: a click on a push does not mark the notification as read; add it when people miss notifications they did open.
+create function public.mark_nudge_read()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.assistant_nudges as n set opened_at = new.read_at
+  where n.id::text = new.ref and n.user_id = new.user_id and n.opened_at is null;
+  return null;
+end;
+$$;
+revoke execute on function public.mark_nudge_read() from public, anon, authenticated;
+
+create trigger notifications_mark_nudge_read
+after update of read_at on public.notifications
+for each row
+when (new.kind = 'nudge' and old.read_at is null and new.read_at is not null and new.url not like '/rozmowy/%')
+execute function public.mark_nudge_read();

@@ -10,4 +10,5 @@ export const claudeText = (question: string, { module, label, ref }: AskAbout) =
   `${question.trim()}\n\nChodzi o „${label}” w ${APP_NAME}, moduł ${SOURCES[module].short}${ref ? `, numer ${ref}` : ""}.`;
 
 // Opens a new chat with the text in the field; the person sends it. Works in the browser also without the program Claude.
-export const claudeHref = (text: string) => `https://claude.ai/new?q=${encodeURIComponent(text)}`;
+// toWellFormed: a name cut in the middle of an emoji would throw here
+export const claudeHref = (text: string) => `https://claude.ai/new?q=${encodeURIComponent(text.toWellFormed())}`;

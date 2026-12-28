@@ -10,6 +10,7 @@ const call = (type = "application/json") => POST(new Request("http://x/api/rozmo
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv("ASSISTANT_IN_APP", "1");
   mocks.getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });

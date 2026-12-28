@@ -7,6 +7,9 @@ Lista skrócona 17.12: wpisy sprzed 11.12 dotyczyły głównie telefonu i ekran�
 - **CSP bez nonce** (działa od PR 198): skrypty mają nadal `unsafe-inline`, bo nonce wymaga renderowania każdej strony osobno, a tego nie robi `cacheComponents`.
 - **Nieużywane kolumny**, usunięcie kasuje dane, więc tylko po zgodzie Mejsona: `study_field`, `referral_source`, `referral_other`, `roles`, `calendar_from_hour`, `calendar_to_hour` i `notification_settings.weekly_summary`.
 
+- **Rozmowy i pamięć asystenta** nie mają od 28.12 w webie ekranu do usuwania (zakładka „Asystent” jest wyłączona). Znikają z kontem. Potrzebna decyzja: jeden wiersz w Ustawieniach → Konto albo jednorazowe usunięcie.
+- Kliknięcie powiadomienia push nie oznacza go jako przeczytane, więc po dwóch takich „nie wyszło trzeci raz” o tym samym milczy do 60 dni (`mark_nudge_read`).
+
 ## Ze starszych wpisów, nadal aktualne
 
 - Eksport danych powstaje w pamięci (limit wywołań już jest).

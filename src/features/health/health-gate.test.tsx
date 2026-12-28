@@ -42,15 +42,16 @@ it("the consent opens Sport, and other screens never close", () => {
 });
 
 it("withdrawal needs a confirmation", async () => {
-  render(<HealthCard consent decidedAt="2026-12-23T10:00:00Z" waiting={false} timeZone="Europe/Warsaw" />);
+  render(<HealthCard consent decidedAt="2026-12-23T10:00:00Z" waiting={false} hadAssistant timeZone="Europe/Warsaw" />);
   await userEvent.click(screen.getByRole("button", { name: "Cofnij zgodę…" }));
+  expect(screen.getByText(/rozmowy z asystentem zostają/)).toBeInTheDocument();
   expect(setHealthConsent).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Cofnij zgodę" }));
   expect(setHealthConsent).toHaveBeenCalledWith(false);
 });
 
 it("after a withdrawal the card shows the day of deletion and gives the consent back", async () => {
-  render(<HealthCard consent={false} decidedAt="2026-12-23T10:00:00Z" waiting timeZone="Europe/Warsaw" />);
+  render(<HealthCard consent={false} decidedAt="2026-12-23T10:00:00Z" waiting hadAssistant={false} timeZone="Europe/Warsaw" />);
   expect(screen.getByText(/23\.01\.2027/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Włącz" }));
   expect(setHealthConsent).toHaveBeenCalledWith(true);

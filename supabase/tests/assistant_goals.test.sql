@@ -99,14 +99,16 @@ select pg_temp.forget();
 update public.profiles as p set assistant_enabled = false where p.user_id = pg_temp.a();
 delete from public.assistant_settings as s where s.user_id = pg_temp.a();
 select is(pg_temp.evening('2026-12-10'), array['Nauka: nie wyszło trzeci raz'], 'it needs neither the assistant nor the consent to it');
--- Two in a row that nobody read wait longer than one that was read (without the training, which would come instead)
+-- Two in a row that nobody read wait longer than one that was read (without the training and the moved block, which would come instead)
 delete from public.sport_sessions as s where s.user_id = pg_temp.a();
+delete from public.block_statuses as s where s.block_id = '00000000-0000-0000-0000-0000000db002';
 insert into public.assistant_nudges (id, user_id, topic, for_date, facts, is_health) values
   ('00000000-0000-0000-0000-0000000dc001', pg_temp.a(), 'block:00000000-0000-0000-0000-0000000db001', '2026-11-05', '{}', false);
 update public.assistant_nudges as n set for_date = '2026-11-22' where n.user_id = pg_temp.a() and n.for_date = '2026-12-10';
 select is(cardinality(pg_temp.evening('2026-12-10')), 1, 'two that were not read: silence');
 update public.notifications as n set read_at = now() where n.user_id = pg_temp.a() and n.kind = 'nudge';
-select is(cardinality(pg_temp.evening('2026-12-10')), 2, 'one of them was read: it comes again');
+delete from public.notifications as n where n.user_id = pg_temp.a() and n.kind = 'nudge';
+select is(cardinality(pg_temp.evening('2026-12-10')), 1, 'one of them was read, though its notification is gone: it comes again');
 select pg_temp.forget();
 insert into public.notification_settings (user_id, nudge_enabled) values (pg_temp.a(), false)
 on conflict (user_id) do update set nudge_enabled = false;
@@ -114,7 +116,6 @@ select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'the own switch is off');
 update public.notification_settings as s set nudge_enabled = true where s.user_id = pg_temp.a();
 
 -- It worked out again
-delete from public.block_statuses as s where s.block_id = '00000000-0000-0000-0000-0000000db002';
 insert into public.block_statuses (block_id, user_id, occurrence_date, status, decided_at)
 values ('00000000-0000-0000-0000-0000000db001', pg_temp.a(), '2026-12-10', 'done', '2026-12-10 17:00');
 select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'done once: it counts from the beginning');
@@ -135,6 +136,8 @@ select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'nor do the moves before 
 delete from public.block_statuses as s where s.block_id = '00000000-0000-0000-0000-0000000db002';
 
 -- ---------- Goals ----------
+insert into public.assistant_settings (user_id, consented_at, consent_version, read_modules)
+values (pg_temp.a(), now(), 8, array['calendar', 'sport', 'money', 'travel', 'learn', 'projects']);
 update public.profiles as p set assistant_enabled = true where p.user_id = pg_temp.a();
 insert into public.trips (id, user_id, title, country, start_date, end_date, budget, created_at)
 values ('00000000-0000-0000-0000-0000000db0a1', pg_temp.a(), 'Lizbona', 'PT', '2027-03-12', '2027-03-14', 3000, '2026-12-10 12:00');

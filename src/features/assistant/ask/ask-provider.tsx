@@ -17,10 +17,10 @@ const AWAY_MS = 2000;
 export const useAsk = (): AskContextValue | null => useContext(AskContext);
 
 // The "Zapytaj" mode of the screens whose header has its switch. claude: set when the
-// questions go to Claude, which changes the plan outside of this page.
-export function AskProvider({ claude, children }: { claude?: { connected: boolean }; children: ReactNode }) {
+// questions go to Claude, which changes the plan outside of this page. null = no "Zapytaj".
+export function AskProvider({ claude, children }: { claude?: { connected: boolean } | null; children: ReactNode }) {
   const { refresh } = useRouter();
-  const inClaude = claude !== undefined;
+  const inClaude = claude != null;
   const [on, setOn] = useState(false);
   // Switches on the screen: Ctrl J works only where the header has one, and the mode ends where none is left
   const [switches, setSwitches] = useState(0);
@@ -71,9 +71,9 @@ export function AskProvider({ claude, children }: { claude?: { connected: boolea
   const end = useCallback(() => setOn(false), []);
   const value = useMemo(() => ({ on, inClaude, toggle, register }), [on, inClaude, toggle, register]);
   return (
-    <AskContext value={value}>
+    <AskContext value={claude === null ? null : value}>
       {children}
-      {on && <AskLayer claude={claude} onEnd={end} />}
+      {on && claude !== null && <AskLayer claude={claude} onEnd={end} />}
     </AskContext>
   );
 }

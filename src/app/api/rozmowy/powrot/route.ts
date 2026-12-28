@@ -1,4 +1,5 @@
 import { errorText } from "@/features/assistant/error-text";
+import { isWebWithoutAssistant } from "@/features/assistant/in-app";
 import { makeDailyCard } from "@/features/assistant/returns/daily-card";
 import { createClient } from "@/lib/supabase/server";
 
@@ -9,6 +10,7 @@ const reply = (status: number, body: object) => Response.json(body, { status, he
 
 // Prepares the card of the day when the today screen is opened. A request of its own, because a server action would hold up the clicks.
 export async function POST(request: Request): Promise<Response> {
+  if (isWebWithoutAssistant(request)) return reply(404, { code: "missing" });
   // A form on another site cannot send JSON
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") return reply(415, { code: "input" });
   const supabase = await createClient();

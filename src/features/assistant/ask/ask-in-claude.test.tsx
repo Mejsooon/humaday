@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/projekty", useRouter: (
 
 import { AskProvider } from "./ask-provider";
 import { AskSwitch } from "./ask-switch";
+import { claudeHref } from "./claude-link";
 
 const fetched = vi.fn();
 beforeEach(() => {
@@ -104,4 +105,23 @@ it("the plan is refreshed after a longer look elsewhere", () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("a name cut in the middle of an emoji still gives a link", () => {
+  expect(claudeHref(`${"a".repeat(47)}🏃`.slice(0, 48))).toContain("https://claude.ai/new?q=a");
+});
+
+it("a failed read of the connection hides the mode and leaves the screen with what was typed", () => {
+  const shell = (claude: { connected: boolean } | null) => (
+    <AskProvider claude={claude}>
+      <AskSwitch />
+      <input aria-label="Notatka" />
+    </AskProvider>
+  );
+  const { rerender } = render(shell({ connected: true }));
+  fireEvent.change(screen.getByLabelText("Notatka"), { target: { value: "w toku" } });
+  expect(screen.getByRole("switch")).toBeInTheDocument();
+  rerender(shell(null));
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.getByLabelText("Notatka")).toHaveValue("w toku");
 });
