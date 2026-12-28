@@ -13,7 +13,7 @@ it("steps the goals of sports, and below one there is no goal", () => {
 
 it("hides kinds of removed modules and of health data", () => {
   const all = kindGroups(sampleSettings()).flatMap(({ kinds }) => kinds.map(({ key }) => key));
-  const few = kindGroups({ modules: [], hasHealth: false, assistant: null }).flatMap(({ kinds }) => kinds.map(({ key }) => key));
+  const few = kindGroups({ modules: [], hasHealth: false }).flatMap(({ kinds }) => kinds.map(({ key }) => key));
   expect(all).toEqual(expect.arrayContaining(["sport", "meal", "flight", "bedtime"]));
   for (const key of ["sport", "meal", "flight", "bedtime", "renewals"]) expect(few).not.toContain(key);
   expect(few).toContain("habits");
