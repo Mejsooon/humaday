@@ -64,6 +64,17 @@ it("with MCP on only for chosen accounts another person cannot connect", async (
   expect(sent).toEqual([]);
 });
 
+it.each([
+  [500, null],
+  [429, null],
+  [401, { kind: "expired" }],
+])("the account cannot be checked (%s)", async (status, expected) => {
+  const { supabase } = fake();
+  Object.assign((supabase as { auth: object }).auth, { getUser: async () => ({ data: { user: null }, error: { status } }) });
+  if (expected) expect(await readConnectRequest(supabase, ID)).toEqual(expected);
+  else await expect(readConnectRequest(supabase, ID)).rejects.toThrow(String(status));
+});
+
 describe("where an app may go back", () => {
   it.each([
     [CLAUDE, "Claude"],
