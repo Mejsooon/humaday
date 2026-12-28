@@ -24,6 +24,8 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Only the Dockerfile sets it: a folder that runs without node_modules. Vercel builds as before.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   // The CSV import sends up to 5,000 rows in one server action (a file up to 1 MB, more once split into values)

@@ -1,0 +1,12 @@
+{
+  // Trial of hosting on Cloudflare: docs/superpowers/plans/2026-12-28-cloudflare-proba.md
+  "name": "humaday-trial",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-28",
+  "version_metadata": { "binding": "VERSION" },
+  "containers": [
+    { "class_name": "WebApp", "scheduling_policy": "durable_object", "images": { "web": { "dockerfile": "./Dockerfile" } } }
+  ],
+  "durable_objects": { "bindings": [{ "name": "WEB_APP", "class_name": "WebApp" }] },
+  "exports": { "WebApp": { "type": "durable-object", "storage": "sqlite" } }
+}
