@@ -47,6 +47,9 @@ function ico(images) {
 
 const smallMark = svg(mark(SMALL_MARK), 256, 256);
 save("icons/tab.png", await png(smallMark, 192));
+// The sun and the hills of the night logo, for a dark tab bar
+const NIGHT = ["#FFE3A8", "#6FC3A6"];
+save("icons/tab-night.png", await png(svg(mark(SMALL_MARK.map(([, d], i) => [NIGHT[i], d])), 256, 256), 192));
 save("favicon.ico", ico(await Promise.all([16, 32, 48].map(async (size) => ({ size, data: await png(smallMark, size) })))));
 
 for (const [name, size] of [["icon-192", 192], ["icon-512", 512], ["maskable-512", 512], ["apple-touch-icon", 180]]) {
