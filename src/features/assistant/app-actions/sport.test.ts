@@ -69,6 +69,15 @@ describe("sport for the agent", () => {
     expect(sets()).toHaveLength(16);
   });
 
+  it("sets that were done are shown and disappear only after a click", async () => {
+    await carryOut(db, "log_workout", DONE);
+    const id = refOf(db.all("sport_sessions").find((s) => s.completed)!.id as string);
+    const less = await plan(db, "log_workout", { id, exercises: [{ name: "Dipy", sets: 1, reps: 8 }] });
+    expect(less.needsClick).toBe(true);
+    expect(less.card.rows).toEqual(expect.arrayContaining([["Dipy", "4 × 8", "1 × 8"], ["Leg curl", "4 × 8 · 50 kg", "usunięte"]]));
+    expect((await plan(db, "log_workout", { id, exercises: DONE.exercises.map((e) => ({ ...e, reps: 9 })) })).needsClick).toBe(false);
+  });
+
   it("a planned run gets its result, a new one is added", async () => {
     const before = tables(db, ...SPORT);
     const run = db.all("sport_sessions").find((s) => s.title === "Spokojny")!;

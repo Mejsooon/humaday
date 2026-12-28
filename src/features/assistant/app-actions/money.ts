@@ -110,6 +110,7 @@ const saveTransaction = action({
     if (input.trip && categoryId !== travel?.id) throw new Refusal("Wydatek wyjazdu ma kategorię Podróże.");
     let tripId = categoryId !== null && categoryId === travel?.id ? (before?.tripId ?? null) : null;
     if (input.trip) {
+      if (!env.mayUse?.("travel")) throw new Refusal("Podróże są niedostępne, więc wpisu nie da się połączyć z wyjazdem. Zapisz go bez trip albo powiedz, że połączy go ta osoba.");
       const trips = read(await env.supabase.from("trips").select("id, title").eq("user_id", env.userId).eq("in_money", true).is("deleted_at", null).order("start_date", { ascending: false }), "trips");
       tripId = pick(trips.map((t) => ({ id: t.id, name: t.title })), input.trip, "Wyjazdy").id;
     }

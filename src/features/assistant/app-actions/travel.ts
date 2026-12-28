@@ -326,11 +326,11 @@ const deletePacking = action({
 // The trip -------------------------------------------------------------------------------------------------------------
 
 // Names as they are in the calendar, because the database compares whole names
-function keptActivities({ schedule }: TravelData, wanted: string[]): string[] {
-  const known = [...new Set([...schedule.blocks.filter((b) => b.recurrence).map((b) => b.title.trim()), ...schedule.templates.map((t) => t.name.trim())])];
+function keptActivities({ schedule }: TravelData, wanted: string[], env: Env): string[] {
+  const known = [...new Set([...(env.mayUse?.("calendar") ? schedule.blocks.filter((b) => b.recurrence).map((b) => b.title.trim()) : []), ...(env.mayUse?.("sport") ? schedule.templates.map((t) => t.name.trim()) : [])])];
   return wanted.map((name) => {
     const found = known.find((k) => plain(k) === plain(name).trim());
-    if (!found) throw new Refusal(`Nie ma stałego zajęcia „${clean(name)}”. Są: ${known.map((k) => clean(k)).join(", ") || "żadne"}.`);
+    if (!found) throw new Refusal(`Nie ma stałego zajęcia „${clean(name)}”. Są: ${known.map((k) => clean(k)).join(", ") || "żadnych w dostępnych modułach"}.`);
     return found;
   });
 }
@@ -375,7 +375,7 @@ const saveTrip = action({
       color: (old?.color ?? TRIP_COLORS[uses.indexOf(Math.min(...uses))].value) as NewTripInput["color"],
       inCalendar: input.in_calendar ?? old?.inCalendar ?? true,
       inMoney: input.in_money ?? old?.inMoney ?? true,
-      keep: input.keep ? keptActivities(data, input.keep) : (old?.keep ?? data.lastKeep),
+      keep: input.keep ? keptActivities(data, input.keep, env) : (old?.keep ?? data.lastKeep),
       oneOff: [],
     });
     const stay = { stay: input.stay ?? old?.stay ?? "", stayAddress: input.stay_address ?? old?.stayAddress ?? "" };
@@ -492,12 +492,12 @@ const restoreActivity = action({
     const { trip } = findTrip(data, ref);
     const { blocks, exceptions, templates, skips } = data.schedule;
     const skipped = [
-      ...exceptions.filter((x) => x.trip_id === trip.id && x.occurrence_date === on).map((x) => ({ key: `b:${x.block_id}:${on}`, name: blocks.find((b) => b.id === x.block_id)?.title ?? "" })),
-      ...skips.filter((x) => x.tripId === trip.id && x.date === on).map((x) => ({ key: `t:${x.templateId}:${on}`, name: templates.find((t) => t.id === x.templateId)?.name ?? "" })),
+      ...(env.mayUse?.("calendar") ? exceptions : []).filter((x) => x.trip_id === trip.id && x.occurrence_date === on).map((x) => ({ key: `b:${x.block_id}:${on}`, name: blocks.find((b) => b.id === x.block_id)?.title ?? "" })),
+      ...(env.mayUse?.("sport") ? skips : []).filter((x) => x.tripId === trip.id && x.date === on).map((x) => ({ key: `t:${x.templateId}:${on}`, name: templates.find((t) => t.id === x.templateId)?.name ?? "" })),
     ];
     const found = skipped.filter((s) => plain(s.name).trim() === plain(name).trim());
     if (found.length > 1) throw new Refusal("Dwa pominięte zajęcia mają tę nazwę. Trzeba je przywrócić ręcznie w Kalendarzu.");
-    if (found.length === 0) throw new Refusal(`Tego dnia wyjazd pomija: ${skipped.map((s) => clean(s.name)).join(", ") || "nic"}.`);
+    if (found.length === 0) throw new Refusal(`Tego dnia wyjazd pomija: ${skipped.map((s) => clean(s.name)).join(", ") || "nic z dostępnych modułów"}.`);
     // An overlapping trip would go on skipping it, so the app changes every trip of that day
     const others = data.trips.filter((t) => t.trip.start <= on && t.trip.end >= on && t.trip.id !== trip.id).map((t) => t.trip.id);
     return { input: { trips: [trip.id, ...others], key: found[0].key }, name: clean(found[0].name), before: "pominięte", after: dayText(on, data.today), title: "Zajęcie przywrócone", openTitle: "Przywrócić zajęcie?", link: linkTo(trip) };
@@ -514,9 +514,10 @@ const whenOf = (b: Pick<TripBooking, "kind" | "date" | "startMin" | "date2" | "s
   return [part(b.date, b.startMin), part(b.date2, b.kind === "stay" ? b.end2 : b.start2)].filter(Boolean).join(b.kind === "stay" ? ", wymeldowanie " : ", powrót ");
 };
 
-function accountOf(data: TravelData, name: string | null | undefined): string {
+function accountOf(data: TravelData, name: string | null | undefined, env: Env): string {
   const found = name ? data.accounts.find((a) => plain(a.name) === plain(name)) : (data.accounts.find((a) => a.id === data.defaultAccountId) ?? data.accounts[0]);
   if (found) return found.id;
+  if (name && !env.mayUse?.("money")) throw new Refusal(`Nie ma konta „${clean(name)}”. Zapytaj o nazwę albo pomiń account.`);
   throw new Refusal(name && data.accounts.length > 0 ? `Nie ma konta „${clean(name)}”. Są: ${data.accounts.map((a) => label(a.name)).join(", ")}.` : "Nie ma jeszcze żadnego konta. Najpierw trzeba otworzyć Pieniądze.");
 }
 
@@ -582,7 +583,7 @@ const saveBookingAction = action({
       ...back,
       inCalendar: input.in_calendar ?? old?.inCalendar ?? true,
       dueDate: input.due_date ?? old?.dueDate ?? null,
-      pay: { mode, date: input.paid_on ?? last?.date ?? data.today, accountId: input.account || !last ? accountOf(data, input.account) : last.accountId, deposit },
+      pay: { mode, date: input.paid_on ?? last?.date ?? data.today, accountId: input.account || !last ? accountOf(data, input.account, env) : last.accountId, deposit },
     };
     const problem = bookingProblem({ ...booking, details: "", code: "" }, t.trip, data.today, old?.dueDate, soFar?.refunded);
     if (problem) throw new Refusal(problem.message);
@@ -602,7 +603,7 @@ const saveBookingAction = action({
         input.end && `do ${input.end}`,
         input.return_end && `powrót do ${input.return_end}`,
         payText(mode, gross, deposit, booking.dueDate),
-        gross > 0 && (input.account || input.paid_on) && mode !== "due" && `zapłata ${booking.pay.date}, konto ${label(data.accounts.find((a) => a.id === booking.pay.accountId)?.name ?? "")}`,
+        gross > 0 && (input.account || input.paid_on) && mode !== "due" && `zapłata ${booking.pay.date}${input.account || env.mayUse?.("money") ? `, konto ${label(data.accounts.find((a) => a.id === booking.pay.accountId)?.name ?? "")}` : ""}`,
         input.code != null && onCard("kod", input.code.toUpperCase()),
         input.details != null && onCard("szczegóły", input.details),
         booking.inCalendar !== (old?.inCalendar ?? true) && yesNo("w kalendarzu", booking.inCalendar),
@@ -661,7 +662,7 @@ const refund = action({
     const value = cents(input.amount);
     if (value > net) throw new Refusal(`Zwrot nie może być większy niż zapłacona kwota: ${tripMoney(net, data.currency)}.`);
     return {
-      input: { tripId: t.trip.id, bookingId: b.id, refund: { id: crypto.randomUUID(), amount: value, accountId: accountOf(data, input.account) } },
+      input: { tripId: t.trip.id, bookingId: b.id, refund: { id: crypto.randomUUID(), amount: value, accountId: accountOf(data, input.account, env) } },
       name: `${clean(bookingName(b.title))}, zwrot`,
       after: tripMoney(value, data.currency),
       title: "Zwrot zapisany",
@@ -683,7 +684,7 @@ const addExpense = action({
     if (on > data.today) throw new Refusal("Wydatek może mieć datę najpóźniej dziś. Planowany koszt to cost punktu planu albo rezerwacja z payment: due.");
     const value = cents(input.amount);
     return {
-      input: { tripId: trip.id, expense: { id: crypto.randomUUID(), description: input.name, amount: value, date: on, accountId: accountOf(data, input.account) } satisfies ExpenseInput },
+      input: { tripId: trip.id, expense: { id: crypto.randomUUID(), description: input.name, amount: value, date: on, accountId: accountOf(data, input.account, env) } satisfies ExpenseInput },
       name: clean(input.name),
       after: `${tripMoney(value, data.currency)} · ${dayText(on, data.today)} · ${clean(trip.title)}`,
       title: "Wydatek dodany",

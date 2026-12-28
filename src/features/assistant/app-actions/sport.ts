@@ -16,7 +16,7 @@ import { FEELINGS, formatDuration, hhmm, plPlural, RUN_KIND_LABEL, SPORT_STATUS_
 import { replaceWorkoutSets, type WorkoutExercise } from "@/features/sport/replace-sets";
 import { deleteItems, markMissed, type SportTarget } from "@/features/sport/session-actions";
 import { formatNumber, shortDay } from "@/features/sport/week-model";
-import { dayText, Refusal } from "../changes/planned-change";
+import { dayText, Refusal, type CardRow } from "../changes/planned-change";
 import { clean, time } from "../context/facts";
 import { action, byRef, hasRef, onCard, refOf, refSchema, type AppModule, type Env, type Part } from "./core";
 
@@ -133,7 +133,14 @@ const logWorkout = action({
     });
     if (exercises && new Set(exercises.map((e) => plain(e.name))).size < exercises.length) throw new Refusal("To samo ćwiczenie jest dwa razy. Podaj je raz, z seriami w each.");
     if (!exercises && !found) throw new Refusal("Nie ma takiego treningu w planie. Podaj exercises, żeby dodać nowy.");
-    const hasSets = data.setsHistory.some((s) => s.sessionId === found?.sessionId && s.sets.some((x) => x.done));
+    const names = new Map(data.exercises.map((e) => [e.id, e.name]));
+    const done = new Map<string, Sets>();
+    for (const s of data.setsHistory.find((h) => h.sessionId === found?.sessionId)?.sets ?? []) {
+      const of = names.get(s.exercise_id) ?? "";
+      if (s.done) done.set(of, [...(done.get(of) ?? []), { reps: s.reps, kg: s.weight_kg, seconds: s.duration_s, km: s.distance_km }]);
+    }
+    const hasSets = done.size > 0;
+    const setsLeft = (of: string) => exercises?.find((e) => e.name === of)?.sets.length ?? 0;
     if (isDone && !exercises && !hasSets) throw new Refusal("Ten trening nie ma jeszcze wpisanych serii. Zapytaj, co było zrobione, i podaj exercises.");
     if (!found?.sessionId) await refuseOpenLog(env);
     const length = input.minutes ?? found?.durationMin ?? DEFAULT_MINUTES;
@@ -157,7 +164,12 @@ const logWorkout = action({
       name: clean(found?.title ?? "Trening siłowy"),
       before: found ? `${dayText(found.date, today)}, ${SPORT_STATUS_LABEL[sportStatus(found, env.clock)].toLowerCase()}` : "",
       after: [`${dayText(on, today)}${isDone ? ", zrobiony" : ""}`, input.minutes && `${input.minutes} min`, ...extras(input)].filter(Boolean).join(" · "),
-      details: exercises?.map(({ name, sets }) => [clean(name), "", setsText(sets)]),
+      details: exercises && [
+        ...exercises.map(({ name, sets }): CardRow => [clean(name), done.has(name) ? setsText(done.get(name)!) : "", setsText(sets)]),
+        ...[...done].filter(([of]) => setsLeft(of) === 0).map(([of, sets]): CardRow => [clean(of), setsText(sets), "usunięte"]),
+      ],
+      // Sets that were done disappear
+      needsClick: exercises !== undefined && [...done].some(([of, sets]) => setsLeft(of) < sets.length),
       title: isDone ? "Trening zapisany" : "Trening zmieniony",
       openTitle: isDone ? "Zapisać trening?" : "Zmienić trening?",
       link,
@@ -361,13 +373,16 @@ const saveTemplateAction = action({
     const items =
       input.exercises?.map((e) => ({ exerciseName: known.get(plain(e.name)) ?? e.name, setsCount: e.sets, repsText: e.reps ?? "8–10", restS: e.rest ?? 90 })) ??
       found!.items.map((i) => ({ exerciseName: names.get(i.exercise_id) ?? "", setsCount: i.sets_count, repsText: i.reps_text, restS: i.rest_s }));
+    const kept = new Set(items.map((i) => i.exerciseName));
+    const lost = (found?.items ?? []).map((i) => names.get(i.exercise_id) ?? "").filter((n) => !kept.has(n));
     const weekdays = input.weekdays ?? found?.weekdays ?? [];
     const days = weekdays.map((d) => WEEKDAYS_SHORT[d]).join(", ");
     return {
       input: { ...(found && { id: found.id }), name, weekdays, startTime: input.start ?? found?.start_time.slice(0, 5) ?? "18:00", items },
       name: clean(name),
       before: found ? plPlural(found.items.length, "ćwiczenie", "ćwiczenia", "ćwiczeń") : "",
-      after: [days, items.map((i) => `${clean(i.exerciseName)} ${i.setsCount} × ${i.repsText}`).join("; ")].filter(Boolean).join(" · "),
+      after: [days, items.map((i) => `${clean(i.exerciseName)} ${i.setsCount} × ${i.repsText}`).join("; "), lost.length > 0 && `usunięte: ${lost.map((n) => clean(n)).join(", ")}`].filter(Boolean).join(" · "),
+      needsClick: lost.length > 0,
       title: found ? "Szablon zmieniony" : "Szablon dodany",
       openTitle: found ? "Zmienić szablon?" : "Dodać szablon?",
       link: templatesLink,

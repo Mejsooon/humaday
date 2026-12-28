@@ -72,6 +72,16 @@ export type TargetList = { targets: Target[]; categories: BlockCategory[]; lines
 // Letters other than those of the facts
 const LETTER: Record<TargetType, string> = { block: "B", workout: "W", template: "G", habit: "R", task: "Z", project: "Q" };
 
+// For apps connected through MCP: between two of their calls the list can change, so the number comes from the thing
+// itself. An occurrence of a series and a planned day of a template also need their day.
+function stableId(t: WithoutId<Target>): string {
+  const [id, day] =
+    t.type === "block" ? [t.blockId, t.origDate]
+    : t.type === "workout" ? ("sessionId" in t.target ? [t.target.sessionId] : [t.target.templateId, t.target.date])
+    : [t.type === "template" ? t.templateId : t.type === "habit" ? t.habitId : t.type === "task" ? t.taskId : t.projectId];
+  return `${LETTER[t.type]}${id.slice(0, 8)}${day ? `_${day.replaceAll("-", "")}` : ""}`;
+}
+
 // An undecided occurrence that has not ended yet can be changed
 const isAhead = (status: string) => status === "planned" || status === "running";
 
@@ -224,7 +234,7 @@ function lineOf(t: WithoutId<Target>, today: IsoDate): string {
 }
 
 // The lines for the model, the nearest days first. What does not fit has no number, so it cannot be changed.
-export function buildTargets(d: TargetInput, clock: SportClock): Pick<TargetList, "targets" | "lines" | "categories"> {
+export function buildTargets(d: TargetInput, clock: SportClock, stableIds = false): Pick<TargetList, "targets" | "lines" | "categories"> {
   const dated: WithoutId<BlockTarget | WorkoutTarget>[] = [...(d.blocks ? blockTargets(d.blocks, clock) : []), ...(d.workouts ? workoutTargets(d.workouts, clock) : [])].sort(
     (a, b) => a.slot.date.localeCompare(b.slot.date) || a.slot.startMin - b.slot.startMin,
   );
@@ -234,6 +244,7 @@ export function buildTargets(d: TargetInput, clock: SportClock): Pick<TargetList
 
   const counts = new Map<TargetType, number>();
   const numberOf = (t: WithoutId<Target>) => {
+    if (stableIds) return { ...t, id: stableId(t) } as Target;
     const n = (counts.get(t.type) ?? 0) + 1;
     counts.set(t.type, n);
     return { ...t, id: `${LETTER[t.type]}${n}` } as Target;
@@ -250,7 +261,9 @@ export function buildTargets(d: TargetInput, clock: SportClock): Pick<TargetList
     ahead.push(x);
   }
   const missing = dated.length - ahead.length + groups.flat().length - kept.length;
-  const all = [...ahead, ...kept];
+  const both = [...ahead, ...kept];
+  // Two things with one number: neither, rather than the wrong one
+  const all = stableIds ? both.filter((x) => both.filter((y) => y.target.id === x.target.id).length === 1) : both;
   return {
     targets: all.map((x) => x.target),
     categories: (d.blocks?.categories ?? []).filter((c) => !c.is_system).map((c) => ({ id: c.id, name: clean(c.name) })),
@@ -261,7 +274,7 @@ export function buildTargets(d: TargetInput, clock: SportClock): Pick<TargetList
 // The things the assistant may change now, from attached sources only, and the time already taken. A failed read throws
 // SourceError. The clock is the one the decision has to use too. Everything is read once, so a later call with more
 // sources gives the same things the same numbers.
-export function startTargets(supabase: SupabaseClient<Database>, userId: string, { changeModules, now }: { changeModules: ChangeModule[]; now: Date }) {
+export function startTargets(supabase: SupabaseClient<Database>, userId: string, { changeModules, now, stableIds }: { changeModules: ChangeModule[]; now: Date; stableIds?: boolean }) {
   const once = <T>(source: ChangeModule, load: () => Promise<T>) => {
     let started: Promise<T> | null = null;
     return () =>
@@ -298,7 +311,7 @@ export function startTargets(supabase: SupabaseClient<Database>, userId: string,
       can("projects") ? readProjects() : null,
     ]);
     return {
-      ...buildTargets({ blocks: can("calendar") ? calendar : null, workouts: can("sport") ? calendar : null, templates: templates ?? [], habits, projects }, clock),
+      ...buildTargets({ blocks: can("calendar") ? calendar : null, workouts: can("sport") ? calendar : null, templates: templates ?? [], habits, projects }, clock, stableIds),
       busy: calendar ? busyTime(calendar, clock, sources) : [],
       clock,
     };

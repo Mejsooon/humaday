@@ -44,8 +44,9 @@ async function withRow(id: string, from: ChangeState[], done: ChangeState, run: 
   if (!idSchema.safeParse(id).success) return refused(NO_CHANGE);
   try {
     const access = await loadAccess(supabase, userId);
-    const stored = access.enabled ? await loadRow(supabase, userId, id) : null;
-    if (!stored) return refused(NO_CHANGE);
+    const stored = await loadRow(supabase, userId, id);
+    // A change of a connected app does not need the assistant
+    if (!stored || !(access.enabled || stored.connection_id)) return refused(NO_CHANGE);
     const row = await settled(supabase, userId, stored);
     if (row.state === done) return { ok: true, change: toView(row) };
     if (row.state === "applying" || row.state === "undoing") return refused(PROGRESS, row);

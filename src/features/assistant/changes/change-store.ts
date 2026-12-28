@@ -36,6 +36,8 @@ export type ChangeRow = {
   after: Json | null;
   conversation_id: string | null;
   message_id: string | null;
+  // The app connected through MCP that made it; null = the assistant
+  connection_id: string | null;
   created_at: string;
   state_at: string;
   applied_at: string | null;
@@ -65,9 +67,9 @@ export type ChangeView = {
   plan?: { card: PlanCard; picks: MenuPicks | null };
 };
 
-const COLUMNS = "id, kind, state, card, ops, undo, after, conversation_id, message_id, created_at, state_at, applied_at";
+const COLUMNS = "id, kind, state, card, ops, undo, after, conversation_id, message_id, connection_id, created_at, state_at, applied_at";
 // Without the snapshots, which can be large
-const VIEW_COLUMNS = "id, kind, state, card, ops, conversation_id, message_id, created_at, state_at, applied_at";
+const VIEW_COLUMNS = "id, kind, state, card, ops, conversation_id, message_id, connection_id, created_at, state_at, applied_at";
 const KEPT_DAYS = 30;
 export const MAX_APPLIED_PER_DAY = 100;
 // A function that was killed leaves its state behind. Longer than any function of the app can run (300 s on Vercel), so
@@ -123,7 +125,7 @@ export async function loadRow(supabase: Db, userId: string, id: string): Promise
   return data as ChangeRow | null;
 }
 
-type NewRow = Pick<ChangeRow, "kind" | "ops" | "conversation_id" | "message_id"> & Partial<Pick<ChangeRow, "id" | "state" | "state_at">> & { card: StoredCard };
+type NewRow = Pick<ChangeRow, "kind" | "ops" | "conversation_id" | "message_id"> & Partial<Pick<ChangeRow, "id" | "state" | "state_at" | "connection_id">> & { card: StoredCard };
 
 export async function insertRow(supabase: Db, userId: string, row: NewRow): Promise<ChangeRow> {
   // The id comes from here, so that a lost reply does not leave a second card after a retry
@@ -154,17 +156,25 @@ export async function advance(supabase: Db, userId: string, row: ChangeRow, patc
   return data.length > 0 ? ({ ...row, ...patch, state_at } as ChangeRow) : null;
 }
 
-// How many changes were applied in the last 24 hours; an answered choice is not one
+// How many changes were applied in the last 24 hours; an answered choice is not one. Connected apps have their own limit.
 // shortcut: checked before the claim, so a few clicks at once can pass 100; move it into the database if that matters
 export async function isOverLimit(supabase: Db, userId: string): Promise<boolean> {
   const { data, error } = await supabase
     .from("assistant_changes")
     .select("id")
     .eq("user_id", userId)
+    .is("connection_id", null)
     .gte("applied_at", new Date(Date.now() - 86_400_000).toISOString())
     .limit(MAX_APPLIED_PER_DAY);
   if (error) throw fail("limit", error.code);
   return data.length >= MAX_APPLIED_PER_DAY;
+}
+
+// Changes of connected apps that a killed function left behind; settle() finishes them
+export async function loadUnfinished(supabase: Db, userId: string): Promise<ChangeRow[]> {
+  const { data, error } = await supabase.from("assistant_changes").select(COLUMNS).eq("user_id", userId).not("connection_id", "is", null).in("state", ["applying", "undoing"]).lt("state_at", new Date(Date.now() - STALE_MS).toISOString()).order("state_at", { ascending: false }).limit(5);
+  if (error) throw fail("not read", error.code);
+  return data as unknown as ChangeRow[];
 }
 
 // Cards of one conversation, the oldest first. Also for a page while it renders, so nothing is written here:

@@ -119,7 +119,7 @@ function turnLines({ turn, answer, calls, remarks }: Done): string[] {
 // Asking --------------------------------------------------------------------------------------------------------------
 
 const viewOf = ({ card, ops, menu, plan }: MadeChange, messageId: string): ChangeView =>
-  toView({ id: messageId, kind: "proposal", state: "open", card: { ...card, text: "", ...(menu && { menu: { form: menu, picks: null } }), ...(plan && { plan: { form: plan, picks: null } }) }, ops, undo: null, after: null, conversation_id: null, message_id: messageId, created_at: `${TODAY}T15:00:00Z`, state_at: "", applied_at: null });
+  toView({ id: messageId, kind: "proposal", state: "open", card: { ...card, text: "", ...(menu && { menu: { form: menu, picks: null } }), ...(plan && { plan: { form: plan, picks: null } }) }, ops, undo: null, after: null, conversation_id: null, message_id: messageId, created_at: `${TODAY}T15:00:00Z`, state_at: "", applied_at: null, connection_id: null });
 
 type Options = { only?: string; maxUsd: number; limit?: number; cases?: PlanCase[]; modelOf?: (say: string) => LanguageModel };
 

@@ -4,7 +4,7 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import { readableWith } from "@/features/assistant/access";
-import type { SourceKey } from "@/features/assistant/sources";
+import { changeableModules, type ChangeModule, type SourceKey } from "@/features/assistant/sources";
 import { bearerToken } from "@/lib/auth/bearer";
 import { markReadOnly, readOnlyFetch } from "@/lib/supabase/read-only";
 import { createTokenClient } from "@/lib/supabase/token-client";
@@ -13,9 +13,15 @@ import { authServer } from "./config";
 import { MCP_CONSENT_VERSION } from "./consent";
 
 export type Connection = {
+  id: string;
+  // Can only read. Everything is planned with it.
   supabase: SupabaseClient<Database>;
+  // Only for carrying a change out
+  changer: SupabaseClient<Database>;
   userId: string;
   sources: SourceKey[];
+  // Only among the modules it may read
+  changeModules: ChangeModule[];
   weightKg: number | null;
   auth: AuthInfo;
 };
@@ -39,9 +45,10 @@ export async function readConnection(request: Request): Promise<Connection | nul
   const { sub: userId, client_id: clientId } = claims;
 
   // The database lets this token in only with the secret, an open connection and a live session (check_request)
-  const supabase = markReadOnly(createTokenClient(token, null, { headers: { "x-mcp-secret": process.env.MCP_SECRET! }, fetch: readOnlyFetch }));
+  const headers = { "x-mcp-secret": process.env.MCP_SECRET! };
+  const supabase = markReadOnly(createTokenClient(token, null, { headers, fetch: readOnlyFetch }));
   const [connection, profile] = await Promise.all([
-    supabase.from("mcp_connections").select("read_modules").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).gte("consent_version", MCP_CONSENT_VERSION).maybeSingle(),
+    supabase.from("mcp_connections").select("id, read_modules, change_modules").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).gte("consent_version", MCP_CONSENT_VERSION).maybeSingle(),
     supabase.from("profiles").select("modules, health_consent, weight_kg").eq("user_id", userId).maybeSingle(),
   ]);
   const refused = connection.error ?? profile.error;
@@ -49,10 +56,15 @@ export async function readConnection(request: Request): Promise<Connection | nul
   if (refused) throw new Error(`MCP connection: ${refused.code}`);
   if (!connection.data || !profile.data) return null;
 
+  const { id, read_modules: readModules, change_modules: allowed } = connection.data;
+  const { readable, sources } = readableWith(readModules, profile.data);
   return {
+    id,
     supabase,
+    changer: createTokenClient(token, null, { headers }),
     userId,
-    sources: readableWith(connection.data.read_modules, profile.data).sources,
+    sources,
+    changeModules: changeableModules(readable).filter((key) => allowed.includes(key)),
     weightKg: profile.data.weight_kg,
     auth: { token, clientId, scopes: [], expiresAt: claims.exp },
   };

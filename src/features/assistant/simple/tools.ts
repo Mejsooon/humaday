@@ -1,4 +1,4 @@
-// The tools of the simple agent. The same ones are meant for MCP, so nothing here knows about the chat: what a tool
+// The tools of the simple agent. The same ones serve MCP, so nothing here knows about the chat: what a tool
 // did goes to `deps`, and the agent gets a text.
 import { tool } from "ai";
 import { z } from "zod";
@@ -39,6 +39,8 @@ export type SimpleDeps = {
   // Puts a question with buttons under the answer. false = there is a change already
   ask: (question: Question) => boolean;
   changeModules: readonly ChangeModule[];
+  // The numbers come from the things themselves, so one read in an earlier call still points at the same thing (MCP)
+  stableIds?: true;
   // For the actions of the app; null = there is no database behind this account (the old quality test)
   env: () => Promise<Env | null>;
   // Carries the change out or leaves it on a card for a click. Returns what to tell the agent.
@@ -48,6 +50,8 @@ export type SimpleDeps = {
 const isoDate = isoDateSchema.describe("RRRR-MM-DD");
 export const readSchema = z.object({ module: z.enum(Object.keys(SOURCES) as [SourceKey, ...SourceKey[]]), from: isoDate.nullish(), to: isoDate.nullish(), name: z.string().max(60).nullish().describe("część nazwy") });
 export const foodsSchema = z.object({ foods: z.array(z.object({ food: z.string().max(80), grams: z.number().min(1).max(2000) })).min(1).max(40) });
+export const changesInput = z.object({ changes: changesSchema });
+export const actionsSchema = z.object({ actions: z.array(z.object({ action: z.string().max(60), input: z.record(z.string(), z.unknown()) })).min(1).max(20) });
 // The letters of the things to change, by what was read
 const LETTERS: Partial<Record<SourceKey, string>> = { calendar: "BW", sport: "WG", habits: "R", projects: "ZQ" };
 const MAX_CHARS = 12_000;
@@ -80,16 +84,16 @@ export function simpleTools(deps: SimpleDeps) {
     change: tool({
       description:
         "Przesuwa, skraca, dodaje, potwierdza i usuwa pojedyncze bloki w kalendarzu i pilnuje, żeby nic się nie nakładało. Tak samo przesuwa treningi, odhacza nawyki oraz dodaje i kończy zadania projektów. Rzecz wskazuje się numerem typu B4, więc najpierw przeczytaj moduł. Wszystkie zmiany z jednej prośby podaj naraz. Usunięcie i więcej niż 5 zmian czeka na kliknięcie tej osoby, reszta dzieje się od razu. Wszystko inne, także listę zadań w bloku, robi act.",
-      inputSchema: z.object({ changes: changesSchema }),
+      inputSchema: changesInput,
       execute: async ({ changes }) => {
-        if (changes.some((c) => c.id && !seen.has(c.id))) return "Nic się nie zmieniło. Najpierw przeczytaj ten moduł, dopiero potem użyj numerów z wyniku.";
+        if (!deps.stableIds && changes.some((c) => c.id && !seen.has(c.id))) return "Nic się nie zmieniło. Najpierw przeczytaj ten moduł, dopiero potem użyj numerów z wyniku.";
         const made = planChanges(changes, await deps.targets(), deps.changeModules);
         return "problems" in made ? refusedAll(changes.length, "zmian", made.problems) : deps.apply(made);
       },
     }),
     act: tool({
       description: `Wykonuje dowolną akcję aplikacji: wpisuje wyniki i serie treningu, dodaje, zmienia i usuwa rzeczy w każdym module. Pola akcji są na końcu wyniku read danego modułu, więc najpierw go przeczytaj. Wszystkie akcje z jednej prośby podaj naraz, w kolejności wykonania.\nAkcje:\n${actionNames(deps.changeModules)}`,
-      inputSchema: z.object({ actions: z.array(z.object({ action: z.string().max(60), input: z.record(z.string(), z.unknown()) })).min(1).max(20) }),
+      inputSchema: actionsSchema,
       execute: async ({ actions }) => {
         const own = await deps.env();
         if (!own) return "Nic się nie zmieniło. Akcje są tu niedostępne.";

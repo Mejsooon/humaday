@@ -1,0 +1,266 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Hook } from "@/test-utils/memory-supabase";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn(() => { throw new Error("redirect"); }) }));
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: vi.fn(), cookies: vi.fn() }));
+vi.mock("./usage", () => ({ takeRead: vi.fn(), takeChange: vi.fn(), returnChange: vi.fn() }));
+
+import { withHabits } from "@/features/assistant/app-actions/test-habits";
+import { seedTravelAccount, TRIP } from "@/features/assistant/app-actions/test-travel";
+import { undoChange } from "@/features/assistant/changes/change-actions";
+import { insertRow, isOverLimit } from "@/features/assistant/changes/change-store";
+import { FRI, NOW, planDb, uid, USER, WED } from "@/features/assistant/changes/test-plan";
+import { runAsApp } from "@/lib/supabase/app-client";
+import { markReadOnly } from "@/lib/supabase/read-only";
+import type { Connection } from "./connection";
+import { addTools, instructionsFor } from "./server";
+import { returnChange, takeChange, takeRead } from "./usage";
+
+const LINK = "c0000000-0000-4000-8000-000000000001";
+const ALL = ["calendar", "sport", "habits", "projects"] as const;
+let db: ReturnType<typeof planDb>;
+let before: Hook | undefined;
+
+// Planning gets this one: any write through it fails the test
+function readOnly() {
+  const client = db.client as unknown as { from: (table: string) => Record<string, unknown> };
+  const from = (table: string) => new Proxy(client.from(table), { get: (query, key) => (["insert", "update", "upsert", "delete"].includes(String(key)) ? () => { throw new Error(`Planning wrote to ${table}`); } : Reflect.get(query, key)) });
+  return markReadOnly({ ...client, from }) as never;
+}
+
+type Reply = { text: string; isError: boolean };
+// Every call is a new request, as over the network
+async function call(name: string, input: object, o: Partial<Connection> = {}): Promise<Reply> {
+  const tools = new Map<string, (input: object) => Promise<{ content: { text: string }[]; isError: boolean }>>();
+  const connection = { id: LINK, supabase: readOnly(), changer: db.client, userId: USER, sources: [...ALL], changeModules: [...ALL], weightKg: null, auth: {}, ...o } as unknown as Connection;
+  addTools({ registerTool: (tool: string, _: unknown, run: never) => void tools.set(tool, run) } as never, connection);
+  const { content, isError } = await tools.get(name)!(input);
+  return { text: content[0].text, isError };
+}
+const numberOf = async (module: string, name: string, o?: Partial<Connection>) => /^\[(\w+)\]/.exec((await call("read", { module }, o)).text.split("\n").find((line) => line.startsWith("[") && line.includes(name))!)![1];
+const change = (...changes: object[]) => call("change", { changes });
+const confirm = (id: string, o?: Partial<Connection>) => call("confirm", { id }, o);
+const preparedId = ({ text }: Reply) => /numerem ([0-9a-f-]{36})/.exec(text)![1];
+const block = (name: string) => db.all("blocks").find((b) => b.id === uid(name));
+const changes = () => db.all("assistant_changes");
+const undo = (id: unknown) => runAsApp(db.client as never, () => undoChange(id as string));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(takeRead).mockResolvedValue(true);
+  vi.mocked(takeChange).mockResolvedValue({ ok: true, day: "2026-11-17" });
+  before = undefined;
+  db = planDb({ before: (query) => before?.(query) });
+  db.tables.profiles[0].assistant_enabled = false;
+});
+afterEach(() => vi.useRealTimers());
+
+describe("change", () => {
+  it("moves a block at once, under the connection, and the person can undo it without the assistant", async () => {
+    const reply = await change({ kind: "move_block", id: await numberOf("calendar", "Fryzjer"), start: "18:00" });
+    expect(reply).toMatchObject({ isError: false, text: expect.stringContaining("Zrobione") });
+    expect(block("Fryzjer")!.start_local).toBe(`${FRI}T18:00:00`);
+    expect(changes()).toMatchObject([{ state: "applied", connection_id: LINK, conversation_id: null }]);
+    expect(takeChange).toHaveBeenCalledTimes(1);
+    expect(returnChange).not.toHaveBeenCalled();
+
+    expect(await undo(changes()[0].id)).toMatchObject({ ok: true });
+    expect(block("Fryzjer")!.start_local).toBe(`${FRI}T15:30:00`);
+  });
+
+  it("a number still points at the same block after another one came before it", async () => {
+    const id = await numberOf("calendar", "Fryzjer");
+    db.tables.blocks.unshift({ ...block("Obiad")!, id: uid("Nowy"), title: "Nowy", start_local: `${WED}T08:00:00` });
+    await change({ kind: "move_block", id, start: "18:00" });
+    expect(block("Fryzjer")!.start_local).toBe(`${FRI}T18:00:00`);
+    expect(block("Nowy")!.start_local).toBe(`${WED}T08:00:00`);
+  });
+
+  it("two things with one number cannot be changed", async () => {
+    const id = await numberOf("calendar", "Fryzjer");
+    db.tables.blocks.push({ ...block("Fryzjer")!, id: `${uid("Fryzjer").slice(0, 8)}-0000-4000-8000-000000000000`, title: "Drugi", start_local: `${FRI}T08:00:00` });
+    expect(await change({ kind: "move_block", id, start: "18:00" })).toMatchObject({ isError: true, text: expect.stringContaining("Nie ma takiej rzeczy") });
+  });
+
+  it("does not run into another block", async () => {
+    const id = await numberOf("calendar", "Fryzjer");
+    expect(await change({ kind: "move_block", id, start: "19:00" })).toMatchObject({ isError: true, text: expect.stringContaining("Nauka") });
+    expect(changes()).toEqual([]);
+    expect(takeChange).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing in a module that the person has not allowed to change", async () => {
+    const own = { changeModules: ["habits" as const] };
+    expect((await call("read", { module: "calendar" }, own)).text).not.toMatch(/przez change|dla act/);
+    const reply = await call("change", { changes: [{ kind: "add_block", title: "Test", date: FRI, start: "10:00" }] }, own);
+    expect(reply).toMatchObject({ isError: true, text: expect.stringContaining("wyłączone dla tej aplikacji") });
+    expect(await call("act", { actions: [{ action: "new_block", input: {} }] }, own)).toMatchObject({ isError: true, text: expect.stringContaining("wyłączone dla tej aplikacji") });
+    expect(changes()).toEqual([]);
+  });
+
+  it.each(["day", "month", "closed"] as const)("stops at the limit (%s) before anything is written", async (reason) => {
+    const id = await numberOf("calendar", "Fryzjer");
+    vi.mocked(takeChange).mockResolvedValue({ ok: false, reason });
+    expect(await change({ kind: "move_block", id, start: "18:00" })).toMatchObject({ isError: true, text: expect.stringContaining("Nic się nie zmieniło") });
+    expect(block("Fryzjer")!.start_local).toBe(`${FRI}T15:30:00`);
+    expect(changes()).toEqual([]);
+  });
+
+  it("a request that failed and changed nothing is given back", async () => {
+    const id = await numberOf("calendar", "Fryzjer");
+    before = ({ table, op }) => (table === "blocks" && op === "update" ? "XX000" : undefined);
+    expect(await change({ kind: "move_block", id, start: "18:00" })).toMatchObject({ isError: true });
+    expect(block("Fryzjer")!.start_local).toBe(`${FRI}T15:30:00`);
+    expect(returnChange).toHaveBeenCalledExactlyOnceWith(USER, "2026-11-17");
+  });
+
+  it("stops at the limit of calls, also when it would only prepare", async () => {
+    const id = await numberOf("calendar", "Fryzjer");
+    vi.mocked(takeRead).mockResolvedValue(false);
+    expect(await change({ kind: "delete_block", id })).toMatchObject({ isError: true });
+    expect(changes()).toEqual([]);
+  });
+});
+
+describe("confirm", () => {
+  const prepare = async () => change({ kind: "delete_block", id: await numberOf("calendar", "Fryzjer") });
+
+  it("a deletion happens only after it, once, and can be undone", async () => {
+    const prepared = await prepare();
+    expect(prepared).toMatchObject({ isError: false, text: expect.stringMatching(/^Nic się jeszcze nie zmieniło.*Fryzjer/) });
+    expect(block("Fryzjer")).toBeDefined();
+    expect(takeChange).not.toHaveBeenCalled();
+
+    const id = preparedId(prepared);
+    expect(await confirm(id)).toMatchObject({ isError: false, text: expect.stringContaining("Zrobione") });
+    expect(block("Fryzjer")).toBeUndefined();
+    expect((await confirm(id)).text).toContain("już zrobiona");
+    expect(takeChange).toHaveBeenCalledTimes(1);
+
+    expect(await undo(id)).toMatchObject({ ok: true });
+    expect(block("Fryzjer")).toBeDefined();
+  });
+
+  it("two at once carry it out once, and the other is given back", async () => {
+    const id = preparedId(await prepare());
+    await Promise.all([confirm(id), confirm(id)]);
+    expect(changes()).toMatchObject([{ state: "applied" }]);
+    expect(vi.mocked(takeChange).mock.calls.length - vi.mocked(returnChange).mock.calls.length).toBe(1);
+  });
+
+  it("is needed for more than five changes at once", async () => {
+    const six = [8, 9, 13, 14, 15, 16].map((hour) => ({ kind: "add_block", title: `Blok ${hour}`, date: WED, start: `${hour}:00`, minutes: 30, evenIfBusy: true }));
+    const id = preparedId(await change(...six));
+    expect(db.all("blocks").some((b) => String(b.title).startsWith("Blok"))).toBe(false);
+    await confirm(id);
+    expect(db.all("blocks").filter((b) => String(b.title).startsWith("Blok"))).toHaveLength(6);
+  });
+
+  it("refuses what is not a fresh change of this connection", async () => {
+    const id = preparedId(await prepare());
+    expect(await confirm(id, { id: uid("other") })).toMatchObject({ isError: true });
+    expect(await confirm(uid("nothing"))).toMatchObject({ isError: true });
+    expect(await confirm(id, { changeModules: ["habits"] })).toMatchObject({ isError: true });
+    const { card, ops } = changes()[0] as never as { card: never; ops: never };
+    const own = await insertRow(db.client as never, USER, { kind: "proposal", card, ops, conversation_id: null, message_id: null });
+    expect(await confirm(own.id)).toMatchObject({ isError: true });
+    vi.setSystemTime(new Date(NOW.getTime() + 61 * 60_000));
+    expect(await confirm(id)).toMatchObject({ isError: true, text: expect.stringContaining("Przygotuj ją jeszcze raz") });
+    expect(block("Fryzjer")).toBeDefined();
+    expect(takeChange).not.toHaveBeenCalled();
+  });
+
+  it("a plan that has changed since then stops it", async () => {
+    const id = preparedId(await prepare());
+    block("Fryzjer")!.start_local = `${FRI}T17:00:00`;
+    expect(await confirm(id)).toMatchObject({ isError: true, text: expect.stringContaining("inny termin") });
+    expect(block("Fryzjer")).toBeDefined();
+    expect(returnChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("act", () => {
+  const ref = (name: string) => `#${uid(name).slice(0, 8)}`;
+
+  it("carries out an action, and a deletion waits for confirm", async () => {
+    withHabits(db as never);
+    expect((await call("read", { module: "habits" })).text).toContain("Akcje dla act");
+    expect(await call("act", { actions: [{ action: "set_habit_day", input: { id: ref("Medytacja"), done: true } }] })).toMatchObject({ isError: false });
+    expect(db.all("habit_checks").some((c) => c.habit_id === uid("Medytacja"))).toBe(true);
+    const prepared = await call("act", { actions: [{ action: "delete_habit", input: { id: ref("Medytacja") } }] });
+    expect(db.all("habits").some((h) => h.id === uid("Medytacja"))).toBe(true);
+    await confirm(preparedId(prepared));
+    expect(db.all("habits").some((h) => h.id === uid("Medytacja"))).toBe(false);
+  });
+});
+
+describe("what the person has not shared", () => {
+  const act = (action: string, input: object, o?: Partial<Connection>) => call("act", { actions: [{ action, input }] }, o);
+
+  it("nights stay closed without the health consent, also when it was taken back before confirm", async () => {
+    db.tables.sleep_logs.push({ ...db.all("sleep_logs")[0], id: uid("night"), date: "2026-11-01", note: "SECRET" });
+    const count = db.all("sleep_logs").length;
+    const withSleep = { sources: [...ALL, "sleep" as const] };
+    for (const [name, more] of [["save_night", { feeling: 5 }], ["delete_night", {}]] as const) {
+      const { text, isError } = await act(name, { date: "2026-11-01", ...more });
+      expect(isError).toBe(true);
+      expect(text).not.toContain("SECRET");
+    }
+    const id = preparedId(await act("delete_night", { date: "2026-11-01" }, withSleep));
+    expect(await confirm(id)).toMatchObject({ isError: true });
+    expect(db.all("sleep_logs")).toHaveLength(count);
+    expect(await confirm(id, withSleep)).toMatchObject({ isError: false });
+  });
+
+  it("travel and money do not name things of closed modules", async () => {
+    seedTravelAccount(db as never);
+    const travel = { sources: ["travel" as const], changeModules: ["travel" as const] };
+    const trip = `#${TRIP.slice(0, 8)}`;
+    const kept = await act("save_trip", { id: trip, keep: ["x"] }, travel);
+    expect(kept.text).toContain("Nie ma stałego zajęcia");
+    expect(kept.text).not.toMatch(/Angielski|Nauka|Klatka/);
+    const paid = await act("add_trip_expense", { trip, name: "Bilet", amount: 5, account: "x" }, travel);
+    expect(paid.text).toContain("Nie ma konta");
+    expect(paid.text).not.toMatch(/Karta|Oszcz/);
+    const money = { sources: ["money" as const], changeModules: ["money" as const] };
+    const linked = await act("save_transaction", { amount: 5, name: "Bilet", trip: "x" }, money);
+    expect(linked.text).toContain("Podróże są niedostępne");
+    expect(linked.text).not.toContain("Lizbona");
+  });
+});
+
+it("more than five things in one action wait for confirm", async () => {
+  const add = (count: number) => call("act", { actions: [{ action: "add_block_tasks", input: { id: `#${uid("Fryzjer").slice(0, 8)}`, titles: Array.from({ length: count }, (_, i) => `Zadanie ${i}`) } }] });
+  const before = db.all("tasks").length;
+  preparedId(await add(6));
+  expect(db.all("tasks")).toHaveLength(before);
+  expect(await add(5)).toMatchObject({ isError: false });
+  expect(db.all("tasks")).toHaveLength(before + 5);
+});
+
+it("finishes a change that a killed function left behind", async () => {
+  await change({ kind: "move_block", id: await numberOf("calendar", "Fryzjer"), start: "18:00" });
+  Object.assign(changes()[0], { state: "applying", applied_at: null, state_at: new Date(NOW.getTime() - 400_000).toISOString() });
+  await change({ kind: "move_block", id: await numberOf("calendar", "Obiad"), start: "17:00" });
+  expect(changes().map((row) => row.state)).toEqual(["applied", "applied"]);
+});
+
+it("changes of apps do not use up the limit of the assistant", async () => {
+  await change({ kind: "move_block", id: await numberOf("calendar", "Fryzjer"), start: "18:00" });
+  const [row] = changes();
+  for (let i = 0; i < 100; i++) changes().push({ ...row, id: uid(`c${i}`) });
+  expect(await isOverLimit(db.client as never, USER)).toBe(false);
+});
+
+it("the instruction names only what may be changed", () => {
+  expect(instructionsFor({ changeModules: [] })).toContain("tylko czytać");
+  const text = instructionsFor({ changeModules: ["money"] });
+  expect(text).toContain("Zmieniać możesz tylko: Pieniądze.");
+  expect(text).toContain("confirm");
+});
