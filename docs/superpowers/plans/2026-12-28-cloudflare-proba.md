@@ -42,9 +42,9 @@ Lokalnie nie ma Dockera, więc obraz buduje i wysyła GitHub Actions, uruchamian
 | Pomiar (28.12, trzy równoległe części testów) | Wynik |
 |---|---|
 | Pamięć po starcie | 73 MB |
-| Najwięcej podczas testów e2e | 292 MB |
-| Start na 1/4 procesora | 3,0–4,2 s |
-| Pierwsza strona po starcie | 1,3–1,7 s, następne 0,1–0,6 s |
+| Najwięcej podczas testów e2e | 301 MB |
+| Start na 1/4 procesora | 2,7–4,3 s |
+| Pierwsza strona po starcie | 1,1–2,1 s, następne 0,1–0,6 s |
 | Rozmiar obrazu | 361 MB |
 
 **1 GB wystarcza z zapasem.** To pomiar na maszynie GitHuba i po kilku minutach pracy: czas na Cloudflare i pamięć po dłuższym działaniu pokaże krok 3.
