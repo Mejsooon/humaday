@@ -1,5 +1,7 @@
 // The answer of the agent. It reads and looks things up as it likes; a change is carried out only after the
 // answer is saved, so a stopped or deleted answer changes nothing.
+import { RetryError } from "ai";
+
 import { loadFood } from "@/features/food/load-food";
 import { MAX_WEEKS_AHEAD } from "@/features/food/model";
 import { loadSport } from "@/features/sport/load-sport";
@@ -20,7 +22,7 @@ import { historyForModel, MAX_HISTORY_MESSAGES, withChanges } from "./history";
 import { recentHistory } from "./instructions";
 import { loadCountedPlans, loadUsage, type AnswerDetails, type Message } from "./load-conversations";
 import { addCost, countPlan, finishRequest, refundRequest, saveCost, type ModelUsage } from "./requests";
-import { anthropicSearch, askSimple, SIMPLE_MODEL } from "./simple/agent";
+import { askSimple, ENGINES, searchTexts } from "./simple/agent";
 import { isMock, mockModel } from "./simple/mock-model";
 import { mergeChanges } from "./simple/change";
 import { describeMenu } from "./simple/menu";
@@ -45,11 +47,14 @@ const aboutLine = ({ module, label, detail, ref }: AskAbout) =>
 const aboutOffLine = ({ module }: AskAbout) => `Pytanie dotyczy miejsca na ekranie z danymi, których ta osoba nie pozwala Ci czytać: ${SOURCES[module].short}. Powiedz, że ten moduł jest wyłączony w Ustawieniach asystenta.`;
 const rowsText = ({ card }: MadeChange) => card.rows.map((row) => row.filter(Boolean).join(" → ")).join("; ");
 
-// The credits of the month have run out; the API has no code of its own for it
-const isOutOfCredit = (error: unknown) => /credit balance is too low/i.test((error as Error | null)?.message ?? "");
+// The credits or the budget of the month have run out. The API of Anthropic has no code of its own for it.
+const isOutOfCredit = (error: unknown) => {
+  const { statusCode, message } = ((RetryError.isInstance(error) ? error.lastError : error) ?? {}) as { statusCode?: number; message?: string };
+  return statusCode === 402 || /credit balance is too low/i.test(message ?? "");
+};
 
 export async function writeSimpleAnswer(input: Input): Promise<void> {
-  const { supabase, userId, conversation, question, requestId, messageId, send } = input;
+  const { supabase, userId, conversation, question, requestId, messageId, send, engine } = input;
   const startedAt = Date.now();
   const now = new Date(startedAt);
   let code: "provider" | "source" | "credit" = "source";
@@ -240,7 +245,7 @@ export async function writeSimpleAnswer(input: Input): Promise<void> {
     let writingTool: string | null = null;
     let reason = "none";
     steps.think([FIRST_STEP, WRITE_STEP]);
-    for await (const part of askSimple({ question: question.text, history: recentHistory(historyForModel(rows, allowed)), header: about, addressForm: person.addressForm, deps, extraTools: noted.tools, webSearch: access.webSearch ? anthropicSearch() : null, beforeStep, ...(isMock() && { model: mockModel(question.text) }) })) {
+    for await (const part of askSimple({ question: question.text, history: recentHistory(historyForModel(rows, allowed)), header: about, addressForm: person.addressForm, deps, extraTools: noted.tools, engine, ...(!access.webSearch && { webSearch: null }), beforeStep, ...(isMock() && { model: mockModel(question.text) }) })) {
       if (part.type === "text") show(parser.push(part.text));
       else if (part.type === "step") {
         // Written before a tool, so it is not the answer
@@ -254,13 +259,14 @@ export async function writeSimpleAnswer(input: Input): Promise<void> {
         if (line) (part.tool === writingTool ? steps.change : steps.say)(line);
         writingTool = part.tool;
       } else if (part.type === "tool") {
-        const call = part.input as { query?: unknown; foods?: unknown[]; days?: unknown[] } | null;
+        const call = part.input as { foods?: unknown[]; days?: unknown[] } | null;
         if (part.name === "web_search") {
           searches++;
           // Kept also above the limit of lines: the person sees everything that left
-          if (typeof call?.query === "string") {
-            queries.push(searchLine(call.query));
-            steps.say(searchLine(call.query), undefined, true);
+          const lines = searchTexts(call).map(searchLine);
+          if (lines.length > 0) {
+            queries.push(...lines);
+            lines.forEach((line) => steps.say(line, undefined, true));
             // Written down at once, so that it is there also when the answer fails or is stopped
             const { error } = await supabase.from("assistant_messages").update({ details: { citations: {}, counts: [], suggestions: [], unverified: [], steps: queries.map((text) => ({ text, seconds: 0 })) } }).eq("id", messageId).eq("user_id", userId).eq("status", "pending");
             if (error) console.error("Assistant: query not stored", error.code);
@@ -271,7 +277,7 @@ export async function writeSimpleAnswer(input: Input): Promise<void> {
       } else if (part.type === "source") {
         if (pages.size < MAX_PAGES && isWebUrl(part.url)) pages.set(part.url, { url: part.url, title: part.title });
       } else if (part.type === "usage") {
-        usage = { model: SIMPLE_MODEL, inputTokens: part.inputTokens, outputTokens: part.outputTokens, usd: part.usd };
+        usage = { model: ENGINES[engine].id, inputTokens: part.inputTokens, outputTokens: part.outputTokens, usd: part.usd };
         await saveCost(requestId, userId, part.usd);
       } else if (part.type === "finish") reason = part.reason;
     }
@@ -292,7 +298,7 @@ export async function writeSimpleAnswer(input: Input): Promise<void> {
       details = { citations: {}, counts, suggestions: [], unverified: [], steps: steps.list(), ...(ask && { ask }), ...(pages.size > 0 && { pages: [...pages.values()] }), ...(isFromWeb() && { web: true as const }), ...((isOff || changeModules.length < allowed.length) && /wyłącz/i.test(text) && { link: SETTINGS }), ...(noted.notes.need && { need: noted.notes.need }), ...(noted.notes.goals.length > 0 && { goals: noted.notes.goals }) };
       if (change) cardId = crypto.randomUUID();
       // Runs beside the saving of the card; only the title made of the question is ever replaced
-      if (!isMock() && stored.length === 0 && conversation.title === titleOf(question.text)) naming = (input.name ?? nameConversation)({ question: question.text, answer: own ? text : "" });
+      if (!isMock() && stored.length === 0 && conversation.title === titleOf(question.text)) naming = (input.name ?? nameConversation)({ question: question.text, answer: own ? text : "", engine });
       message = await saveAnswer(input, { status: "done", text: cutAnswer(text), sources: usedSources(), details: { ...details, ...(change && { change: { id: cardId!, card: change.card } }) } });
     }
   } catch (error) {

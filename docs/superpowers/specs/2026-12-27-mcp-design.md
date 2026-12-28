@@ -1,6 +1,6 @@
 # MCP: Humaday w Twoim Claude (projekt, 27.12)
 
-**Stan:** szkic, czeka na odpowiedzi Mejsona z części „Pytania”. Kodu jeszcze nie ma. Rozwija część „MCP” z `2026-12-20-prosty-agent-design.md`.
+**Stan (28.12):** Mejson dał znak do startu. Kod próby (pakiet 0) jest napisany i sprawdzony lokalnie, poza repozytorium. Czeka na osobny projekt Supabase i adres w sieci. Pytania 2–4 muszą mieć odpowiedź przed pakietem 1. Rozwija część „MCP” z `2026-12-20-prosty-agent-design.md`.
 
 ## Po co
 
@@ -51,7 +51,7 @@ Podejście A wybrano 20.12. Zostaje, pod warunkiem trzech zabezpieczeń niżej.
 - Pliki nie przechodzą przez tę funkcję, więc dostają osobną regułę: z `client_id` nic.
 - Reguły trafiają na produkcję **przed** włączeniem serwera logowania.
 
-**2. Przepustka mogła zmieniać hasło.** Supabase [zgłosił to jako naprawione](https://github.com/supabase/auth/issues/2877) w wersji 2.198.0 z listopada. Próba musi potwierdzić, że nasz projekt ma tę wersję. Bez tego nie włączamy MCP.
+**2. Przepustka mogła zmieniać hasło.** Supabase [zgłosił to jako naprawione](https://github.com/supabase/auth/issues/2877) w wersji 2.198.0 z listopada. Nasz projekt ma 2.200.0 (sprawdzone 28.12). Próba ma jeszcze potwierdzić, że zmiana hasła jest naprawdę odrzucana.
 - Po tej naprawie przepustka nie działa też w `auth.getUser()`, którego używają akcje aplikacji. Serwer MCP sam sprawdzi podpis (projekt ma już klucze ES256) i poda akcjom tożsamość.
 - Przepustka z `client_id` jest odrzucana wszędzie poza `/api/mcp`, także na adresach telefonu.
 
@@ -99,12 +99,27 @@ Podejście A wybrano 20.12. Zostaje, pod warunkiem trzech zabezpieczeń niżej.
 Do pakietu 5 wszystko jest za wyłącznikiem `MCP_ENABLED`, a serwer logowania na produkcji jest wyłączony. Pakiet 1 to najbardziej ryzykowna część: wykonawca, osobny recenzent i przegląd bezpieczeństwa.
 
 **Zależności:**
-- Docelowy adres `humaday.app` przed pakietem 5. Użytkownicy wklejają go u siebie, więc późniejsza zmiana zerwie połączenia.
+- Docelowy adres jest gotowy: użytkownicy wklejają `https://humaday.app/api/mcp`. Stary adres nie dostaje MCP.
 - Telefon nie dostaje własnego ekranu w tych pakietach. Połączenie działa na koncie, więc zmiany i tak są w nim widoczne.
 
 **Robi Mejson:** testy na własnych kontach Claude i ChatGPT, migracja na produkcji, sekret w Vercel i Supabase, włączenie serwera logowania, prawnik.
 
 **Koszt:** Supabase [nie pobiera osobnej opłaty](https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication) za logowanie MCP. Zostaje zwykły ruch na serwerze i w bazie. Za model płaci użytkownik.
+
+## Próba (pakiet 0)
+
+Mała aplikacja z trzema narzędziami na wymyślonych notatkach: czyta, dodaje, usuwa. Ma tę samą blokadę przepustek co projekt. Kod jest do wyrzucenia.
+
+| Sprawdzamy | Oczekiwany wynik |
+|---|---|
+| Claude w przeglądarce, na telefonie i Claude Code: podłączenie, odczyt, zapis | działa; Claude Code może odpaść przez zmienny port |
+| ChatGPT na zwykłym koncie | nie wiadomo |
+| Usuwanie | asystent pyta przed wykonaniem |
+| Przepustka użyta wprost na bazie i plikach | odmowa |
+| Przepustka użyta do zmiany hasła | odmowa |
+| „Rozłącz” | następne wywołanie dostaje odmowę od razu |
+
+Lokalnie, na udawanym Supabase: brak przepustki, zwykła sesja, obcy podpis i przepustka po terminie dostają 401, a poprawna przepustka czyta notatki.
 
 ## Pytania
 

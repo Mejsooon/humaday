@@ -73,6 +73,7 @@ const assistant = (change: Partial<PhoneAssistant> = {}): PhoneAssistant => ({
   conversations: [{ id: C1, title: "Bieg", sources: [], lastMessageAt: "2026-11-17T15:00:00Z", preview: "Gotowe", isNew: false }],
   usage: { question: 4, plan: 0, spent: 0, resetsOn: "2026-12-01" },
   clock: { timezone: "Europe/Warsaw", today: "2026-11-17", weekStart: "mon", clock: "24" },
+  models: ["sonnet", "terra"],
   voiceOn: true,
   hasHealth: true,
   ...change,

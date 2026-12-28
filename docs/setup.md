@@ -3,6 +3,8 @@
 Ta instrukcja jest dla Ciebie, Mejson. Każdy krok mówi, gdzie kliknąć, co skopiować i gdzie to wkleić.
 Zamień `<projekt>` na nazwę projektu w Vercel (np. `rhytm-v2`), czyli adres `https://<projekt>.vercel.app`.
 
+Produkcja działa od 27.12.2026 pod `https://humaday.app` (domena podpięta w Vercelu, wpisy w Cloudflare jako „DNS only”). Ten adres jest w Site URL, w `NEXT_PUBLIC_SITE_URL` i w `rhytm_app_url` w bazie. Adres `https://rhytm-v2.vercel.app` zostaje w Redirect URLs i w Turnstile obok nowego, bo używają go telefon i starsze wersje programu na komputer. Przy stawianiu projektu od zera zacznij od adresu z Vercela, a własną domenę podepnij na końcu.
+
 Region serwera: `vercel.json` ustawia funkcje Vercela na Frankfurt (`fra1`), obok bazy Supabase (`eu-central-1`). Gdyby baza kiedyś zmieniła region, zmień też ten wpis, inaczej każde zapytanie do bazy poleci na drugi koniec świata.
 
 Kolejność: 1 (lokalnie) możesz zrobić od razu. Kroki 2–6 to konta w zewnętrznych usługach, a 7–8 to przekazanie dostępu i sprawdzenie.

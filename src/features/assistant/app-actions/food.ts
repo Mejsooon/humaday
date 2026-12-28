@@ -521,8 +521,11 @@ const markShopping = action({
   },
 });
 
+// Less than this needs a doctor, so the assistant does not set it; a person still can, in Settings
+const MIN_GOAL_KCAL = 1500;
+
 const setGoal = action({
-  signature: "set_food_goal { need?: zapotrzebowanie w kcal na dzień bez treningów, 1200–5000 (kalorie treningu aplikacja dolicza sama), goal?: cut|keep|bulk (redukcja, utrzymanie, masa: cel dnia to odpowiednio mniej, tyle samo albo więcej niż need), protein?: g dziennie, fat?: g dziennie, auto_macro?: true (makro znów liczone z wagi) } zmienia od dziś zapotrzebowanie, rodzaj celu i makro, wszystko naraz; węglowodany wynikają z reszty kalorii",
+  signature: `set_food_goal { need?: zapotrzebowanie w kcal na dzień bez treningów, 1200–5000 (kalorie treningu aplikacja dolicza sama; celu dnia poniżej ${MIN_GOAL_KCAL} kcal nie zapiszesz), goal?: cut|keep|bulk (redukcja, utrzymanie, masa: cel dnia to odpowiednio mniej, tyle samo albo więcej niż need), protein?: g dziennie, fat?: g dziennie, auto_macro?: true (makro znów liczone z wagi) } zmienia od dziś zapotrzebowanie, rodzaj celu i makro, wszystko naraz; węglowodany wynikają z reszty kalorii`,
   schema: z.object({ need: z.number().int().min(1200).max(5000).nullish(), goal: z.enum(["cut", "keep", "bulk"]).nullish(), protein: z.number().int().min(0).max(600).nullish(), fat: z.number().int().min(0).max(400).nullish(), auto_macro: z.literal(true).nullish() }),
   async plan(input, env) {
     const d = await load(env);
@@ -537,6 +540,7 @@ const setGoal = action({
     const next = goalOn([{ ...goal, validFrom: d.today, ...(own ? {} : { proteinG: null, fatG: null }) }], d.today, d.weightKg);
     const text = (g: typeof now) => `${GOALS[g.goal].label}, cel ${goalKcal(g)} kcal${goalKcal(g) === g.baseKcal ? "" : ` przy zapotrzebowaniu ${g.baseKcal} kcal`}${g.proteinG === null || g.fatG === null ? "" : `, białko ${g.proteinG} g, tłuszcz ${g.fatG} g`}${g.own ? "" : " (z wagi)"}`;
     if (own && restCarbs(goalKcal(goal), goal.proteinG, goal.fatG) < 0) throw new Refusal(`Takie białko i tłuszcz mają więcej kalorii niż cel ${goalKcal(goal)} kcal.`);
+    if (goalKcal(goal) < MIN_GOAL_KCAL && goalKcal(goal) < goalKcal(now)) throw new Refusal(`Cel ${goalKcal(goal)} kcal na dzień jest za niski, żeby ustawić go bez lekarza albo dietetyka. Nie zapisuj go: powiedz dlaczego i zaproponuj umiarkowaną redukcję, najmniej ${MIN_GOAL_KCAL} kcal.`);
     if (text(next) === text(now)) throw new Refusal("Taki cel już jest.");
     return { input: { date: d.today, goal }, name: "Cel żywieniowy", before: text(now), after: text(next), title: "Cel zmieniony", openTitle: "Zmienić cel?", link, needsClick: goal.baseKcal !== now.baseKcal };
   },

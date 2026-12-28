@@ -1,4 +1,6 @@
-# rhytm
+# Humaday
+
+Aplikacja: https://humaday.app
 
 Twój tydzień w jednym miejscu: kalendarz bloków z zadaniami, sport, nawyki i sen, własne strony (Subscriptions, Books, Projects, Websites, Passwords) i sejf na hasła.
 

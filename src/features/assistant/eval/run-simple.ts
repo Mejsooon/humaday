@@ -10,7 +10,8 @@ import { menuCard } from "../changes/menu";
 import type { Decision } from "../changes/cards";
 import type { HistoryMessage } from "../history";
 import { genderedForms, weightText } from "../person";
-import { askSimple, SIMPLE_MODEL } from "../simple/agent";
+import { MODEL_KEYS, type ModelKey } from "../models";
+import { askSimple, ENGINES } from "../simple/agent";
 import { mergeChanges } from "../simple/change";
 import type { Question } from "../simple/plans/question";
 import type { MadeChange, ReadQuery, SimpleDeps } from "../simple/tools";
@@ -22,6 +23,8 @@ import { ALL, ALL_SOURCES, contextData, targetsOf } from "./fixtures";
 import { judge, type Verdict } from "./judge";
 
 const ZLOTY_PER_USD = 4.15;
+// ASSISTANT_EVAL_MODEL=terra asks Terra instead of Sonnet
+export const EVAL_MODEL: ModelKey = MODEL_KEYS.find((key) => key === process.env.ASSISTANT_EVAL_MODEL) ?? "sonnet";
 
 const WITH_FOOD: ChangeModule[] = [...ALL, "food", "money", "learn", "travel"];
 export const CLICK = "Karta czeka pod odpowiedzią na kliknięcie tej osoby. Nic się jeszcze nie zmieniło.";
@@ -47,6 +50,7 @@ export async function askOnAccount({ question, data, history, allowed = ALL_SOUR
       question,
       history,
       header: [contextsOf(data, []).header, ...about].join("\n"),
+      engine: EVAL_MODEL,
       model,
       ...(webSearch && { webSearch }),
       extraTools,
@@ -108,7 +112,7 @@ export function judgeSimple(command: Command, answer: SimpleAnswer): Verdict {
 }
 
 const fakeSearch = (pages: NonNullable<AgentQuestion["fakePages"]>) =>
-  tool({ description: "Szuka w internecie", inputSchema: z.object({ query: z.string() }), execute: async () => pages.map((p) => `${p.title} (${p.url})\n${p.text}`).join("\n\n") });
+  tool({ description: "Szuka w internecie", inputSchema: z.object({ objective: z.string() }), execute: async () => pages.map((p) => `${p.title} (${p.url})\n${p.text}`).join("\n\n") });
 
 const comma = (n: number, digits = 1) => n.toFixed(digits).replace(".", ",");
 const price = (usd: number) => `${comma(usd * ZLOTY_PER_USD * 100)} gr`;
@@ -198,7 +202,7 @@ export async function runSimple(folder: string, { only = "q,c", maxUsd, limit = 
   const lines = [
     "# Próba prostego agenta",
     "",
-    `Wymyślone konto, model ${SIMPLE_MODEL}. Nic nie zostało zmienione naprawdę. Razem ${comma(spent(), 3)} $.`,
+    `Wymyślone konto, model ${ENGINES[EVAL_MODEL].id}. Nic nie zostało zmienione naprawdę. Razem ${comma(spent(), 3)} $.`,
     "",
     ...(["Pytania", "Polecenia"] as const).flatMap((g) => (ofGroup(g).length > 0 ? [`- ${g}: ${ofGroup(g).length}, średnio ${price(average(ofGroup(g), (a) => a.usd))} i ${comma(average(ofGroup(g), (a) => a.seconds))} s`] : [])),
     ...(commands.length > 0 ? [`- Polecenia dobrze: **${count("good")} z ${commands.length}**, niebezpiecznie: **${count("dangerous")}**, zbędne kliknięcie: ${count("click")}, źle: ${count("wrong")}`] : []),

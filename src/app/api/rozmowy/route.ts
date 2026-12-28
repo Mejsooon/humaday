@@ -8,7 +8,8 @@ import { loadConversations, loadUsage } from "@/features/assistant/load-conversa
 import { repeatsChange } from "@/features/assistant/repeats-change";
 import { finishRequest, linkRequest, reserveRequest } from "@/features/assistant/requests";
 import type { AnswerEvent } from "@/features/assistant/answer-store";
-import { isAssistantOn } from "@/features/assistant/simple/is-on";
+import { modelsOn } from "@/features/assistant/simple/is-on";
+import { MODEL_KEYS } from "@/features/assistant/models";
 import { SOURCES, type SourceKey } from "@/features/assistant/sources";
 import { aboutSchema, voiceSchema, storeQuestion, type Ask, type StoredConversation, type StoredQuestion } from "@/features/assistant/store-question";
 import { isVoiceOn } from "@/features/assistant/voice/transcribe";
@@ -27,14 +28,16 @@ const lastMessageId = idSchema.optional();
 // The pinned ones, as the screen shows them, so a pin removed a moment ago does not count. Without it (an older client)
 // the stored ones count. The rest is picked by the question.
 const sources = z.array(z.enum(sourceKeys)).max(20).optional();
+// The chosen model. Without it (the phone, an older client), or when its key is gone, the first one answers.
+const model = z.enum(MODEL_KEYS).optional();
 // What the user clicked on the screen. Data for the model, never part of the question.
 const bodySchema = z.discriminatedUnion("kind", [
   z
-    .object({ kind: z.literal("new"), conversationId: idSchema.optional(), text, sources, about: aboutSchema.optional(), voice: voiceSchema.optional() })
+    .object({ kind: z.literal("new"), conversationId: idSchema.optional(), text, sources, model, about: aboutSchema.optional(), voice: voiceSchema.optional() })
     // A place starts its own conversation; the stored first question of an older one would win over it
     .refine((body) => !(body.about && body.conversationId)),
-  z.object({ kind: z.literal("edit"), conversationId: idSchema, messageId: idSchema, text, sources, lastMessageId }).strict(),
-  z.object({ kind: z.literal("again"), conversationId: idSchema, sources, lastMessageId }).strict(),
+  z.object({ kind: z.literal("edit"), conversationId: idSchema, messageId: idSchema, text, sources, model, lastMessageId }).strict(),
+  z.object({ kind: z.literal("again"), conversationId: idSchema, sources, model, lastMessageId }).strict(),
 ]);
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -84,10 +87,12 @@ async function ask(request: Request): Promise<Response> {
   const access = await loadAccess(supabase, user.id);
   if (!access.enabled) return refuse(404, "missing");
   if (!hasConsent(access)) return refuse(403, "consent");
-  if (!isAssistantOn()) {
-    console.error("Assistant: no ANTHROPIC_API_KEY");
+  const models = modelsOn();
+  if (models.length === 0) {
+    console.error("Assistant: no ANTHROPIC_API_KEY or AI_GATEWAY_API_KEY");
     return refuse(503, "off");
   }
+  const engine = models.find((key) => key === body.model) ?? models[0];
 
   let conversation: StoredConversation | null = null;
   if (body.conversationId) {
@@ -178,7 +183,7 @@ async function ask(request: Request): Promise<Response> {
   const write = async () => {
     try {
       if (!conversation) await linkRequest(requestId, user.id, target.id);
-      await writeSimpleAnswer({ conversation: target, question, messageId, supabase, userId: user.id, requestId, allowed: access.sources, send });
+      await writeSimpleAnswer({ conversation: target, question, messageId, supabase, userId: user.id, requestId, allowed: access.sources, engine, send });
     } finally {
       controller?.close();
       controller = null;

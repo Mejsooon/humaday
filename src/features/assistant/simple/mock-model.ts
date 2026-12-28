@@ -28,7 +28,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function callsOf(question: string): Call[] {
   if (question.startsWith("[actions] ")) return [{ tool: "act", input: JSON.stringify({ actions: JSON.parse(question.slice("[actions] ".length)) }) }];
-  const marked = [...question.matchAll(/\[call (\w+) (\{.*?\})\](?=\s|$)|\[search ([^\]]+)\]/g)].map(([, tool, input, query]): Call => (query ? { tool: "web_search", input: JSON.stringify({ query }) } : { tool, input }));
+  const marked = [...question.matchAll(/\[call (\w+) (\{.*?\})\](?=\s|$)|\[search ([^\]]+)\]/g)].map(([, tool, input, query]): Call => (query ? { tool: "web_search", input: JSON.stringify({ objective: query }) } : { tool, input }));
   return marked.length > 0 ? marked : [{ tool: "read", input: '{"module":"calendar"}' }];
 }
 
@@ -63,8 +63,7 @@ export function mockModel(question: string, reply?: string): LanguageModel {
         const id = `w${step}`;
         found.push(
           { type: "tool-call", toolCallId: id, toolName: "web_search", input: calls[step].input, providerExecuted: true },
-          { type: "tool-result", toolCallId: id, toolName: "web_search", result: [] },
-          ...MOCK_PAGES.map((page, i): Chunk => ({ type: "source", sourceType: "url", id: `${id}-${i}`, ...page })),
+          { type: "tool-result", toolCallId: id, toolName: "web_search", result: { results: MOCK_PAGES } },
         );
         said = "Dorosłej osobie zaleca się 7–9 godzin snu.";
       }

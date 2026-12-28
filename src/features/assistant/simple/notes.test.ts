@@ -57,7 +57,7 @@ async function ask(question: string, calls: Call[], { end, search = false }: { e
     return { stream: simulateReadableStream({ chunks: [{ type: "stream-start", warnings: [] }, ...chunks, { type: "finish", usage, finishReason: { unified: isLast ? "stop" : "tool-calls", raw: undefined } }] as never[] }) };
   }));
   const { read_modules: allowed } = db.tables.assistant_settings[0] as { read_modules: SourceKey[] };
-  await writeSimpleAnswer({ conversation: { id: TALK, title: "A", sources: [] }, question: { id: questionId, seq: seq * 2, text: question }, messageId, supabase: db.client as never, userId: USER, requestId: "r", allowed, send: (e) => void events.push(e) });
+  await writeSimpleAnswer({ conversation: { id: TALK, title: "A", sources: [] }, question: { id: questionId, seq: seq * 2, text: question }, messageId, supabase: db.client as never, userId: USER, requestId: "r", engine: "sonnet", allowed, send: (e) => void events.push(e) });
   return { messageId, last: events.at(-1)! as Extract<AnswerEvent, { t: "done" }>, stored: db.tables.assistant_messages.find((m) => m.id === messageId)! };
 }
 const memories = () => db.tables.assistant_memories.map((m) => m.text);

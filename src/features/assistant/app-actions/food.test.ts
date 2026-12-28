@@ -123,6 +123,9 @@ describe("food for the agent", () => {
     await refused("delete_product", { id: refOf(uid("p-los")) }, /jest w przepisach: „Bowl z łososiem”/);
     await refused("mark_shopping", { products: ["Banan"], bought: true }, /Nie ma na liście zakupów/);
     await refused("set_food_goal", { goal: "keep" }, /już jest/);
+    await refused("set_food_goal", { need: 1200 }, /za niski/);
+    // The need is above the limit, the goal of the day is not
+    await refused("set_food_goal", { need: 1700, goal: "cut" }, /Cel 1450 kcal na dzień jest za niski/);
   });
 
   it("lists meals, recipes and shopping with references", async () => {
