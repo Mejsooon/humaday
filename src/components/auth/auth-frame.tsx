@@ -9,7 +9,9 @@ import * as React from "react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { SignOutForm } from "@/features/auth/sign-out-form";
+import { CONNECT_PATH } from "@/features/mcp/connect-path";
 import { COMPANY_NAME } from "@/lib/brand";
+import { cn } from "@/lib/utils";
 import { LandscapeScene } from "./landscape-scene";
 import { defaultScene, type AuthScene } from "./scenes";
 
@@ -45,6 +47,8 @@ const ACTION = "h-8 px-3 text-[13.5px] hover:bg-black/[.04]";
 export function AuthFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [ownScene, setOwnScene] = React.useState<AuthScene | null>(null);
+  // A left screen may stay in the page, hidden, so its width counts only at its own address
+  const mayBeWide = pathname === CONNECT_PATH;
   const scene = ownScene ?? defaultScene(pathname);
   const here = React.useSyncExternalStore(noChanges, localZone, () => "");
 
@@ -52,12 +56,15 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
     <SetScene.Provider value={setOwnScene}>
       <div
         data-account=""
-        className="grid h-dvh min-h-[760px] w-full flex-none grid-cols-[600px_minmax(0,1fr)] overflow-hidden bg-white text-sm leading-5 text-foreground max-[1100px]:grid-cols-1"
+        className={cn(
+          "grid h-dvh min-h-[760px] w-full flex-none grid-cols-[600px_minmax(0,1fr)] overflow-hidden bg-white text-sm leading-5 text-foreground max-[1100px]:grid-cols-1",
+          mayBeWide && "min-[1101px]:has-[[data-wide]]:grid-cols-[760px_minmax(0,1fr)]",
+        )}
       >
         <div className="flex min-h-0 min-w-0 flex-col border-r border-black/[.07] px-10 pt-6 pb-5">
           <header className="flex h-9 flex-none items-center justify-between">
             <Logo size={30} withWordmark />
-            {pathname === "/konto-usuniete" || pathname === "/zanim-zaczniesz" ? (
+            {pathname === "/konto-usuniete" || pathname === "/zanim-zaczniesz" || pathname === CONNECT_PATH ? (
               <SignOutForm>
                 <Button type="submit" variant="ghost" className={ACTION}>
                   Wyloguj się
@@ -70,8 +77,8 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
             )}
           </header>
           {/* m-auto instead of alignment: a tall form scrolls from the top and keeps its heading */}
-          <main id="tresc" className="flex min-h-0 flex-1 overflow-auto py-4">
-            <div className="m-auto w-full max-w-[400px]">{children}</div>
+          <main id="tresc" className={cn("flex min-h-0 flex-1 overflow-auto py-4", mayBeWide && "has-[[data-wide]]:py-2")}>
+            <div className={cn("m-auto w-full max-w-[400px]", mayBeWide && "has-[[data-wide]]:max-w-[640px]")}>{children}</div>
           </main>
           <footer className="kk-12 flex flex-none gap-2">
             <span>© {YEAR} {COMPANY_NAME}</span>

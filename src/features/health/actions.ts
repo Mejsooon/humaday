@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { pathAfterStart } from "@/features/mcp/after-start";
 import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import { HEALTH_CONSENT_VERSION } from "./consent";
@@ -28,7 +29,7 @@ export async function confirmStart(input: { isOldEnough: boolean; healthConsent:
   if (error || !data) return { ok: false, message: SAVE_ERROR };
 
   revalidatePath("/", "layout");
-  redirect(data.onboarded_at ? "/dzis" : "/onboarding");
+  redirect(data.onboarded_at ? await pathAfterStart() : "/onboarding");
 }
 
 // Withdrawal hides the data at once and the database deletes it after 30 days; a consent before that brings it back

@@ -10,6 +10,7 @@ import { markReadOnly, readOnlyFetch } from "@/lib/supabase/read-only";
 import { createTokenClient } from "@/lib/supabase/token-client";
 import type { Database } from "@/types/database";
 import { authServer } from "./config";
+import { MCP_CONSENT_VERSION } from "./consent";
 
 export type Connection = {
   supabase: SupabaseClient<Database>;
@@ -40,7 +41,7 @@ export async function readConnection(request: Request): Promise<Connection | nul
   // The database lets this token in only with the secret, an open connection and a live session (check_request)
   const supabase = markReadOnly(createTokenClient(token, null, { headers: { "x-mcp-secret": process.env.MCP_SECRET! }, fetch: readOnlyFetch }));
   const [connection, profile] = await Promise.all([
-    supabase.from("mcp_connections").select("read_modules").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).maybeSingle(),
+    supabase.from("mcp_connections").select("read_modules").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).gte("consent_version", MCP_CONSENT_VERSION).maybeSingle(),
     supabase.from("profiles").select("modules, health_consent, weight_kg").eq("user_id", userId).maybeSingle(),
   ]);
   const refused = connection.error ?? profile.error;
