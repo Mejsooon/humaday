@@ -177,7 +177,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"none":{"editor":"boolean","default":false},"onClose":{"editor":null,"default":null},"read":{"editor":null,"default":null},"onRead":{"editor":null,"default":null},"$preview":{"width":1440,"height":760}}'>
+<script type="text/x-dc" data-dc-script data-props='{"none":{"editor":"boolean","default":false},"solo":{"editor":"boolean","default":false},"onClose":{"editor":null,"default":null},"read":{"editor":null,"default":null},"onRead":{"editor":null,"default":null},"$preview":{"width":1440,"height":760}}'>
 class Component extends DCLogic {
   renderVals() {
     const st = this.state || {};
@@ -205,7 +205,7 @@ class Component extends DCLogic {
       ['o', 'Wcześniej', 'sport', 'Twój tydzień: 4 treningi', '4 h 1 min · 18,4 km · 2267 kcal', 'niedz.', 'CMSport'],
       ['p', 'Wcześniej', 'renew', 'Odnowiono: iCloud+', 'Subskrypcje · 4,99 zł', 'niedz.', 'CMMoneySubs'],
       ['q', 'Wcześniej', 'record', 'Nowy rekord: wyciskanie na ławce', 'Sport · szacowany 1RM 84,5 kg', 'czw.', 'CMSport']
-    ].map(([k, g, type, title, sub, when, h]) => ({ k, g, type, title, sub, when, h: h + '.dc.html' }));
+    ].map((it) => this.props.solo && it[0] === 'z' ? ['z', 'Dziś', 'sport', it[3], 'Sport · zmień porę albo skróć trening', '15:00', 'CMSport'] : it).sort((a, b) => this.props.solo ? (b[0] === 'z') - (a[0] === 'z') : 0).map(([k, g, type, title, sub, when, h]) => ({ k, g, type, title, sub, when, h: h + '.dc.html' }));
     const BLUE = 'background:#eef2fd;color:#2643a8', ORG = 'background:#fff1e8;color:#9a3412', GRN = 'background:#ecf5ee;color:#2f5239', YEL = 'background:#fdf4d7;color:#7a5a06';
     const IC = { nudge: 'background:#18181b;color:#fff', block: BLUE, renew: 'background:#f3effe;color:#5b21b6', sport: ORG, habit: GRN, record: YEL, today: YEL, moon: BLUE, bed: GRN, limit: YEL, risk: ORG, meal: ORG };
     const ALL = none ? [] : ALL0;
