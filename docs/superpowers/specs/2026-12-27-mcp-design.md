@@ -1,6 +1,6 @@
 # MCP: Humaday w Twoim Claude (projekt, 27.12)
 
-**Stan (28.12):** Mejson dał znak do startu. Kod próby (pakiet 0) jest napisany i sprawdzony lokalnie, poza repozytorium. Czeka na osobny projekt Supabase i adres w sieci. Pytania 2–4 muszą mieć odpowiedź przed pakietem 1. Rozwija część „MCP” z `2026-12-20-prosty-agent-design.md`.
+**Stan (28.12):** Mejson dał znak do startu. Próba (pakiet 0) działa na osobnym projekcie Supabase i Vercel (`humaday-mcp-test`), a kod jest poza repozytorium. Zabezpieczenia przeszły, zostały konta Claude i ChatGPT. Pytania 2–4 muszą mieć odpowiedź przed pakietem 1. Rozwija część „MCP” z `2026-12-20-prosty-agent-design.md`.
 
 ## Po co
 
@@ -51,8 +51,8 @@ Podejście A wybrano 20.12. Zostaje, pod warunkiem trzech zabezpieczeń niżej.
 - Pliki nie przechodzą przez tę funkcję, więc dostają osobną regułę: z `client_id` nic.
 - Reguły trafiają na produkcję **przed** włączeniem serwera logowania.
 
-**2. Przepustka mogła zmieniać hasło.** Supabase [zgłosił to jako naprawione](https://github.com/supabase/auth/issues/2877) w wersji 2.198.0 z listopada. Nasz projekt ma 2.200.0 (sprawdzone 28.12). Próba ma jeszcze potwierdzić, że zmiana hasła jest naprawdę odrzucana.
-- Po tej naprawie przepustka nie działa też w `auth.getUser()`, którego używają akcje aplikacji. Serwer MCP sam sprawdzi podpis (projekt ma już klucze ES256) i poda akcjom tożsamość.
+**2. Przepustka mogła zmieniać hasło.** Supabase [zgłosił to jako naprawione](https://github.com/supabase/auth/issues/2877) w wersji 2.198.0 z listopada. Nasz projekt ma 2.200.0 (sprawdzone 28.12). Próba potwierdziła odmowę zmiany hasła, e-maila i drugiego składnika.
+- Przepustka nadal czyta dane konta przez `auth.getUser()`: e-mail i to, co jest w `user_metadata`. E-mail jest też w samej przepustce. Tego nie da się wyłączyć, więc ekran zgody mówi o tym wprost. Dzięki temu akcje aplikacji, które używają `getUser()`, działają bez zmian.
 - Przepustka z `client_id` jest odrzucana wszędzie poza `/api/mcp`, także na adresach telefonu.
 
 **3. Numery bloków się przesuwają.** W naszym czacie blok ma numer z listy, np. B4. Między dwoma wywołaniami z zewnątrz lista może się zmienić i B4 będzie innym blokiem. Dla MCP numer musi wynikać z identyfikatora i dnia rzeczy, a nie z miejsca na liście.
@@ -120,6 +120,23 @@ Mała aplikacja z trzema narzędziami na wymyślonych notatkach: czyta, dodaje, 
 | „Rozłącz” | następne wywołanie dostaje odmowę od razu |
 
 Lokalnie, na udawanym Supabase: brak przepustki, zwykła sesja, obcy podpis i przepustka po terminie dostają 401, a poprawna przepustka czyta notatki.
+
+### Wyniki z 28.12: obca aplikacja próbuje ominąć serwer
+
+Skrypt rejestruje się jako aplikacja, przechodzi zgodę i używa zdobytej przepustki.
+
+| Próba | Wynik |
+|---|---|
+| Odczyt przez nasz serwer MCP | działa |
+| Tabela: odczyt, zapis, zły sekret, GraphQL | 403 |
+| Pliki: wysłanie, odczyt, lista | odmowa, lista pusta |
+| Zmiana hasła, e-maila, dodanie drugiego składnika | 403 |
+| Lista połączeń i zatwierdzenie samej siebie | 403 |
+| Odczyt danych konta (e-mail) | **działa**, zob. wyżej |
+| Po „Rozłącz”: dane, odświeżenie, konto | odmowa od razu, przed końcem godzinnej ważności |
+| Powrót na inny port komputera niż zarejestrowany | 400, więc Claude Code musi rejestrować się przy każdym połączeniu |
+
+**Do pakietu 2:** po rozłączeniu serwer próby odpowiada błędem narzędzia. Ma odpowiadać 401, żeby Claude zaproponował ponowne połączenie.
 
 ## Pytania
 
