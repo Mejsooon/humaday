@@ -21,8 +21,9 @@ Pakiet ma dwie części, bo ekran zgody wymaga makiety, którą najpierw ogląda
 - [x] Makieta na kanwie „Humaday Web Design” i jej kopia w `docs/design/mockups`: kto prosi, dokąd wróci, moduły do czytania i do zmian, nic nie zaznaczone, informacja o e-mailu. Opis modułów wymienia też to, czego nie ma w opisach asystenta: samopoczucie, pobudki i tagi snu, notatki i trudność treningów, notatki bloków i powód niezrobienia.
 - [x] Zgoda Mejsona na makietę (28.12).
 - [x] Ekran `/polacz`, lista dozwolonych adresów powrotu, zapis w `mcp_connections`.
-- [ ] W Supabase „Authorization Path” ustawić na `/polacz` (próbny projekt teraz, produkcja przed startem).
-- [ ] Próba na osobnym projekcie Supabase: Claude odpowiada „co mam jutro”, a wyłączonego modułu nie widzi.
+- [x] „Authorization Path” `/polacz` w próbnym projekcie Supabase (28.12).
+- [ ] „Authorization Path” `/polacz` na produkcji, przed startem.
+- [x] Próba na osobnym projekcie Supabase (28.12): Claude odpowiada „co mam jutro”, a wyłączonego modułu nie widzi.
 
 ## Zasady
 
