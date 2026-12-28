@@ -361,3 +361,10 @@ Reszta:
 
 - Opisy modułów w zgodzie na asystenta nie wymieniają wszystkiego, co asystent czyta: samopoczucia, pobudek i tagów snu, notatek i trudności treningów, notatek bloków i powodu niezrobienia. Zmiana opisu wymaga nowej `CONSENT_VERSION`, najlepiej razem z poprawkami prawnika.
 - Jedno zapytanie MCP może nieść do 100 odczytów naraz. Ogranicza je tylko limit 5000 na dobę i 60 sekund.
+
+## Zmiany przez MCP (28.12)
+
+- Zadanie w bloku połączone z projektem zmienia się też w Projektach, a Projekty i Nauka zakładają bloki w Kalendarzu, także gdy aplikacja ma zgodę tylko na jeden z tych modułów. Tak samo działa asystent.
+- Przesunięcie całej serii bloków liczy się jako jedna zmiana, więc idzie bez pytania.
+- `miss_workout` dla dnia z szablonu bez `date` bierze dzisiejszy trening. Odpowiedź podaje dzień.
+- `notifyStreak` w błędzie wpisuje do logów cały wyjątek, nie samą nazwę.

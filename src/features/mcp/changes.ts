@@ -3,7 +3,7 @@ import "server-only";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { actionNames } from "@/features/assistant/app-actions";
+import { actionNames, mayAct } from "@/features/assistant/app-actions";
 import { loadRow, insertRow, loadUnfinished, type ChangeRow } from "@/features/assistant/changes/change-store";
 import { runApply, settle } from "@/features/assistant/changes/execute";
 import { moduleOf, type ResolvedOp } from "@/features/assistant/changes/operations";
@@ -30,6 +30,11 @@ const GONE = `Nie ma takiej przygotowanej zmiany. ${NOTHING} Przygotuj ją jeszc
 
 // The tools of the AI SDK take these from a model run, and ours do not use them
 export const OPTIONS = { toolCallId: "mcp", messages: [], context: {} } as never;
+
+// Fields of the actions with several separate things in one
+const LISTS = ["tasks", "titles", "points", "packing", "add", "packed", "not_packed", "ids", "products", "foods", "milestones", "terms", "add_lessons", "rename_lessons"];
+const countThings = (actions: { input: Record<string, unknown> }[]) =>
+  actions.reduce((sum, { input }) => sum + Math.max(1, LISTS.reduce((n, key) => n + (Array.isArray(input[key]) ? input[key].length : 0), 0)), 0);
 
 type Answer = { text: string; isError?: boolean };
 const refused = (text: string): Answer => ({ text, isError: true });
@@ -82,7 +87,7 @@ export function addChangeTools(server: McpServer, connection: Connection, makeDe
   };
 
   // Plans with a client that cannot write, then does it or only describes it
-  const plan = async (work: (tools: ReturnType<typeof simpleTools>) => Promise<string>): Promise<Answer> => {
+  const plan = async (work: (tools: ReturnType<typeof simpleTools>) => Promise<string>, isMany = false): Promise<Answer> => {
     const deps = await makeDeps();
     let answer: Answer | null = null;
     const text = await work(
@@ -91,7 +96,7 @@ export function addChangeTools(server: McpServer, connection: Connection, makeDe
         apply: async (change) => {
           // Actions carry no time to check against the plan
           const list = change.ops.some((op) => op.kind !== "app") ? await deps.targets() : { busy: [] };
-          if (change.needsClick) {
+          if (change.needsClick || isMany) {
             const row = await store(change, list);
             answer = { text: `Nic się jeszcze nie zmieniło. ${change.card.openTitle} ${rowsText(change)}.\nPowiedz tej osobie dokładnie, co się zmieni, i zapytaj, czy to zrobić. Dopiero gdy się zgodzi, wywołaj confirm z numerem ${row.id}. Numer działa przez godzinę.` };
           } else answer = await carryOut(() => store(change, list));
@@ -117,11 +122,11 @@ export function addChangeTools(server: McpServer, connection: Connection, makeDe
     "act",
     {
       title: "Wykonuje akcję aplikacji",
-      description: `Wykonuje akcję aplikacji: wpisuje wyniki i serie treningu, dodaje, zmienia i usuwa rzeczy w module. Pola akcji są na końcu wyniku read danego modułu, więc najpierw go przeczytaj. Wszystkie akcje z jednej prośby podaj naraz, w kolejności wykonania. Usunięcie i więcej niż ${MAX_AT_ONCE} akcji tylko się przygotowuje i czeka na confirm.\nAkcje:\n${actionNames(changeModules)}`,
+      description: `Wykonuje akcję aplikacji: wpisuje wyniki i serie treningu, dodaje, zmienia i usuwa rzeczy w module. Pola akcji są na końcu wyniku read danego modułu, więc najpierw go przeczytaj. Wszystkie akcje z jednej prośby podaj naraz, w kolejności wykonania. Usunięcie i więcej niż ${MAX_AT_ONCE} rzeczy naraz, także w jednej akcji, tylko się przygotowuje i czeka na confirm.\nAkcje:\n${actionNames(changeModules)}`,
       inputSchema: actionsSchema,
       annotations: WRITES,
     },
-    (input) => run("act", () => plan((tools) => tools.act.execute!(input, OPTIONS) as Promise<string>)),
+    (input) => run("act", () => plan((tools) => tools.act.execute!(input, OPTIONS) as Promise<string>, countThings(input.actions) > MAX_AT_ONCE)),
   );
   server.registerTool(
     "confirm",
@@ -135,10 +140,10 @@ export function addChangeTools(server: McpServer, connection: Connection, makeDe
       run("confirm", async () => {
         const row = await loadRow(changer, userId, id);
         if (row?.connection_id !== connectionId || row.kind !== "request") return refused(GONE);
+        // The person can have switched a module off or taken the health consent back since then
+        if (!(row.ops as ResolvedOp[]).every((op) => changeModules.includes(moduleOf(op)) && (op.kind !== "app" || mayAct(op.action, sources)))) return refused(`Zmiany w tym module są wyłączone dla tej aplikacji. ${NOTHING}`);
         if (row.state === "applied") return { text: `Ta zmiana jest już zrobiona: ${rowsText(row)}.` };
         if (row.state !== "open" || Date.now() - Date.parse(row.created_at) > PREPARED_MS) return refused(GONE);
-        // The person can have switched a module off since then
-        if (!(row.ops as ResolvedOp[]).every((op) => changeModules.includes(moduleOf(op)))) return refused(`Zmiany w tym module są wyłączone dla tej aplikacji. ${NOTHING}`);
         return carryOut(async () => row);
       }),
   );

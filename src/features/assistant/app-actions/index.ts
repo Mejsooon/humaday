@@ -1,7 +1,7 @@
 // Every action of the app that the agent can use, by module
 import type { ChangeCard } from "../changes/cards";
 import { Refusal } from "../changes/planned-change";
-import type { ChangeModule } from "../sources";
+import type { ChangeModule, SourceKey } from "../sources";
 import type { AnyAction, AppModule, AppOp, Env, Part } from "./core";
 import { calendar } from "./calendar";
 import { food } from "./food";
@@ -22,6 +22,10 @@ export const guideOf = (own: ChangeModule) => Object.values(APP_MODULES[own].act
 // Only the names: enough to know what is possible before a module is read
 export const actionNames = (modules: readonly ChangeModule[]) => modules.map((own) => `${own}: ${Object.keys(APP_MODULES[own].actions).join(", ")}`).join("\n");
 
+// Nights stand among habits, but are health data with a consent of their own
+const NIGHTS = ["save_night", "delete_night"];
+export const mayAct = (name: string, sources: readonly SourceKey[]) => !NIGHTS.includes(name) || sources.includes("sleep");
+
 export type PlannedAction = { op: AppOp; card: ChangeCard; needsClick: boolean };
 
 // Throws Refusal with a reason that the agent can act on
@@ -32,6 +36,7 @@ export async function planAction(name: string, input: unknown, changeModules: re
   if (!changeModules.includes(own)) throw new Refusal("Zmiany w tym module są wyłączone w Ustawieniach asystenta.");
   const parsed = action.schema.safeParse(input);
   if (!parsed.success) throw new Refusal(`${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}. Postać: ${action.signature}`);
+  if (NIGHTS.includes(name) && !env.mayUse?.("sleep")) throw new Refusal("Sen jest niedostępny: ta osoba go wyłączyła albo nie zgodziła się na dane o zdrowiu.");
   const plan = await action.plan(parsed.data, env);
   return {
     op: { kind: "app", name: plan.name, module: own, action: name, input: plan.input },

@@ -22,15 +22,15 @@
 
 ## Zadania
 
-- [ ] Stałe numery w `targets.ts`, bez zmiany numerów w Rozmowach.
-- [ ] `runAsApp` i klient do zapisu w `Connection`, razem z modułami do zmian.
-- [ ] `takeChange` i `returnChange` w `usage.ts`.
-- [ ] Narzędzia `change`, `act`, `confirm` w `src/features/mcp/changes.ts`, instrukcja zależna od pozwoleń.
-- [ ] Zmiany z MCP nie zjadają limitu 100 zmian asystenta. „Cofnij” działa dla nich także bez włączonego asystenta.
-- [ ] Testy: zapis i cofnięcie, usuwanie dopiero po `confirm`, cudzy i stary numer, moduł bez pozwolenia, limity, zwrot po nieudanej zmianie, sekret w każdym zapytaniu.
-- [ ] Próba na prawdziwej aplikacji z oficjalnym klientem MCP.
-- [ ] Przegląd bezpieczeństwa przez osobnego recenzenta.
-- [ ] 42 polecenia z prawdziwym modelem. Kosztuje, więc dopiero po zgodzie Mejsona.
+- [x] Stałe numery w `targets.ts`, bez zmiany numerów w Rozmowach.
+- [x] `runAsApp` i klient do zapisu w `Connection`, razem z modułami do zmian.
+- [x] `takeChange` i `returnChange` w `usage.ts`.
+- [x] Narzędzia `change`, `act`, `confirm` w `src/features/mcp/changes.ts`, instrukcja zależna od pozwoleń.
+- [x] Zmiany z MCP nie zjadają limitu 100 zmian asystenta. „Cofnij” działa dla nich także bez włączonego asystenta.
+- [x] Testy: zapis i cofnięcie, usuwanie dopiero po `confirm`, cudzy i stary numer, moduł bez pozwolenia, limity, zwrot po nieudanej zmianie, sekret w każdym zapytaniu.
+- [x] Próba na prawdziwej aplikacji z oficjalnym klientem MCP.
+- [x] Przegląd bezpieczeństwa przez osobnego recenzenta.
+- [x] 42 polecenia z prawdziwym modelem. Kosztuje, więc dopiero po zgodzie Mejsona.
 
 ## Poza pakietem
 

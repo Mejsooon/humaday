@@ -172,9 +172,9 @@ export async function isOverLimit(supabase: Db, userId: string): Promise<boolean
 
 // Changes of connected apps that a killed function left behind; settle() finishes them
 export async function loadUnfinished(supabase: Db, userId: string): Promise<ChangeRow[]> {
-  const { data, error } = await supabase.from("assistant_changes").select(COLUMNS).eq("user_id", userId).not("connection_id", "is", null).in("state", ["applying", "undoing"]).limit(5);
+  const { data, error } = await supabase.from("assistant_changes").select(COLUMNS).eq("user_id", userId).not("connection_id", "is", null).in("state", ["applying", "undoing"]).lt("state_at", new Date(Date.now() - STALE_MS).toISOString()).order("state_at", { ascending: false }).limit(5);
   if (error) throw fail("not read", error.code);
-  return (data as unknown as ChangeRow[]).filter((row) => isStale(row));
+  return data as unknown as ChangeRow[];
 }
 
 // Cards of one conversation, the oldest first. Also for a page while it renders, so nothing is written here:

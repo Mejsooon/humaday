@@ -10,6 +10,7 @@ vi.mock("next/headers", () => ({ headers: vi.fn(), cookies: vi.fn() }));
 vi.mock("./usage", () => ({ takeRead: vi.fn(), takeChange: vi.fn(), returnChange: vi.fn() }));
 
 import { withHabits } from "@/features/assistant/app-actions/test-habits";
+import { seedTravelAccount, TRIP } from "@/features/assistant/app-actions/test-travel";
 import { undoChange } from "@/features/assistant/changes/change-actions";
 import { insertRow, isOverLimit } from "@/features/assistant/changes/change-store";
 import { FRI, NOW, planDb, uid, USER, WED } from "@/features/assistant/changes/test-plan";
@@ -197,6 +198,50 @@ describe("act", () => {
     await confirm(preparedId(prepared));
     expect(db.all("habits").some((h) => h.id === uid("Medytacja"))).toBe(false);
   });
+});
+
+describe("what the person has not shared", () => {
+  const act = (action: string, input: object, o?: Partial<Connection>) => call("act", { actions: [{ action, input }] }, o);
+
+  it("nights stay closed without the health consent, also when it was taken back before confirm", async () => {
+    db.tables.sleep_logs.push({ ...db.all("sleep_logs")[0], id: uid("night"), date: "2026-11-01", note: "SECRET" });
+    const count = db.all("sleep_logs").length;
+    const withSleep = { sources: [...ALL, "sleep" as const] };
+    for (const [name, more] of [["save_night", { feeling: 5 }], ["delete_night", {}]] as const) {
+      const { text, isError } = await act(name, { date: "2026-11-01", ...more });
+      expect(isError).toBe(true);
+      expect(text).not.toContain("SECRET");
+    }
+    const id = preparedId(await act("delete_night", { date: "2026-11-01" }, withSleep));
+    expect(await confirm(id)).toMatchObject({ isError: true });
+    expect(db.all("sleep_logs")).toHaveLength(count);
+    expect(await confirm(id, withSleep)).toMatchObject({ isError: false });
+  });
+
+  it("travel and money do not name things of closed modules", async () => {
+    seedTravelAccount(db as never);
+    const travel = { sources: ["travel" as const], changeModules: ["travel" as const] };
+    const trip = `#${TRIP.slice(0, 8)}`;
+    const kept = await act("save_trip", { id: trip, keep: ["x"] }, travel);
+    expect(kept.text).toContain("Nie ma stałego zajęcia");
+    expect(kept.text).not.toMatch(/Angielski|Nauka|Klatka/);
+    const paid = await act("add_trip_expense", { trip, name: "Bilet", amount: 5, account: "x" }, travel);
+    expect(paid.text).toContain("Nie ma konta");
+    expect(paid.text).not.toMatch(/Karta|Oszcz/);
+    const money = { sources: ["money" as const], changeModules: ["money" as const] };
+    const linked = await act("save_transaction", { amount: 5, name: "Bilet", trip: "x" }, money);
+    expect(linked.text).toContain("Podróże są niedostępne");
+    expect(linked.text).not.toContain("Lizbona");
+  });
+});
+
+it("more than five things in one action wait for confirm", async () => {
+  const add = (count: number) => call("act", { actions: [{ action: "add_block_tasks", input: { id: `#${uid("Fryzjer").slice(0, 8)}`, titles: Array.from({ length: count }, (_, i) => `Zadanie ${i}`) } }] });
+  const before = db.all("tasks").length;
+  preparedId(await add(6));
+  expect(db.all("tasks")).toHaveLength(before);
+  expect(await add(5)).toMatchObject({ isError: false });
+  expect(db.all("tasks")).toHaveLength(before + 5);
 });
 
 it("finishes a change that a killed function left behind", async () => {
