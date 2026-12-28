@@ -7,11 +7,12 @@ import { idSchema } from "@/features/calendar/schemas";
 import { loadTripProfile } from "@/features/travel/load-travel";
 import { createClient } from "@/lib/supabase/server";
 import { loadAccess, type Access } from "../access";
+import { mayAct } from "../app-actions";
 import { followHabitChange, followHabitChoice, prepareHabitChoice } from "../returns/review-card";
 import { advance, fillOf, isUndoable, loadAppChanges, loadRecentRows, loadRow, planOf, toView, type ChangeRow, type ChangeState, type ChangeView, type Db, type StoredOp } from "./change-store";
 import type { FilledRow } from "./fill";
 import { NO_PICKS, type MenuPicks } from "./menu";
-import type { OpKind } from "./operations";
+import { moduleOf, type OpKind } from "./operations";
 import { fromPlan } from "./plan";
 import { refusal, runApply, runChoice, runFill, runMenu, runPlan, runUndo, settle, type Outcome } from "./execute";
 
@@ -22,6 +23,10 @@ export type ChangeResult = { ok: true; change: ChangeView; made?: ChangeView } |
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const NO_CHANGE = "Nie znaleziono tej zmiany.";
 const PROGRESS = "Ta zmiana właśnie się zapisuje. Poczekaj chwilę.";
+
+const NEEDS_HEALTH = "Do tego potrzebna jest zgoda na dane o zdrowiu. Włączysz ją w Ustawieniach, w zakładce Konto. Nic się nie zmieniło.";
+const isNight = (op: StoredOp) => op.kind === "log_sleep" || (op.kind === "app" && !mayAct(op.action, []));
+const isHealth = (op: StoredOp) => isNight(op) || ["sport", "food"].includes(moduleOf(op));
 
 type Ready = { supabase: Db; userId: string; access: Access; row: ChangeRow };
 const refused = (message: string, row: ChangeRow | null = null): ChangeResult => ({ ok: false, message, change: row && toView(row) });
@@ -70,7 +75,9 @@ async function settled(supabase: Db, userId: string, stored: ChangeRow): Promise
 async function apply({ supabase, userId, access, row }: Ready): Promise<ChangeResult> {
   if (row.kind === "choice") return refused("Wybierz jedną z odpowiedzi.", row);
   if (fillOf(row)) return refused("Najpierw wybierz, co zapisać.", row);
-  const message = await refusal(supabase, userId, access, row.ops as StoredOp[], Boolean(row.connection_id));
+  const ops = row.ops as StoredOp[];
+  if (ops.some(isNight) && !access.sources.includes("sleep")) return refused(NEEDS_HEALTH, row);
+  const message = await refusal(supabase, userId, access, ops, Boolean(row.connection_id));
   if (message) return refused(message, row);
   return toResult(await runApply(supabase, userId, row, access.sources));
 }
@@ -148,8 +155,13 @@ export async function chooseChange(id: string, optionIndex: number): Promise<Cha
 
 // Also without a consent: whoever withdraws it must still be able to take the changes back
 export async function undoChange(id: string, options: { force?: boolean } = {}): Promise<ChangeResult> {
-  return withRow(id, ["applied", "failed"], "undone", async ({ supabase, userId, row }) => {
+  return withRow(id, ["applied", "failed"], "undone", async ({ supabase, userId, access, row }) => {
     if (!isUndoable(row)) return refused("Tu nie ma czego cofać.", row);
+    // The database hides health data then, so an added workout or night would look as if it were already gone
+    if ((row.ops as StoredOp[]).some(isHealth)) {
+      const { sources } = row.connection_id ? access : await loadAccess(supabase, userId, true);
+      if (!sources.includes("sleep")) return refused(NEEDS_HEALTH, row);
+    }
     const outcome = await runUndo(supabase, userId, row, options?.force === true);
     if (outcome.ok) await followHabitChange(supabase, userId, row, false);
     return toResult(outcome);

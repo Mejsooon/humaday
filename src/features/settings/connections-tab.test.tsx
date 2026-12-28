@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -40,7 +40,9 @@ it("a failed disconnecting says so and leaves the app on the list", async () => 
   const dialog = within(screen.getByRole("alertdialog"));
   await userEvent.click(dialog.getByRole("button", { name: "Rozłącz" }));
   expect(await dialog.findByText(/Nie udało się rozłączyć/)).toBeInTheDocument();
-  await userEvent.click(dialog.getByRole("button", { name: "Anuluj" }));
+  const cancel = dialog.getByRole("button", { name: "Anuluj" });
+  await waitFor(() => expect(cancel).toBeEnabled());
+  await userEvent.click(cancel);
   expect(screen.getByRole("group", { name: "Claude" })).toBeInTheDocument();
 });
 

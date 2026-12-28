@@ -69,6 +69,15 @@ it("disconnecting ends the connection first and then takes the approval back", a
   expect(revokeGrant).toHaveBeenCalledTimes(1);
 });
 
+it("an old screen disconnects also the app connected again in another window", async () => {
+  const rows = [connection({ ended_at: "2026-11-17T10:00:00Z" }), connection({ id: "new", client_id: "c2" }), connection({ id: "gpt", client_id: "c3", client_name: "ChatGPT" })];
+  account(rows);
+  expect(await disconnectApp(CLAUDE)).toEqual({ ok: true });
+  expect(rows[1].ended_at).not.toBeNull();
+  expect(rows[2].ended_at).toBeNull();
+  expect(revokeGrant.mock.calls).toEqual([[{ clientId: "c2" }]]);
+});
+
 it("is disconnected also when Supabase does not take the approval back", async () => {
   const rows = [connection()];
   account(rows);
@@ -80,7 +89,7 @@ it("is disconnected also when Supabase does not take the approval back", async (
 it("does not end a connection of another account, nor say it worked when saving failed", async () => {
   const rows = [connection({ user_id: "u2" })];
   account(rows);
-  await disconnectApp(CLAUDE);
+  expect((await disconnectApp(CLAUDE)).ok).toBe(false);
   expect(rows[0].ended_at).toBeNull();
   expect((await disconnectApp("x")).ok).toBe(false);
   account([connection()], {}, [], ({ op }) => (op === "update" ? "57014" : undefined));

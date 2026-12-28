@@ -192,10 +192,11 @@ export async function loadConversationChanges(supabase: Db, userId: string, conv
 // "Ostatnie zmiany" in Settings: what the assistant or the connected apps applied within 30 days, also when it was
 // undone later, the newest first
 export async function loadRecentRows(supabase: Db, userId: string, by: "assistant" | "apps" = "assistant"): Promise<ChangeRow[]> {
-  const since = `${addDays(new Date().toISOString().slice(0, 10), -KEPT_DAYS)}T00:00:00Z`;
+  const since = addDays(new Date().toISOString().slice(0, 10), -KEPT_DAYS);
   const data = await readAllPages((first, last) => {
-    const query = supabase.from("assistant_changes").select(VIEW_COLUMNS).eq("user_id", userId).gte("applied_at", since);
-    return (by === "apps" ? query.not("connection_id", "is", null) : query.is("connection_id", null)).order("applied_at", { ascending: false }).order("id", { ascending: true }).range(first, last);
+    const query = supabase.from("assistant_changes").select(VIEW_COLUMNS).eq("user_id", userId);
+    // A change cut off by disconnecting has no other place where it could be seen and finished
+    return (by === "apps" ? query.not("connection_id", "is", null).or(`applied_at.gte.${since},state.eq.applying`) : query.is("connection_id", null).gte("applied_at", since)).order("applied_at", { ascending: false }).order("id", { ascending: true }).range(first, last);
   });
   return data as unknown as ChangeRow[];
 }
