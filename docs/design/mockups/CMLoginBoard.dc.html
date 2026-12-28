@@ -468,6 +468,28 @@ html,body{margin:0;height:100%;background:#fff}
 /* branding: nagłówki DM Sans 500 */
 :where(h1,h2,h3,h4){font-family:'DM Sans',Inter,system-ui,sans-serif;font-weight:500;font-optical-sizing:auto}
 
+/* łączenie z Claude i ChatGPT (28.12): szersza lewa kolumna, moduły w dwóch kolumnach zgody */
+.au.cn{grid-template-columns:760px minmax(0,1fr)}
+.cn .af-in{width:640px;gap:14px;margin:auto 0}
+.cn .af-box{align-items:flex-start;padding:8px 0}
+.cn-w{display:grid;grid-template-columns:auto auto minmax(0,1fr);border:1px solid var(--bd);border-radius:8px}
+.cn-w>span{display:flex;flex-direction:column;gap:2px;padding:8px 14px;min-width:0}
+.cn-w>span+span{border-left:1px solid var(--bd)}
+.cn-w b{font-size:13.5px;line-height:18px;font-weight:500;overflow-wrap:anywhere}
+.cn-t{border:1px solid var(--bd);border-radius:8px}
+.cn-r{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px;align-items:center;padding:6px 0 7px 14px;border-top:1px solid var(--bd)}
+.cn-r.hd{border-top:0;padding:8px 0 8px 14px}
+.cn-r.hd>.kk{text-align:center}
+.cn-r>.cbx{justify-self:center}
+.cn-n{display:flex;align-items:center;gap:8px;font-size:13.5px;line-height:18px;font-weight:500}
+.cn-n .tag{height:16px;padding:0 5px;font-size:10px}
+.cn-d{margin:0;font-size:12.5px;line-height:17px;color:#52525b}
+.cn-r.no .cn-n{color:#52525b}
+.cn-x{grid-column:2/4;justify-self:center;font-size:12.5px}
+.cn-p{margin:0;font-size:12.5px;line-height:17px;color:#52525b}
+.cn-p b{font-weight:500;color:var(--fg)}
+.cn-b{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px}
+@media (max-width:1100px){.au.cn{grid-template-columns:minmax(0,1fr)}}
 /* czytelność wg WCAG AA (15.12): ramka pustego pola wyboru 3:1, obszar kliknięcia większy niż samo pole */
 .sb-pc[data-on="false"],.ck:not(td)[aria-pressed="false"],.cbx[aria-checked="false"],.cbx[aria-pressed="false"],.hck[aria-checked="false"],.hck[aria-pressed="false"],[aria-checked="false"]>.cbx2,[aria-checked="false"]>.rd,.nd-ck[aria-checked="false"],.nd-ck[aria-pressed="false"],.nr-ck[aria-checked="false"],.nr-ck[aria-pressed="false"],.sb-pc[aria-checked="false"],[aria-checked="false"]>.tck,[aria-checked="false"]>.rgd,[aria-checked="false"] .rgd{border-color:#8a8a86}
 /* podpowiedź z poprzedniego treningu nie może wyglądać jak wpisana wartość */
@@ -544,6 +566,14 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 <div style="display: flex; flex-direction: column; gap: 6px"><label class="ckr" style="align-items: flex-start"><button type="button" class="cbx" role="checkbox" aria-checked="{{zHl}}" aria-label="Zgoda na dane o zdrowiu" onClick="{{zHlT}}"><sc-if value="{{zHlOn}}" hint-placeholder-val="{{false}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if></button><span class="sm">Zgadzam się, żeby Humaday zapisywał i pokazywał moje dane o zdrowiu: sen, treningi, posiłki, wagę i wzrost.</span></label><p style="margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 17px; color: #52525b">Dobrowolnie. Bez zgody Sport, sen i Odżywianie są zamknięte, a reszta działa normalnie. Zgodę dasz albo cofniesz w każdej chwili w Ustawieniach, w zakładce Konto.<sc-if value="{{zOld}}" hint-placeholder-val="{{false}}"> Jeśli jej nie zaznaczysz, zapisane już dane o zdrowiu znikną, a po 30 dniach skasujemy je na stałe.</sc-if></p></div>
 <button type="button" class="btn p l wide" onClick="{{zGo}}">Dalej<span class="kbd2">↵</span></button>
 <p style="margin: 0; font-size: 12.5px; line-height: 17px; color: #52525b">Co robimy z danymi, opisuje <a href="#">polityka prywatności</a>.</p></div></sc-if>
+      <sc-if value="{{sConnect}}" hint-placeholder-val="{{false}}"><div class="af-in"><div class="af-h" style="margin-bottom: 0"><span class="kk">:: <b>połączenie</b> · Claude</span><h1>Połącz Claude z Humaday</h1><p>Zaznacz, co Claude może czytać, a co też zmieniać.</p></div>
+<div class="cn-w"><span><span class="kk">Prosi</span><b>Claude</b></span><span><span class="kk">Wrócisz do</span><b>claude.ai</b></span><span><span class="kk">Twoje konto</span><b>adam@example.com</b></span></div>
+<div class="cn-t" role="group" aria-label="Moduły"><div class="cn-r hd"><button type="button" class="lnk" style="justify-self: start" onClick="{{cAllT}}">{{cAll}}</button><span class="kk">Czyta</span><span class="kk">Zmienia</span></div>
+<sc-for list="{{cRows}}" as="m" hint-placeholder-count="8"><div class="{{m.c}}"><div><span class="cn-n">{{m.n}}<sc-if value="{{m.h}}" hint-placeholder-val="{{false}}"><span class="tag">zdrowie</span></sc-if></span><p class="cn-d">{{m.d}}</p></div><sc-if value="{{m.ok}}" hint-placeholder-val="{{true}}"><button type="button" class="cbx" role="checkbox" aria-checked="{{m.r}}" aria-label="{{m.rL}}" onClick="{{m.rT}}"><sc-if value="{{m.rOn}}" hint-placeholder-val="{{false}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if></button><button type="button" class="cbx" role="checkbox" aria-checked="{{m.w}}" aria-label="{{m.wL}}" onClick="{{m.wT}}"><sc-if value="{{m.wOn}}" hint-placeholder-val="{{false}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if></button></sc-if><sc-if value="{{m.no}}" hint-placeholder-val="{{false}}"><span class="cn-x mut">Zamknięte</span></sc-if></div></sc-for></div>
+<p class="cn-p">Zaznaczone dane trafią do firmy <b>Anthropic</b> i będą podlegać jej zasadom. Dostanie też Twój e-mail oraz imię i zdjęcie z konta. <b>{{cHealth}}</b></p>
+<p class="cn-p">Haseł i Stron Claude nie zobaczy. Usunięcie potwierdzasz w rozmowie, a zmiany cofniesz przez 30 dni. Plan Free ma 25 zmian w miesiącu, czytanie się nie liczy.</p>
+<div class="cn-b"><button type="button" class="{{cGoC}}" aria-disabled="{{cOff}}" onClick="{{cGo}}">Połącz</button><button type="button" class="btn l" onClick="{{cNo}}">Anuluj</button></div></div></sc-if>
+      <sc-if value="{{sConnectBad}}" hint-placeholder-val="{{false}}"><div class="af-in"><span class="af-ic warn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div class="af-h"><span class="kk">:: <b>połączenie</b> · {{cBad.k}}</span><h1>{{cBad.t}}</h1><p>{{cBad.s}}</p></div><a href="CMTodayFlow.dc.html" class="btn p l wide">Przejdź do Humaday</a></div></sc-if>
       <sc-if value="{{sDelete}}" hint-placeholder-val="{{false}}"><div class="af-in"><sc-if value="{{dPend}}" hint-placeholder-val="{{true}}"><div class="af-sub"><div class="af-h"><span class="kk">:: <b>konto</b> · zaplanowane usunięcie</span><h1>Konto zaplanowane do usunięcia</h1><p>Konto <b>adam@example.com</b> zostanie usunięte na stałe <b class="num">17.12.2026</b>. Do tego czasu nic nie znika i możesz je przywrócić jednym kliknięciem.</p></div>
 <div class="ad-rows" role="list" aria-label="Co dzieje się z danymi"><div class="ad-r" role="listitem"><span>Strony, kalendarz, sport, nawyki</span><span class="tag">do 17.12</span></div><div class="ad-r" role="listitem"><span>Sejf z hasłami</span><span class="tag">do 17.12</span></div></div>
 <button type="button" class="btn p l wide" onClick="{{dRestore}}">Przywróć konto</button>
@@ -584,7 +614,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="toast" role="status"><span class="toast-t">{{toast}}</span><sc-if value="{{toastLink}}" hint-placeholder-val="{{false}}"><a href="{{toastHref}}" class="toast-a">{{toastLinkT}}</a></sc-if></div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"screen":{"editor":"select","options":["login","register","otp","forgot","confirm","start","delete","desktop"],"default":"login"},"state":{"editor":"select","options":["","error","locked","expired","link","existing"],"default":""},"art":{"editor":"select","options":["krajobraz","tydzien","photo","board","runner","mascot"],"default":"krajobraz"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"screen":{"editor":"select","options":["login","register","otp","forgot","confirm","start","delete","desktop","connect"],"default":"login"},"state":{"editor":"select","options":["","error","locked","expired","link","existing","chosen","nohealth","unknown"],"default":""},"art":{"editor":"select","options":["krajobraz","tydzien","photo","board","runner","mascot"],"default":"krajobraz"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // ── wariant art=tydzien: tydzień w 3D na całym panelu, ludzik reaguje na formularz (cel sceny liczy renderVals w this._cel) ──
   componentDidMount() { if (!this._zywy) { this._zywy = true; (this.props || {}).art === 'tydzien' ? this._petla() : this._widok(); } }
@@ -695,7 +725,7 @@ class Component extends DCLogic {
     const set = (o) => this.setState(Object.assign({ inited: true }, o));
     const now = Date.now();
     if (this._t0 == null) this._t0 = now;
-    const scr0 = ['login', 'register', 'otp', 'forgot', 'confirm', 'start', 'delete', 'desktop'].includes(P.screen) ? P.screen : 'login';
+    const scr0 = ['login', 'register', 'otp', 'forgot', 'confirm', 'start', 'delete', 'desktop', 'connect'].includes(P.screen) ? P.screen : 'login';
     const state0 = P.state || '';
     const fresh = !st.inited;
     const screen = st.screen || (scr0 === 'otp' ? 'register' : scr0);
@@ -783,7 +813,13 @@ class Component extends DCLogic {
       .map(([n, v, s]) => ({ n, s, cells: v.map((l, i) => ({ c: 'wk-c' + (i > TD ? (l ? ' pl' : ' fu') : ' l' + l) + (i === TD ? ' td' : '') })) }));
     const code = (s, cls) => s.split('').map((v, i) => ({ v, c: 'ml-ch' + (i === 3 ? ' gap' : '') + (cls || '') }));
     const rw = (c, k, t, s, v) => ({ c: 'rw' + (c ? ' ' + c : ''), k, t, s, v });
-    const pvKey = screen === 'register' ? (regStep === 'otp' ? (otpExp ? 'otpExp' : 'otp') : 'register') : screen === 'forgot' ? 'forgot' + fs : screen === 'confirm' ? (cExpired ? 'confirmExp' : cLink ? 'confirmLink' : 'confirmOk') : screen === 'desktop' ? (state0 === 'error' ? 'desktopBad' : 'desktopOk') : screen === 'start' ? 'start' : screen === 'delete' ? (st.dOk ? 'deleteOk' : 'delete') : 'login';
+    // łączenie z Claude: zmiana włącza też czytanie, a wyłączenie czytania wyłącza zmianę
+    const cNoH = state0 === 'nohealth', cBad = { unknown: { k: 'zatrzymane', t: 'Tej aplikacji nie połączysz', s: 'Po połączeniu dane trafiłyby pod adres claude‑login.example, a Humaday łączy się tylko z Claude i ChatGPT. Jeśli ktoś przysłał Ci ten link, nie korzystaj z niego.' }, expired: { k: 'prośba wygasła', t: 'Zacznij łączenie jeszcze raz', s: 'Ta prośba o połączenie jest już nieważna. Wróć do Claude i kliknij „Połącz” przy Humaday.' } }[state0];
+    const cR = st.cR || (state0 === 'chosen' ? ['cal', 'pro', 'hab', 'tra'] : []), cW = st.cW || (state0 === 'chosen' ? ['cal', 'pro'] : []);
+    const cM = [['cal', 'Kalendarz i Dziś', 'Bloki z notatkami, plan i wykonanie, powód niezrobienia, zadania'], ['pro', 'Projekty', 'Zadania, kamienie, terminy i czas'], ['spo', 'Sport', 'Biegi, siłownia z seriami, trudność i notatki, szablony, plan tygodnia', 1], cNoH ? ['hab', 'Nawyki', 'Odhaczenia, serie i notatki. Bez snu, bo nie ma zgody na dane o zdrowiu'] : ['hab', 'Nawyki i sen', 'Odhaczenia, serie i notatki, godziny snu, samopoczucie, pobudki i tagi', 1], ['mon', 'Pieniądze', 'Pojedyncze wpisy, konta, limity i subskrypcje, bez numerów kont'], ['lea', 'Nauka', 'Kursy z lekcjami, książki, terminy egzaminów'], ['tra', 'Podróże', 'Wyjazdy, plan dni, pakowanie, wydatki i rezerwacje bez numerów i plików'], ['foo', 'Odżywianie', 'Posiłki, kalorie, makro i cel, waga, przepisy i produkty', 1]];
+    const cFree = cM.filter((m) => !(cNoH && m[3])).map((m) => m[0]), cFull = cFree.every((k) => cR.includes(k)), cFlip = (l, k) => l.includes(k) ? l.filter((x) => x !== k) : [...l, k];
+    const cRows = cM.map(([k, n, d, h]) => { const no = !cFree.includes(k), r = cR.includes(k), w = cW.includes(k); return { c: 'cn-r' + (no ? ' no' : ''), n, h: !!h, d: no ? 'Najpierw zgoda na dane o zdrowiu: Ustawienia, zakładka Konto' : d, ok: !no, no, r: String(r), rOn: r, rL: n + ': czyta', rT: () => set({ cR: cFlip(cR, k), cW: r ? cW.filter((x) => x !== k) : cW }), w: String(w), wOn: w, wL: n + ': zmienia', wT: () => set({ cW: cFlip(cW, k), cR: w || r ? cR : [...cR, k] }) }; });
+    const pvKey = screen === 'register' ? (regStep === 'otp' ? (otpExp ? 'otpExp' : 'otp') : 'register') : screen === 'forgot' ? 'forgot' + fs : screen === 'confirm' ? (cExpired ? 'confirmExp' : cLink ? 'confirmLink' : 'confirmOk') : screen === 'desktop' ? (state0 === 'error' ? 'desktopBad' : 'desktopOk') : screen === 'connect' ? (cBad ? 'connectBad' : 'connect') : screen === 'start' ? 'start' : screen === 'delete' ? (st.dOk ? 'deleteOk' : 'delete') : 'login';
     const PV = {
       login: { t: 'Rytm buduje się po jednym dniu.', s: 'Każdy zielony kwadrat to dzień, w którym plan wyszedł. Zaloguj się i zobacz, ile ich jest w tym tygodniu.', photo: 'tiles' },
       register: { t: 'Zaczynasz od pustego tygodnia.', s: 'Kalendarz, sport, nawyki i sen w jednym miejscu. Pierwszy zielony kwadrat pojawi się jeszcze dziś.', photo: 'tiles' },
@@ -800,6 +836,8 @@ class Component extends DCLogic {
       desktopOk: { t: 'Już prawie.', s: 'Twój dzień czeka w aplikacji.' },
       desktopBad: { t: 'Spróbujmy jeszcze raz.', s: 'Twoje dane są na miejscu, nic się nie zmieniło.' },
       confirmLink: { t: 'Jeszcze jedno kliknięcie.', s: 'Potwierdź, że to Ty otwierasz ten link.', nk: 'bezpieczeństwo', n: 'Link działa godzinę i tylko raz.' },
+      connect: { t: 'Twoje dane, Twoja decyzja.', s: 'Claude rozłączysz w Ustawieniach, kiedy chcesz.' },
+      connectBad: { t: 'Nic nie udostępniono.', s: 'Twoje dane zostały w Humaday.' },
       start: { t: 'Twoje dane, Twoja decyzja.', s: 'Zgodę na dane o zdrowiu zmienisz w Ustawieniach, kiedy chcesz.' },
       delete: { t: 'Masz 30 dni na zmianę decyzji.', s: 'Do 17.12 wszystko jest na miejscu. Potem danych nie da się odzyskać.', nk: 'zostanie usunięte', n: 'Konto, wszystkie strony i sejf. Eksport danych zrób przed 17.12.', nC: 'bad', del: true, rh: 'co zostanie usunięte 17.12', rr: 'na stałe',
         rows: [rw('bad', 'kalendarz', 'Bloki i wydarzenia', 'cała historia od 03.2025', '1 284'), rw('bad', 'sport', 'Treningi', 'bieg, siłownia, rower', '186'), rw('bad', 'nawyki', 'Nawyki i sen', '7 nawyków, 412 nocy', '2 940'), rw('bad', 'strony', 'Strony i moduły', 'notatki, projekty, podróże', '5 stron'), rw('bad', 'sejf', 'Sejf z hasłami', 'zaszyfrowane wpisy', '38')] },
@@ -899,7 +937,7 @@ class Component extends DCLogic {
       const m = { login: locked ? { p: (1 - lockLeft / 300) * .6, poza: 'spi' } : loginErr ? { p: .42, poza: 'smutny', zly: true } : { p: .66 + .16 * mailOk + .1 * !!pw, radosc: zal ? 1 : 0 },
         register: { p: .06 + .84 * ile([mailOk, reqs[0][0], reqs[1][0], !!st.terms]), poza: 'macha' }, otp: { p: st.otpErr === 'bad' ? .3 : .34 + otp.length * .1, poza: st.otpErr ? 'smutny' : 'patrzy', zly: !!st.otpErr },
         otpExp: { p: .14, poza: 'spi' }, forgot1: { p: .3 + .2 * mailOk }, forgot2: { p: .5, poza: 'macha' }, forgot3: { p: .5 + .45 * ile([reqs[0][0], reqs[1][0], reqs[2][0], !!pw2 && pw2 === pw]) },
-        confirmOk: { p: 1, poza: 'macha' }, confirmExp: st.cfResent ? { p: .5, poza: 'macha' } : { p: .14, poza: 'spi' }, confirmLink: { p: .6 }, desktopOk: { p: .84, poza: 'macha' }, desktopBad: { p: .3, poza: 'smutny' }, start: { p: .5 + (st.zAge ? .3 : 0) + (st.zHl ? .1 : 0), poza: 'patrzy' }, delete: { p: .3, poza: 'smutny' }, deleteOk: { p: 1, radosc: 2 } }[pvKey];
+        confirmOk: { p: 1, poza: 'macha' }, confirmExp: st.cfResent ? { p: .5, poza: 'macha' } : { p: .14, poza: 'spi' }, confirmLink: { p: .6 }, desktopOk: { p: .84, poza: 'macha' }, desktopBad: { p: .3, poza: 'smutny' }, connect: { p: .45 + cR.length * .05, poza: 'patrzy' }, connectBad: { p: .3, poza: 'smutny' }, start: { p: .5 + (st.zAge ? .3 : 0) + (st.zHl ? .1 : 0), poza: 'patrzy' }, delete: { p: .3, poza: 'smutny' }, deleteOk: { p: 1, radosc: 2 } }[pvKey];
       this._kr = Object.assign({ poza: 'patrzy', radosc: 0, stop: !anim }, m);
       if (this.__rerender && !this._zywy) this.componentDidMount();  // lokalny support.js nie wywołuje componentDidMount, kanwa tak
       const TK = { login: locked ? ['Chwila przerwy', 'Słońce wstaje razem z odliczaniem. Potem spróbujesz jeszcze raz.'] : ['Twój dzień już czeka', 'Plan, trening, sen i pieniądze są tam, gdzie były.'], register: ['Zacznij nowy dzień', 'Z każdym wypełnionym polem słońce jest wyżej.'], otp: ['Sześć cyfr do wschodu', 'Przepisz kod z e-maila albo wklej cały naraz.'], confirmOk: ['Dzień dobry', 'Konto działa. Zostały 2 minuty konfiguracji: moduły i pierwsze bloki na dziś.'], confirmExp: st.cfResent ? ['Nowy link już leci', 'Otwórz wiadomość i kliknij przycisk. Link działa godzinę.'] : null }[pvKey];
@@ -913,11 +951,11 @@ class Component extends DCLogic {
     if (pv.mail) { if (!pv.mail.code) pv.mail.code = null; if (!pv.mail.btn) pv.mail.btn = ''; }
 
     return {
-      animC: anim ? '' : 'noanim',
+      animC: (anim ? '' : 'noanim') + (screen === 'connect' && !cBad ? ' cn' : ''),
       pv, tydzien: tydzien || krajobraz, tdId: this._td || (this._td = 'td' + Math.random().toString(36).slice(2, 9)), rn, ro, days, wk, bd, bdC, bdTabs, paHid: bdTabs ? 'false' : 'true', bdK: bdt ? ':: ' + bdt.k : '', bdR: bdt ? bdt.r : '',
-      sLogin: screen === 'login', sRegister: screen === 'register', sForgot: screen === 'forgot', sConfirm: screen === 'confirm', sDesktop: screen === 'desktop', dkOk: state0 !== 'error', dkBad: state0 === 'error', sStart: screen === 'start', sDelete: screen === 'delete',
+      sLogin: screen === 'login', sRegister: screen === 'register', sForgot: screen === 'forgot', sConfirm: screen === 'confirm', sDesktop: screen === 'desktop', dkOk: state0 !== 'error', dkBad: state0 === 'error', sStart: screen === 'start', sConnect: screen === 'connect' && !cBad, sConnectBad: screen === 'connect' && !!cBad, cBad: cBad || {}, cRows, cAll: cFull ? 'Odznacz wszystko' : 'Zaznacz całe czytanie', cAllT: () => set(cFull ? { cR: [], cW: [] } : { cR: cFree }), cHealth: cNoH ? '' : 'Moduły ze znakiem „zdrowie” to dane o zdrowiu: gdy je zaznaczysz, „Połącz” jest też zgodą na ich przekazanie.', cOff: String(!cR.length), cGoC: 'btn p l' + (cR.length ? '' : ' off'), cGo: () => cR.length && set({ toast: 'Połączono. Przeglądarka wraca do Claude.', toastHref: '' }), cNo: () => set({ toast: 'Anulowano. Przeglądarka wraca do Claude, nic nie udostępniono.', toastHref: '' }), sDelete: screen === 'delete',
       zAge: st.zAge ? 'true' : 'false', zAgeOn: !!st.zAge, zAgeT: () => set({ zAge: !st.zAge, zErr: false }), zHl: st.zHl ? 'true' : 'false', zHlOn: !!st.zHl, zHlT: () => set({ zHl: !st.zHl }), zErr: st.zErr ? 'true' : 'false', zErrOn: !!st.zErr, zOld: P.state === 'existing', zGo: () => set(st.zAge ? { toast: 'Zapisano. Dalej jest onboarding albo Dziś.', toastHref: '' } : { zErr: true }),
-      topT: screen === 'delete' || screen === 'start' ? 'Wyloguj się' : screen === 'login' ? 'Załóż konto' : 'Zaloguj się', topAct: () => goto(screen === 'login' ? 'register' : 'login'),
+      topT: screen === 'delete' || screen === 'connect' || screen === 'start' ? 'Wyloguj się' : screen === 'login' ? 'Załóż konto' : 'Zaloguj się', topAct: () => goto(screen === 'login' ? 'register' : 'login'),
       f: { mail: f.mail || '', pw, pw2 }, on,
       e: { mail: errs.mail, mailI: errs.mail ? 'true' : 'false', mailT: loginErr ? 'Sprawdź adres albo hasło.' : errs.mailT, pw: errs.pw, pwI: errs.pw ? 'true' : 'false', pwT: errs.pwT, pw2: errs.pw2, pw2I: errs.pw2 ? 'true' : 'false', pw2T: errs.pw2T, terms: errs.terms, termsI: errs.terms ? 'true' : 'false' },
       pwType: E1.type, pwShown: E1.shown, pwHidden: !E1.shown, pwEyeL: E1.label, pwEye: E1.tog,

@@ -18,7 +18,7 @@ Pakiet ma dwie części, bo ekran zgody wymaga makiety, którą najpierw ogląda
 
 ## Część B: ekran zgody (następny PR)
 
-- [ ] Makieta na kanwie „Humaday Web Design” i jej kopia w `docs/design/mockups`: kto prosi, dokąd wróci, moduły do czytania i do zmian, nic nie zaznaczone, informacja o e-mailu. Opis modułów wymienia też to, czego nie ma w opisach asystenta: samopoczucie, pobudki i tagi snu, notatki i trudność treningów, notatki bloków i powód niezrobienia.
+- [x] Makieta na kanwie „Humaday Web Design” i jej kopia w `docs/design/mockups`: kto prosi, dokąd wróci, moduły do czytania i do zmian, nic nie zaznaczone, informacja o e-mailu. Opis modułów wymienia też to, czego nie ma w opisach asystenta: samopoczucie, pobudki i tagi snu, notatki i trudność treningów, notatki bloków i powód niezrobienia.
 - [ ] Zgoda Mejsona na makietę.
 - [ ] Ekran, lista dozwolonych adresów powrotu, zapis w `mcp_connections`.
 - [ ] Próba na osobnym projekcie Supabase: Claude odpowiada „co mam jutro”, a wyłączonego modułu nie widzi.
