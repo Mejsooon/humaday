@@ -1,6 +1,6 @@
 # MCP: Humaday w Twoim Claude (projekt, 27.12)
 
-**Stan (28.12):** Mejson dał znak do startu. Próba (pakiet 0) działa na osobnym projekcie Supabase i Vercel (`humaday-mcp-test`), a kod jest poza repozytorium. Zabezpieczenia przeszły, zostały konta Claude i ChatGPT. Pytania 2–4 muszą mieć odpowiedź przed pakietem 1. Rozwija część „MCP” z `2026-12-20-prosty-agent-design.md`.
+**Stan (28.12):** Mejson dał znak do startu. Próba (pakiet 0) działa na osobnym projekcie Supabase i Vercel (`humaday-mcp-test`), a kod jest poza repozytorium. Przeszły ją zabezpieczenia oraz prawdziwe konta Claude i ChatGPT Mejsona. Pytania 2–4 muszą mieć odpowiedź przed pakietem 1. Rozwija część „MCP” z `2026-12-20-prosty-agent-design.md`.
 
 ## Po co
 
@@ -22,7 +22,7 @@ Sprawdzone 27.12.2026 w dokumentacji, nie na kontach.
 | **ChatGPT** | [pomoc OpenAI](https://help.openai.com/en/articles/12584461) wymienia tylko Business, Enterprise i Edu. [Dokumentacja dla programistów](https://developers.openai.com/api/docs/guides/custom-mcp-server.md) opisuje zapis zmian, ale nie podaje planów |
 | **Gemini** | [tylko w USA](https://support.google.com/gemini/answer/17209137) |
 
-**Wniosek:** pewny jest dziś tylko Claude. ChatGPT na zwykłym koncie trzeba sprawdzić, zanim trafi do reklamy.
+**Wniosek po próbie z 28.12:** działają Claude i ChatGPT, oba na koncie Mejsona. Przed reklamą trzeba wpisać, w których planach, bo pomoc OpenAI mówi co innego niż próba.
 
 ## Jak to wygląda dla użytkownika
 
@@ -136,13 +136,25 @@ Skrypt rejestruje się jako aplikacja, przechodzi zgodę i używa zdobytej przep
 | Po „Rozłącz”: dane, odświeżenie, konto | odmowa od razu, przed końcem godzinnej ważności |
 | Powrót na inny port komputera niż zarejestrowany | 400, więc Claude Code musi rejestrować się przy każdym połączeniu |
 
+### Wyniki z 28.12: prawdziwi asystenci
+
+| | Claude | ChatGPT |
+|---|---|---|
+| Połączenie, odczyt, dodanie, usunięcie | działa | działa |
+| Pyta przed usunięciem | tak | tak |
+| Adres powrotu | `https://claude.ai/api/mcp/auth_callback` | `https://chatgpt.com/connector/oauth/…`, końcówka może być inna przy każdym połączeniu |
+
+Zmiany sprawdzone w bazie próby. Każdy asystent był pytany raz. Nie sprawdzono telefonu, Claude Code ani innych planów.
+
+**Do pakietu 2:** lista dozwolonych adresów porównuje dla Claude cały adres, a dla ChatGPT serwer i początek ścieżki.
+
 **Do pakietu 2:** po rozłączeniu serwer próby odpowiada błędem narzędzia. Ma odpowiadać 401, żeby Claude zaproponował ponowne połączenie.
 
 ## Pytania
 
 | # | Pytanie | Rekomendacja | Koszt pomyłki |
 |---|---|---|---|
-| 1 | Co obiecujemy na start? | **Tylko Claude.** ChatGPT dopisujemy po udanej próbie na zwykłym płatnym koncie | duży: ludzie kupią plan dla funkcji, która im nie działa |
+| 1 | Co obiecujemy na start? | **Claude i ChatGPT**, z podaniem planów, w których to sprawdziliśmy | duży: ludzie kupią plan dla funkcji, która im nie działa |
 | 2 | Co liczy się jako akcja w Free? | **Jedna wykonana prośba o zmianę**, nawet gdy obejmuje kilka bloków. Czytanie jest bez limitu akcji | mały: zmiana sposobu liczenia |
 | 3 | Co znaczy „bez limitu” w płatnych planach? | **Bezpiecznik 500 zmian na dobę**, opisany w regulaminie. Dziś asystent ma 100 zmian na dobę i dla MCP to za mało | mały: jedna liczba |
 | 4 | Jak potwierdzać usuwanie? | **W rozmowie z cudzym asystentem**, przez osobne narzędzie, z „Cofnij” u nas. Bezpieczniej byłoby klikać w Humaday, ale to psuje wygodę | średni: ktoś usunie coś bez pytania i musi to cofnąć |
