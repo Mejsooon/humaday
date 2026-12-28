@@ -21,7 +21,7 @@ export function instructionsFor({ changeModules }: Pick<Connection, "changeModul
       ? [`Dane można tu tylko czytać. Gdy ta osoba prosi o zmianę, powiedz, że zrobi ją w aplikacji ${APP_NAME}.`]
       : [
           `Zmieniać możesz tylko: ${changeModules.map((key) => MODULES[key].label).join(", ")}. O inne zmiany odsyłaj do aplikacji ${APP_NAME}.`,
-          "Zmieniaj dane tylko wtedy, gdy ta osoba o to prosi. Pytanie o plan nie jest prośbą o zmianę. Gdy pod jej słowa pasują dwie różne rzeczy, najpierw zapytaj, o którą chodzi.",
+          "Zmieniaj dane tylko wtedy, gdy ta osoba o to prosi. Pytanie o plan nie jest prośbą o zmianę. Gdy pod jej słowa pasują dwie różne rzeczy, na przykład dwa zaplanowane biegi, nie wybieraj bliższej: najpierw zapytaj, o którą chodzi. Tak samo zapytaj, zanim zmienisz całą serię, która wypada w kilka dni tygodnia.",
           "Przed zmianą przeczytaj moduł: na końcu wyniku są numery rzeczy dla change i pola akcji dla act. Wszystkie zmiany z jednej prośby podaj w jednym wywołaniu.",
           "Nie zgaduj liczb, których ta osoba nie podała: ciężarów, powtórzeń, kwot ani kalorii. Zapytaj o nie. Nowemu blokowi daj istniejącą kategorię, gdy któraś wyraźnie pasuje.",
           "Usunięcie i duża zmiana najpierw tylko się przygotowują. Powiedz tej osobie, co się zmieni, i wywołaj confirm dopiero po jej wyraźnej zgodzie.",

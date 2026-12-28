@@ -32,18 +32,20 @@ export const CLICK = "Karta czeka pod odpowiedzią na kliknięcie tej osoby. Nic
 type Ask = { extraTools?: ToolSet; toolNames?: string[]; question: string; data: ContextData; history?: HistoryMessage[]; allowed?: SourceKey[]; changeModules?: ChangeModule[]; webSearch?: ToolSet[string]; model?: LanguageModel; about?: string[]; planRefusal?: SimpleDeps["planRefusal"]; lastWeek?: SimpleDeps["lastWeek"] };
 export type SimpleAnswer = { text: string; made: MadeChange | null; asked: Question | null; outcome: "done" | "proposal" | "none"; tools: string[]; links: string[]; usd: number; steps: number; searches: number; seconds: number; tokens: [number, number]; error: string | null };
 
+export const readerOf = (data: ContextData, allowed: SourceKey[]) => async ({ module, ...filter }: ReadQuery) => {
+  if (!allowed.includes(module)) return null;
+  if (!Object.values(filter).some(Boolean) || !(ROW_SOURCES as readonly SourceKey[]).includes(module)) return [...contextsOf(data, [module]).contexts[0].facts.map((f) => f.text), ...(module === "food" && data.food?.weightKg ? [weightText(data.food.weightKg)] : [])];
+  const own = { sleep: data.habits, habits: data.habits, projects: data.projects, sport: data.sport, learn: data.learn, food: data.food, calendar: data.calendar }[module as RowSource];
+  const { rows, notes } = findRows({ source: module, data: own, showWorkouts: allowed.includes("sport") } as RowsData, data.clock, filter);
+  return [...rows, ...notes];
+};
+
 export async function askOnAccount({ question, data, history, allowed = ALL_SOURCES, changeModules = WITH_FOOD, webSearch, model, about = [], planRefusal = async () => null, lastWeek, extraTools, toolNames }: Ask): Promise<SimpleAnswer> {
   const started = performance.now();
   const list = targetsOf(data, allowed, changeModules.filter((m) => m !== "food"));
   let made: MadeChange | null = null;
   let asked: Question | null = null;
-  const read = async ({ module, ...filter }: ReadQuery) => {
-    if (!allowed.includes(module)) return null;
-    if (!Object.values(filter).some(Boolean) || !(ROW_SOURCES as readonly SourceKey[]).includes(module)) return [...contextsOf(data, [module]).contexts[0].facts.map((f) => f.text), ...(module === "food" && data.food?.weightKg ? [weightText(data.food.weightKg)] : [])];
-    const own = { sleep: data.habits, habits: data.habits, projects: data.projects, sport: data.sport, learn: data.learn, food: data.food, calendar: data.calendar }[module as RowSource];
-    const { rows, notes } = findRows({ source: module, data: own, showWorkouts: allowed.includes("sport") } as RowsData, data.clock, filter);
-    return [...rows, ...notes];
-  };
+  const read = readerOf(data, allowed);
   const answer: SimpleAnswer = { text: "", made: null, asked: null, outcome: "none", tools: [], links: [], usd: 0, steps: 0, searches: 0, seconds: 0, tokens: [0, 0], error: null };
   try {
     const parts = askSimple({
