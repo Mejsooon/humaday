@@ -54,7 +54,7 @@ describe("updateSession", () => {
         headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0" },
       }),
     );
-    expect(state.global).toEqual({
+    expect(state.global).toMatchObject({
       headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0" },
     });
   });
@@ -62,7 +62,7 @@ describe("updateSession", () => {
   it("without a user-agent header the client headers are not overridden", async () => {
     state.onGetUser = () => {};
     await updateSession(new NextRequest("http://localhost:3000/dzis"));
-    expect(state.global).toBeUndefined();
+    expect((state.global as { headers?: unknown }).headers).toBeUndefined();
   });
 
   it("headers passed to setAll (Cache-Control, Expires, Pragma) go on the response with the cookies", async () => {

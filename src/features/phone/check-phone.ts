@@ -4,7 +4,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 import { readAccountState } from "@/lib/auth/account-state";
-import { bearerToken } from "@/lib/auth/bearer";
+import { bearerToken, isAppToken } from "@/lib/auth/bearer";
 import { createTokenClient, SupabaseUnavailableError } from "@/lib/supabase/token-client";
 import type { Database } from "@/types/database";
 import type { AccountStage, RefusalCode } from "./contract";
@@ -28,7 +28,7 @@ export type PhoneAccount = { supabase: SupabaseClient<Database>; userId: string;
 
 export async function checkPhone(headers: Headers): Promise<PhoneAccount | RefusalCode> {
   const token = bearerToken(headers.get("authorization"));
-  if (!token) return "session";
+  if (!token || isAppToken(token)) return "session";
   const supabase = createTokenClient(token, headers.get("user-agent"));
   let user: User | null;
   try {
