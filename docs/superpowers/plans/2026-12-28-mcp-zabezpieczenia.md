@@ -19,7 +19,7 @@
 - [x] Eksport danych ma nowe tabele.
 - [x] Blokada sprawdzona na prawdziwym Supabase (projekt próby).
 - [x] Przegląd bezpieczeństwa przez osobnego recenzenta: przepustka w ciasteczku (`cookieFetch`) i data rozłączenia nadawana przez bazę.
-- [ ] Zielone CI, migracja na produkcji (Mejson), scalenie.
+- [x] Zielone CI, migracja na produkcji (Mejson), scalenie.
 
 ## Kolejność na produkcji
 
