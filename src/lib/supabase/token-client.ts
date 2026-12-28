@@ -8,10 +8,10 @@ export class SupabaseUnavailableError extends Error {
 
 // Works as the owner of the token, so RLS applies as with cookies. There is no session here, and the library wants one
 // for signing out and for changing the e-mail or the password, though the server needs only the token.
-export function createTokenClient(token: string, userAgent: string | null, more?: Record<string, string>) {
+export function createTokenClient(token: string, userAgent: string | null, more?: { headers?: Record<string, string>; fetch?: typeof fetch }) {
   const client = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { headers: { Authorization: `Bearer ${token}`, ...(userAgent && { "User-Agent": userAgent }), ...more } },
+    global: { fetch: more?.fetch, headers: { Authorization: `Bearer ${token}`, ...(userAgent && { "User-Agent": userAgent }), ...more?.headers } },
   });
   const getUser = client.auth.getUser.bind(client.auth);
   client.auth.getUser = async (jwt) => {

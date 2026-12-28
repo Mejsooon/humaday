@@ -356,3 +356,8 @@ Reszta:
 ## Nowa marka w webie (26.12)
 
 - Po kilku minutach na ekranie logowania dwie chmury mogą przeskoczyć, bo wszystkie zawijają się w tej samej chwili. Także w makiecie.
+
+## Serwer MCP (28.12)
+
+- Opisy modułów w zgodzie na asystenta nie wymieniają wszystkiego, co asystent czyta: samopoczucia, pobudek i tagów snu, notatek i trudności treningów, notatek bloków i powodu niezrobienia. Zmiana opisu wymaga nowej `CONSENT_VERSION`, najlepiej razem z poprawkami prawnika.
+- Jedno zapytanie MCP może nieść do 100 odczytów naraz. Ogranicza je tylko limit 5000 na dobę i 60 sekund.

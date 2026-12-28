@@ -145,12 +145,13 @@ describe("habits for the agent", () => {
   });
 
   it("lists habits, notes and nights", async () => {
-    const lines = await habits.list(envOf(db), {});
+    const lines = await habits.list(envOf(db), {}, ["habits", "sleep"]);
     expect(lines).toEqual(expect.arrayContaining([
       expect.stringMatching(`^${READING} nawyk „Czytanie”, codziennie, cel 30 min, widać na Dziś, w bloku ${refOf(uid("Nauka"))}, odhaczone 4.11–17.11: 16.11 \\(45\\), zaczęte: 17.11 \\(10\\)$`),
       `${refOf(uid("note"))} notatka z ${YESTERDAY} do nawyku „Czytanie”: Dobra książka`,
       `Noc z pobudką ${TODAY}: 23:00–07:00 (8 h)`,
     ]));
     expect(await habits.list(envOf(db), { name: "książka" })).toHaveLength(1);
+    expect((await habits.list(envOf(db), {}, ["habits"])).join()).not.toContain("Noc z pobudką");
   });
 });

@@ -326,7 +326,7 @@ const DAYS_BACK = 13;
 const MAX_NOTES = 15;
 export const habits: AppModule = {
   actions: { save_habit: saveHabit, archive_habit: archiveHabit, delete_habit: deleteHabitAction, set_habit_day: setHabitDay, add_habit_note: addNote, delete_habit_note: deleteNote, save_night: saveNight, delete_night: deleteNight },
-  async list(env, { from, to, name }) {
+  async list(env, { from, to, name }, allowed = []) {
     const { supabase, userId, clock: { today } } = env;
     const isFiltered = Boolean(from || to || name);
     const last = to && to < today ? to : today;
@@ -337,7 +337,8 @@ export const habits: AppModule = {
       load(env),
       loadChecks(supabase, userId, { from: first, to: last }),
       loadProgress(supabase, userId, { from: first, to: last }),
-      nightsBetween(env, oldest, last),
+      // Sleep is data about health and can be closed while habits stay open
+      allowed.includes("sleep") ? nightsBetween(env, oldest, last) : [],
       supabase.from("habit_notes").select("id, habit_id, date, text").eq("user_id", userId).gte("date", oldest).lte("date", last).order("date", { ascending: false }).limit(isFiltered ? 200 : MAX_NOTES),
     ]);
     if (notes.error) throw new Error(`Assistant action: notes ${notes.error.code}`);

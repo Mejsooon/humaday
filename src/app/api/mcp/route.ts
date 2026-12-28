@@ -29,4 +29,5 @@ async function serve(request: Request): Promise<Response> {
   return response;
 }
 
-export { serve as DELETE, serve as GET, serve as POST };
+// All of them, so that with the switch off none gives the address away
+export { serve as DELETE, serve as GET, serve as OPTIONS, serve as PATCH, serve as POST, serve as PUT };

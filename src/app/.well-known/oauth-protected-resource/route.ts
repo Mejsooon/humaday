@@ -9,4 +9,5 @@ export async function GET(request: Request): Promise<Response> {
   return protectedResourceHandler({ authServerUrls: [authServer()], resourceUrl: `${origin}${MCP_PATH}` })(request);
 }
 
-export const OPTIONS = metadataCorsOptionsRequestHandler();
+const preflight = metadataCorsOptionsRequestHandler();
+export const OPTIONS = async (request: Request) => ((await mcpOrigin(request)) ? preflight() : new Response(null, { status: 404 }));

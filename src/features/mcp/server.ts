@@ -22,9 +22,9 @@ export const INSTRUCTIONS = `${APP_NAME} to plan dnia jednej osoby: kalendarz, t
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
 const answer = (text: string, isError = false) => ({ content: [{ type: "text" as const, text }], isError });
-const off = (source: SourceKey) => answer(`${SOURCES[source].short}: ta osoba nie udostępniła tego modułu. Może to zmienić, łącząc ${APP_NAME} jeszcze raz.`, true);
+const off = (source: SourceKey) => answer(`${SOURCES[source].short}: brak dostępu. Ta osoba nie udostępniła tego modułu przy łączeniu, ma go wyłączonego w ${APP_NAME} albo nie zgodziła się tam na dane o zdrowiu. Nie wiadomo, co z tego, więc nie zgaduj.`, true);
 const TOO_MANY = "Dzisiejszy limit odczytów się skończył. Spróbuj jutro.";
-const FAILED = "Nie udało się odczytać danych. Spróbuj ponownie za chwilę.";
+const FAILED = `Nie udało się odczytać danych. Spróbuj ponownie za chwilę. Gdy to się powtarza, ta osoba mogła jeszcze ani razu nie otworzyć tego modułu w ${APP_NAME}.`;
 
 // One request of a connected app. The consent and the account were checked a moment ago, in this request.
 export function addTools(server: McpServer, { supabase, userId, sources: allowed, weightKg }: Connection) {

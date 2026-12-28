@@ -6,6 +6,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { readableWith } from "@/features/assistant/access";
 import type { SourceKey } from "@/features/assistant/sources";
 import { bearerToken } from "@/lib/auth/bearer";
+import { markReadOnly, readOnlyFetch } from "@/lib/supabase/read-only";
 import { createTokenClient } from "@/lib/supabase/token-client";
 import type { Database } from "@/types/database";
 import { authServer } from "./config";
@@ -24,9 +25,11 @@ export async function readConnection(request: Request): Promise<Connection | nul
   const token = bearerToken(request.headers.get("authorization"));
   if (!token) return null;
 
-  const { data, error } = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+  const auth = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  }).auth.getClaims(token);
+  }).auth;
+  // It throws for something that only looks like a token, and returns every other error, an outage too
+  const { data, error } = await auth.getClaims(token).catch(() => ({ data: null, error: null }));
   // 0 or none = the keys of Supabase could not be read
   if (error && !(error.status && error.status >= 400 && error.status < 500 && error.status !== 429)) throw error;
   const claims = data?.claims;
@@ -35,7 +38,7 @@ export async function readConnection(request: Request): Promise<Connection | nul
   const { sub: userId, client_id: clientId } = claims;
 
   // The database lets this token in only with the secret, an open connection and a live session (check_request)
-  const supabase = createTokenClient(token, null, { "x-mcp-secret": process.env.MCP_SECRET! });
+  const supabase = markReadOnly(createTokenClient(token, null, { headers: { "x-mcp-secret": process.env.MCP_SECRET! }, fetch: readOnlyFetch }));
   const [connection, profile] = await Promise.all([
     supabase.from("mcp_connections").select("read_modules").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).maybeSingle(),
     supabase.from("profiles").select("modules, health_consent, weight_kg").eq("user_id", userId).maybeSingle(),

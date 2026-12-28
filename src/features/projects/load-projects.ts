@@ -8,6 +8,7 @@ import { addDays, viewRange } from "@/features/calendar/view-range";
 import { readAllPages } from "@/features/learn/load-learn";
 import type { TaskRow } from "@/features/tasks/model";
 import { buildTodayBlocks, type BlockStatusRow } from "@/features/today/status-model";
+import { isReadOnly } from "@/lib/supabase/read-only";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Database } from "@/types/database";
 import { ensureProjects } from "./ensure-projects";
@@ -29,7 +30,7 @@ export async function loadProjectCount(supabase: SupabaseClient<Database>, userI
 
 export async function loadProjectOptions(supabase: SupabaseClient<Database>, userId: string): Promise<ProjectOption[]> {
   // Only waiting: without the module the list is empty, and the calendar has to work
-  await ensureProjects();
+  if (!isReadOnly(supabase)) await ensureProjects();
   const projectRows = await readAllPages((first, last) =>
     supabase
       .from("projects")
@@ -47,7 +48,7 @@ export async function loadProjectOptions(supabase: SupabaseClient<Database>, use
 // With projectId one project with its log and 6 weeks, without it all of them with the current week. A missing project
 // gives an empty list, a read error throws.
 export async function loadProjects(supabase: SupabaseClient<Database>, userId: string, projectId?: string, logRowCount = 6): Promise<ProjectsData> {
-  if (!(await ensureProjects())) throw new Error("Projekty nie są założone");
+  if (!isReadOnly(supabase) && !(await ensureProjects())) throw new Error("Projekty nie są założone");
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")

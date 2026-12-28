@@ -12,11 +12,13 @@ Pakiet ma dwie części, bo ekran zgody wymaga makiety, którą najpierw ogląda
 - [x] `src/features/mcp/connection.ts`: podpis przepustki, `client_id`, otwarta zgoda i zgoda na dane o zdrowiu. Odmowa to 401, żeby asystent zaproponował ponowne połączenie. Awaria bazy to 503, żeby nie zrywał połączenia bez powodu.
 - [x] `src/features/mcp/server.ts`: `read` i `find_foods` na kodzie naszego asystenta. Nic nie zapisują. Każde wywołanie dolicza `use_mcp`.
 - [x] `/api/mcp` i `/.well-known/oauth-protected-resource`, przepuszczone w `proxy.ts` jako dokładne adresy.
+- [x] Klient bazy dla MCP jest tylko do odczytu (`read-only.ts`): sam odrzuca zapis, a ładowanie modułów pomija przy nim zakładanie i dopisywanie odnowień.
+- [x] Przegląd bezpieczeństwa przez osobnego recenzenta i poprawki po nim.
 - [x] Testy z prawdziwą biblioteką i prawdziwym podpisem, na udawanym Supabase.
 
 ## Część B: ekran zgody (następny PR)
 
-- [ ] Makieta na kanwie „Humaday Web Design” i jej kopia w `docs/design/mockups`: kto prosi, dokąd wróci, moduły do czytania i do zmian, nic nie zaznaczone, informacja o e-mailu.
+- [ ] Makieta na kanwie „Humaday Web Design” i jej kopia w `docs/design/mockups`: kto prosi, dokąd wróci, moduły do czytania i do zmian, nic nie zaznaczone, informacja o e-mailu. Opis modułów wymienia też to, czego nie ma w opisach asystenta: samopoczucie, pobudki i tagi snu, notatki i trudność treningów, notatki bloków i powód niezrobienia.
 - [ ] Zgoda Mejsona na makietę.
 - [ ] Ekran, lista dozwolonych adresów powrotu, zapis w `mcp_connections`.
 - [ ] Próba na osobnym projekcie Supabase: Claude odpowiada „co mam jutro”, a wyłączonego modułu nie widzi.
