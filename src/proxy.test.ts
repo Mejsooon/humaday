@@ -230,3 +230,42 @@ describe("proxy for the phone app", () => {
     expect(await send("/api/sejf")).toEqual([403, "start"]);
   });
 });
+
+describe("connecting an app before signing in", () => {
+  const ID = "abcdefgh12345678";
+  const active = { data: { onboarded_at: "2026-01-01", deletion_requested_at: null, age_confirmed_at: "2026-01-01" }, error: null };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://localhost:54321");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "klucz");
+    vi.stubEnv("MCP_ENABLED", "1");
+  });
+  const guest = () => updateSession.mockResolvedValue({ response: sessionResponse(), user: null, supabase: {} });
+
+  it("keeps the request and comes back to it with the first visit to the app", async () => {
+    guest();
+    const out = await proxy(new NextRequest(`http://localhost:3000/polacz?authorization_id=${ID}`));
+    expect(new URL(out.headers.get("location")!).pathname).toBe("/logowanie");
+    expect(out.cookies.get("connect-request")).toMatchObject({ value: ID, httpOnly: true, maxAge: 600 });
+
+    signedIn();
+    maybeSingle.mockResolvedValue(active);
+    const back = await proxy(new NextRequest("http://localhost:3000/dzis", { headers: { cookie: `connect-request=${ID}` } }));
+    expect(back.headers.get("location")).toBe(`http://localhost:3000/polacz?authorization_id=${ID}`);
+    expect(back.cookies.get("connect-request")?.value).toBe("");
+    expect(back.cookies.get("sb-token")?.value).toBe("nowy");
+  });
+
+  it("a cookie of another shape changes nothing", async () => {
+    const response = signedIn();
+    maybeSingle.mockResolvedValue(active);
+    expect(await proxy(new NextRequest("http://localhost:3000/dzis", { headers: { cookie: "connect-request=//evil.example" } }))).toBe(response);
+  });
+
+  it("keeps nothing while MCP is off", async () => {
+    vi.stubEnv("MCP_ENABLED", "");
+    guest();
+    const out = await proxy(new NextRequest(`http://localhost:3000/polacz?authorization_id=${ID}`));
+    expect(out.cookies.get("connect-request")).toBeUndefined();
+  });
+});

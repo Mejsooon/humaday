@@ -117,6 +117,19 @@ export const startScene = (age = false, health = false): AuthScene => ({
   landscape: { progress: 0.5 + (age ? 0.3 : 0) + (health ? 0.1 : 0), pose: "watch" },
 });
 
+// Letting Claude or ChatGPT in: every module raises the sun
+export const connectScene = (app: string, chosen: number): AuthScene => ({
+  title: "Twoje dane, Twoja decyzja",
+  text: `${app} rozłączysz w Ustawieniach, kiedy chcesz.`,
+  landscape: { progress: 0.45 + chosen * 0.05, pose: "watch" },
+});
+
+export const notConnectedScene = (): AuthScene => ({
+  title: "Nic nie udostępniono",
+  text: "Twoje dane zostały w Humaday.",
+  landscape: { progress: 0.3, pose: "sad" },
+});
+
 export const expiredScene = (resent: boolean): AuthScene =>
   resent
     ? {
@@ -175,6 +188,8 @@ export function defaultScene(path: string): AuthScene {
       return desktopScene(true);
     case "/zanim-zaczniesz":
       return startScene();
+    case "/polacz":
+      return connectScene("Aplikację", 0);
     case "/link-wygasl":
       return expiredScene(false);
     case "/konto-usuniete":

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { todayIso } from "@/components/controls/calendar-math";
 import { addDays } from "@/features/calendar/view-range";
 import { createHabit } from "@/features/habits/actions";
+import { pathAfterStart } from "@/features/mcp/after-start";
 import { limitResult } from "@/features/plan/limits";
 import { onboardingStepSchemas } from "@/features/profile/schemas";
 import { ACTIVITY_COLORS, activityKinds } from "@/features/sport/activities";
@@ -99,7 +100,7 @@ export async function saveOnboardingStep(requestedStep: Step, payload: unknown):
     .eq("user_id", user.id)
     .maybeSingle();
   if (profileError || !profile) return failure;
-  if (profile.onboarded_at) redirect("/dzis");
+  if (profile.onboarded_at) redirect(await pathAfterStart());
   const goals = (profile.goals ?? []) as GoalKey[];
 
   if (step === 1) {
@@ -205,7 +206,7 @@ export async function saveOnboardingStep(requestedStep: Step, payload: unknown):
     if (profileSaveError) return failure;
     const { error: finishError } = await supabase.rpc("complete_onboarding", { p_categories: [] });
     if (finishError) return failure;
-    redirect("/dzis");
+    redirect(await pathAfterStart());
   }
 
   // Progress: onboarding_step = step + 1, only when the current one is lower (never back)
