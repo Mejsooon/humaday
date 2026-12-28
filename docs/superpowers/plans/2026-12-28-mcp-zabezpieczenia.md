@@ -18,12 +18,12 @@
 - [x] Adresy telefonu odrzucają przepustkę aplikacji (`isAppToken`).
 - [x] Eksport danych ma nowe tabele.
 - [x] Blokada sprawdzona na prawdziwym Supabase (projekt próby).
-- [ ] Przegląd bezpieczeństwa przez osobnego recenzenta.
+- [x] Przegląd bezpieczeństwa przez osobnego recenzenta: przepustka w ciasteczku (`cookieFetch`) i data rozłączenia nadawana przez bazę.
 - [ ] Zielone CI, migracja na produkcji (Mejson), scalenie.
 
 ## Kolejność na produkcji
 
 1. Zielone CI.
 2. Mejson uruchamia migrację.
-3. Scalenie kodu. Odwrotna kolejność psuje eksport danych, bo czyta on nowe tabele.
+3. Scalenie kodu. Przy odwrotnej kolejności plik eksportu byłby niepełny, bo nowych tabel jeszcze by nie było.
 4. Sekret w Vault i w Vercelu oraz serwer logowania dopiero przed startem MCP. Do tego czasu każda przepustka aplikacji jest odrzucana.

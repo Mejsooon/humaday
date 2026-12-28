@@ -45,6 +45,21 @@ grant insert (client_id, client_name, read_modules, change_modules, consent_vers
 grant update (ended_at) on public.mcp_connections to authenticated;
 grant all on public.mcp_connections to service_role;
 
+-- The date in the history of consents is ours, not the one sent
+create function public.stamp_mcp_connection_end()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.ended_at := now();
+  return new;
+end;
+$$;
+revoke execute on function public.stamp_mcp_connection_end() from public, anon, authenticated;
+create trigger mcp_connections_stamp_end before update of ended_at on public.mcp_connections
+  for each row execute function public.stamp_mcp_connection_end();
+
 -- Which app made a change; null = the assistant in Rozmowy
 alter table public.assistant_changes
   add column connection_id uuid,

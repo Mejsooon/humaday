@@ -1,5 +1,5 @@
 begin;
-select plan(46);
+select plan(47);
 
 -- A: Free with a connected app. B: Pro. C: marked for deletion.
 insert into auth.users (id, email)
@@ -83,7 +83,8 @@ select throws_ok($$insert into public.mcp_connections (client_id, client_name, r
 select throws_ok($$insert into public.mcp_connections (user_id, client_id, client_name, read_modules, change_modules, consent_version) values ('00000000-0000-0000-0000-0000000bc002', '00000000-0000-0000-0000-0000000be003', 'X', '{calendar}', '{}', 1)$$, '42501', null, 'no consent for somebody else');
 select throws_ok($$update public.mcp_connections set read_modules = '{money}'$$, '42501', null, 'a consent does not change, it ends');
 select throws_ok($$delete from public.mcp_connections$$, '42501', null, 'the history of consents stays');
-select lives_ok($$update public.mcp_connections set ended_at = now() where client_id = '00000000-0000-0000-0000-0000000be001'$$, 'the person disconnects');
+select lives_ok($$update public.mcp_connections set ended_at = '1970-01-01' where client_id = '00000000-0000-0000-0000-0000000be001'$$, 'the person disconnects');
+select is((select max(c.ended_at) from public.mcp_connections as c), now(), 'the date of the end is not the one sent');
 select throws_ok($$select pg_temp.ask('1', '1', '1', 'GET', 'right')$$, 'PT403', 'app_refused', 'after that the app is refused at once');
 select pg_temp.sign_in('1', null, '1');
 update public.mcp_connections set ended_at = null;

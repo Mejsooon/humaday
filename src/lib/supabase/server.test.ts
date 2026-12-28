@@ -51,9 +51,9 @@ describe("createClient (server)", () => {
     setHeaders();
     await createClient();
     const options = createServerClient.mock.calls[0][2] as {
-      global?: unknown;
+      global?: { headers?: unknown };
     };
-    expect(options.global).toBeUndefined();
+    expect(options.global?.headers).toBeUndefined();
   });
 
   it("with a token from the phone it leaves cookies aside", async () => {

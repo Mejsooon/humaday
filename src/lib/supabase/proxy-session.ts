@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import type { Database } from "@/types/database";
+import { cookieFetch } from "./cookie-fetch";
 import { SHORT_SESSION_COOKIE, sessionCookieOptions } from "./session-cookie";
 
 // Return this response from the proxy, or copy its cookies and no-cache headers.
@@ -20,7 +21,7 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
-      global: userAgent ? { headers: { "User-Agent": userAgent } } : undefined,
+      global: { fetch: cookieFetch, headers: userAgent ? { "User-Agent": userAgent } : undefined },
       cookies: {
         getAll() {
           return request.cookies.getAll();

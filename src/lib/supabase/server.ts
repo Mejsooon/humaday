@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { closedAccountPath, readAccountState } from "@/lib/auth/account-state";
 import { bearerToken } from "@/lib/auth/bearer";
 import type { Database } from "@/types/database";
+import { cookieFetch } from "./cookie-fetch";
 import { SHORT_SESSION_COOKIE, sessionCookieOptions } from "./session-cookie";
 import { createTokenClient } from "./token-client";
 
@@ -45,7 +46,7 @@ export async function createClient({ anyState = false }: { anyState?: boolean } 
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
-      global: userAgent ? { headers: { "User-Agent": userAgent } } : undefined,
+      global: { fetch: cookieFetch, headers: userAgent ? { "User-Agent": userAgent } : undefined },
       cookies: {
         getAll() {
           return cookieStore.getAll();
