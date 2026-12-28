@@ -1,0 +1,11 @@
+# Only what `next build` needs. Secrets come when the container starts, never in the image.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!next.config.ts
+!tsconfig.json
+!public
+!src
+**/*.test.ts
+**/*.test.tsx
