@@ -59,8 +59,12 @@ export class WebApp extends DurableObject {
 }
 
 const worker = {
-  // One container for everyone, because Next.js keeps its cache in memory. It runs only in the EU.
-  fetch: (request, env) => env.WEB_APP.jurisdiction("eu").getByName("web").fetch(forwardRequest(request)),
+  fetch(request, env) {
+    // The container runs only in the EU. `wrangler dev` does not know jurisdictions, so it alone sets LOCAL.
+    const apps = env.LOCAL === "1" ? env.WEB_APP : env.WEB_APP.jurisdiction("eu");
+    // One container for everyone, because Next.js keeps its cache in memory
+    return apps.getByName("web").fetch(forwardRequest(request));
+  },
 };
 
 export default worker;

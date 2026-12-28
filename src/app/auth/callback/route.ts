@@ -1,12 +1,13 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 import { pathAfterLogin } from "@/lib/auth/next-path";
+import { redirectTo } from "@/lib/auth/redirect-to";
 import { createClient } from "@/lib/supabase/server";
 
 // Return from Google: exchanges the code for a session, then redirects based on the profile
 export async function GET(request: NextRequest) {
-  const { origin, searchParams } = request.nextUrl;
-  const failure = NextResponse.redirect(new URL("/logowanie?blad=oauth", origin));
+  const { searchParams } = request.nextUrl;
+  const failure = redirectTo("/logowanie?blad=oauth");
 
   const code = searchParams.get("code");
   if (!code) return failure;
@@ -31,7 +32,5 @@ export async function GET(request: NextRequest) {
     targetProfile = legacyProfile;
   }
 
-  return NextResponse.redirect(
-    new URL(pathAfterLogin(targetProfile), origin),
-  );
+  return redirectTo(pathAfterLogin(targetProfile));
 }

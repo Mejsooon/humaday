@@ -59,7 +59,10 @@ jobs:
           until curl -sf -o /dev/null http://localhost:3000/sw.js; do [ $(( ($(date +%s%N) - start) / 1000000000 )) -gt 90 ] && { docker logs cold; exit 1; }; sleep 0.1; done
           echo "Start: $(( ($(date +%s%N) - start) / 1000000 )) ms" | tee -a "$GITHUB_STEP_SUMMARY"
           for visit in 1 2 3; do curl -s -o /dev/null -w "Sign-in page, visit $visit: %{http_code}, %{time_total} s\n" http://localhost:3000/logowanie | tee -a "$GITHUB_STEP_SUMMARY"; done
+          # Behind the Worker the app must redirect to its public address, not to the container's
+          curl -s -D - -o /dev/null -H "x-forwarded-proto: https" http://localhost:3000/dzis | tee redirect.txt
           docker rm -f cold
+          grep -qiE '^location: /logowanie' redirect.txt
 
       - uses: actions/cache@v4
         with:
@@ -95,7 +98,7 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: "false"
         run: |
-          npx --yes wrangler@4.177.0 dev --port 8787 > wrangler.log 2>&1 &
+          npx --yes wrangler@4.177.0 dev --port 8787 --var LOCAL:1 > wrangler.log 2>&1 &
           for attempt in $(seq 60); do curl -s -o /dev/null http://localhost:8787/sw.js && break; sleep 2; done
           curl -s -D headers.txt -o page.html -w "Page: %{http_code}\n" http://localhost:8787/logowanie || true
           curl -s -o /dev/null -w "Redirect: %{http_code} %{redirect_url}\n" -H "x-forwarded-host: evil.example" http://localhost:8787/dzis | tee redirect.txt || true
