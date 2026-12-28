@@ -9,7 +9,7 @@ export function ConsentBox({ label, checked, onChange, error, className = "text-
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-start gap-2.5">
-        <Checkbox id={id} className="mt-px" checked={checked} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onCheckedChange={(on) => onChange(on === true)} />
+        <Checkbox id={id} className="mt-px aria-invalid:ring-[3px]" checked={checked} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onCheckedChange={(on) => onChange(on === true)} />
         <label htmlFor={id} className={className}>
           {label}
         </label>
