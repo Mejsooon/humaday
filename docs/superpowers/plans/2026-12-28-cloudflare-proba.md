@@ -1,0 +1,67 @@
+# Próba hostingu na Cloudflare Containers
+
+**Cel:** sprawdzić, czy aplikacja działa na Cloudflare tak samo jak na Vercelu, ile pamięci potrzebuje i ile kosztuje. Produkcja zostaje na Vercelu.
+
+**Dlaczego:** porównujemy hostingi przed betą, z danymi szczególnych kategorii wprost opisanymi w [umowie powierzenia](https://www.cloudflare.com/cloudflare-customer-dpa/).
+
+**Decyzja Mejsona (28.12):** robimy próbę. O przeniesieniu produkcji zdecyduje po wyniku.
+
+## Jak to działa
+
+Ruch wchodzi do małego Workera, a ten przekazuje go do jednego kontenera ze zwykłym `next start`. Kontener ma ograniczenie [`jurisdiction: "eu"`](https://developers.cloudflare.com/containers/concepts/placement/). Baza zostaje w Supabase: do próby służy projekt próbny, nigdy produkcyjny.
+
+Lokalnie nie ma Dockera, więc obraz buduje i wysyła GitHub Actions, uruchamiane ręcznie. Repozytorium jest publiczne, dlatego klucze są tylko w sekretach GitHuba i Cloudflare.
+
+## Co polega dziś na Vercelu
+
+| Miejsce | Co trzeba zrobić |
+|---|---|
+| `src/lib/auth/attempt-limit.ts`, nagłówek `x-real-ip` | Worker ustawia go z `CF-Connecting-IP` i nadpisuje to, co przysłał gość. Bez tego limit prób da się obejść albo znika |
+| `x-forwarded-host` i `x-forwarded-proto` (`auth/account.ts`, Server Actions) | Worker nadpisuje je prawdziwym adresem |
+| `NEXT_PUBLIC_*` | trafiają do kodu podczas budowania, więc obraz próbny i produkcyjny to dwa różne obrazy |
+| `maxDuration` (`/api/mcp` 170 s, telefon 60 s) | poza Vercelem nie działa; sprawdzić, czy długie odpowiedzi nie są ucinane |
+| Zadania w tle: `pg_cron` woła adres z Vault (`rhytm_app_url`) | działają bez zmian; przy przeniesieniu zmienia się tylko adres |
+| `sharp` (zdjęcia i ikony) | w obrazie dla Linuksa; sprawdzić dodanie zdjęcia |
+
+## Koszt
+
+- **Próba:** 5 USD za płatny plan Workers na miesiąc. Zawiera 25 godzin pracy kontenera z 1 GB pamięci, więc kilka godzin prób się w nim mieści.
+- **Potem, 1 GB bez przerwy:** 5 + ok. 6,3 (pamięć) + ok. 0,7 (dysk) = **ok. 12 USD miesięcznie**, plus procesor ponad 375 minut i podatek. Z usypianiem mniej.
+- Źródło: [cennik](https://developers.cloudflare.com/containers/platform/pricing/) z 28.12.2026.
+
+## Kroki
+
+### 1. Kod, bez konta Cloudflare (Claude)
+
+- [ ] Gałąź `feat/cloudflare-trial`: `Dockerfile`, Worker i konfiguracja w osobnym folderze, przepływ GitHuba uruchamiany ręcznie. Wdrożenie na Vercel działa bez zmian.
+- [ ] Test Workera: podrobione `x-real-ip` i `x-forwarded-host` od gościa są nadpisane.
+- [ ] GitHub buduje obraz i uruchamia go z limitem 1 GB: strona logowania odpowiada, a zużycie pamięci jest w logu. Jeśli nie wystarcza, próba kończy się tu na decyzji o większym kontenerze, bez wydawania pieniędzy.
+
+### 2. Konto (Mejson)
+
+- [ ] Płatny plan Workers, 5 USD.
+- [ ] Token API tylko do tego wdrożenia, wpisany w sekretach GitHuba, nie w czacie.
+- [ ] Zmienne projektu próbnego w sekretach. Projekt próbny Supabase musi być włączony.
+
+### 3. Próba na adresie testowym
+
+- [ ] Logowanie, rejestracja, onboarding, reset hasła.
+- [ ] „Dziś”, Kalendarz, trening, sen, posiłek: dodanie, zmiana, „Cofnij”.
+- [ ] Zdjęcie profilowe, mapa, import CSV, eksport.
+- [ ] Połączenie z Claude: odczyt, zmiana, „Rozłącz”.
+- [ ] Limit prób z dwóch różnych adresów IP.
+- [ ] Pomiary: pierwsze wejście po uśpieniu, zwykłe wejście w porównaniu z Vercelem, pamięć po godzinie, wdrożenie nowej wersji w trakcie używania.
+
+## Kiedy uznajemy próbę za udaną
+
+1. Wszystko z kroku 3 działa bez zmian w ekranach.
+2. Zwykłe wejście nie jest wyraźnie wolniejsze niż na Vercelu.
+3. Starcza 1 GB pamięci albo Mejson akceptuje wyższy koszt.
+
+Jeśli się nie uda, ten sam obraz można sprawdzić w Google Cloud Run albo na zwykłym serwerze. Ich umowy trzeba sprawdzić osobno.
+
+## Czego próba nie rozstrzyga
+
+- **Ruch w UE.** Kontener jest w UE, ale Worker przed nim może działać gdzie indziej. Gwarancja dla całego ruchu jest [tylko w planie Enterprise](https://developers.cloudflare.com/data-localization/regional-services/). Trzeba to uwzględnić w dokumentach.
+- **Przeniesienie produkcji.** Osobny plan: domena, sekrety, zmiana `rhytm_app_url`, powrót na Vercel w razie kłopotów.
+- **Telefon.** Ma jeszcze wbudowanego asystenta, który korzysta z Vercel AI Gateway.
