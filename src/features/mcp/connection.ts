@@ -1,0 +1,55 @@
+import "server-only";
+
+import type { AuthInfo } from "@modelcontextprotocol/server";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+import { readableWith } from "@/features/assistant/access";
+import type { SourceKey } from "@/features/assistant/sources";
+import { bearerToken } from "@/lib/auth/bearer";
+import { createTokenClient } from "@/lib/supabase/token-client";
+import type { Database } from "@/types/database";
+import { authServer } from "./config";
+
+export type Connection = {
+  supabase: SupabaseClient<Database>;
+  userId: string;
+  sources: SourceKey[];
+  weightKg: number | null;
+  auth: AuthInfo;
+};
+
+// Who asks through a connected app. null = the app has to connect again. An outage throws: the app would otherwise
+// drop a good connection.
+export async function readConnection(request: Request): Promise<Connection | null> {
+  const token = bearerToken(request.headers.get("authorization"));
+  if (!token) return null;
+
+  const { data, error } = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  }).auth.getClaims(token);
+  // 0 or none = the keys of Supabase could not be read
+  if (error && !(error.status && error.status >= 400 && error.status < 500 && error.status !== 429)) throw error;
+  const claims = data?.claims;
+  // The session of a person has no client_id, and it must not be given to an app
+  if (!claims || claims.iss !== authServer() || typeof claims.client_id !== "string") return null;
+  const { sub: userId, client_id: clientId } = claims;
+
+  // The database lets this token in only with the secret, an open connection and a live session (check_request)
+  const supabase = createTokenClient(token, null, { "x-mcp-secret": process.env.MCP_SECRET! });
+  const [connection, profile] = await Promise.all([
+    supabase.from("mcp_connections").select("read_modules").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).maybeSingle(),
+    supabase.from("profiles").select("modules, health_consent, weight_kg").eq("user_id", userId).maybeSingle(),
+  ]);
+  const refused = connection.error ?? profile.error;
+  if (refused?.message === "app_refused") return null;
+  if (refused) throw new Error(`MCP connection: ${refused.code}`);
+  if (!connection.data || !profile.data) return null;
+
+  return {
+    supabase,
+    userId,
+    sources: readableWith(connection.data.read_modules, profile.data).sources,
+    weightKg: profile.data.weight_kg,
+    auth: { token, clientId, scopes: [], expiresAt: claims.exp },
+  };
+}

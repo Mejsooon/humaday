@@ -12,6 +12,10 @@ import { updateSession } from "@/lib/supabase/proxy-session";
 // run Server Actions without a check of the function's name.
 const PHONE_ROUTES = /^\/api\/(eksport|powiadomienia|sejf|rozmowy(\/[^/]+)?)$/;
 
+// Apps connected through MCP. The routes check the token themselves and answer 401 instead of a redirect. Exact
+// addresses, for the reason above.
+const MCP_ROUTES = ["/api/mcp", "/.well-known/oauth-protected-resource"];
+
 // Requests of the phone app, signed with a token: JSON instead of redirects
 async function phoneProxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
@@ -36,6 +40,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (MCP_ROUTES.includes(request.nextUrl.pathname)) return NextResponse.next();
   if (bearerToken(request.headers.get("authorization"))) return phoneProxy(request);
   // A cookie is not enough here, so no other site can call it from the user's browser
   if (request.nextUrl.pathname === PHONE_PATH) return refuse("session");
