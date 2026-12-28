@@ -368,3 +368,8 @@ Reszta:
 - Przesunięcie całej serii bloków liczy się jako jedna zmiana, więc idzie bez pytania.
 - `miss_workout` dla dnia z szablonu bez `date` bierze dzisiejszy trening. Odpowiedź podaje dzień.
 - `notifyStreak` w błędzie wpisuje do logów cały wyjątek, nie samą nazwę.
+
+## Zakładka „Połączenia” (28.12)
+
+- Telefon nie ma listy połączonych aplikacji ani zmian zrobionych przez Claude i ChatGPT. Do czasu dodania cofa się je i rozłącza tylko w wersji webowej.
+- Dobowy limit 500 zmian nie ma na ekranie własnego stanu. Mówi o nim tylko Claude albo ChatGPT.

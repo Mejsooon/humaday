@@ -30,7 +30,7 @@ import { AssistantGoals, type GoalLinks } from "./assistant-goals";
 import { AssistantMemory } from "./assistant-memory";
 import { TalkSwitches, type TalkSettings } from "./assistant-talk";
 import { useAutosave, useTrackSave } from "./autosave";
-import { BTN_DNG, BTN_S, Foot, Pick, Pill, Row, RowError, RowIcon, Section, Toggle } from "./section";
+import { BTN_DNG, BTN_S, Foot, Pick, Pill, Row, RowError, RowIcon, Section, Toggle, Used } from "./section";
 
 const { free, pro, ultra } = ASSISTANT_LIMITS;
 const LINE = "border-t border-black/[.07]";
@@ -105,20 +105,6 @@ function Providers() {
         </Row>
       ))}
     </Section>
-  );
-}
-
-function Used({ used, text = String(used), max, what }: { used: number; text?: string; max: number; what: string }) {
-  return (
-    <div className="flex flex-col gap-2.5 px-6 pb-4">
-      <p className="m-0">
-        <b className="font-mono text-[30px] leading-[34px] font-semibold tracking-[-.03em] tabular-nums">{text}</b>
-        <small className="ml-1.5 text-[13px] text-muted-foreground">{`/ ${max} ${what} w tym miesiącu`}</small>
-      </p>
-      <span aria-hidden="true" className="block h-1.5 rounded-[2px] bg-brand/15">
-        <i className="block h-full rounded-[2px] bg-brand" style={{ width: `${Math.min(100, (used / max) * 100)}%` }} />
-      </span>
-    </div>
   );
 }
 

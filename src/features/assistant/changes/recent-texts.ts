@@ -21,13 +21,13 @@ export function titleParts(change: ChangeView, { timezone, today }: Clock): stri
   return [cardTitle(change), rowsText(card.rows.map(([name, before, after]) => [name, dated(before), dated(after)]))];
 }
 
-export function detailParts({ state, kind, appliedAt, createdAt, isFilled }: ChangeView, { timezone, today, clock }: Clock): string[] {
+export function detailParts({ state, kind, appliedAt, createdAt, isFilled, app }: ChangeView, { timezone, today, clock }: Clock): string[] {
   if (state === "undone") return ["cofnięte", "wróciło jak było"];
   if (state === "applying") return ["zapisuję…"];
   if (state === "undoing") return ["cofam…"];
   const { today: date, nowMin } = localClock(timezone, new Date(appliedAt ?? createdAt));
   const when = date >= today ? `dziś, ${formatClockTime(Math.floor(nowMin / 60), nowMin % 60, clock)}` : shortDay(date);
-  return [when, state === "failed" ? "nie udało się do końca" : isFilled ? "uzupełnione przez Ciebie" : kind === "proposal" ? "propozycja, zastosowana przez Ciebie" : "na Twoją prośbę"];
+  return [when, state === "failed" ? "nie udało się do końca" : app ? `przez ${app}` : isFilled ? "uzupełnione przez Ciebie" : kind === "proposal" ? "propozycja, zastosowana przez Ciebie" : "na Twoją prośbę"];
 }
 
 // The one button of the list

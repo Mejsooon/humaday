@@ -829,6 +829,67 @@ describe("the card", () => {
     expect(await redoChange(id)).toMatchObject({ ok: false, change: null });
   });
 
+  it("a change of a connected app is undone and brought back without the assistant and outside its 100 changes", async () => {
+    const id = await apply([OPS.add]);
+    db.all("assistant_changes")[0].connection_id = "conn";
+    Object.assign(db.all("assistant_settings")[0], { consented_at: null, read_modules: [], change_modules: [] });
+    Object.assign(db.all("profiles")[0], { assistant_enabled: false });
+    for (let i = 0; i < 100; i++) db.all("assistant_changes").push({ id: `x${i}`, user_id: USER, applied_at: new Date(NOW.getTime() - 1000).toISOString(), connection_id: null, kind: "request", card: cardOf([]), ops: [] });
+    const start = db.plan();
+    expect(await undoChange(id)).toMatchObject({ ok: true, change: { state: "undone" } });
+    expect(db.plan()).not.toEqual(start);
+    expect(await redoChange(id)).toMatchObject({ ok: true, change: { state: "applied" } });
+    expect(await undoChange(id)).toMatchObject({ ok: true });
+  });
+
+  it("a change of a connected app does not come back without the consent to health data", async () => {
+    const id = await apply([OPS.moveRun]);
+    db.all("assistant_changes")[0].connection_id = "conn";
+    expect(await undoChange(id)).toMatchObject({ ok: true });
+    Object.assign(db.all("profiles")[0], { health_consent: false });
+    expect(await redoChange(id)).toMatchObject({ ok: false, message: expect.stringContaining("zgody na dane o zdrowiu"), change: { state: "undone" } });
+  });
+
+  // The database hides the rows then, and an added thing would seem to be gone already
+  it.each([
+    ["of the assistant", null],
+    ["of a connected app", "conn"],
+  ])("health data is not undone without the consent: a change %s", async (_, connection_id) => {
+    const id = await apply([OPS.moveRun]);
+    db.all("assistant_changes")[0].connection_id = connection_id;
+    Object.assign(db.all("profiles")[0], { health_consent: false });
+    const start = db.plan();
+    expect(await undoChange(id)).toMatchObject({ ok: false, message: expect.stringContaining("zgoda na dane o zdrowiu"), change: { state: "applied" } });
+    expect(db.plan()).toEqual(start);
+    Object.assign(db.all("profiles")[0], { health_consent: true });
+    expect(await undoChange(id)).toMatchObject({ ok: true });
+  });
+
+  it("a night does not come back without the consent, though habits are open", async () => {
+    const night = { kind: "app", module: "habits", action: "delete_night", name: "Noc" } as unknown as ResolvedOp;
+    const id = await store([night], { kind: "request", state: "undone", connection_id: "conn", card: cardOf([OPS.add]) });
+    Object.assign(db.all("profiles")[0], { health_consent: false });
+    expect(await redoChange(id)).toMatchObject({ ok: false, message: expect.stringContaining("zgoda na dane o zdrowiu"), change: { state: "undone" } });
+  });
+
+  it("a change cut off while an app was disconnected is on the list of apps", async () => {
+    const id = await store([OPS.add], { kind: "request", state: "applying", connection_id: "conn" });
+    await store([OPS.add], { kind: "request", connection_id: "conn" });
+    const apps = await listChanges("apps");
+    expect(apps.ok && apps.changes.map((c) => [c.id, c.state])).toEqual([[id, "applying"]]);
+  });
+
+  it("lists the changes of the assistant and of connected apps apart, with the name of the app", async () => {
+    const own = await apply([OPS.add]);
+    const ofApp = await apply([OPS.moveRun]);
+    db.all("assistant_changes").find((row) => row.id === ofApp)!.connection_id = "conn";
+    db.all("mcp_connections").push({ id: "conn", user_id: USER, client_name: "Claude", ended_at: "2026-11-17T10:00:00Z" });
+    const assistant = await listChanges();
+    const apps = await listChanges("apps");
+    expect(assistant.ok && assistant.changes.map((c) => [c.id, c.app])).toEqual([[own, undefined]]);
+    expect(apps.ok && apps.changes.map((c) => [c.id, c.app])).toEqual([[ofApp, "Claude"]]);
+  });
+
   it("a change of another account, a bad id and an old card give nothing", async () => {
     const id = await store([OPS.add]);
     db.all("assistant_changes")[0].user_id = "other";
