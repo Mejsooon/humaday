@@ -12,10 +12,14 @@ const dmSans = DM_Sans({ subsets: ["latin", "latin-ext"], axes: ["opsz"], variab
 export const metadata: Metadata = {
   title: APP_NAME,
   description: "Organizer życia",
-  // Tab icon (the round mark, readable on a light and a dark bar) and the iOS home screen icon. After changing an
-  // image raise ?v=, because the browser remembers the icon by its address.
+  // Tab icon (the round mark, in the colors of the night on a dark bar) and the iOS home screen icon. The day comes
+  // last: a browser that ignores `media` takes the last one. After changing an image raise ?v=, because the browser
+  // remembers the icon by its address.
   icons: {
-    icon: { url: "/icons/tab.png?v=6", type: "image/png", sizes: "192x192" },
+    icon: [
+      { url: "/icons/tab-night.png?v=1", type: "image/png", sizes: "192x192", media: "(prefers-color-scheme: dark)" },
+      { url: "/icons/tab.png?v=6", type: "image/png", sizes: "192x192", media: "(prefers-color-scheme: light)" },
+    ],
     apple: "/icons/apple-touch-icon.png?v=5",
   },
   appleWebApp: {
