@@ -10,7 +10,7 @@ import { markReadOnly, readOnlyFetch } from "@/lib/supabase/read-only";
 import { createTokenClient } from "@/lib/supabase/token-client";
 import type { Database } from "@/types/database";
 import { authServer } from "./config";
-import { MCP_CONSENT_VERSION } from "./consent";
+import { healthForApp, MCP_CONSENT_VERSION } from "./consent";
 import { isMcpFor } from "./switch";
 
 export type Connection = {
@@ -50,16 +50,17 @@ export async function readConnection(request: Request): Promise<Connection | nul
   const headers = { "x-mcp-secret": process.env.MCP_SECRET! };
   const supabase = markReadOnly(createTokenClient(token, null, { headers, fetch: readOnlyFetch }));
   const [connection, profile] = await Promise.all([
-    supabase.from("mcp_connections").select("id, read_modules, change_modules").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).gte("consent_version", MCP_CONSENT_VERSION).maybeSingle(),
-    supabase.from("profiles").select("modules, health_consent, weight_kg").eq("user_id", userId).maybeSingle(),
+    supabase.from("mcp_connections").select("id, read_modules, change_modules, created_at").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).gte("consent_version", MCP_CONSENT_VERSION).maybeSingle(),
+    supabase.from("profiles").select("modules, health_consent, health_consent_at, weight_kg").eq("user_id", userId).maybeSingle(),
   ]);
   const refused = connection.error ?? profile.error;
   if (refused?.message === "app_refused") return null;
   if (refused) throw new Error(`MCP connection: ${refused.code}`);
   if (!connection.data || !profile.data) return null;
 
-  const { id, read_modules: readModules, change_modules: allowed } = connection.data;
-  const { readable, sources } = readableWith(readModules, profile.data);
+  const { id, read_modules: readModules, change_modules: allowed, created_at } = connection.data;
+  const health_consent = healthForApp(profile.data, created_at);
+  const { readable, sources } = readableWith(readModules, { modules: profile.data.modules, health_consent });
   return {
     id,
     supabase,
@@ -67,7 +68,7 @@ export async function readConnection(request: Request): Promise<Connection | nul
     userId,
     sources,
     changeModules: changeableModules(readable).filter((key) => allowed.includes(key)),
-    weightKg: profile.data.weight_kg,
+    weightKg: health_consent === false ? null : profile.data.weight_kg,
     auth: { token, clientId, scopes: [], expiresAt: claims.exp },
   };
 }

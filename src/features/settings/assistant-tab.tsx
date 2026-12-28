@@ -13,13 +13,14 @@ import type { IsoDate } from "@/components/controls/calendar-math";
 import { Button } from "@/components/ui/button";
 import { CONSENT_VERSION } from "@/features/assistant/access";
 import { deleteAllConversations, saveAddressForm, saveChangeModules, saveConsent, saveWebSearch, withdrawConsent } from "@/features/assistant/actions";
+import { ConsentBox } from "@/features/assistant/consent-box";
 import type { AddressForm } from "@/features/assistant/instructions";
 import { ASSISTANT_LIMITS, COST_LIMITS, usdText } from "@/features/assistant/limits";
 import type { AssistantUsage, HistorySummary } from "@/features/assistant/load-conversations";
 import type { ChangeView } from "@/features/assistant/changes/change-store";
 import type { MemoryView } from "@/features/assistant/memory/memory-store";
 import type { ChatClock } from "@/features/assistant/conversation-groups";
-import { ADDRESS_FORMS, changeableModules, CHANGES, CONSENT_NEWS, DATA_DESTINATION, MODULES, WEB_SEARCH, type ChangeModule, type ReadModule } from "@/features/assistant/sources";
+import { ADDRESS_FORMS, changeableModules, CHANGES, CONSENT_NEWS, DATA_DESTINATION, dataAgreement, healthAgreement, healthModules, MODULES, NO_DATA_AGREEMENT, WEB_SEARCH, type ChangeModule, type ReadModule } from "@/features/assistant/sources";
 import { planLabel, PRICE, type Plan } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
 import { shortDay } from "@/features/sport/week-model";
@@ -176,10 +177,11 @@ function Permissions({ offered, allowed, changes, web, isOutdated }: { offered: 
     // No consent, then a module on and straight off again
     if (patch.allowed === null && !clicks.withdraw) return { ok: true };
     const { allowed: next } = patch;
+    // Both agreements are true: without them no module could be switched on (switchRead).
     // A confirmed withdrawal always reaches the server, also when a switch was pressed right after it
     let result = clicks.withdraw ? await withdrawConsent().catch(() => null) : null;
     const withdrawn = result?.ok === true;
-    if (next && (withdrawn || !clicks.withdraw)) result = await saveConsent(next, withdrawn ? null : clicks.before, CONSENT_VERSION).catch(() => null);
+    if (next && (withdrawn || !clicks.withdraw)) result = await saveConsent(next, withdrawn ? null : clicks.before, CONSENT_VERSION, false, false, { data: true, health: true }).catch(() => null);
     // The consent first: only what may be read may be changed. It has also ended the changes of modules that are not read.
     if (patch.changes && next !== null && (next === undefined || result?.ok)) {
       const stored = withdrawn || clicks.before === null ? [] : clicks.changesBefore.filter((key) => !next || next.includes(key));
@@ -229,8 +231,33 @@ function Permissions({ offered, allowed, changes, web, isOutdated }: { offered: 
     set({ changes: changeable.filter((k) => (k === key ? on : value.changes.includes(k))) });
   }
   const [withdrawing, setWithdrawing] = React.useState(false);
-  // Next hides the left route with its state, and the dialog lies above it
-  React.useLayoutEffect(() => () => setWithdrawing(false), []);
+  // The box shown without a consent; "missing" = a module was pressed before it was ticked
+  const [agreed, setAgreed] = React.useState<boolean | "missing">(false);
+  // The module with health data that waits for its own consent
+  const [asking, setAsking] = React.useState<ReadModule | null>(null);
+  // Next hides the left route with its state, and the dialogs lie above it. A box left ticked is not a consent.
+  React.useLayoutEffect(
+    () => () => {
+      setWithdrawing(false);
+      setAsking(null);
+      setAgreed(false);
+    },
+    [],
+  );
+  const isRefused = value.allowed === null && agreed !== true;
+  function turnOn(key: ReadModule) {
+    // Also here: the consent can be withdrawn in another window while the question is open
+    if (isRefused) return setAgreed("missing");
+    // The box disappears with the first module. When it comes back, it has to be ticked again.
+    setAgreed(false);
+    change(offered.filter((k) => k === key || chosen.includes(k)));
+  }
+  function switchRead(key: ReadModule, on: boolean) {
+    if (!on) return change(chosen.filter((k) => k !== key));
+    if (isRefused) return setAgreed("missing");
+    if (healthModules([key]).length > 0) return setAsking(key);
+    turnOn(key);
+  }
   const chosen = value.allowed ?? [];
   const changeable = changeableModules(offered);
 
@@ -245,7 +272,10 @@ function Permissions({ offered, allowed, changes, web, isOutdated }: { offered: 
         meta={`${chosen.length} z ${offered.length} modułów`}
       >
         {value.allowed === null && (
-          <p className={cn(LINE, "m-0 bg-[#fafaf9] px-6 py-3.5 text-[13px] leading-5 text-[#52525b]")}>{`${DATA_DESTINATION} Włączając pierwszy moduł, zgadzasz się na to.${isOutdated ? ` ${CONSENT_NEWS} Dlatego wszystko jest wyłączone i trzeba wybrać jeszcze raz. Rozmowy i zmiany w planie zostają.` : ""}`}</p>
+          <div className={cn(LINE, "flex flex-col gap-3 bg-[#fafaf9] px-6 py-3.5")}>
+            <p className="m-0 text-[13px] leading-5 text-[#52525b]">{`${DATA_DESTINATION}${isOutdated ? ` ${CONSENT_NEWS} Dlatego wszystko jest wyłączone i trzeba wybrać jeszcze raz. Rozmowy i zmiany w planie zostają.` : ""}`}</p>
+            <ConsentBox label={dataAgreement("niżej")} checked={agreed === true} onChange={setAgreed} error={agreed === "missing" && NO_DATA_AGREEMENT} />
+          </div>
         )}
         <RowError>{clicked === "read" && error}</RowError>
         {offered.map((key) => (
@@ -253,7 +283,7 @@ function Permissions({ offered, allowed, changes, web, isOutdated }: { offered: 
             <Toggle
               label={`Może czytać: ${MODULES[key].label}`}
               checked={chosen.includes(key)}
-              onChange={(on) => change(offered.filter((k) => (k === key ? on : chosen.includes(k))))}
+              onChange={(on) => switchRead(key, on)}
             />
           </Row>
         ))}
@@ -281,6 +311,18 @@ function Permissions({ offered, allowed, changes, web, isOutdated }: { offered: 
           </Foot>
         )}
         <ConfirmDialog
+          open={asking !== null}
+          onOpenChange={(open) => !open && setAsking(null)}
+          title="Zgoda na dane o zdrowiu"
+          description={asking && healthAgreement([asking])}
+          destructive={false}
+          confirmLabel="Zgadzam się"
+          onConfirm={() => {
+            if (asking) turnOn(asking);
+            setAsking(null);
+          }}
+        />
+        <ConfirmDialog
           open={withdrawing}
           onOpenChange={setWithdrawing}
           title="Wycofać zgodę?"
@@ -288,6 +330,7 @@ function Permissions({ offered, allowed, changes, web, isOutdated }: { offered: 
           destructive={false}
           confirmLabel="Wycofaj zgodę"
           onConfirm={() => {
+            setAgreed(false);
             change(null);
             setWithdrawing(false);
           }}

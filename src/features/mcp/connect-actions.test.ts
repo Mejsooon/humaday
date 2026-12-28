@@ -59,7 +59,7 @@ it("with MCP on only for chosen accounts another person cannot connect", async (
   vi.stubEnv("MCP_ENABLED", "11111111-1111-4111-8111-111111111111");
   const { sent, supabase } = fake();
   expect(await readConnectRequest(supabase, ID)).toEqual({ kind: "expired" });
-  expect((await approveConnection({ id: ID, read: ["calendar"], change: [] })).ok).toBe(false);
+  expect((await approveConnection({ id: ID, read: ["calendar"], change: [], health: true })).ok).toBe(false);
   expect((await denyConnection(ID)).ok).toBe(false);
   expect(sent).toEqual([]);
 });
@@ -101,20 +101,20 @@ describe("where an app may go back", () => {
 describe("approving", () => {
   it("saves the consent before the app is let in, and ends the one before", async () => {
     const { sent, saved } = fake();
-    expect(await approveConnection({ id: ID, read: ["food", "calendar"], change: ["calendar"] })).toEqual({ ok: true, address: `${CLAUDE}?code=1&state=2` });
+    expect(await approveConnection({ id: ID, read: ["food", "calendar"], change: ["calendar"], health: true })).toEqual({ ok: true, address: `${CLAUDE}?code=1&state=2` });
     expect(sent).toEqual(["end client_name Claude", "insert", "approve"]);
-    expect(saved).toEqual([{ client_id: "c1", client_name: "Claude", read_modules: ["calendar", "food"], change_modules: ["calendar"], consent_version: 1 }]);
+    expect(saved).toEqual([{ client_id: "c1", client_name: "Claude", read_modules: ["calendar", "food"], change_modules: ["calendar"], consent_version: 2 }]);
   });
 
   it("Claude added again under a new client takes the place of the old one", async () => {
     const { sent } = fake({ open: ["old", "c1"] });
-    expect((await approveConnection({ id: ID, read: ["calendar"], change: [] })).ok).toBe(true);
+    expect((await approveConnection({ id: ID, read: ["calendar"], change: [], health: true })).ok).toBe(true);
     expect(sent).toEqual(["end client_name Claude", "insert", "approve", "revoke old"]);
   });
 
   it("an app outside the list gets nothing, whatever its name", async () => {
     const { sent } = fake({ redirect: "https://claude-login.example/cb" });
-    expect((await approveConnection({ id: ID, read: ["calendar"], change: [] })).ok).toBe(false);
+    expect((await approveConnection({ id: ID, read: ["calendar"], change: [], health: true })).ok).toBe(false);
     expect((await denyConnection(ID)).ok).toBe(false);
     expect(sent).toEqual([]);
   });
@@ -124,30 +124,37 @@ describe("approving", () => {
     ["a module that is off on the account", { read: ["money"], change: [] }, {}],
     ["a change without reading", { read: ["calendar"], change: ["projects"] }, {}],
     ["health data without the consent", { read: ["calendar", "sport"], change: [] }, { health_consent: false }],
+    ["health data without the agreement on the screen", { read: ["calendar", "sport"], change: [], health: false }, {}],
     ["an unknown module", { read: ["passwords"], change: [] }, {}],
     ["not a list", { read: "calendar", change: [] }, {}],
   ])("%s: nothing is saved", async (_, chosen, profile) => {
     const { sent } = fake({ profile });
-    expect((await approveConnection({ id: ID, ...chosen } as never)).ok).toBe(false);
+    expect((await approveConnection({ id: ID, health: true, ...chosen } as never)).ok).toBe(false);
     expect(sent).toEqual([]);
+  });
+
+  it("without health data no agreement is needed", async () => {
+    const { saved } = fake();
+    expect((await approveConnection({ id: ID, read: ["calendar"], change: [], health: false })).ok).toBe(true);
+    expect(saved).toHaveLength(1);
   });
 
   it("when Supabase refuses, the consent just saved ends", async () => {
     const { sent } = fake({ approve: { data: null, error: { status: 400 } } });
-    expect((await approveConnection({ id: ID, read: ["calendar"], change: [] })).ok).toBe(false);
+    expect((await approveConnection({ id: ID, read: ["calendar"], change: [], health: true })).ok).toBe(false);
     expect(sent).toEqual(["end client_name Claude", "insert", "approve", "end id new"]);
   });
 
   it("when the consent cannot be saved, the app is not let in", async () => {
     const { sent } = fake({ insertError: { code: "x" } });
-    expect((await approveConnection({ id: ID, read: ["calendar"], change: [] })).ok).toBe(false);
+    expect((await approveConnection({ id: ID, read: ["calendar"], change: [], health: true })).ok).toBe(false);
     expect(sent).toEqual(["end client_name Claude", "insert"]);
   });
 
   it("does nothing while MCP is off", async () => {
     state.on = false;
     const { sent } = fake();
-    expect((await approveConnection({ id: ID, read: ["calendar"], change: [] })).ok).toBe(false);
+    expect((await approveConnection({ id: ID, read: ["calendar"], change: [], health: true })).ok).toBe(false);
     expect((await denyConnection(ID)).ok).toBe(false);
     expect(sent).toEqual([]);
   });

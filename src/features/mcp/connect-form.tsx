@@ -11,6 +11,7 @@ import { BTN_L, BTN_WHITE, FieldError, Head, HeadIcon, LINK } from "@/components
 import { connectScene, notConnectedScene } from "@/components/auth/scenes";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ConsentBox } from "@/features/assistant/consent-box";
 import type { ReadModule } from "@/features/assistant/sources";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,7 @@ import { approveConnection, denyConnection, type ConnectResult } from "./connect
 import type { App } from "./connect-path";
 import type { ConnectModule } from "./consent";
 
-const ROW = "grid grid-cols-[minmax(0,1fr)_72px_72px] items-center border-t border-black/[.07] pt-1.5 pb-[7px] pl-3.5";
+const ROW = "grid grid-cols-[minmax(0,1fr)_72px_72px] items-center border-t border-black/[.07] pt-1 pb-[5px] pl-3.5";
 const NOTE = "m-0 text-[12.5px] leading-[17px] text-[#52525b] [&_b]:font-medium [&_b]:text-foreground";
 
 type Props = { id: string; app: App; email: string; modules: ConnectModule[]; isFree: boolean };
@@ -26,6 +27,9 @@ type Props = { id: string; app: App; email: string; modules: ConnectModule[]; is
 export function ConnectForm({ id, app, email, modules, isFree }: Props) {
   const [read, setRead] = useState<ReadModule[]>([]);
   const [change, setChange] = useState<ReadModule[]>([]);
+  const [agreed, setAgreed] = useState(false);
+  // "Połącz" was pressed without the consent
+  const [isAsked, setAsked] = useState(false);
   const [error, setError] = useState("");
   // Until the browser leaves for the app
   const [leaving, setLeaving] = useState(false);
@@ -35,18 +39,28 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
 
   const open = modules.filter(({ closed }) => !closed).map(({ key }) => key);
   const isAll = open.every((key) => read.includes(key));
-  const hasHealth = modules.some(({ health, closed }) => health && !closed);
+  const isHealth = (key: ReadModule) => modules.some((m) => m.key === key && m.health);
+  const health = modules.filter((m) => m.health && read.includes(m.key));
+
+  // The consent names the modules, so one more needs it again
+  function choose(next: ReadModule[]) {
+    if (next.some((key) => isHealth(key) && !read.includes(key))) {
+      setAgreed(false);
+      setAsked(false);
+    }
+    setRead(next);
+  }
 
   function toggleRead(key: ReadModule, on: boolean) {
-    setRead((list) => (on ? [...list, key] : list.filter((k) => k !== key)));
+    choose(on ? [...read, key] : read.filter((k) => k !== key));
     if (!on) setChange((list) => list.filter((k) => k !== key));
   }
   function toggleChange(key: ReadModule, on: boolean) {
     setChange((list) => (on ? [...list, key] : list.filter((k) => k !== key)));
-    if (on) setRead((list) => (list.includes(key) ? list : [...list, key]));
+    if (on && !read.includes(key)) choose([...read, key]);
   }
   function toggleAll() {
-    setRead(isAll ? [] : open);
+    choose(isAll ? [] : open);
     if (isAll) setChange([]);
   }
 
@@ -72,7 +86,9 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
       className="flex flex-col gap-3.5"
       onSubmit={(e) => {
         e.preventDefault();
-        if (read.length > 0) run(() => approveConnection({ id, read, change }));
+        if (read.length === 0) return;
+        if (health.length > 0 && !agreed) return setAsked(true);
+        run(() => approveConnection({ id, read, change, health: agreed }));
       }}
     >
       <div className="-mb-1">
@@ -126,13 +142,18 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
           </div>
         ))}
       </div>
+      {health.length > 0 && (
+        <ConsentBox
+          label={`Zgadzam się, żeby ${APP_NAME} przekazywał firmie ${app.company} moje dane o zdrowiu z modułów: ${health.map(({ label }) => label).join(", ")}.`}
+          className="text-[13px] leading-[18px]"
+          checked={agreed}
+          onChange={setAgreed}
+          error={isAsked && !agreed && "Zaznacz zgodę albo odznacz moduły ze znakiem „zdrowie”."}
+        />
+      )}
       <p className={NOTE}>
-        Zaznaczone dane trafią do firmy <b>{app.company}</b> i będą podlegać jej zasadom. Dostanie też Twój e-mail oraz imię i zdjęcie z konta.
-        {hasHealth && <b> Moduły ze znakiem „zdrowie” to dane o zdrowiu: gdy je zaznaczysz, „Połącz” jest też zgodą na ich przekazanie.</b>}
-      </p>
-      <p className={NOTE}>
-        Haseł i Stron {app.name} nie zobaczy. Usunięcie potwierdzasz w rozmowie, a zmiany cofniesz przez 30 dni.
-        {isFree && " Plan Free ma 25 zmian w miesiącu, czytanie się nie liczy."}
+        Zaznaczone dane trafią do firmy <b>{app.company}</b> i będą podlegać jej zasadom. Dostanie też Twój e-mail oraz imię i zdjęcie z konta. Haseł i Stron nie zobaczy. Usunięcie potwierdzasz w rozmowie, a zmiany cofniesz przez 30 dni.
+        {isFree && " Plan Free ma 25 zmian w miesiącu."} Zgodę cofniesz, rozłączając {app.name} w Ustawieniach.
       </p>
       {error && <FieldError>{error}</FieldError>}
       <div className="grid grid-cols-[minmax(0,1fr)_140px] gap-2.5">

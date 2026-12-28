@@ -9,7 +9,7 @@ import type { AccountModule } from "@/features/modules/model";
 import { isPlan, type Plan } from "@/features/plan/limits";
 import type { Database } from "@/types/database";
 import type { AppName } from "./connect-path";
-import { connectModules, MCP_CONSENT_VERSION } from "./consent";
+import { connectModules, healthForApp, MCP_CONSENT_VERSION } from "./consent";
 
 // read, change: the names of the modules it reaches now. closed: what waits for the consent to health data.
 export type ConnectedApp = { id: string; name: AppName; read: string[]; change: string[]; closed: string[]; since: string };
@@ -26,19 +26,20 @@ export async function loadConnections(supabase: SupabaseClient<Database>, userId
   // The database counts days in Polish time for everyone
   const month = todayIso("Europe/Warsaw", now).slice(0, 7);
   const [profile, connections, usage] = await Promise.all([
-    supabase.from("profiles").select("modules, health_consent, plan").eq("user_id", userId).maybeSingle(),
+    supabase.from("profiles").select("modules, health_consent, health_consent_at, plan").eq("user_id", userId).maybeSingle(),
     // One given to an older text no longer lets the app in, so it is not a connection
     supabase.from("mcp_connections").select("id, client_name, read_modules, change_modules, created_at").eq("user_id", userId).is("ended_at", null).gte("consent_version", MCP_CONSENT_VERSION).order("created_at", { ascending: true }),
     supabase.from("mcp_usage").select("changes").eq("user_id", userId).gte("day", `${month}-01`),
   ]);
   if (!profile.data || !connections.data || !usage.data) throw new Error(`Connections: ${(profile.error ?? connections.error ?? usage.error)?.code}`);
 
-  const { modules, health_consent, plan } = profile.data;
-  const offered = connectModules({ modules: modules as AccountModule[], health_consent });
+  const { modules, plan, ...consent } = profile.data;
   const [year, monthNumber] = month.split("-").map(Number);
   return {
     plan: isPlan(plan) ? plan : "free",
     apps: connections.data.map((row) => {
+      const health_consent = healthForApp(consent, row.created_at);
+      const offered = connectModules({ modules: modules as AccountModule[], health_consent });
       const allowed = offered.filter(({ key }) => row.read_modules.includes(key));
       const open = allowed.filter(({ closed }) => !closed);
       return {
