@@ -22,6 +22,7 @@ export function ConfirmDialog({
   pending = false,
   cancelLabel = "Anuluj",
   destructive = true,
+  hasTrash = destructive,
   extra,
 }: {
   open: boolean;
@@ -35,6 +36,7 @@ export function ConfirmDialog({
   pending?: boolean;
   cancelLabel?: string;
   destructive?: boolean;
+  hasTrash?: boolean;
   extra?: { label: string; onClick: () => void | Promise<void> };
 }) {
   const returnFocus = useReturnFocus();
@@ -92,7 +94,7 @@ export function ConfirmDialog({
               disabled={pending}
               onClick={() => void onConfirm()}
             >
-              {destructive && (
+              {hasTrash && (
                 <Trash2Icon aria-hidden="true" className="size-4" />
               )}
               {confirmLabel}

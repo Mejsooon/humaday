@@ -5,7 +5,7 @@ import { MODULE_KEYS, type AccountModule } from "@/features/modules/model";
 import { isPlan, type Plan } from "@/features/plan/limits";
 import type { Database } from "@/types/database";
 import type { AddressForm } from "./instructions";
-import { allowedSources, changeableModules, offeredModules, type ChangeModule, type SourceKey } from "./sources";
+import { allowedSources, changeableModules, MODULES, offeredModules, type ChangeModule, type SourceKey } from "./sources";
 
 // Grows with every change of what the consent text promises; an older consent has to be given again
 export const CONSENT_VERSION = 9;
@@ -49,7 +49,9 @@ export function readableWith(readModules: readonly string[], { modules, health_c
 }
 
 // Throws on a read error: loadModules returns every module then, and here that would open data without a consent
-export async function loadAccess(supabase: SupabaseClient<Database>, userId: string): Promise<Access> {
+//
+// isPerson: what the person may do with a change of a connected app, whatever the consent to the assistant says
+export async function loadAccess(supabase: SupabaseClient<Database>, userId: string, isPerson = false): Promise<Access> {
   const [profile, settings] = await Promise.all([
     supabase.from("profiles").select("assistant_enabled, plan, modules, address_form, health_consent").eq("user_id", userId).maybeSingle(),
     supabase.from("assistant_settings").select("consented_at, consent_version, read_modules, change_modules, web_search, returns_on, habit_review_on, memory_on, last_card_on").eq("user_id", userId).maybeSingle(),
@@ -62,16 +64,16 @@ export async function loadAccess(supabase: SupabaseClient<Database>, userId: str
   const consent = { consentedAt: settings.data?.consented_at ?? null, consentVersion: settings.data?.consent_version ?? null };
   const readModules = settings.data?.read_modules ?? [];
   const isCurrent = hasConsent(consent);
-  const { accountModules, readable, sources } = readableWith(isCurrent ? readModules : [], profile.data);
+  const { accountModules, readable, sources } = readableWith(isPerson ? Object.keys(MODULES) : isCurrent ? readModules : [], profile.data);
   return {
-    enabled: assistant_enabled === true,
+    enabled: isPerson || assistant_enabled === true,
     hasSettings: settings.data !== null,
     plan,
     ...consent,
     readModules,
     accountModules,
     sources,
-    changeModules: changeableModules(readable).filter((key) => settings.data?.change_modules.includes(key)),
+    changeModules: changeableModules(readable).filter((key) => isPerson || settings.data?.change_modules.includes(key)),
     webSearch: isCurrent && settings.data?.web_search === true,
     addressForm: form === "m" || form === "f" ? form : "neutral",
     returnsOn: isCurrent && settings.data?.returns_on === true,

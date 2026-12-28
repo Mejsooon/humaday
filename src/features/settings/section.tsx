@@ -291,6 +291,21 @@ export function Toggle({ label, checked, disabled = false, onChange }: { label: 
   );
 }
 
+// How much of a monthly limit is gone
+export function Used({ used, text = String(used), max, what, warn = false }: { used: number; text?: string; max: number; what: string; warn?: boolean }) {
+  return (
+    <div className="flex flex-col gap-2.5 px-6 pb-4">
+      <p className="m-0">
+        <b className="font-mono text-[30px] leading-[34px] font-semibold tracking-[-.03em] tabular-nums">{text}</b>
+        <small className="ml-1.5 text-[13px] text-muted-foreground">{`/ ${max} ${what} w tym miesiącu`}</small>
+      </p>
+      <span aria-hidden="true" className="block h-1.5 rounded-[2px] bg-brand/15">
+        <i className={cn("block h-full rounded-[2px]", warn ? "bg-[#b45309]" : "bg-brand")} style={{ width: `${Math.min(100, (used / max) * 100)}%` }} />
+      </span>
+    </div>
+  );
+}
+
 // Times "HH:MM" every `step` minutes; `extra` is a saved time outside the grid
 export function hourOptions(fromMin: number, toMin: number, step: number, extra?: string) {
   const list = Array.from({ length: Math.floor((toMin - fromMin) / step) + 1 }, (_, i) => {

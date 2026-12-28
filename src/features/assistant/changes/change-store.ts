@@ -61,6 +61,8 @@ export type ChangeView = {
   isExpired: boolean;
   // Made of the values that the person put on the card "Uzupełnij"
   isFilled?: true;
+  // The connected app that made it, only on the list of such changes
+  app?: string;
   // A meal plan, which has a card of its own. picks: as saved; null = never
   menu?: { card: MenuCard; picks: MenuPicks | null };
   // A made week or training, the same way
@@ -187,13 +189,23 @@ export async function loadConversationChanges(supabase: Db, userId: string, conv
   return (data as unknown as ChangeRow[]).filter((row) => !row.card.parent || row.applied_at !== null || row.state === "applying").map(toView);
 }
 
-// "Ostatnie zmiany" in Settings: what was applied within 30 days, also when it was undone later, the newest first
-export async function loadRecentRows(supabase: Db, userId: string): Promise<ChangeRow[]> {
+// "Ostatnie zmiany" in Settings: what the assistant or the connected apps applied within 30 days, also when it was
+// undone later, the newest first
+export async function loadRecentRows(supabase: Db, userId: string, by: "assistant" | "apps" = "assistant"): Promise<ChangeRow[]> {
   const since = `${addDays(new Date().toISOString().slice(0, 10), -KEPT_DAYS)}T00:00:00Z`;
-  const data = await readAllPages((first, last) =>
-    supabase.from("assistant_changes").select(VIEW_COLUMNS).eq("user_id", userId).gte("applied_at", since).order("applied_at", { ascending: false }).order("id", { ascending: true }).range(first, last),
-  );
+  const data = await readAllPages((first, last) => {
+    const query = supabase.from("assistant_changes").select(VIEW_COLUMNS).eq("user_id", userId).gte("applied_at", since);
+    return (by === "apps" ? query.not("connection_id", "is", null) : query.is("connection_id", null)).order("applied_at", { ascending: false }).order("id", { ascending: true }).range(first, last);
+  });
   return data as unknown as ChangeRow[];
+}
+
+// Also of apps that were disconnected later
+export async function loadAppChanges(supabase: Db, userId: string): Promise<ChangeView[]> {
+  const [rows, { data, error }] = await Promise.all([loadRecentRows(supabase, userId, "apps"), supabase.from("mcp_connections").select("id, client_name").eq("user_id", userId)]);
+  if (error) throw fail("apps", error.code);
+  const names = new Map(data.map(({ id, client_name }) => [id, client_name]));
+  return rows.map((row) => ({ ...toView(row), app: names.get(row.connection_id!) }));
 }
 
 // The newest meal plan or made plan of the conversation, for a question that changes a part of it. picks: what is saved

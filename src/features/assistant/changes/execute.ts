@@ -36,7 +36,9 @@ const INTERRUPTED = "Zapis się przerwał.";
 const LATER = "Odśwież za kilka minut.";
 
 // Why no change may be applied now; null = it may. The consent that counts is the one at this moment.
-export async function refusal(supabase: Db, userId: string, access: Access, ops: readonly OpKind[]): Promise<string | null> {
+// ofApp: a change of a connected app, brought back by the person. Such changes have a limit of their own.
+export async function refusal(supabase: Db, userId: string, access: Access, ops: readonly OpKind[], ofApp = false): Promise<string | null> {
+  if (ofApp) return ops.every((op) => access.changeModules.includes(moduleOf(op))) ? null : `Ten moduł jest teraz wyłączony albo brakuje zgody na dane o zdrowiu. ${UNCHANGED}`;
   if (!access.enabled || !ops.every((op) => access.changeModules.includes(moduleOf(op)))) return `Zmiany w tym module są wyłączone. Włączysz je w Ustawieniach. ${UNCHANGED}`;
   return (await isOverLimit(supabase, userId)) ? `Dziś jest już ${MAX_APPLIED_PER_DAY} zmian, więcej zrobisz jutro. ${UNCHANGED}` : null;
 }

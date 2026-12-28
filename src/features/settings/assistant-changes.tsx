@@ -1,6 +1,6 @@
 "use client";
 
-// "Ostatnie zmiany": what the assistant changed within 30 days, with the same undoing as on the cards in Rozmowy
+// "Ostatnie zmiany": what the assistant or the connected apps changed within 30 days, with the same undoing as on the cards in Rozmowy
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
@@ -52,7 +52,13 @@ function ChangeRow({ change, clock, ...callbacks }: { change: ChangeView; clock:
   );
 }
 
-export function RecentChanges({ changes, clock }: { changes: ChangeView[]; clock: Clock }) {
+const LISTS = {
+  assistant: { testId: "assistant-recent-card", nr: "06", description: "Wszystko, co asystent zmienił, z ostatnich 30 dni. Każdą zmianę możesz stąd cofnąć.", empty: "Gdy asystent coś zmieni, zobaczysz to tutaj i w rozmowie." },
+  apps: { testId: "app-changes-card", nr: "05", description: "Wszystko, co zmieniły połączone aplikacje, z ostatnich 30 dni. Cofniesz to stąd także po rozłączeniu.", empty: "Gdy połączona aplikacja coś zmieni, zobaczysz to tutaj." },
+};
+
+export function RecentChanges({ changes, clock, by = "assistant" }: { changes: ChangeView[]; clock: Clock; by?: keyof typeof LISTS }) {
+  const { empty, ...list } = LISTS[by];
   const { refresh } = useRouter();
   const [loaded, setLoaded] = React.useState(changes);
   const [shown, setShown] = React.useState(changes);
@@ -66,9 +72,9 @@ export function RecentChanges({ changes, clock }: { changes: ChangeView[]; clock
   const clicks = React.useRef(0);
   const reload = React.useCallback(async () => {
     const before = clicks.current;
-    const result = await listChanges().catch(() => null);
+    const result = await listChanges(by).catch(() => null);
     if (result?.ok && clicks.current === before) setShown(result.changes);
-  }, []);
+  }, [by]);
   React.useEffect(() => {
     const onFocus = () => void reload();
     window.addEventListener("focus", onFocus);
@@ -82,24 +88,22 @@ export function RecentChanges({ changes, clock }: { changes: ChangeView[]; clock
 
   function onResult(change: ChangeView) {
     clicks.current++;
-    setShown((list) => list.map((c) => (c.id === change.id ? change : c)));
+    setShown((list) => list.map((c) => (c.id === change.id ? { ...change, app: c.app } : c)));
     // Also the other screens, which show the plan
     if (change.state !== shown.find((c) => c.id === change.id)?.state) refresh();
   }
 
   return (
     <Section
-      testId="assistant-recent-card"
-      nr="06"
+      {...list}
       title="Ostatnie zmiany"
-      description="Wszystko, co asystent zmienił, z ostatnich 30 dni. Każdą zmianę możesz stąd cofnąć."
       meta={plPlural(shown.length, "zmiana", "zmiany", "zmian")}
     >
       <span role="status" className="sr-only">
         {said}
       </span>
       {shown.length === 0 ? (
-        <Row title="Brak zmian" description="Gdy asystent coś zmieni, zobaczysz to tutaj i w rozmowie." />
+        <Row title="Brak zmian" description={empty} />
       ) : (
         <div className="max-h-[560px] overflow-auto rounded-b-[12px]">
           {shown.map((change) => (

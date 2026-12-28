@@ -10,7 +10,7 @@ import { ModuleHeader } from "@/components/shell/module-header";
 import { hasConsent, isOutdated } from "@/features/assistant/access";
 import { loadEnabledAccess } from "@/features/assistant/load-chat";
 import { loadHistorySummary, loadUsage as loadAssistantUsage } from "@/features/assistant/load-conversations";
-import { loadRecentRows, toView } from "@/features/assistant/changes/change-store";
+import { loadAppChanges, loadRecentRows, toView } from "@/features/assistant/changes/change-store";
 import { loadGoalLinks, loadLinkOptions } from "@/features/assistant/memory/goal-links";
 import { GOAL_AREAS } from "@/features/assistant/memory/goals";
 import { loadMemories } from "@/features/assistant/memory/memory-store";
@@ -20,6 +20,9 @@ import { AppearanceCard } from "@/features/settings/appearance-card";
 import { AccountCard } from "@/features/settings/account-card";
 import { loadCalendarSettings } from "@/features/calendar/settings";
 import { CalendarSettingsCard } from "@/features/settings/calendar-card";
+import { ConnectionsTab } from "@/features/settings/connections-tab";
+import { MCP_PATH, mcpOrigin } from "@/features/mcp/config";
+import { loadConnections } from "@/features/mcp/load-connections";
 import { CategoriesCard } from "@/features/settings/categories-card";
 import { DesktopCard } from "@/features/settings/desktop-card";
 import { DeleteAccountCard } from "@/features/settings/delete-account-card";
@@ -195,11 +198,14 @@ const assistantEnabled = cache(async () => {
   return user ? await loadAssistantEnabled(supabase, user.id) : false;
 });
 
+// Where MCP is, or null when it is off here
+const mcpHere = cache(async () => mcpOrigin({ headers: await headers() }));
+
 // Read separately, so navigation does not wait for the profile
 async function TabsWithPlan({ active }: { active: SettingsTabSlug }) {
   await connection();
-  const [plan, assistant] = await Promise.all([accountPlan(), assistantEnabled()]);
-  return <SettingsTabs active={active} plan={plan} assistant={assistant} />;
+  const [plan, assistant, mcp] = await Promise.all([accountPlan(), assistantEnabled(), mcpHere()]);
+  return <SettingsTabs active={active} plan={plan} assistant={assistant} connections={mcp !== null} />;
 }
 
 async function Assistant() {
@@ -246,6 +252,21 @@ async function Assistant() {
   );
 }
 
+async function Connections() {
+  await connection();
+  const origin = await mcpHere();
+  if (!origin) notFound();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/logowanie");
+
+  const { timezone, today, clock } = await loadTripProfile(supabase, user.id);
+  const [connections, changes] = await Promise.all([loadConnections(supabase, user.id, { timezone, today }), loadAppChanges(supabase, user.id)]);
+  return <ConnectionsTab {...connections} address={`${origin}${MCP_PATH}`} changes={changes} clock={{ timezone, today, clock }} />;
+}
+
 async function PlanAndBilling() {
   await connection();
   const supabase = await createClient();
@@ -287,7 +308,7 @@ export default async function SettingsTabPage({
   const tab = SETTINGS_TABS.find((t) => t.slug === slug);
   if (!tab) notFound();
 
-  const tabContent = { ogolne: General, plan: PlanAndBilling, kalendarz: Calendar, sejf: Vault, powiadomienia: Notifications, asystent: Assistant };
+  const tabContent = { ogolne: General, plan: PlanAndBilling, kalendarz: Calendar, sejf: Vault, powiadomienia: Notifications, asystent: Assistant, polaczenia: Connections };
   return (
     <AutosaveProvider>
       <ModuleHeader title={tab.label} webParent="Ustawienia" webBefore={<AutosaveBadge />} />
