@@ -1,6 +1,6 @@
 # Stan projektu rhytm (aktualizuj na koniec każdego etapu)
 
-Ostatnia aktualizacja: 2026-12-27 (pamięć celów asystenta, PR 271). Skrócony 23.12: pełna historia etapów jest w dziennikach i w gicie (`git show 8658ab86:docs/superpowers/stan-projektu.md`).
+Ostatnia aktualizacja: 2026-12-28 (wybór modelu w Rozmowach, PR 277). Skrócony 23.12: pełna historia etapów jest w dziennikach i w gicie (`git show 8658ab86:docs/superpowers/stan-projektu.md`).
 
 ## Gdzie jesteśmy
 
@@ -11,11 +11,10 @@ Ostatnia aktualizacja: 2026-12-27 (pamięć celów asystenta, PR 271). Skrócony
 - **Bezpieczeństwo:** poprawki po przeglądzie, CSP bez nonce, zgoda na dane o zdrowiu i wiek 16+ są w `main` (PR 193–200).
 - **Aplikacja na Windows:** pakiety 1–5 z sześciu są w `main` (PR 206–211): okno, instalator bez podpisu, logowanie Google przez przeglądarkę, ikona przy zegarze, skróty, start z systemem, powiadomienia systemowe, widok 80%, wydania z tagu i aktualizacje w tle. Wszystkie pięć Mejson sprawdził (23–24.12), także aktualizację z 0.5.0 na 0.5.1. Wydania: GitHub Releases. Projekt: `specs/2026-12-23-aplikacja-desktopowa-design.md`.
 - **Nowa marka** „Humaday” jest w webie na produkcji (PR 264). Nazwa: `src/lib/brand.ts`, logo: `src/components/brand/logo-paths.ts`, ikony: `node scripts/brand/render.mjs`. Program na komputer ma ją w `main` (PR 268), pierwsze wydanie z nią to 0.6.0: nazwa, ikony, identyfikator `app.humaday.desktop` z dawnym `guid` instalatora, więc aktualizacja zastępuje 0.5.1. Osobne etapy: telefon, adresy i domeny, baza. Web działa na `humaday.app` od 27.12; stary adres `rhytm-v2.vercel.app` musi działać dalej, bo używają go telefon i program do wersji 0.6.0. Program od 0.7.0 otwiera `humaday.app`.
-- **Asystent** działa tylko na kontach z `profiles.assistant_enabled`. Od 27.12 zna cele i ich powody, bierze je pod uwagę w radach i sam zaczyna rozmowę z powiadomienia (PR 271). Zgoda ma wersję 8, prawnik jej jeszcze nie widział. Ekrany telefonu do tego robi osobny czat; serwer ma dla nich `saveOnboardingAnswers`.
+- **Asystent** działa tylko na kontach z `profiles.assistant_enabled`. Od 27.12 zna cele i ich powody, bierze je pod uwagę w radach i sam zaczyna rozmowę z powiadomienia (PR 271). W Rozmowach można wybrać model (PR 277): Sonnet 5.6 (domyślny, klucz Anthropic) albo GPT-6.1 Terra (Vercel AI Gateway); Sonnet 5.6 czeka na pierwsze pytanie na żywo. Zgoda ma wersję 9, prawnik jej jeszcze nie widział. Ekrany telefonu do tego robi osobny czat; serwer ma dla nich `saveOnboardingAnswers`.
 
 ## W toku
 
-- `feat/assistant-terra`: wybór modelu w Rozmowach: Sonnet 5.6 (domyślny, klucz Anthropic) albo GPT-6.1 Terra (Vercel AI Gateway), zgoda w wersji 9. Gotowe do decyzji, bez migracji. Sonnet 5.6 niesprawdzony na żywo; Terra po małej płatnej próbie.
 - `docs/strona-asystent-plany` (PR 144): dzienniki strony, filmów i rolek z innych rozmów. Nie zamykać ani nie usuwać, bo tych wpisów nie ma w `main`. Scalenie wymaga połączenia dzienników z 19 i 21–23.12.
 - `docs/makiety-dzis-2212`: makiety telefonu i ich dziennik, osobna rozmowa.
 
