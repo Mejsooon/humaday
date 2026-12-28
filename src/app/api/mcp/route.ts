@@ -2,10 +2,11 @@ import { createMcpHandler, withMcpAuth } from "mcp-handler";
 
 import { mcpOrigin } from "@/features/mcp/config";
 import { readConnection, type Connection } from "@/features/mcp/connection";
-import { addTools, INSTRUCTIONS } from "@/features/mcp/server";
+import { addTools, instructionsFor } from "@/features/mcp/server";
 import { APP_NAME } from "@/lib/brand";
 
-export const maxDuration = 60;
+// A change of twenty things carries on when the app stops waiting
+export const maxDuration = 170;
 
 async function serve(request: Request): Promise<Response> {
   const origin = await mcpOrigin(request);
@@ -19,7 +20,8 @@ async function serve(request: Request): Promise<Response> {
   }
   const handler = createMcpHandler((server) => addTools(server, connection!), {
     serverInfo: { name: APP_NAME, version: "1.0.0" },
-    instructions: INSTRUCTIONS,
+    // Without a connection the handler does not run
+    instructions: connection ? instructionsFor(connection) : undefined,
     maxSubscriptions: 0,
     telemetry: false,
   });

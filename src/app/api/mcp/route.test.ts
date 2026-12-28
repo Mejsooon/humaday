@@ -16,6 +16,7 @@ const OTHER_KEYS = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const USER = "00000000-0000-0000-0000-000000000001";
 const APP = "00000000-0000-0000-0000-000000000002";
+const LINK = "00000000-0000-4000-8000-000000000003";
 
 function tokenOf(claims: object = {}, key = KEYS.privateKey, kid = "k1") {
   const body = `${encode({ alg: "ES256", kid })}.${encode({ iss: `${SUPABASE}/auth/v1`, sub: USER, aud: "authenticated", role: "authenticated", client_id: APP, exp: Math.floor(Date.now() / 1000) + 600, ...claims })}`;
@@ -23,7 +24,7 @@ function tokenOf(claims: object = {}, key = KEYS.privateKey, kid = "k1") {
 }
 
 const ALL = ["calendar", "projects", "sport", "habits", "money", "learn", "travel", "food"];
-const db = { modules: ALL as string[], health: true as boolean | null, refusal: null as null | { status: number; message: string }, usage: { ok: true } as object, keysDown: false, sent: [] as { url: string; method: string; headers: Headers }[] };
+const db = { modules: ALL as string[], changes: [] as string[], health: true as boolean | null, refusal: null as null | { status: number; message: string }, usage: { ok: true, day: "2026-12-28" } as object, keysDown: false, sent: [] as { url: string; method: string; headers: Headers }[] };
 const network = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   if (url.includes("jwks")) {
@@ -32,15 +33,18 @@ const network = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   }
   const sent = new Headers(init?.headers);
   db.sent.push({ url, method: init?.method ?? "GET", headers: sent });
-  if (url.includes("/rpc/use_mcp")) return Response.json(db.usage);
+  if (/\/rpc\/(use|return)_mcp/.test(url)) return Response.json(db.usage);
   if (sent.get("x-mcp-secret") !== "s3cret") return Response.json({ code: "PT403", message: "app_refused" }, { status: 403 });
   if (db.refusal) return Response.json({ code: "PT", message: db.refusal.message }, { status: db.refusal.status });
   const isOne = sent.get("accept")?.includes("pgrst.object");
-  if (url.includes("/mcp_connections")) return Response.json(isOne ? { read_modules: db.modules } : [{ read_modules: db.modules }]);
+  if (url.includes("/mcp_connections")) return Response.json(((row) => (isOne ? row : [row]))({ id: LINK, read_modules: db.modules, change_modules: db.changes }));
   if (url.includes("/profiles")) {
     const profile = { modules: ["odzywianie", "projekty", "pieniadze", "nauka", "podroze"], health_consent: db.health, weight_kg: 70, timezone: "Europe/Warsaw" };
     return Response.json(isOne ? profile : [profile]);
   }
+  if (url.includes("/auth/v1/user")) return Response.json({ id: USER, aud: "authenticated" });
+  if (url.includes("/assistant_changes") && init?.method === "POST") return Response.json({ state: "open", undo: null, after: null, applied_at: null, created_at: new Date().toISOString(), ...JSON.parse(String(init.body)) });
+  if (url.includes("/assistant_changes") && init?.method === "PATCH") return Response.json([{ id: "x" }]);
   if (url.includes("/money_settings")) return Response.json(isOne ? { default_account_id: "a" } : [{ default_account_id: "a" }]);
   if (url.includes("/sleep_logs")) return Response.json([{ id: "n", user_id: USER, date: new Date().toISOString().slice(0, 10), slept_at: "23:00:00", woke_at: "07:00:00", feeling: 2, wakeups: null, tags: [], note: "Koszmar", created_at: "2026-01-01T00:00:00Z" }]);
   return Response.json(isOne ? null : []);
@@ -61,7 +65,7 @@ async function rpc(method: string, params: object, token: string | null = tokenO
 const read = (module: string, token?: string | null) => rpc("tools/call", { name: "read", arguments: { module } }, token);
 
 beforeEach(() => {
-  Object.assign(db, { modules: ALL, health: true, refusal: null, usage: { ok: true }, keysDown: false, sent: [] });
+  Object.assign(db, { modules: ALL, changes: [], health: true, refusal: null, usage: { ok: true, day: "2026-12-28" }, keysDown: false, sent: [] });
   vi.stubGlobal("fetch", network);
   vi.spyOn(console, "error").mockImplementation(() => {});
   for (const [name, value] of Object.entries({ MCP_ENABLED: "1", MCP_SECRET: "s3cret", NEXT_PUBLIC_SITE_URL: "https://humaday.app", NEXT_PUBLIC_SUPABASE_URL: SUPABASE, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "pk", SUPABASE_SECRET_KEY: "sk" })) vi.stubEnv(name, value);
@@ -127,10 +131,28 @@ describe("who gets in", () => {
 });
 
 describe("tools", () => {
-  it("are only for reading and say so", async () => {
+  it("without the consent to changes are only for reading and say so", async () => {
     const { result } = await rpc("tools/list", {});
     expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual(["find_foods", "read"]);
     for (const tool of result.tools) expect(tool.annotations.readOnlyHint).toBe(true);
+  });
+
+  it("with the consent to changes only confirm is marked as destructive", async () => {
+    db.changes = ["calendar"];
+    const { result } = await rpc("tools/list", {});
+    const hints = Object.fromEntries(result.tools.map((t: { name: string; annotations: object }) => [t.name, t.annotations]));
+    expect(Object.keys(hints).sort()).toEqual(["act", "change", "confirm", "find_foods", "read"]);
+    expect(hints).toMatchObject({ read: { readOnlyHint: true }, change: { readOnlyHint: false, destructiveHint: false }, confirm: { destructiveHint: true } });
+  });
+
+  it("the actions of the app write with our secret too", async () => {
+    db.changes = ["calendar"];
+    const date = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    await rpc("tools/call", { name: "change", arguments: { changes: [{ kind: "add_block", title: "Test", date, start: "10:00" }] } });
+    // createBlock() makes its own client
+    expect(db.sent.some(({ url, method }) => method === "POST" && url.includes("/rest/v1/blocks"))).toBe(true);
+    const own = db.sent.filter(({ url }) => !/_mcp/.test(url));
+    expect(own.filter(({ headers }) => headers.get("x-mcp-secret") !== "s3cret").map(({ url }) => url)).toEqual([]);
   });
 
   it("reads a module and starts with the day", async () => {

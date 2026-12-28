@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { closedAccountPath, readAccountState } from "@/lib/auth/account-state";
 import { bearerToken } from "@/lib/auth/bearer";
 import type { Database } from "@/types/database";
+import { currentAppClient } from "./app-client";
 import { cookieFetch } from "./cookie-fetch";
 import { SHORT_SESSION_COOKIE, sessionCookieOptions } from "./session-cookie";
 import { createTokenClient } from "./token-client";
@@ -32,6 +33,9 @@ async function readClosedPath(supabase: SupabaseClient<Database>): Promise<strin
 // the account is checked here too. `anyState`: only for signing in and out and the screens of a closed account.
 // The phone app is checked by the name of the function (features/phone/handle.ts).
 export async function createClient({ anyState = false }: { anyState?: boolean } = {}) {
+  const appClient = currentAppClient();
+  if (appClient) return appClient;
+
   const requestHeaders = await headers();
   // Signing in goes through the Next server, so without this GoTrue would save the server's user-agent (node) in
   // auth.sessions, and the settings would list every session as an unknown browser.
