@@ -3,6 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { appAt, isRequestId, type App } from "./connect-path";
 import { connectModules, MCP_CONSENT_VERSION, type ConnectModule } from "./consent";
+import { isMcpFor } from "./switch";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -12,13 +13,18 @@ export type ConnectRequest =
   | { kind: "unknown"; host: string }
   | { kind: "expired" };
 
+const isOutage = ({ status }: { status?: number }) => !(status && status >= 400 && status < 500 && status !== 429);
+
 // Supabase answers 4xx for a request that is old, used or of another person. An outage throws.
 export async function readConnectRequest(supabase: Supabase, id: unknown): Promise<ConnectRequest> {
   if (!isRequestId(id)) return { kind: "expired" };
+  const { data: person, error: personError } = await supabase.auth.getUser();
+  if (personError && isOutage(personError)) throw new Error(`Connect request, person: ${personError.status}`);
+  if (!person.user || !isMcpFor(person.user.id)) return { kind: "expired" };
   const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(id);
   if (error) {
-    if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) return { kind: "expired" };
-    throw new Error(`Connect request: ${error.status}`);
+    if (isOutage(error)) throw new Error(`Connect request: ${error.status}`);
+    return { kind: "expired" };
   }
   // Supabase remembers an earlier approval and lets the app in without asking
   if (!("authorization_id" in data)) {

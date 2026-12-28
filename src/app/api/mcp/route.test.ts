@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 
 describe("the switch", () => {
-  it.each([["MCP_ENABLED", ""], ["MCP_ENABLED", "0"], ["MCP_SECRET", ""]])("%s = %j: neither address exists", async (name, value) => {
+  it.each([["MCP_ENABLED", ""], ["MCP_ENABLED", "0"], ["MCP_ENABLED", "true, demo@example.com"], ["MCP_ENABLED", "1,"], ["MCP_SECRET", ""]])("%s = %j: neither address exists", async (name, value) => {
     vi.stubEnv(name, value);
     expect((await read("calendar")).status).toBe(404);
     expect((await metadata(new Request("https://humaday.app/x", { headers: { host: "humaday.app" } }))).status).toBe(404);
@@ -80,6 +80,17 @@ describe("the switch", () => {
     expect((await OPTIONS(new Request("https://humaday.app/api/mcp", { method: "OPTIONS", headers: { host: "humaday.app" } }))).status).toBe(404);
     expect((await preflight(new Request("https://humaday.app/x", { method: "OPTIONS", headers: { host: "humaday.app" } }))).status).toBe(404);
     expect(db.sent).toEqual([]);
+  });
+
+  it("on for chosen accounts: only their apps get in", async () => {
+    const OTHER = "22222222-2222-4222-8222-222222222222";
+    for (const list of [OTHER, `1,${OTHER}`]) {
+      vi.stubEnv("MCP_ENABLED", list);
+      expect((await read("calendar")).status).toBe(401);
+    }
+    expect(db.sent).toEqual([]);
+    vi.stubEnv("MCP_ENABLED", `${OTHER}, ${USER.toUpperCase()}`);
+    expect((await read("calendar")).status).toBe(200);
   });
 
   it("the old address of the app does not get it", async () => {
