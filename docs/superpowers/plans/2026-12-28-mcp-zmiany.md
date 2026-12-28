@@ -30,7 +30,7 @@
 - [x] Testy: zapis i cofnięcie, usuwanie dopiero po `confirm`, cudzy i stary numer, moduł bez pozwolenia, limity, zwrot po nieudanej zmianie, sekret w każdym zapytaniu.
 - [x] Próba na prawdziwej aplikacji z oficjalnym klientem MCP.
 - [x] Przegląd bezpieczeństwa przez osobnego recenzenta.
-- [x] 42 polecenia z prawdziwym modelem. Kosztuje, więc dopiero po zgodzie Mejsona.
+- [ ] 42 polecenia z prawdziwym modelem. Kosztuje, więc dopiero po zgodzie Mejsona.
 
 ## Poza pakietem
 
