@@ -18,7 +18,7 @@ Ostatnia aktualizacja: 2026-12-28 (wybór modelu w Rozmowach, PR 277). Skrócony
 - `docs/strona-asystent-plany` (PR 144): dzienniki strony, filmów i rolek z innych rozmów. Nie zamykać ani nie usuwać, bo tych wpisów nie ma w `main`. Scalenie wymaga połączenia dzienników z 19 i 21–23.12.
 - `feat/separate-consents` (PR 291): osobne zgody dla asystenta i połączeń, czeka na „scal do main”.
 - `docs/no-assistant-mockups` (PR 292, wychodzi z PR 291): zaakceptowana makieta bez wbudowanego asystenta.
-- `feat/no-assistant` (wychodzi z PR 292): web bez wbudowanego asystenta, „Zapytaj” otwiera Claude. Projekt: `specs/2026-12-28-bez-asystenta-design.md`. Migracja `20270126100000_plan_nudges` idzie po wdrożeniu kodu.
+- `feat/no-assistant` (PR 293, wychodzi z PR 292): web bez wbudowanego asystenta, „Zapytaj” otwiera Claude. Projekt: `specs/2026-12-28-bez-asystenta-design.md`. Migracja `20270126100000_plan_nudges` idzie po wdrożeniu kodu.
 - `docs/makiety-dzis-2212`: makiety telefonu i ich dziennik, osobna rozmowa.
 
 ## Dalej
