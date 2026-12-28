@@ -11,6 +11,7 @@ import { createTokenClient } from "@/lib/supabase/token-client";
 import type { Database } from "@/types/database";
 import { authServer } from "./config";
 import { MCP_CONSENT_VERSION } from "./consent";
+import { isMcpFor } from "./switch";
 
 export type Connection = {
   id: string;
@@ -43,6 +44,7 @@ export async function readConnection(request: Request): Promise<Connection | nul
   // The session of a person has no client_id, and it must not be given to an app
   if (!claims || claims.iss !== authServer() || typeof claims.client_id !== "string") return null;
   const { sub: userId, client_id: clientId } = claims;
+  if (!isMcpFor(userId)) return null;
 
   // The database lets this token in only with the secret, an open connection and a live session (check_request)
   const headers = { "x-mcp-secret": process.env.MCP_SECRET! };

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { CONNECT_COOKIE, CONNECT_PATH, CONNECT_SECONDS, connectPath, isRequestId } from "@/features/mcp/connect-path";
 import { checkPhone, refuse } from "@/features/phone/check-phone";
 import { PHONE_ACCOUNT_PATH, PHONE_PATH, VERSION_HEADER } from "@/features/phone/contract";
+import { isMcpOn } from "@/features/mcp/switch";
 import { isTooOld } from "@/features/phone/version";
 import { readAccountState } from "@/lib/auth/account-state";
 import { bearerToken } from "@/lib/auth/bearer";
@@ -68,7 +69,7 @@ export async function proxy(request: NextRequest) {
   // visit to the app
   const { pathname, searchParams } = request.nextUrl;
   const waiting = request.cookies.get(CONNECT_COOKIE)?.value;
-  const comesBack = !decision && process.env.MCP_ENABLED === "1" && pathname === "/dzis" && request.method === "GET" && isRequestId(waiting);
+  const comesBack = !decision && isMcpOn() && pathname === "/dzis" && request.method === "GET" && isRequestId(waiting);
 
   if (!decision && !comesBack) {
     // On the screen already, so the next visit to the app must not come back here
@@ -87,7 +88,7 @@ export async function proxy(request: NextRequest) {
   }
   const requested = searchParams.get("authorization_id");
   if (comesBack) redirect.cookies.delete(CONNECT_COOKIE);
-  else if (process.env.MCP_ENABLED === "1" && pathname === CONNECT_PATH && isRequestId(requested))
+  else if (isMcpOn() && pathname === CONNECT_PATH && isRequestId(requested))
     redirect.cookies.set(CONNECT_COOKIE, requested, { httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", maxAge: CONNECT_SECONDS, path: "/" });
   return redirect;
 }

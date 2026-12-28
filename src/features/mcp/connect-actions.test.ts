@@ -20,6 +20,7 @@ function fake({ redirect = CLAUDE, details, approve, profile = {}, grants = [] a
   const saved: Record<string, unknown>[] = [];
   const supabase = {
     auth: {
+      getUser: async () => ({ data: { user: { id: "u1" } }, error: null }),
       oauth: {
         getAuthorizationDetails: async () => details ?? { data: { authorization_id: ID, redirect_uri: redirect, client: { id: "c1", name: "Claude" }, user: { id: "u1", email: "a@b.pl" }, scope: "" }, error: null },
         approveAuthorization: async () => (sent.push("approve"), approve ?? { data: { redirect_url: `${CLAUDE}?code=1&state=2` }, error: null }),
@@ -50,7 +51,17 @@ function fake({ redirect = CLAUDE, details, approve, profile = {}, grants = [] a
 
 beforeEach(() => {
   state.on = true;
+  vi.stubEnv("MCP_ENABLED", "1");
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+it("with MCP on only for chosen accounts another person cannot connect", async () => {
+  vi.stubEnv("MCP_ENABLED", "11111111-1111-4111-8111-111111111111");
+  const { sent, supabase } = fake();
+  expect(await readConnectRequest(supabase, ID)).toEqual({ kind: "expired" });
+  expect((await approveConnection({ id: ID, read: ["calendar"], change: [] })).ok).toBe(false);
+  expect((await denyConnection(ID)).ok).toBe(false);
+  expect(sent).toEqual([]);
 });
 
 describe("where an app may go back", () => {

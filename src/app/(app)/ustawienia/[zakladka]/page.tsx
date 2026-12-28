@@ -23,6 +23,7 @@ import { CalendarSettingsCard } from "@/features/settings/calendar-card";
 import { ConnectionsTab } from "@/features/settings/connections-tab";
 import { MCP_PATH, mcpOrigin } from "@/features/mcp/config";
 import { loadConnections } from "@/features/mcp/load-connections";
+import { isMcpFor } from "@/features/mcp/switch";
 import { CategoriesCard } from "@/features/settings/categories-card";
 import { DesktopCard } from "@/features/settings/desktop-card";
 import { DeleteAccountCard } from "@/features/settings/delete-account-card";
@@ -198,8 +199,16 @@ const assistantEnabled = cache(async () => {
   return user ? await loadAssistantEnabled(supabase, user.id) : false;
 });
 
-// Where MCP is, or null when it is off here
-const mcpHere = cache(async () => mcpOrigin({ headers: await headers() }));
+// Where MCP is, or null when it is off here or for this account
+const mcpHere = cache(async () => {
+  const origin = await mcpOrigin({ headers: await headers() });
+  if (!origin) return null;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user && isMcpFor(user.id) ? origin : null;
+});
 
 // Read separately, so navigation does not wait for the profile
 async function TabsWithPlan({ active }: { active: SettingsTabSlug }) {
