@@ -84,7 +84,7 @@ export function HealthCard({
         open={confirming}
         onOpenChange={setConfirming}
         title="Cofnąć zgodę na dane o zdrowiu?"
-        description="Sport, sen, Odżywianie, waga i wzrost znikną od razu, a po 30 dniach skasujemy je na stałe. Do tego czasu możesz je pobrać w eksporcie danych albo włączyć zgodę i wrócą. Asystent przestanie korzystać z pamięci. Rozmowy z nim zostają, usuniesz je osobno."
+        description="Sport, sen, Odżywianie, waga i wzrost znikną od razu, a po 30 dniach skasujemy je na stałe. Do tego czasu możesz je pobrać w eksporcie danych albo włączyć zgodę i wrócą. Połączone aplikacje, na przykład Claude, też stracą do nich dostęp."
         error={error}
         pending={pending}
         confirmLabel="Cofnij zgodę"

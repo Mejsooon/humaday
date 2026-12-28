@@ -5,10 +5,13 @@ import { connection } from "next/server";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { ChatScreen } from "@/features/assistant/chat-screen";
 import { loadChat } from "@/features/assistant/load-chat";
+import { isAssistantInApp } from "@/features/assistant/in-app";
 import { createClient } from "@/lib/supabase/server";
 
 async function Chat({ children }: { children: ReactNode }) {
   await connection();
+  // Older notifications still lead here
+  if (!isAssistantInApp()) redirect("/dzis");
   const supabase = await createClient();
   const {
     data: { user },

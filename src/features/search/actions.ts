@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { todayIso } from "@/components/controls/calendar-math";
+import { isAssistantInApp } from "@/features/assistant/in-app";
 import { hasAssistant } from "@/features/assistant/load-chat";
 import { expandOccurrences } from "@/features/calendar/occurrences";
 import type { BlockRow, ExceptionRow } from "@/features/calendar/occurrences";
@@ -235,7 +236,7 @@ export async function searchAll(q: string): Promise<SearchResult> {
         .or(`title.ilike.${quotedPattern},code.ilike.${quotedPattern}`)
         .order("created_at", { ascending: false })
         .limit(LIMIT),
-      matchesChat && hasAssistant(supabase, user.id).catch(() => false),
+      matchesChat && isAssistantInApp() && hasAssistant(supabase, user.id).catch(() => false),
     ]);
 
   if (

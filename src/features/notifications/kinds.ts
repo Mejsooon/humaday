@@ -56,8 +56,8 @@ export const KIND_GROUPS = [
     ],
   },
   {
-    module: "Asystent",
-    kinds: [{ key: "nudge", title: "Gdy coś nie wychodzi", description: "Gdy coś nie wyjdzie trzeci raz albo plan kłóci się z celem. Kliknięcie otwiera rozmowę; najwyżej 2 w tygodniu" }],
+    module: "Plan",
+    kinds: [{ key: "nudge", title: "Gdy coś nie wychodzi", description: "Gdy coś nie wyjdzie albo zmieni termin trzeci raz. Kliknięcie otwiera to miejsce; najwyżej 2 w tygodniu" }],
   },
 ] as const;
 

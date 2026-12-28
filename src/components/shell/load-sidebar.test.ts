@@ -51,6 +51,7 @@ function fakeDb(tables: Record<string, ReturnType<typeof fakeTable>>) {
 describe("loadSidebar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("ASSISTANT_IN_APP", "1");
     loadCalendar.mockResolvedValue({ blocks: [], exceptions: [], sport: [] });
     expandOccurrences.mockReturnValue([]);
     loadSubscriptions.mockResolvedValue(null);
@@ -69,6 +70,9 @@ describe("loadSidebar", () => {
     const load = (profile: Parameters<typeof fakeTable>[0]) => loadSidebar(fakeDb({ profiles: fakeTable(profile) }) as never, "u1", NOW);
     expect((await load({ single: { assistant_enabled: true } })).assistant).toBe(true);
     expect((await load({ single: { assistant_enabled: false } })).assistant).toBe(false);
+    vi.stubEnv("ASSISTANT_IN_APP", "");
+    expect((await load({ single: { assistant_enabled: true } })).assistant).toBe(false);
+    vi.stubEnv("ASSISTANT_IN_APP", "1");
     expect((await load({ single: null, error: { code: "42703" } })).assistant).toBe(false);
   });
 

@@ -30,6 +30,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
+vi.mock("@/features/mcp/load-ask", () => ({ loadAskInClaude: async () => null }));
 vi.mock("@/features/pages/load-pages", () => ({ loadPages: async () => [] }));
 vi.mock("@/features/profile/avatar-url", () => ({
   getAvatarUrl: async () => null,

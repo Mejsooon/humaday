@@ -152,41 +152,16 @@ describe("account dialogs", () => {
     expect(screen.queryByRole("button", { name: /Przejdź na Pro/ })).not.toBeInTheDocument();
   });
 
-  describe("plan with the assistant", () => {
+  it("the connected apps are a part of the plans only where they can be connected, and nobody can buy Ultra", () => {
     const usage = { modules: 2, subscriptions: 2, learn: 1, projects: 8, passwords: 0, recipes: 0, trips: 0, pages: 1, habits: 4, templates: 0 };
-
-    it("Ultra account has no limits and nothing to buy", () => {
-      render(<PlanView plan="ultra" usage={usage} assistant />);
-      expect(screen.getByText("Humaday Ultra")).toBeInTheDocument();
-      expect(screen.getByText("bez limitu")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /Przejdź na/ })).not.toBeInTheDocument();
-    });
-
-    it("Ultra stays hidden without the assistant", () => {
-      const { rerender } = render(<PlanView plan="free" usage={usage} />);
-      for (const plan of ["free", "pro"] as const) {
-        rerender(<PlanView plan={plan} usage={usage} />);
-        expect(screen.queryByText(/Ultra/)).not.toBeInTheDocument();
-        expect(screen.queryByText(/Asystent/)).not.toBeInTheDocument();
-      }
-    });
-
-    it("the Ultra dialog shows the Ultra price for the chosen period", async () => {
-      render(<PlanView plan="free" usage={usage} assistant />);
-      expect(screen.getByRole("columnheader", { name: "Ultra" })).toBeInTheDocument();
-      expect(screen.getByText("Asystent · ułożone plany")).toBeInTheDocument();
-      await user.click(screen.getByRole("radio", { name: /Rocznie/ }));
-      await user.click(screen.getByRole("button", { name: "Przejdź na Ultra · 590 zł / rok" }));
-      expect(screen.getByRole("dialog")).toHaveTextContent("Humaday Ultra");
-      expect(screen.getByRole("dialog")).toHaveTextContent("590 zł");
-      expect(screen.getByRole("dialog")).toHaveTextContent("Płatności będą dostępne wkrótce");
-    });
-
-    it("a Pro account can open the same dialog from the Ultra row", async () => {
-      render(<PlanView plan="pro" usage={usage} assistant />);
-      expect(screen.getByText("Ultra · 59 zł / mies.")).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Przejdź na Ultra" }));
-      expect(screen.getByRole("dialog")).toHaveTextContent("59 zł");
-    });
+    const { rerender } = render(<PlanView plan="free" usage={usage} />);
+    expect(screen.queryByText(/Claude/)).not.toBeInTheDocument();
+    rerender(<PlanView plan="free" usage={usage} connections />);
+    expect(screen.getByRole("row", { name: "Claude i ChatGPT · zmiany 25 / mies. bez limitu" })).toBeInTheDocument();
+    expect(screen.queryByText(/Ultra/)).not.toBeInTheDocument();
+    // An account that already has it keeps it
+    rerender(<PlanView plan="ultra" usage={usage} connections />);
+    expect(screen.getByText("Humaday Ultra")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Przejdź na/ })).not.toBeInTheDocument();
   });
 });

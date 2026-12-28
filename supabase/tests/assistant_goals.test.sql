@@ -66,8 +66,8 @@ select is(pg_temp.evening('2026-12-10', '17:59'), '{}'::text[], 'not before 18:0
 select is(pg_temp.evening('2026-12-10'), array['Nauka: nie wyszło trzeci raz'], 'three times: one notification');
 select is(pg_temp.evening('2026-12-10', '18:06'), array['Nauka: nie wyszło trzeci raz'], 'the next run of the same evening adds nothing');
 select is(pg_temp.evening('2026-12-11'), array['Nauka: nie wyszło trzeci raz'], 'the same thing does not come back the next day');
-select ok((select n.facts ->> 'times' = '3' and n.facts -> 'reasons' = '["tired"]' and not n.is_health and nt.url = '/rozmowy/' || n.id
-  from public.assistant_nudges as n join public.notifications as nt on nt.ref = n.id::text where n.user_id = pg_temp.a()), 'the facts and the address of the conversation');
+select ok((select n.facts ->> 'times' = '3' and n.facts -> 'reasons' = '["tired"]' and not n.is_health and nt.url = '/kalendarz?widok=dzien&data=2026-12-10' and nt.body not like 'Asystent%'
+  from public.assistant_nudges as n join public.notifications as nt on nt.ref = n.id::text where n.user_id = pg_temp.a()), 'the facts and the address of the next one in the plan');
 
 -- A second topic, and then the limit of the week
 insert into public.workout_templates (id, user_id, name, plan_since) values ('00000000-0000-0000-0000-0000000db0f1', pg_temp.a(), 'Interwały', '2026-12-01');
@@ -75,12 +75,14 @@ insert into public.sport_sessions (user_id, type, title, start_local, template_i
 select pg_temp.a(), 'gym', 'Interwały', d.day + time '17:00', '00000000-0000-0000-0000-0000000db0f1', d.day + time '20:00'
 from unnest(array[date '2026-12-06', date '2026-12-08', date '2026-12-10']) as d (day);
 select is(pg_temp.evening('2026-12-11'), array['Nauka: nie wyszło trzeci raz', 'Interwały: nie wyszło trzeci raz'], 'a training that did not work out three times');
+select is((select nt.url from public.notifications as nt where nt.user_id = pg_temp.a() and nt.kind = 'nudge' and nt.title like 'Interwały%'), '/sport', 'it opens Sport');
 insert into public.blocks (id, user_id, title, start_local, duration_min, timezone, updated_at)
 values ('00000000-0000-0000-0000-0000000db002', pg_temp.a(), 'Projekt', '2026-12-20 10:00', 60, 'UTC', '2026-12-01');
 insert into public.block_statuses (block_id, user_id, occurrence_date, moves, moved_at)
 values ('00000000-0000-0000-0000-0000000db002', pg_temp.a(), '2026-12-20', 3, '2026-12-11 12:00');
 select is(cardinality(pg_temp.evening('2026-12-12')), 2, 'a third one in the week waits');
 select is((pg_temp.evening('2026-12-17'))[3], 'Projekt: przełożone trzeci raz', 'and comes in the next week');
+select is((select nt.url from public.notifications as nt where nt.user_id = pg_temp.a() and nt.kind = 'nudge' and nt.title like 'Projekt%'), '/kalendarz?widok=dzien&data=2026-12-20', 'on the day where the block stands now');
 
 -- Without the consent to health data the training disappears together with its row
 update public.profiles as p set age_confirmed_at = now(), health_consent = false, health_consent_version = 1 where p.user_id = pg_temp.a();
@@ -94,11 +96,17 @@ update public.profiles as p set health_consent = true, health_consent_version = 
 
 -- Switches
 select pg_temp.forget();
-update public.assistant_settings as s set consent_version = 7 where s.user_id = pg_temp.a();
-select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'the older consent does not tell about it');
-update public.assistant_settings as s set consent_version = 8, returns_on = false where s.user_id = pg_temp.a();
-select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'returns are off');
-update public.assistant_settings as s set returns_on = true where s.user_id = pg_temp.a();
+update public.profiles as p set assistant_enabled = false where p.user_id = pg_temp.a();
+delete from public.assistant_settings as s where s.user_id = pg_temp.a();
+select is(pg_temp.evening('2026-12-10'), array['Nauka: nie wyszło trzeci raz'], 'it needs neither the assistant nor the consent to it');
+-- Two in a row that nobody read wait longer than one that was read
+insert into public.assistant_nudges (id, user_id, topic, for_date, facts, is_health) values
+  ('00000000-0000-0000-0000-0000000dc001', pg_temp.a(), 'block:00000000-0000-0000-0000-0000000db001', '2026-11-05', '{}', false);
+update public.assistant_nudges as n set for_date = '2026-11-22' where n.user_id = pg_temp.a() and n.for_date = '2026-12-10';
+select is(cardinality(pg_temp.evening('2026-12-10')), 1, 'two that were not read: silence');
+update public.notifications as n set read_at = now() where n.user_id = pg_temp.a() and n.kind = 'nudge';
+select is(cardinality(pg_temp.evening('2026-12-10')), 2, 'one of them was read: it comes again');
+select pg_temp.forget();
 insert into public.notification_settings (user_id, nudge_enabled) values (pg_temp.a(), false)
 on conflict (user_id) do update set nudge_enabled = false;
 select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'the own switch is off');
@@ -127,19 +135,13 @@ select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'nor do the moves before 
 delete from public.block_statuses as s where s.block_id = '00000000-0000-0000-0000-0000000db002';
 
 -- ---------- Goals ----------
+update public.profiles as p set assistant_enabled = true where p.user_id = pg_temp.a();
 insert into public.trips (id, user_id, title, country, start_date, end_date, budget, created_at)
 values ('00000000-0000-0000-0000-0000000db0a1', pg_temp.a(), 'Lizbona', 'PT', '2027-03-12', '2027-03-14', 3000, '2026-12-10 12:00');
-select is(pg_temp.evening('2026-12-10'), array['„Lizbona” i „Camera” w tym samym czasie'], 'a trip that takes most of what the goal needs');
-select pg_temp.forget();
-update public.trips as t set budget = 2000 where t.user_id = pg_temp.a();
-select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'a smaller one does not matter');
-
-update public.assistant_memories as m set is_main = true where m.id = '00000000-0000-0000-0000-0000000d0001';
-delete from public.workout_templates as t where t.user_id = pg_temp.a();
-select is(pg_temp.evening('2026-12-10'), array['Race'], 'the most important goal is near and nothing is planned for it');
-select ok((select nt.body not like '%calm%' and nt.title not like '%calm%' and nt.body like '%20 dni%' from public.notifications as nt where nt.user_id = pg_temp.a() and nt.kind = 'nudge'), 'the reason never stands in the notification');
+select is(pg_temp.evening('2026-12-10'), '{}'::text[], 'goals are not on the screen any more, so nothing comes about them');
 
 -- ---------- Cost ----------
+insert into public.assistant_nudges (user_id, topic, for_date, facts, is_health) values (pg_temp.a(), 'block:test', '2026-12-10', '{}', false);
 insert into public.assistant_conversations (id, user_id, title)
 select n.id, n.user_id, 'Race' from public.assistant_nudges as n where n.user_id = pg_temp.a();
 select is(

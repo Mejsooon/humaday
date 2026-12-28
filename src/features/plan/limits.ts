@@ -24,6 +24,9 @@ export const isPlan = (value: unknown): value is Plan => typeof value === "strin
 // Pro and Ultra have no module limits; any other value (also undefined) is not unlimited
 export const isUnlimited = (plan: string | undefined) => plan === "pro" || plan === "ultra";
 
+// Changes by the connected apps in Free, enforced by the database
+export const MONTHLY_CHANGES = 25;
+
 // A year costs as much as 10 months
 export const PRICE = {
   pro: { month: "29 zł", year: "290 zł" },

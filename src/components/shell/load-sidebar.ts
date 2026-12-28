@@ -2,6 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
+import { isAssistantInApp } from "@/features/assistant/in-app";
 import { hasAssistant } from "@/features/assistant/load-chat";
 import { loadCalendar, minutesNow } from "@/features/calendar/load-calendar";
 import { expandOccurrences } from "@/features/calendar/occurrences";
@@ -30,7 +31,7 @@ export type SidebarData = {
   habits: { id: string; name: string; pinned: boolean; doneToday: boolean; scheduledToday: boolean }[] | null;
   // today in the user's time zone
   today: IsoDate;
-  // The account has the assistant (false also after a failed read)
+  // The account has the assistant in the app (false also after a failed read)
   assistant: boolean;
 };
 
@@ -85,7 +86,7 @@ export async function loadSidebar(
       console.error("Pasek: nie udało się policzyć wyjazdów", e);
       return 0;
     }),
-    hasAssistant(supabase, userId).catch(() => false),
+    isAssistantInApp() && hasAssistant(supabase, userId).catch(() => false),
   ]);
 
   if (calendar) {

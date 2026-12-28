@@ -31,13 +31,13 @@ export type Opened = { el: Element; kind: PlaceKind; about: AskAbout; key: strin
 
 const WIDTH = 384;
 // As in the mockup: the bubble at its usual height decides between above and below
-const HEIGHT = 440;
+const CHAT_HEIGHT = 440;
 const MARGIN = 16;
 const MAX_HEIGHT = 560;
 
 // Beside the place: on the right, on the left when there is no room, and under a row. It grows down to the screen's
 // edge and no further, so the field stays on the screen
-export function bubbleAt({ x: left, y: top, w, h }: Box, below: boolean) {
+export function bubbleAt({ x: left, y: top, w, h }: Box, below: boolean, height = CHAT_HEIGHT) {
   const [screenW, screenH] = [window.innerWidth, window.innerHeight];
   let x = left + w + 12;
   let y = top;
@@ -46,22 +46,23 @@ export function bubbleAt({ x: left, y: top, w, h }: Box, below: boolean) {
     x = Math.min(Math.max(MARGIN, left + w - WIDTH - 24), screenW - WIDTH - MARGIN);
     y = top + h + 10;
   }
-  if (y + HEIGHT > screenH - MARGIN) y = Math.max(MARGIN, below ? top - HEIGHT - 10 : screenH - HEIGHT - MARGIN);
+  if (y + height > screenH - MARGIN) y = Math.max(MARGIN, below ? top - height - 10 : screenH - height - MARGIN);
   const shownTop = Math.round(Math.max(MARGIN, y));
   return { left: Math.round(x), top: shownTop, maxHeight: Math.min(MAX_HEIGHT, screenH - shownTop - MARGIN) };
 }
 
 const ICON = "grid size-7 flex-none cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-[#6b6b73] outline-none hover:bg-black/5 hover:text-foreground focus-visible:shadow-focus";
 
-export function AskBubble({ opened, conversationId, onClose, children }: { opened: Opened; conversationId: string | null; onClose: () => void; children: ReactNode }) {
+// conversationId: undefined = without the links to Rozmowy
+export function AskBubble({ opened, conversationId, height, onClose, children }: { opened: Opened; conversationId?: string | null; height?: number; onClose: () => void; children: ReactNode }) {
   const { label, detail } = opened.about;
-  const href = conversationId ? `/rozmowy/${conversationId}` : "/rozmowy";
+  const href = conversationId === undefined ? null : conversationId ? `/rozmowy/${conversationId}` : "/rozmowy";
   return (
     <div
       role="dialog"
       aria-label={`Pytanie o: ${label}`}
       data-ask-ui=""
-      style={bubbleAt(opened.anchor, opened.kind === "row")}
+      style={bubbleAt(opened.anchor, opened.kind === "row", height)}
       className="fixed z-[72] flex w-[384px] animate-[ask-bubble-in_.22s_cubic-bezier(.16,1,.3,1)_both] flex-col rounded-xl border border-border bg-white shadow-[0_1px_2px_rgba(0,0,0,.05),0_24px_48px_-16px_rgba(16,24,40,.28)] motion-reduce:animate-none"
     >
       <div className="flex items-center gap-2 border-b border-border py-2.5 pr-2 pl-3.5">
@@ -70,19 +71,23 @@ export function AskBubble({ opened, conversationId, onClose, children }: { opene
           <b className="truncate font-medium">{label}</b>
         </span>
         <span className="flex-1" />
-        <Link href={href} aria-label="Otwórz w Rozmowach" title="Otwórz w Rozmowach" className={ICON}>
-          <ExternalLink size={15} aria-hidden="true" />
-        </Link>
+        {href && (
+          <Link href={href} aria-label="Otwórz w Rozmowach" title="Otwórz w Rozmowach" className={ICON}>
+            <ExternalLink size={15} aria-hidden="true" />
+          </Link>
+        )}
         <button type="button" aria-label="Zamknij" onClick={onClose} className={ICON}>
           <X size={15} aria-hidden="true" />
         </button>
       </div>
       {children}
-      <div className="flex justify-center px-3.5 pt-2 pb-2.5 text-xs">
-        <Link href={href} className="font-medium text-[#2f5239] no-underline hover:underline">
-          Otwórz w Rozmowach
-        </Link>
-      </div>
+      {href && (
+        <div className="flex justify-center px-3.5 pt-2 pb-2.5 text-xs">
+          <Link href={href} className="font-medium text-[#2f5239] no-underline hover:underline">
+            Otwórz w Rozmowach
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

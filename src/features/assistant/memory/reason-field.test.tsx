@@ -13,7 +13,7 @@ import { ReasonField, saveReason, undoBoth } from "./reason-field";
 const HABIT = { text: "Czytanie", area: "habits", linkKind: "habit", linkId: "h1", targetOn: null } as const;
 beforeEach(() => {
   vi.resetAllMocks();
-  ask.value = {};
+  ask.value = { inClaude: false };
 });
 
 it("is shown only with the assistant and the consent to health data", () => {
@@ -26,7 +26,7 @@ it("is shown only with the assistant and the consent to health data", () => {
   expect(screen.getByLabelText(/Po co Ci to/)).toBeInTheDocument();
   rerender(field(false));
   expect(screen.queryByRole("textbox")).toBeNull();
-  ask.value = null;
+  ask.value = { inClaude: true };
   rerender(field(true));
   expect(screen.queryByRole("textbox")).toBeNull();
 });

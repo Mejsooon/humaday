@@ -14,7 +14,7 @@ import type { ChatClock } from "@/features/assistant/conversation-groups";
 import { APPS, type AppName } from "@/features/mcp/connect-path";
 import { disconnectApp } from "@/features/mcp/disconnect-action";
 import type { ConnectedApp, Connections } from "@/features/mcp/load-connections";
-import { isUnlimited, planLabel } from "@/features/plan/limits";
+import { isUnlimited, MONTHLY_CHANGES, planLabel } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
 import { APP_NAME } from "@/lib/brand";
 import { RecentChanges } from "./assistant-changes";
@@ -22,7 +22,6 @@ import { BTN_S, Foot, Row, RowIcon, Section, Seg, Used } from "./section";
 
 const LINE = "border-t border-black/[.07]";
 const DETAIL = "text-[12.5px] leading-[17px] text-muted-foreground [&_b]:font-medium [&_b]:text-[#3f3f46]";
-const MONTHLY = 25;
 const FAILED = "Nie udało się rozłączyć. Spróbuj ponownie.";
 
 const LOOK: Record<AppName, { short: string; color: string; background: string }> = {
@@ -71,7 +70,7 @@ function Connected({ apps }: { apps: ConnectedApp[] }) {
       description="Czytają i zmieniają tylko to, na co pozwolisz przy łączeniu. Dane trafiają do firmy, która prowadzi aplikację, i obowiązują tam jej zasady."
       meta={shown.length === 0 ? "brak połączeń" : plPlural(shown.length, "połączona", "połączone", "połączonych")}
     >
-      {shown.length === 0 && <Row title="Nic nie jest połączone" description={`Adres i kroki są niżej. Własny asystent w ${APP_NAME} nie musi być włączony.`} />}
+      {shown.length === 0 && <Row title="Nic nie jest połączone" description="Adres i kroki są niżej. Potem zapytasz Claude o wszystko, na co pozwolisz." />}
       {shown.map((app) => {
         const { short, ...colors } = LOOK[app.name];
         return (
@@ -186,7 +185,7 @@ function Limit({ plan, used, resetsOn }: Pick<Connections, "plan" | "used" | "re
     >
       <div className={`pt-4 ${LINE}`}>
         {isFree ? (
-          <Used used={used} max={MONTHLY} what="zmian" warn={used >= MONTHLY} />
+          <Used used={used} max={MONTHLY_CHANGES} what="zmian" warn={used >= MONTHLY_CHANGES} />
         ) : (
           <p className="m-0 px-6 pb-4">
             <b className="font-mono text-[30px] leading-[34px] font-semibold tracking-[-.03em] tabular-nums">{used}</b>
@@ -194,12 +193,12 @@ function Limit({ plan, used, resetsOn }: Pick<Connections, "plan" | "used" | "re
           </p>
         )}
       </div>
-      {isFree && used >= MONTHLY && (
+      {isFree && used >= MONTHLY_CHANGES && (
         <p className={`m-0 px-6 py-3.5 text-[13px] leading-5 text-[#52525b] ${LINE}`}>
           <b className="font-medium text-foreground">Limit zmian się skończył.</b> Wróci {resetsOn}. Czytanie działa dalej, a zmiany możesz robić w {APP_NAME}.
         </p>
       )}
-      <Foot text={isFree ? "W Pro i Ultra zmiany są bez limitu" : "Dla bezpieczeństwa najwyżej 500 zmian dziennie"}>
+      <Foot text={isFree ? "W Pro zmiany są bez limitu" : "Dla bezpieczeństwa najwyżej 500 zmian dziennie"}>
         {isFree && (
           <Button asChild variant="outline" className={BTN_S}>
             <Link href="/ustawienia/plan">Plan i płatności</Link>

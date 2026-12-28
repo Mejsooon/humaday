@@ -81,13 +81,4 @@ test.describe("assistant: the ask mode", () => {
     await page.keyboard.press("Escape");
     await expect(toggle(page)).not.toBeChecked();
   });
-
-  test("an account without the assistant has no ask switch and Ctrl J does nothing", async ({ page }, info) => {
-    await createNoonAccount(page, info.project.name);
-    await page.goto("/kalendarz");
-    await waitForGrid(page);
-    await expect(toggle(page)).toHaveCount(0);
-    await page.keyboard.press("Control+j");
-    await expect(page.getByText("Kliknij to, o co chcesz zapytać")).toHaveCount(0);
-  });
 });
