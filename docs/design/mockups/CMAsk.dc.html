@@ -95,7 +95,7 @@ body.ak-on main [role="tooltip"],body.ak-on main .ro-tip,body.ak-on main .pf-tip
   </div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"on":{"editor":"boolean","default":true},"limit":{"editor":"boolean","default":false},"demo":{"editor":"string","default":""},"act":{"editor":"boolean","default":false},"solo":{"editor":"boolean","default":false},"stage":{"editor":"enum","options":["","sent","link"],"default":""},"onToggle":{"editor":null},"onAct":{"editor":null},"$preview":{"width":1200,"height":800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"on":{"editor":"boolean","default":true},"limit":{"editor":"boolean","default":false},"demo":{"editor":"string","default":""},"act":{"editor":"boolean","default":false},"solo":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["","sent","link"],"default":""},"onToggle":{"editor":null},"onAct":{"editor":null},"$preview":{"width":1200,"height":800}}'>
 // Co asystent „widzi” w klikniętym miejscu i jak zaczyna. Na makiecie odpowiedzi są zapisane; w aplikacji pisze je model
 // z instrukcją Humaday: najpierw pyta, potem zauważa, rad daje mało, jedno pytanie naraz, bez pochwał na zapas.
 const CTX = [
@@ -175,7 +175,8 @@ class Component extends DCLogic {
   pick(el) { if (!el || !el.closest || el.closest('.ak-bb,.ak-bar,header.top,nav.sb,[role="dialog"],.menu')) return null; const ev = el.closest('main [data-ak-n]'); if (ev) return ev.getAttribute('data-ak-n') ? ev : null; return el.closest('main tbody tr, main .lg>li, main .pf-at, main .up>li, main .pf-gr') || el.closest('main section'); }
   label(t) { if (t.hasAttribute('data-ak-n')) return { row: false, t: t.getAttribute('data-ak-n').slice(0, 48) }; const row = t.matches('tr,li,.pf-at,.pf-gr'); if (row) { const n = ['.lg-n b', '.nm', '.pf-at-n', '.pf-gn b', '.up-n b', 'td b', 'td'].map((q) => t.querySelector(q)).find(Boolean); return { row, t: (n ? (n.matches('.nm') ? n.firstChild : n).textContent : t.textContent).trim().split('\n')[0].slice(0, 48) }; } const id = t.getAttribute('aria-labelledby'), h = id && document.getElementById(id), b = h && h.querySelector('b'); return { row, t: (b ? b.textContent : h ? h.textContent : t.getAttribute('aria-label') || 'Ta sekcja').replace(/^[:\s\d·]+/, '').trim() }; }
   box(t) { const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, el: t }; }
-  open(t) { const l = this.label(t); clearTimeout(this._t); clearTimeout(this._t2); clearTimeout(this._t3); this.setState({ hl: null, q: this.props.solo ? ctxOf(l.t).sugs[0] : '', sent: this.state && this.state.bb ? false : undefined, copied: false, edit: undefined, typing: false, msgs: [], bb: { t: l.t, row: l.row, el: t, r: this.box(t) } }); setTimeout(() => { const q = document.getElementById('ak-q'); if (q) q.focus({ preventScroll: true }); }, 80); }
+  SOLO() { return this.props.solo !== false && this.props.solo !== 'false'; }
+  open(t) { const l = this.label(t); clearTimeout(this._t); clearTimeout(this._t2); clearTimeout(this._t3); this.setState({ hl: null, q: this.SOLO() ? ctxOf(l.t).sugs[0] : '', sent: this.state && this.state.bb ? false : undefined, copied: false, edit: undefined, typing: false, msgs: [], bb: { t: l.t, row: l.row, el: t, r: this.box(t) } }); setTimeout(() => { const q = document.getElementById('ak-q'); if (q) q.focus({ preventScroll: true }); }, 80); }
   renderVals() {
     const P = this.props || {}, st = this.state || {}, on = P.on === true || P.on === 'true', lim = P.limit === true || P.limit === 'true', bb = st.bb, hl = st.hl;
     if (on) document.body.classList.add('ak-on');
@@ -191,17 +192,17 @@ class Component extends DCLogic {
     // dymek obok klikniętego miejsca: z prawej, a gdy brak miejsca, z lewej albo pod spodem
     const soStep = P.stage === 'link' ? 'link' : (st.sent === undefined ? P.stage === 'sent' : st.sent) ? 'sent' : 'ask';
     let bbS = '';
-    if (bb) { const r = bb.y0 || bb.r, W = innerWidth, H = innerHeight, w = 384, hh = P.solo ? (soStep === 'ask' ? 324 : 216) : 440; let x = r.x + r.w + 12, y = r.y; if (x + w > W - 16) x = r.x - w - 12; if (x < 16 || bb.row) { x = Math.min(Math.max(16, r.x + r.w - w - 24), W - w - 16); y = r.y + r.h + 10; } if (y + hh > H - 16) y = Math.max(16, (bb.row ? r.y - hh - 10 : H - hh - 16)); bbS = 'left:' + Math.round(x) + 'px;top:' + Math.round(Math.max(16, y)) + 'px;max-height:' + Math.min(560, H - Math.round(Math.max(16, y)) - 16) + 'px'; }
+    if (bb) { const r = bb.y0 || bb.r, W = innerWidth, H = innerHeight, w = 384, hh = this.SOLO() ? (soStep === 'ask' ? 324 : 216) : 440; let x = r.x + r.w + 12, y = r.y; if (x + w > W - 16) x = r.x - w - 12; if (x < 16 || bb.row) { x = Math.min(Math.max(16, r.x + r.w - w - 24), W - w - 16); y = r.y + r.h + 10; } if (y + hh > H - 16) y = Math.max(16, (bb.row ? r.y - hh - 10 : H - hh - 16)); bbS = 'left:' + Math.round(x) + 'px;top:' + Math.round(Math.max(16, y)) + 'px;max-height:' + Math.min(560, H - Math.round(Math.max(16, y)) - 16) + 'px'; }
     return {
       ...(() => { const bx = (h, pin) => ({ c: 'ak-hl' + (h.el && h.el.matches('tr,li,.pf-at,.pf-gr,[data-ak-n]') ? ' row' : '') + (h.y < 40 ? ' dn' : '') + (pin ? ' pin' : ''), s: 'left:' + Math.round(h.x) + 'px;top:' + Math.round(h.y) + 'px;width:' + Math.round(h.w) + 'px;height:' + Math.round(h.h) + 'px' }), hov = hl && (!bb || hl.el !== bb.el) ? hl : null, hb = hov ? bx(hov) : null;
         return { pinOn: on && !!bb && !bb.gone, pin: bb ? bx(bb.r, true) : { c: '', s: '' }, hlOn: on && !!hov, hlC: hb ? hb.c : '', hlS: hb ? hb.s : '', hlT: hov ? this.label(hov.el).t : '' }; })(),
       barOn: on && !bb, off: () => P.onToggle && P.onToggle(),
-      bbOn: on && !!bb && !P.solo, bbS,
+      bbOn: on && !!bb && !this.SOLO(), bbS,
       ...(() => { return {
-        soOn: on && !!bb && !!P.solo, soAsk: soStep === 'ask', soSent: soStep === 'sent', soLink: soStep === 'link', soNo: !(st.q || '').trim(),
+        soOn: on && !!bb && !!this.SOLO(), soAsk: soStep === 'ask', soSent: soStep === 'sent', soLink: soStep === 'link', soNo: !(st.q || '').trim(),
         soSugs: c ? c.sugs.map((t) => ({ t, go: () => this.setState({ q: t }) })) : [],
-        soWith: bb && bb.row ? 'Do pytania dołączymy nazwę i numer tej rzeczy, żeby Claude znalazł ją w Humaday. Wysyłasz je w Claude.' : 'Do pytania dołączymy nazwę tej sekcji, żeby Claude wiedział, co przeczytać w Humaday. Wysyłasz je w Claude.',
-        soGo: () => this.setState({ sent: true }), soBack: () => this.setState({ sent: false }),
+        soWith: bb && (bb.row || (bb.el && !bb.el.matches('section'))) ? 'Do pytania dołączymy nazwę i numer tej rzeczy, żeby Claude znalazł ją w Humaday. Wysyłasz je w Claude.' : 'Do pytania dołączymy nazwę tej sekcji, żeby Claude wiedział, co przeczytać w Humaday. Wysyłasz je w Claude.',
+        soGo: () => this.setState({ sent: true }), soBack: () => {},
         soCopyT: st.copied ? 'Skopiowane' : 'Kopiuj pytanie', soCopy: () => { this.setState({ copied: true }); try { navigator.clipboard.writeText((st.q || '') + '\n\nChodzi o „' + bb.t + '” w Humaday').catch(() => {}); } catch (er) { /* brak schowka w podglądzie */ } } }; })(), cxT: bb ? bb.t : '', cxD: c ? c.d : '', close: () => this.setState({ bb: null }),
       empty: !msgs.length && !lim, sugs: c ? c.sugs.map((t) => ({ t, go: () => ask(t) })) : [],
       msgs: msgs.map((m, i) => ({ z: card(m, i), zOn: !!m.z, c: 'ak-m ' + (m.u ? 'u' : 'a'), u: !!m.u, a: !m.u, t: m.t || '', ps: m.ps || [], src: m.src ? 'Użyto 1 źródła danych' : '', srcD: m.src || '', srcC: 'background:' + modOf(c ? c.d : '')[0], op: m.op ? 'true' : 'false', tog: () => this.setState({ msgs: msgs.map((y) => y === m ? Object.assign({}, m, { op: !m.op }) : y) }), stp: [['Zastanawiam się, czego potrzebuję', '1,2 s'], [modOf(c ? c.d : '')[2], '0,3 s'], ['Łączę to w całość', '']].map(([t, n]) => ({ t, n })),

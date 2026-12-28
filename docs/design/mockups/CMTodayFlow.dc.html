@@ -1065,7 +1065,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 <dc-import name="CMAsk" solo="{{solo}}" stage="{{akStage}}" on="{{akOn}}" limit="{{akLim}}" demo="{{akDemo}}" act="{{akAct}}" on-act="{{akDo}}" on-toggle="{{akTog}}" hint-size="0,0"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["day","ended","evening","free"],"default":"day"},"open":{"editor":"enum","options":["","summary","move","add","template"],"default":""},"pole":{"editor":"boolean","default":false},"trip":{"editor":"enum","options":["","soon","fly","on"],"default":""},"ov":{"editor":"enum","options":["","notif","help","quick","cmd"],"default":""},"notifNone":{"editor":null,"default":false},"quietBell":{"editor":null,"default":false},"nohealth":{"editor":"boolean","default":false},"ask":{"editor":"enum","options":["","on","limit","card","act","sent","link"],"default":""},"solo":{"editor":"boolean","default":false},"askAt":{"editor":"string","default":""},"$preview":{"width":1440,"height":2020}}'>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["day","ended","evening","free"],"default":"day"},"open":{"editor":"enum","options":["","summary","move","add","template"],"default":""},"pole":{"editor":"boolean","default":false},"trip":{"editor":"enum","options":["","soon","fly","on"],"default":""},"ov":{"editor":"enum","options":["","notif","help","quick","cmd"],"default":""},"notifNone":{"editor":null,"default":false},"quietBell":{"editor":null,"default":false},"nohealth":{"editor":"boolean","default":false},"ask":{"editor":"enum","options":["","on","limit","card","act","sent","link"],"default":""},"solo":{"editor":"boolean","default":true},"askAt":{"editor":"string","default":""},"$preview":{"width":1440,"height":2020}}'>
 
 class Component extends DCLogic {
   componentDidMount() { this.start(); }
@@ -1525,7 +1525,7 @@ class Component extends DCLogic {
     };
     if (NH) ro.pop();
     ro.forEach((r, i) => { r.id = 'ro-tip-' + i; });
-const akOn = st.ak !== undefined ? !!st.ak : ['on', 'limit', 'act', 'sent', 'link'].includes(PR.ask), solo = PR.solo === true || PR.solo === 'true';
+const akOn = st.ak !== undefined ? !!st.ak : ['on', 'limit', 'act', 'sent', 'link'].includes(PR.ask), solo = PR.solo !== false && PR.solo !== 'false';
     return {
       akOn: akOn, solo, chatOn: !solo, akStage: ['sent', 'link'].includes(PR.ask) ? PR.ask : '', akT: 'Tryb „Zapytaj”: kliknij sekcję albo wiersz, żeby zapytać o niego ' + (solo ? 'w Claude' : 'asystenta'), fbOn: PR.ask === 'card' && !st.fbX, fbLater: () => set({ fbX: 'later' }), fbNo: () => set({ fbX: 'no' }), akP: akOn ? 'true' : 'false', akLim: PR.ask === 'limit', akAct: PR.ask === 'act', akDo: (o) => set(Object.fromEntries(Object.keys(o).filter((k) => k !== 'cal').map((k) => [k, k === 'sec' ? sec + o.sec : Object.assign({}, { mvd, ends, hb }[k], o[k])]))), akDemo: st.akSeen ? '' : (PR.askAt || ''), akTog: () => set({ ak: !akOn, akSeen: true }), 
       pinC: pinT.filter((h) => hb[h[2]]).length + '/' + pinT.length, pinOn: !!st.pinO, pinE: st.pinO ? 'true' : 'false', pinTog: () => set({ pinO: !st.pinO, pinAt: Date.now() }), pinMC: 'lg-menu sb-pm' + (fresh('pinAt', 200) ? ' in' : ''), pinX: () => set({ pinO: false }),
