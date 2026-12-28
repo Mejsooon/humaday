@@ -233,6 +233,8 @@ function Permissions({ offered, allowed, changes, web, isOutdated }: { offered: 
   const [withdrawing, setWithdrawing] = React.useState(false);
   // The box shown without a consent; "missing" = a module was pressed before it was ticked
   const [agreed, setAgreed] = React.useState<boolean | "missing">(false);
+  // The box disappears with a consent, also one given in another window. When it comes back, it has to be ticked again.
+  if (value.allowed !== null && agreed) setAgreed(false);
   // The module with health data that waits for its own consent
   const [asking, setAsking] = React.useState<ReadModule | null>(null);
   // Next hides the left route with its state, and the dialogs lie above it. A box left ticked is not a consent.
@@ -248,8 +250,6 @@ function Permissions({ offered, allowed, changes, web, isOutdated }: { offered: 
   function turnOn(key: ReadModule) {
     // Also here: the consent can be withdrawn in another window while the question is open
     if (isRefused) return setAgreed("missing");
-    // The box disappears with the first module. When it comes back, it has to be ticked again.
-    setAgreed(false);
     change(offered.filter((k) => k === key || chosen.includes(k)));
   }
   function switchRead(key: ReadModule, on: boolean) {

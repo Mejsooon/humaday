@@ -85,7 +85,7 @@ function Connected({ apps }: { apps: ConnectedApp[] }) {
               <div className={DETAIL}>
                 <b>Zmienia:</b> {app.change.join(", ") || "nic"}
               </div>
-              {app.closed.length > 0 && <div className="text-[12.5px] leading-[17px] text-[#b45309]">Bez dostępu do danych o zdrowiu: {app.closed.join(", ")}. Najpierw zgoda w zakładce Konto, potem połącz {app.name} jeszcze raz.</div>}
+              {app.closed.length > 0 && <div className="text-[12.5px] leading-[17px] text-[#b45309]">Bez dostępu do danych o zdrowiu: {app.closed.join(", ")}. {app.needsConsent ? `Włącz zgodę w zakładce Konto, a potem rozłącz ${app.name} i połącz jeszcze raz.` : `Rozłącz ${app.name} i połącz jeszcze raz, żeby je udostępnić.`}</div>}
               <div className={DETAIL}>
                 {APPS[app.name].host} · połączono {app.since}
               </div>

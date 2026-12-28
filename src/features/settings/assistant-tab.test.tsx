@@ -114,6 +114,15 @@ describe("what the assistant may read", () => {
     expect(actions.saveConsent).not.toHaveBeenCalled();
   });
 
+  it("a box ticked before a consent from another window comes back empty after its withdrawal", async () => {
+    const { rerender } = tab({ allowed: null, changes: [] });
+    fireEvent.click(box()!);
+    rerender(<AssistantTab {...PROPS} />);
+    expect(box()).toBeNull();
+    rerender(<AssistantTab {...PROPS} allowed={null} changes={[]} />);
+    expect(box()).not.toBeChecked();
+  });
+
   it("on and straight off again without a consent stores none", async () => {
     tab({ allowed: null, changes: [] });
     turnOn("Sport");

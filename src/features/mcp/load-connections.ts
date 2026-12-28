@@ -11,8 +11,9 @@ import type { Database } from "@/types/database";
 import type { AppName } from "./connect-path";
 import { connectModules, healthForApp, MCP_CONSENT_VERSION } from "./consent";
 
-// read, change: the names of the modules it reaches now. closed: what waits for the consent to health data.
-export type ConnectedApp = { id: string; name: AppName; read: string[]; change: string[]; closed: string[]; since: string };
+// read, change: the names of the modules it reaches now. closed: the health data it does not reach.
+// needsConsent: because the account has no consent to them; otherwise that consent is newer than the connection.
+export type ConnectedApp = { id: string; name: AppName; read: string[]; change: string[]; closed: string[]; needsConsent: boolean; since: string };
 export type Connections = { plan: Plan; apps: ConnectedApp[]; used: number; resetsOn: string };
 
 function sinceText(createdAt: string, { timezone, today }: { timezone: string; today: IsoDate }): string {
@@ -34,6 +35,7 @@ export async function loadConnections(supabase: SupabaseClient<Database>, userId
   if (!profile.data || !connections.data || !usage.data) throw new Error(`Connections: ${(profile.error ?? connections.error ?? usage.error)?.code}`);
 
   const { modules, plan, ...consent } = profile.data;
+  const needsConsent = consent.health_consent === false;
   const [year, monthNumber] = month.split("-").map(Number);
   return {
     plan: isPlan(plan) ? plan : "free",
@@ -49,6 +51,7 @@ export async function loadConnections(supabase: SupabaseClient<Database>, userId
         read: open.map(({ label }) => label),
         change: open.filter(({ key }) => row.change_modules.includes(key)).map(({ label }) => label),
         closed: health_consent === false ? allowed.flatMap(({ key, label, closed }) => (closed ? label : key === "habits" ? "sen" : [])) : [],
+        needsConsent,
         since: sinceText(row.created_at, clock),
       };
     }),

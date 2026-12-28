@@ -11,8 +11,8 @@ import type { ChangeView } from "@/features/assistant/changes/change-store";
 import { ConnectionsTab } from "./connections-tab";
 import { SettingsTabs } from "./settings-tabs";
 
-const claude = { id: "a", name: "Claude" as const, read: ["Kalendarz i Dziś", "Sport"], change: ["Kalendarz i Dziś"], closed: [], since: "12.11.2026" };
-const gpt = { id: "b", name: "ChatGPT" as const, read: ["Projekty"], change: [], closed: [], since: "wczoraj" };
+const claude = { id: "a", name: "Claude" as const, read: ["Kalendarz i Dziś", "Sport"], change: ["Kalendarz i Dziś"], closed: [], needsConsent: false, since: "12.11.2026" };
+const gpt = { id: "b", name: "ChatGPT" as const, read: ["Projekty"], change: [], closed: [], needsConsent: false, since: "wczoraj" };
 const change: ChangeView = {
   id: "c", kind: "request", state: "applied", text: "", note: null, chosen: null, messageId: null, createdAt: "2026-11-17T15:24:00Z", appliedAt: "2026-11-17T15:24:00Z", canUndo: true, isExpired: false, app: "Claude",
   card: { type: "change", modules: ["calendar"], title: "Blok dodany", openTitle: "", rows: [["Raport", "15:00", "jutro 16:00"]], link: { href: "/", label: "" } },

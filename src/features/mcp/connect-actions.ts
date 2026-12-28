@@ -10,7 +10,7 @@ import { readConnectRequest } from "./connect-request";
 import { MCP_CONSENT_VERSION } from "./consent";
 
 export type ConnectResult = { ok: true; address: string } | { ok: false; message: string };
-const NOT_AGREED = { ok: false, message: "Zaznacz zgodę albo odznacz moduły ze znakiem „zdrowie”." } as const;
+const LIST_CHANGED = { ok: false, message: "Lista modułów się zmieniła. Odśwież stronę i zaznacz je jeszcze raz." } as const;
 const FAILED = { ok: false, message: "Nie udało się połączyć. Spróbuj ponownie." } as const;
 const EXPIRED = { ok: false, message: "Ta prośba o połączenie jest już nieważna. Zacznij łączenie jeszcze raz." } as const;
 
@@ -32,9 +32,10 @@ export async function approveConnection(input: { id: string; read: ReadModule[];
     const change = read.filter((key) => input.change.includes(key));
     // Something not on the screen any more, for example a module turned off in another tab
     if (read.length === 0 || new Set(input.read).size !== read.length || new Set(input.change).size !== change.length)
-      return { ok: false, message: "Lista modułów się zmieniła. Odśwież stronę i zaznacz je jeszcze raz." };
+      return LIST_CHANGED;
 
-    if (input.health !== true && request.modules.some(({ key, health }) => health && read.includes(key))) return NOT_AGREED;
+    // The form asks for it itself. Here only when the account got its health consent after the screen was opened.
+    if (input.health !== true && request.modules.some(({ key, health }) => health && read.includes(key))) return LIST_CHANGED;
 
     // The connection comes first: the app calls the moment it is approved. A new consent ends the ones before.
     // By name: Claude registers as a new client each time it is added, so the old one would keep its modules.
