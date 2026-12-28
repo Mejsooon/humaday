@@ -10,6 +10,7 @@ import { CURRENCY_SYMBOLS } from "@/features/money/model";
 import { sportStatus } from "@/features/sport/model";
 import { buildTodayBlocks } from "@/features/today/status-model";
 import { readAllPages } from "@/lib/read-all-pages";
+import { isReadOnly } from "@/lib/supabase/read-only";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Database } from "@/types/database";
 import type { BusySlot } from "./course-model";
@@ -198,7 +199,7 @@ export function courseFromRow(
 
 // A read error throws instead of showing empty shelves
 export async function loadLearn(supabase: SupabaseClient<Database>, userId: string): Promise<LearnData> {
-  if (!(await ensureLearn())) throw new Error("Nauka nie jest założona");
+  if (!isReadOnly(supabase) && !(await ensureLearn())) throw new Error("Nauka nie jest założona");
 
   const { data: p, error: profileError } = await supabase
     .from("profiles")

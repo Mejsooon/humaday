@@ -52,3 +52,8 @@ export function countFoods(portions: Portion[], foods: Food[]): { items: Counted
 
 export const macroText = (m: Macro) => `${Math.round(m.kcal)} kcal, białko ${Math.round(m.p)} g, tłuszcz ${Math.round(m.f)} g, węglowodany ${Math.round(m.c)} g`;
 
+// What find_foods answers
+export function foodsText(portions: Portion[], data: FoodData | null): string {
+  const { items, unknown, total } = countFoods(portions, foodList(data));
+  return [...items.map((i) => `${i.asked} = ${i.food.name}, ${i.grams} g: ${macroText(i.macro)}`), ...unknown.map((u) => `Nie ma: ${u.food}${u.similar.length > 0 ? `. Podobne: ${u.similar.join(", ")}` : ""}`), `Razem: ${macroText(total)}`].join("\n");
+}

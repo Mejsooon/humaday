@@ -68,7 +68,8 @@ export type Filter = { from?: IsoDate; to?: IsoDate; name?: string };
 export type AppModule = {
   actions: Record<string, AnyAction>;
   // Things with their references (refOf), as the agent needs them to point at one. Without a filter the current ones.
-  list: (env: Env, filter: Filter) => Promise<string[]>;
+  // allowed: every source that may be read now, for a module that keeps things of two (nights among habits).
+  list: (env: Env, filter: Filter, allowed?: readonly SourceKey[]) => Promise<string[]>;
   // What every read of the module begins with, whatever it was filtered by
   always?: (env: Env) => Promise<string[]>;
 };

@@ -9,7 +9,7 @@ import type { SportData } from "@/features/sport/load-sport";
 import { goalOn, type FoodData } from "@/features/food/model";
 import { actionNames, guideOf, planAction, type PlannedAction } from "../app-actions";
 import type { Env } from "../app-actions/core";
-import { countFoods, foodList, macroText } from "../agent/nutrition";
+import { foodsText } from "../agent/nutrition";
 import type { ChangeCard } from "../changes/cards";
 import { fromMenu, menuFitsInRow, NO_PICKS, type MenuForm } from "../changes/menu";
 import type { ResolvedOp } from "../changes/operations";
@@ -46,9 +46,15 @@ export type SimpleDeps = {
 };
 
 const isoDate = isoDateSchema.describe("RRRR-MM-DD");
+export const readSchema = z.object({ module: z.enum(Object.keys(SOURCES) as [SourceKey, ...SourceKey[]]), from: isoDate.nullish(), to: isoDate.nullish(), name: z.string().max(60).nullish().describe("część nazwy") });
+export const foodsSchema = z.object({ foods: z.array(z.object({ food: z.string().max(80), grams: z.number().min(1).max(2000) })).min(1).max(40) });
 // The letters of the things to change, by what was read
 const LETTERS: Partial<Record<SourceKey, string>> = { calendar: "BW", sport: "WG", habits: "R", projects: "ZQ" };
 const MAX_CHARS = 12_000;
+export function cutText(lines: string[]): string {
+  const text = lines.join("\n") || "Nic nie pasuje.";
+  return text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS)}\n(Ucięte. Resztę pokaże krótszy okres albo nazwa.)` : text;
+}
 // One wrong thing stops the correct ones too, which the agent would otherwise take for done
 const refusedAll = (count: number, what: string, problems: string[]) => `Nic się nie zmieniło. Żadna z ${count} ${what} nie została wykonana, także te poprawne. Gdy niżej jest coś, o co trzeba zapytać, najpierw zapytaj. Resztę popraw i od razu wyślij wszystkie potrzebne jeszcze raz.\n${problems.join("\n")}`;
 const FOOD_OFF = "Odżywianie jest wyłączone w Ustawieniach asystenta.";
@@ -59,17 +65,16 @@ export function simpleTools(deps: SimpleDeps) {
   return {
     read: tool({
       description: "Czyta dane tej osoby z jednego modułu. Bez dat i nazwy: podsumowanie i najbliższy plan. Z datami albo nazwą: pojedyncze pozycje (bloki, treningi z seriami, noce, zadania, lekcje, posiłki, skład przepisu), najwyżej 62 dni naraz, licząc od from. Nazwa jest szukana w całej pozycji, więc ćwiczenie znajdziesz po jego nazwie, np. „wyciskanie”. Na końcu są rzeczy, które da się zmienić, z numerami.",
-      inputSchema: z.object({ module: z.enum(Object.keys(SOURCES) as [SourceKey, ...SourceKey[]]), from: isoDate.nullish(), to: isoDate.nullish(), name: z.string().max(60).nullish().describe("część nazwy") }),
+      inputSchema: readSchema,
       execute: async ({ module, from, to, name }) => {
         const lines = await deps.read({ module, ...(from && { from: from as IsoDate }), ...(to && { to: to as IsoDate }), ...(name?.trim() && { name: name.trim() }) });
         if (lines === null) return `${SOURCES[module].short}: wyłączone w Ustawieniach asystenta.`;
         const letters = LETTERS[module] ?? "";
         const things = letters ? (await deps.targets()).lines.filter((line) => line[0] !== "[" || letters.includes(line[1])) : [];
         for (const line of things) seen.add(/^\[(\w+)\]/.exec(line)?.[1] ?? "");
-        const text = lines.join("\n") || "Nic nie pasuje.";
         const { module: own } = SOURCES[module];
         const guide = deps.changeModules.includes(own) ? guideOf(own) : [];
-        return `${text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS)}\n(Ucięte. Resztę pokaże krótszy okres albo nazwa.)` : text}${things.length > 0 ? `\n\nDa się zmienić przez change:\n${things.join("\n")}` : ""}${guide.length > 0 ? `\n\nAkcje dla act (numer #… jest w danych wyżej):\n${guide.join("\n")}` : ""}`;
+        return `${cutText(lines)}${things.length > 0 ? `\n\nDa się zmienić przez change:\n${things.join("\n")}` : ""}${guide.length > 0 ? `\n\nAkcje dla act (numer #… jest w danych wyżej):\n${guide.join("\n")}` : ""}`;
       },
     }),
     change: tool({
@@ -108,11 +113,8 @@ export function simpleTools(deps: SimpleDeps) {
     }),
     find_foods: tool({
       description: "Wartości odżywcze własnych przepisów i produktów z bazy, na podaną porcję, z sumą. Czego nie ma w bazie, poszukaj w internecie albo oszacuj.",
-      inputSchema: z.object({ foods: z.array(z.object({ food: z.string().max(80), grams: z.number().min(1).max(2000) })).min(1).max(40) }),
-      execute: async ({ foods }) => {
-        const { items, unknown, total } = countFoods(foods, foodList(await deps.food()));
-        return [...items.map((i) => `${i.asked} = ${i.food.name}, ${i.grams} g: ${macroText(i.macro)}`), ...unknown.map((u) => `Nie ma: ${u.food}${u.similar.length > 0 ? `. Podobne: ${u.similar.join(", ")}` : ""}`), `Razem: ${macroText(total)}`].join("\n");
-      },
+      inputSchema: foodsSchema,
+      execute: async ({ foods }) => foodsText(foods, await deps.food()),
     }),
     plan_meals: tool({
       description: "Układa jadłospis na 1–7 dni i pokazuje go na karcie do zapisania. Dzień z treningiem potrzebuje więcej o spalone kalorie. Za każdym razem podaj cały plan: nowy zastępuje poprzedni. Na każdy dzień z kolacją podaj w swap inną kolację do zamiany. Aplikacja liczy kalorie i odpisuje sumy dni.",

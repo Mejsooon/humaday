@@ -4,6 +4,7 @@ import { todayIso } from "@/components/controls/calendar-math";
 import { addDays } from "@/features/calendar/view-range";
 import { monthBounds } from "@/features/today/model";
 import { bookingMoney, bookingName, paymentBooking, type TripBooking, type TripPayment } from "@/features/travel/model";
+import { isReadOnly } from "@/lib/supabase/read-only";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Database } from "@/types/database";
 import { CURRENCY_SYMBOLS, toCents, type Account, type Category, type MoneyData, type Tx } from "./model";
@@ -71,6 +72,8 @@ export async function loadMoney(supabase: SupabaseClient<Database>, userId: stri
   // The module first (it takes over the user's older page), then renewals: the other way round those from the first
   // month would be lost
   let subs = await loadSubscriptions(supabase, userId, today, timezone);
+  const mayWrite = !isReadOnly(supabase);
+  if (subs === null && !mayWrite) subs = { pageId: "", blockId: "", hidden: false, fields: [], rows: [], subs: [] };
   if (subs === null) {
     const { data: pageId, error } = await ensureSubscriptionsPage(supabase);
     if (error) throw new Error(error.message);
@@ -78,7 +81,7 @@ export async function loadMoney(supabase: SupabaseClient<Database>, userId: stri
     if (subs === null) throw new Error("Brak strony systemowej Subskrypcje");
   }
   // A failed save does not block the screen: the date stays, so the next visit tries again
-  const synced = await syncRenewals(supabase, userId, today, subs).catch(() => ({ ok: false }));
+  const synced = mayWrite ? await syncRenewals(supabase, userId, today, subs).catch(() => ({ ok: false })) : { ok: true };
   if (!synced.ok) console.error("Nie udało się zapisać odnowień subskrypcji");
 
   const loadTrips = async (): Promise<Pick<MoneyData, "trips" | "due">> => {

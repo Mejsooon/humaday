@@ -18,6 +18,7 @@
     "src/features/habits",
     "src/features/help",
     "src/features/learn",
+    "src/features/mcp",
     "src/features/modules",
     "src/features/money",
     "src/features/notifications",

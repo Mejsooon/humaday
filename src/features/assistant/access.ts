@@ -40,6 +40,14 @@ export const hasConsent = ({ consentedAt, consentVersion }: Pick<Access, "consen
 // Given to an older text, so it has to be given again
 export const isOutdated = (access: Pick<Access, "consentedAt" | "consentVersion">) => access.consentedAt !== null && !hasConsent(access);
 
+// What a consent to these modules opens on this account. Without the consent to health data Sport and food are out, and
+// habits lose sleep. Also for apps connected through MCP.
+export function readableWith(readModules: readonly string[], { modules, health_consent }: { modules: string[]; health_consent: boolean | null }) {
+  const accountModules = MODULE_KEYS.filter((key) => modules.includes(key) && !(key === "odzywianie" && health_consent === false));
+  const readable = offeredModules(accountModules).filter((key) => readModules.includes(key) && !(key === "sport" && health_consent === false));
+  return { accountModules, readable, sources: allowedSources(readable, accountModules).filter((key) => key !== "sleep" || health_consent !== false) };
+}
+
 // Throws on a read error: loadModules returns every module then, and here that would open data without a consent
 export async function loadAccess(supabase: SupabaseClient<Database>, userId: string): Promise<Access> {
   const [profile, settings] = await Promise.all([
@@ -50,13 +58,11 @@ export async function loadAccess(supabase: SupabaseClient<Database>, userId: str
   if (error) throw new Error(`Assistant access: ${error.code}`);
   if (!profile.data || !isPlan(profile.data.plan)) throw new Error("Assistant access: no profile or an unknown plan");
 
-  const { assistant_enabled, plan, modules, address_form: form, health_consent } = profile.data;
+  const { assistant_enabled, plan, address_form: form, health_consent } = profile.data;
   const consent = { consentedAt: settings.data?.consented_at ?? null, consentVersion: settings.data?.consent_version ?? null };
   const readModules = settings.data?.read_modules ?? [];
-  const accountModules = MODULE_KEYS.filter((key) => modules.includes(key) && !(key === "odzywianie" && health_consent === false));
   const isCurrent = hasConsent(consent);
-  // Without the consent to health data Sport and food are out, and habits lose sleep
-  const readable = isCurrent ? offeredModules(accountModules).filter((key) => readModules.includes(key) && !(key === "sport" && health_consent === false)) : [];
+  const { accountModules, readable, sources } = readableWith(isCurrent ? readModules : [], profile.data);
   return {
     enabled: assistant_enabled === true,
     hasSettings: settings.data !== null,
@@ -64,7 +70,7 @@ export async function loadAccess(supabase: SupabaseClient<Database>, userId: str
     ...consent,
     readModules,
     accountModules,
-    sources: allowedSources(readable, accountModules).filter((key) => key !== "sleep" || health_consent !== false),
+    sources,
     changeModules: changeableModules(readable).filter((key) => settings.data?.change_modules.includes(key)),
     webSearch: isCurrent && settings.data?.web_search === true,
     addressForm: form === "m" || form === "f" ? form : "neutral",

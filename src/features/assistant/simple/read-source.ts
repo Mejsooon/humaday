@@ -31,7 +31,7 @@ export const sourceReader = ({ env, readContext, checkAccess, weightKg, sources,
   }
   const done = say?.(readLine({ module, ...filter }));
   const own = APP_MODULES[SOURCES[module].module];
-  const [always, listed] = await Promise.all([own.always?.(env) ?? [], own.list(env, filter)]);
+  const [always, listed] = await Promise.all([own.always?.(env) ?? [], own.list(env, filter, allowed)]);
   const isSearch = listed.length === 0 && Object.values(filter).some(Boolean) && (ROW_SOURCES as readonly SourceKey[]).includes(module);
   const showWorkouts = allowed.includes("sport");
   const { contexts: [context], rows: found = [], notes = [] } = await readContext([module], isSearch ? { source: module as (typeof ROW_SOURCES)[number], ...filter, showWorkouts } : undefined);
