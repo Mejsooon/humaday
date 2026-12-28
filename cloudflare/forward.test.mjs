@@ -17,6 +17,14 @@ describe("forwardRequest", () => {
     });
   });
 
+  it.each([
+    ["2001:db8:1:2:aaaa:bbbb:cccc:dddd", "2001:db8:1:2::"],
+    ["2001:db8:1:2::1", "2001:db8:1:2::"],
+    ["2001:db8::1", "2001:db8:0:0::"],
+  ])("counts %s as the network %s", (ip, network) => {
+    expect(forwardRequest(new Request("https://trial.example.com/", { headers: { "cf-connecting-ip": ip } })).headers.get("x-real-ip")).toBe(network);
+  });
+
   it("does not pass on a visitor's address when Cloudflare gives none", () => {
     expect(forwardRequest(new Request("https://trial.example.com/", { headers: { "x-real-ip": "1.1.1.1" } })).headers.has("x-real-ip")).toBe(false);
   });

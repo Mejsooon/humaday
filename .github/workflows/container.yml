@@ -89,6 +89,8 @@ jobs:
             echo "Killed for lack of memory: $(awk '/^oom_kill /{print $2}' "$group/memory.events"), running: $(docker inspect -f '{{.State.Running}}' web)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
           docker logs web 2>&1 | tail -40
+          # The Worker replaces an old version this way: 0 or 143 means that the app closed by itself
+          docker stop -t 30 web && echo "Exit code after SIGTERM: $(docker inspect -f '{{.State.ExitCode}}' web)" | tee -a "$GITHUB_STEP_SUMMARY"
           docker rm -f web
           exit $status
 

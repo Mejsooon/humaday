@@ -4,6 +4,9 @@ import { forwardRequest } from "./forward.mjs";
 
 const PORT = 3000;
 const SLEEP_AFTER_MS = 10 * 60 * 1000;
+// The longest request of the app (/api/mcp) takes up to 170 s
+const DRAIN_MS = 170 * 1000;
+const SIGTERM = 15;
 
 // Set as secrets of the Worker. Missing ones are left out, and the app treats them as not configured.
 const APP_VARIABLES = ["SUPABASE_SECRET_KEY", "RECOVERY_COOKIE_SECRET", "CRON_SECRET", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "MCP_ENABLED", "MCP_SECRET", "GEO_USER_AGENT"];
@@ -15,7 +18,12 @@ export class WebApp extends DurableObject {
     if (!this.isReady || !this.ctx.container.running) {
       // Requests that arrive together share one start
       this.starting ??= this.start().finally(() => { this.starting = undefined; });
-      await this.starting;
+      try {
+        await this.starting;
+      } catch (error) {
+        console.error("The app did not start", error);
+        return new Response("Aplikacja jest chwilowo niedostępna. Odśwież stronę za chwilę.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "10" } });
+      }
     }
     return this.ctx.container.getTcpPort(PORT).fetch(request);
   }
@@ -25,7 +33,7 @@ export class WebApp extends DurableObject {
     this.isReady = false;
     // A container outlives a deploy and keeps the old image and secrets, so another version replaces it
     const version = this.env.VERSION?.id || "local";
-    if (container.running && (await container.inspect())?.labels.version !== version) await container.destroy();
+    if (container.running && (await container.inspect())?.labels.version !== version) await this.stopOldVersion();
     if (!container.running) {
       container.start({
         image: container.images.web,
@@ -41,9 +49,17 @@ export class WebApp extends DurableObject {
     this.isReady = true;
   }
 
+  // On SIGTERM Next.js finishes the work in progress and exits, so an idle app stops at once
+  async stopOldVersion() {
+    const { container } = this.ctx;
+    container.signal(SIGTERM);
+    await Promise.race([container.monitor().catch(() => {}), scheduler.wait(DRAIN_MS)]);
+    if (container.running) await container.destroy();
+  }
+
   async waitForPort() {
     let lastError;
-    for (let attempt = 0; attempt < 150; attempt++) {
+    for (let attempt = 0; attempt < 150 && this.ctx.container.running; attempt++) {
       try {
         // A static file, so it does not touch the database
         const response = await this.ctx.container.getTcpPort(PORT).fetch("http://container/sw.js", { signal: AbortSignal.timeout(1000) });
@@ -54,7 +70,7 @@ export class WebApp extends DurableObject {
         await scheduler.wait(200);
       }
     }
-    throw new Error("The app did not start", { cause: lastError });
+    throw new Error("No answer from the container", { cause: lastError });
   }
 }
 

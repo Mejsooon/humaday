@@ -378,3 +378,8 @@ Reszta:
 
 - Telefon nie ma listy połączonych aplikacji ani zmian zrobionych przez Claude i ChatGPT. Do czasu dodania cofa się je i rozłącza tylko w wersji webowej.
 - Dobowy limit 500 zmian nie ma na ekranie własnego stanu. Mówi o nim tylko Claude albo ChatGPT.
+
+## Hosting poza Vercelem (28.12)
+
+- `STALE_MS` w `change-store.ts` zakłada, że Vercel przerywa funkcję najpóźniej po 300 s. Kontener tego nie robi, więc zawieszona zmiana mogłaby się zapisać po uznaniu jej za porzuconą. Do rozstrzygnięcia przed przeniesieniem produkcji.
+- W próbie na Cloudflare sprawdzić własną ikonę dodaną przez API telefonu: błąd wczytania `sharp` wygląda tam jak „zły plik”.

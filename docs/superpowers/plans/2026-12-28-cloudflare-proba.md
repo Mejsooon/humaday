@@ -8,7 +8,7 @@
 
 ## Jak to działa
 
-Ruch wchodzi do małego Workera, a ten przekazuje go do jednego kontenera ze zwykłym `next start`. Kontener ma ograniczenie [`jurisdiction: "eu"`](https://developers.cloudflare.com/containers/concepts/placement/). Baza zostaje w Supabase: do próby służy projekt próbny, nigdy produkcyjny.
+Ruch wchodzi do małego Workera, a ten przekazuje go do jednego kontenera ze zwykłym `next start`. Kontener działa tylko w UE, bo Worker bierze go z [jurysdykcji `eu`](https://developers.cloudflare.com/containers/concepts/placement/). Miejsca przechowywania samego obrazu to nie obejmuje, ale obraz nie zawiera danych ludzi ani sekretów. Baza zostaje w Supabase: do próby służy projekt próbny, nigdy produkcyjny.
 
 Lokalnie nie ma Dockera, więc obraz buduje i wysyła GitHub Actions, uruchamiane ręcznie. Repozytorium jest publiczne, dlatego klucze są tylko w sekretach GitHuba i Cloudflare.
 
@@ -23,6 +23,8 @@ Lokalnie nie ma Dockera, więc obraz buduje i wysyła GitHub Actions, uruchamian
 | Zadania w tle: `pg_cron` woła adres z Vault (`rhytm_app_url`) | działają bez zmian; przy przeniesieniu zmienia się tylko adres |
 | `sharp` (zdjęcia i ikony) | w obrazie dla Linuksa; sprawdzić dodanie zdjęcia |
 
+| `/auth/confirm` i `/auth/callback` budowały pełny adres z adresu serwera | naprawione: odsyłają do samej ścieżki. Bez tego reset hasła i zmiana e-maila kończyły się na `http://0.0.0.0:3000` |
+
 ## Koszt
 
 - **Próba:** 5 USD za płatny plan Workers na miesiąc. Zawiera 25 godzin pracy kontenera z 1 GB pamięci, więc kilka godzin prób się w nim mieści.
@@ -33,9 +35,21 @@ Lokalnie nie ma Dockera, więc obraz buduje i wysyła GitHub Actions, uruchamian
 
 ### 1. Kod, bez konta Cloudflare (Claude)
 
-- [ ] Gałąź `feat/cloudflare-trial`: `Dockerfile`, Worker i konfiguracja w osobnym folderze, przepływ GitHuba uruchamiany ręcznie. Wdrożenie na Vercel działa bez zmian.
-- [ ] Test Workera: podrobione `x-real-ip` i `x-forwarded-host` od gościa są nadpisane.
-- [ ] GitHub buduje obraz i uruchamia go z limitem 1 GB: strona logowania odpowiada, a zużycie pamięci jest w logu. Jeśli nie wystarcza, próba kończy się tu na decyzji o większym kontenerze, bez wydawania pieniędzy.
+- [x] Gałąź `feat/cloudflare-trial`: `Dockerfile`, Worker w `cloudflare/`, pomiar w `.github/workflows/container.yml`. Wdrażanie dojdzie w kroku 2, bo potrzebuje adresu z konta.
+- [x] Test Workera: podrobione `x-real-ip` i `x-forwarded-host` od gościa są nadpisane.
+- [x] GitHub buduje obraz i puszcza na nim wszystkie testy e2e z limitem 1 GB.
+
+| Pomiar (28.12, trzy równoległe części testów) | Wynik |
+|---|---|
+| Pamięć po starcie | 73 MB |
+| Najwięcej podczas testów e2e | 292 MB |
+| Start na 1/4 procesora | 3,0–4,2 s |
+| Pierwsza strona po starcie | 1,3–1,7 s, następne 0,1–0,6 s |
+| Rozmiar obrazu | 361 MB |
+
+**1 GB wystarcza z zapasem.** To pomiar na maszynie GitHuba i po kilku minutach pracy: czas na Cloudflare i pamięć po dłuższym działaniu pokaże krok 3.
+
+Pułapki: biblioteka `@cloudflare/containers` i domyślny tryb kontenerów są wycofywane, dlatego Worker używa `ctx.container` i trybu `durable_object` (publiczna beta). `wrangler dev` nie zna jurysdykcji, więc tylko tam działa zmienna `LOCAL`.
 
 ### 2. Konto (Mejson)
 
