@@ -72,6 +72,7 @@ export type Database = {
           after: Json | null;
           applied_at: string | null;
           card: Json;
+          connection_id: string | null;
           conversation_id: string | null;
           created_at: string;
           id: string;
@@ -87,6 +88,7 @@ export type Database = {
           after?: Json | null;
           applied_at?: string | null;
           card: Json;
+          connection_id?: string | null;
           conversation_id?: string | null;
           created_at?: string;
           id?: string;
@@ -102,6 +104,7 @@ export type Database = {
           after?: Json | null;
           applied_at?: string | null;
           card?: Json;
+          connection_id?: string | null;
           conversation_id?: string | null;
           created_at?: string;
           id?: string;
@@ -1632,6 +1635,41 @@ export type Database = {
             referencedColumns: ["id", "user_id"];
           },
         ];
+      };
+      mcp_connections: {
+        Row: {
+          change_modules: string[];
+          client_id: string;
+          client_name: string;
+          consent_version: number;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          read_modules: string[];
+          user_id: string;
+        };
+        Insert: {
+          change_modules: string[];
+          client_id: string;
+          client_name: string;
+          consent_version: number;
+          read_modules: string[];
+        };
+        Update: {
+          ended_at?: string | null;
+        };
+        Relationships: [];
+      };
+      mcp_usage: {
+        Row: {
+          changes: number;
+          day: string;
+          reads: number;
+          user_id: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
       };
       money_accounts: {
         Row: {
@@ -4059,6 +4097,14 @@ export type Database = {
       };
       upgrade_assistant_request: {
         Args: { p_id: string; p_user: string };
+        Returns: Json;
+      };
+      return_mcp_change: {
+        Args: { p_day: string; p_user: string };
+        Returns: undefined;
+      };
+      use_mcp: {
+        Args: { p_kind: string; p_user: string };
         Returns: Json;
       };
       take_auth_attempt: {

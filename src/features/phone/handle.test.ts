@@ -43,6 +43,12 @@ describe("/api/telefon", () => {
     expect(createTokenClient).not.toHaveBeenCalled();
   });
 
+  it("a token of an app connected through MCP does not open the phone's functions", async () => {
+    const token = `h.${Buffer.from('{"sub":"u1","client_id":"c1"}').toString("base64url")}.s`;
+    expect(await send(save, { authorization: `Bearer ${token}` })).toEqual({ status: 401, body: { code: "session" } });
+    expect(createTokenClient).not.toHaveBeenCalled();
+  });
+
   it("a refused token ends the session, an outage does not, also in the middle of a function", async () => {
     getUser.mockResolvedValueOnce({ data: { user: null } });
     expect(await send(save)).toEqual({ status: 401, body: { code: "session" } });

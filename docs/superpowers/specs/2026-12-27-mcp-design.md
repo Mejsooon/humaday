@@ -1,6 +1,6 @@
 # MCP: Humaday w Twoim Claude (projekt, 27.12)
 
-**Stan (28.12):** Mejson dał znak do startu. Próba (pakiet 0) działa na osobnym projekcie Supabase i Vercel (`humaday-mcp-test`), a kod jest poza repozytorium. Przeszły ją zabezpieczenia oraz prawdziwe konta Claude i ChatGPT Mejsona. Pytania 2–4 muszą mieć odpowiedź przed pakietem 1. Rozwija część „MCP” z `2026-12-20-prosty-agent-design.md`.
+**Stan (28.12):** Mejson dał znak do startu. Próba (pakiet 0) działa na osobnym projekcie Supabase i Vercel (`humaday-mcp-test`), a kod jest poza repozytorium. Przeszły ją zabezpieczenia oraz prawdziwe konta Claude i ChatGPT Mejsona. Pytania 2–4 Mejson rozstrzygnął 28.12 zgodnie z rekomendacją. Pakiet 1: `plans/2026-12-28-mcp-zabezpieczenia.md`. Rozwija część „MCP” z `2026-12-20-prosty-agent-design.md`.
 
 ## Po co
 
@@ -78,9 +78,9 @@ Podejście A wybrano 20.12. Zostaje, pod warunkiem trzech zabezpieczeń niżej.
 
 ## Dane
 
-- `mcp_connections`: osoba, aplikacja, moduły do czytania i zmian, wersja i data zgody.
-- `mcp_requests`: kto, kiedy, jakie narzędzie i wynik, bez treści. Z tego liczy się limit w Free i ochrona przed nadużyciem. Limit sprawdza baza jednym zapytaniem, żeby kilka wywołań naraz go nie ominęło.
-- `assistant_changes`: nowa kolumna z nazwą aplikacji. „Ostatnie zmiany” pokażą „przez Claude”.
+- `mcp_connections`: osoba, aplikacja, moduły do czytania i zmian, wersja i data zgody, data rozłączenia. Zgoda się nie zmienia: nowe moduły to nowy wiersz, więc historia zgód zostaje. Bez otwartej zgody baza odrzuca przepustkę.
+- `mcp_usage`: liczba odczytów i zmian na dzień, bez treści i bez historii wywołań. Zastępuje planowane `mcp_requests`, bo do limitów wystarczą liczby. Baza sprawdza i dolicza w jednym kroku, więc kilka wywołań naraz nie ominie limitu.
+- `assistant_changes`: nowa kolumna `connection_id` z połączeniem, z którego przyszła zmiana. „Ostatnie zmiany” pokażą „przez Claude”.
 - Brak zgody na dane o zdrowiu wyłącza Sport, sen i Odżywianie, tak jak dziś w asystencie.
 
 **Zgoda jest osobna** od zgody na naszego asystenta: dane trafiają do firmy, którą użytkownik wybrał, na jej zasadach. Treść sprawdza prawnik przed betą.
