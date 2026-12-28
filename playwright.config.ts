@@ -28,7 +28,8 @@ export default defineConfig({
     timeout: 240_000,
     // Variables (Supabase address, keys, Turnstile) pass from the test process to the app server. GEO_DISABLED: place
     // search (Photon, Nominatim) does not leave the tests, and LINKS_DISABLED does the same for site names from links.
-    // ASSISTANT_MOCK: the assistant answers without a model
-    env: { ...(process.env as Record<string, string>), GEO_DISABLED: "1", LINKS_DISABLED: "1", ASSISTANT_MOCK: "1" },
+    // ASSISTANT_MOCK: the assistant answers without a model. ASSISTANT_IN_APP: accounts with it keep its screens, so its
+    // tests still guard the code that MCP and the phone use. MCP_*: the others get "Zapytaj" that opens Claude.
+    env: { ...(process.env as Record<string, string>), GEO_DISABLED: "1", LINKS_DISABLED: "1", ASSISTANT_MOCK: "1", ASSISTANT_IN_APP: "1", MCP_ENABLED: "1", MCP_SECRET: "e2e" },
   },
 });

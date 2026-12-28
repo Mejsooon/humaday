@@ -16,7 +16,7 @@ import { MAX_GOAL_CHARS, type GoalInput } from "./goals";
 // Nothing without the assistant or without the consent to health data, because then nothing of it can be saved
 export function ReasonField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const id = useId();
-  const hasAssistant = useAsk() !== null;
+  const hasAssistant = useAsk()?.inClaude === false;
   const hasHealth = useHealthConsent();
   if (!hasAssistant || !hasHealth) return null;
   return (

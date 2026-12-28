@@ -7,6 +7,7 @@ import { connection } from "next/server";
 import { PageHeading } from "@/components/page-heading";
 import { Button } from "@/components/ui/button";
 import { ModuleHeader } from "@/components/shell/module-header";
+import { isAssistantInApp } from "@/features/assistant/in-app";
 import { hasConsent, isOutdated } from "@/features/assistant/access";
 import { loadEnabledAccess } from "@/features/assistant/load-chat";
 import { loadHistorySummary, loadUsage as loadAssistantUsage } from "@/features/assistant/load-conversations";
@@ -21,9 +22,8 @@ import { AccountCard } from "@/features/settings/account-card";
 import { loadCalendarSettings } from "@/features/calendar/settings";
 import { CalendarSettingsCard } from "@/features/settings/calendar-card";
 import { ConnectionsTab } from "@/features/settings/connections-tab";
-import { MCP_PATH, mcpOrigin } from "@/features/mcp/config";
+import { MCP_PATH, mcpOriginFor } from "@/features/mcp/config";
 import { loadConnections } from "@/features/mcp/load-connections";
-import { isMcpFor } from "@/features/mcp/switch";
 import { CategoriesCard } from "@/features/settings/categories-card";
 import { DesktopCard } from "@/features/settings/desktop-card";
 import { DeleteAccountCard } from "@/features/settings/delete-account-card";
@@ -113,7 +113,7 @@ async function Account({
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
-  const { email, newEmail, hasPassword, hasGoogle, sessions, sessionsLoadError, health, timeZone } = await loadAccountSettings(supabase, user.id);
+  const [{ email, newEmail, hasPassword, hasGoogle, sessions, sessionsLoadError, health, timeZone }, hadAssistant] = await Promise.all([loadAccountSettings(supabase, user.id), loadAssistantEnabled(supabase, user.id)]);
   const currentDevice = describeUserAgent((await headers()).get("user-agent"));
 
   return (
@@ -134,7 +134,7 @@ async function Account({
         timeZone={timeZone}
       />
       <ExportCard userId={user.id} />
-      {health && <HealthCard consent={health.consent} decidedAt={health.decidedAt} waiting={health.isWaiting} timeZone={timeZone} />}
+      {health && <HealthCard consent={health.consent} decidedAt={health.decidedAt} waiting={health.isWaiting} hadAssistant={hadAssistant} timeZone={timeZone} />}
       <DeleteAccountCard />
     </>
   );
@@ -168,7 +168,7 @@ async function Notifications() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
-  const [{ settings, devices, devicesLoadError, habits, timeZone }, assistant] = await Promise.all([loadNotificationSettings(supabase, user.id), assistantEnabled()]);
+  const { settings, devices, devicesLoadError, habits, timeZone } = await loadNotificationSettings(supabase, user.id);
   return (
     <NotificationsTab
       settings={settings}
@@ -176,7 +176,6 @@ async function Notifications() {
       devicesLoadError={devicesLoadError}
       habits={habits}
       timeZone={timeZone}
-      assistant={assistant}
       desktop={isDesktopApp((await headers()).get("user-agent"))}
     />
   );
@@ -192,6 +191,7 @@ const accountPlan = cache(async () => {
 });
 
 const assistantEnabled = cache(async () => {
+  if (!isAssistantInApp()) return false;
   const supabase = await createClient();
   const {
     data: { user },
@@ -201,13 +201,11 @@ const assistantEnabled = cache(async () => {
 
 // Where MCP is, or null when it is off here or for this account
 const mcpHere = cache(async () => {
-  const origin = await mcpOrigin({ headers: await headers() });
-  if (!origin) return null;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return user && isMcpFor(user.id) ? origin : null;
+  return user ? await mcpOriginFor(user.id) : null;
 });
 
 // Read separately, so navigation does not wait for the profile
@@ -219,6 +217,7 @@ async function TabsWithPlan({ active }: { active: SettingsTabSlug }) {
 
 async function Assistant() {
   await connection();
+  if (!isAssistantInApp()) notFound();
   const supabase = await createClient();
   const {
     data: { user },
@@ -284,8 +283,8 @@ async function PlanAndBilling() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
-  const [plan, usage, assistant] = await Promise.all([accountPlan(), loadUsage(supabase, user.id), assistantEnabled()]);
-  return <PlanView plan={plan ?? "free"} usage={usage} assistant={assistant} />;
+  const [plan, usage, mcp] = await Promise.all([accountPlan(), loadUsage(supabase, user.id), mcpHere()]);
+  return <PlanView plan={plan ?? "free"} usage={usage} connections={mcp !== null} />;
 }
 
 async function Calendar() {

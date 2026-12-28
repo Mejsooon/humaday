@@ -72,6 +72,9 @@ describe("searchAll", () => {
   it("finds Rozmowy only on an account with the assistant", async () => {
     expect(await searchAll("rozm")).toEqual({ ok: true, groups: [] });
     tables.profiles = fakeTable({ single: { assistant_enabled: true } });
+    vi.stubEnv("ASSISTANT_IN_APP", "");
+    expect(await searchAll("rozm")).toEqual({ ok: true, groups: [] });
+    vi.stubEnv("ASSISTANT_IN_APP", "1");
     expect(await searchAll("rozm")).toEqual({ ok: true, groups: [{ title: "Moduły", items: [{ title: "Rozmowy", meta: "asystent", href: "/rozmowy" }] }] });
   });
 

@@ -7,14 +7,14 @@ import { MascotHead } from "@/components/brand/mascot-head";
 import { cn } from "@/lib/utils";
 import { useAsk } from "./ask-provider";
 
-// Nothing on accounts without the assistant
+// Nothing on accounts without "Zapytaj"
 export function AskSwitch() {
   const ask = useAsk();
   const register = ask?.register;
   // A layout effect: <Activity> removes it when the screen is left
   useLayoutEffect(() => register?.(), [register]);
   if (!ask) return null;
-  const { on, toggle } = ask;
+  const { on, inClaude, toggle } = ask;
   return (
     <button
       type="button"
@@ -22,7 +22,7 @@ export function AskSwitch() {
       data-ask-switch=""
       aria-checked={on}
       aria-keyshortcuts="Control+J"
-      title="Tryb „Zapytaj”: kliknij sekcję albo wiersz, żeby zapytać o niego asystenta"
+      title={`Tryb „Zapytaj”: kliknij sekcję albo wiersz, żeby zapytać o niego ${inClaude ? "w Claude" : "asystenta"}`}
       onClick={toggle}
       className={cn(
         "inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-lg border py-0 pr-2 pl-2.5 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:shadow-focus",

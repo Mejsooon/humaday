@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { hasConsent, loadAccess } from "@/features/assistant/access";
 import { errorText } from "@/features/assistant/error-text";
+import { isWebWithoutAssistant } from "@/features/assistant/in-app";
 import { MAX_QUESTION_CHARS } from "@/features/assistant/instructions";
 import { loadConversations, loadUsage } from "@/features/assistant/load-conversations";
 import { repeatsChange } from "@/features/assistant/repeats-change";
@@ -72,6 +73,7 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 async function ask(request: Request): Promise<Response> {
+  if (isWebWithoutAssistant(request)) return refuse(404, "missing");
   const supabase = await createClient();
   const {
     data: { user },

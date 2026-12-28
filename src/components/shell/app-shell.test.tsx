@@ -25,11 +25,12 @@ vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
 }));
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }),
   usePathname: () => "/dzis", redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
   },
 }));
+vi.mock("@/features/mcp/load-ask", () => ({ loadAskInClaude: async () => null }));
 vi.mock("@/features/pages/load-pages", () => ({ loadPages: async () => [] }));
 vi.mock("@/features/profile/avatar-url", () => ({
   getAvatarUrl: async () => null,

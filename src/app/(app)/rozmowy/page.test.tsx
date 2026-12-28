@@ -6,7 +6,9 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
-  redirect: vi.fn(),
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT:${url}`);
+  },
 }));
 vi.mock("next/server", () => ({ after: vi.fn(), connection: vi.fn(async () => {}) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) } }) }));
@@ -24,9 +26,19 @@ function renderInner(element: ReactElement) {
 }
 const page = () => renderInner(ConversationPage({ params: Promise.resolve({ id: "c1" }) }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv("ASSISTANT_IN_APP", "1");
+});
 
 describe("/rozmowy", () => {
+  it("with the assistant off an older notification leads to the plan, and no conversation is started", async () => {
+    vi.stubEnv("ASSISTANT_IN_APP", "");
+    await expect(page()).rejects.toThrow("REDIRECT:/dzis");
+    await expect(renderInner(ChatLayout({ children: null }))).rejects.toThrow("REDIRECT:/dzis");
+    expect(openConversationOf).not.toHaveBeenCalled();
+  });
+
   it("an account without the assistant → notFound()", async () => {
     loadChat.mockResolvedValue(null);
     await expect(renderInner(ChatLayout({ children: null }))).rejects.toThrow("NEXT_NOT_FOUND");

@@ -6,6 +6,7 @@ import { todayIso } from "@/components/controls/calendar-math";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { addDays } from "@/features/calendar/view-range";
 import { loadCalendarProjects } from "@/features/projects/load-calendar-projects";
+import { isAssistantInApp } from "@/features/assistant/in-app";
 import { loadReturnCard } from "@/features/today/load-return-card";
 import { loadToday } from "@/features/today/load-today";
 import { QUICK_ACTIONS } from "@/features/today/quick-request";
@@ -28,7 +29,7 @@ async function Today({ searchParams }: { searchParams: Query }) {
     // loadToday goes back to the start of the previous month (up to 61 days); UTC can be a day ahead of the profile's
     // time zone
     loadCalendarProjects(supabase, user.id, addDays(todayIso("UTC"), -63)),
-    loadReturnCard(supabase, user.id),
+    isAssistantInApp() ? loadReturnCard(supabase, user.id) : null,
   ]);
   const name =
     data.profile.displayName?.trim() ||

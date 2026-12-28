@@ -18,6 +18,7 @@ import { SidebarStateProvider } from "./sidebar-state";
 import { NewPageHost } from "./new-page-host";
 import { OfflineBar } from "./offline-bar";
 import { QuickAddHost } from "./quick-add-host";
+import { loadAskInClaude } from "@/features/mcp/load-ask";
 import { LimitDialog } from "@/features/plan/limit-dialog";
 import { loadPlan } from "@/features/plan/load-plan";
 import { loadModules } from "@/features/modules/load-modules";
@@ -73,12 +74,16 @@ async function Shell({
     profile?.display_name?.trim() || email.split("@")[0] || "Konto";
 
   // All at once, so the content does not wait for a chain of sidebar reads
-  const [avatarUrl, pages, plan, modules, sidebar] = await Promise.all([
+  const [avatarUrl, pages, plan, modules, claude, sidebar] = await Promise.all([
     getAvatarUrl(supabase, profile?.avatar_path),
     // Also creates the pages chosen in onboarding
     loadPages(),
     loadPlan(supabase, user.id),
     loadModules(supabase, user.id),
+    loadAskInClaude(supabase, user.id).catch((error) => {
+      console.error("Ask in Claude not loaded", error);
+      return null;
+    }),
     // The counts are an extra: an unexpected error must not take down the whole app
     loadSidebar(supabase, user.id).catch(() => ({ counts: {}, pinned: [], habits: null, today: undefined, assistant: false })),
   ]);
@@ -120,7 +125,8 @@ async function Shell({
           >
             Przejdź do treści
           </a>
-          {sidebar.assistant ? <AskProvider>{screens}</AskProvider> : screens}
+          {/* Always there: when it came and went, a failed read on a refresh would unmount the screen with its unsaved form */}
+          <AskProvider claude={sidebar.assistant ? undefined : claude}>{screens}</AskProvider>
           <CommandMenu modules={modules} />
           <QuickAddHost />
           <DesktopCommands />
