@@ -24,7 +24,7 @@ function tokenOf(claims: object = {}, key = KEYS.privateKey, kid = "k1") {
 }
 
 const ALL = ["calendar", "projects", "sport", "habits", "money", "learn", "travel", "food"];
-const db = { modules: ALL as string[], changes: [] as string[], health: true as boolean | null, refusal: null as null | { status: number; message: string }, usage: { ok: true, day: "2026-12-28" } as object, keysDown: false, sent: [] as { url: string; method: string; headers: Headers }[] };
+const db = { modules: ALL as string[], changes: [] as string[], health: true as boolean | null, healthAt: null as string | null, refusal: null as null | { status: number; message: string }, usage: { ok: true, day: "2026-12-28" } as object, keysDown: false, sent: [] as { url: string; method: string; headers: Headers }[] };
 const network = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   if (url.includes("jwks")) {
@@ -37,9 +37,9 @@ const network = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   if (sent.get("x-mcp-secret") !== "s3cret") return Response.json({ code: "PT403", message: "app_refused" }, { status: 403 });
   if (db.refusal) return Response.json({ code: "PT", message: db.refusal.message }, { status: db.refusal.status });
   const isOne = sent.get("accept")?.includes("pgrst.object");
-  if (url.includes("/mcp_connections")) return Response.json(((row) => (isOne ? row : [row]))({ id: LINK, read_modules: db.modules, change_modules: db.changes }));
+  if (url.includes("/mcp_connections")) return Response.json(((row) => (isOne ? row : [row]))({ id: LINK, read_modules: db.modules, change_modules: db.changes, created_at: "2026-12-28T10:00:00Z" }));
   if (url.includes("/profiles")) {
-    const profile = { modules: ["odzywianie", "projekty", "pieniadze", "nauka", "podroze"], health_consent: db.health, weight_kg: 70, timezone: "Europe/Warsaw" };
+    const profile = { modules: ["odzywianie", "projekty", "pieniadze", "nauka", "podroze"], health_consent: db.health, health_consent_at: db.healthAt, weight_kg: 70, timezone: "Europe/Warsaw" };
     return Response.json(isOne ? profile : [profile]);
   }
   if (url.includes("/auth/v1/user")) return Response.json({ id: USER, aud: "authenticated" });
@@ -65,7 +65,7 @@ async function rpc(method: string, params: object, token: string | null = tokenO
 const read = (module: string, token?: string | null) => rpc("tools/call", { name: "read", arguments: { module } }, token);
 
 beforeEach(() => {
-  Object.assign(db, { modules: ALL, changes: [], health: true, refusal: null, usage: { ok: true, day: "2026-12-28" }, keysDown: false, sent: [] });
+  Object.assign(db, { modules: ALL, changes: [], health: true, healthAt: null, refusal: null, usage: { ok: true, day: "2026-12-28" }, keysDown: false, sent: [] });
   vi.stubGlobal("fetch", network);
   vi.spyOn(console, "error").mockImplementation(() => {});
   for (const [name, value] of Object.entries({ MCP_ENABLED: "1", MCP_SECRET: "s3cret", NEXT_PUBLIC_SITE_URL: "https://humaday.app", NEXT_PUBLIC_SUPABASE_URL: SUPABASE, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "pk", SUPABASE_SECRET_KEY: "sk" })) vi.stubEnv(name, value);
@@ -198,6 +198,13 @@ describe("tools", () => {
     expect(result.content[0].text).not.toMatch(/Noc z pobudką|Koszmar/);
     db.health = true;
     expect((await read("sleep")).result.content[0].text).toContain("Koszmar");
+  });
+
+  it("a consent to health data newer than the connection does not open them for the app", async () => {
+    db.healthAt = "2026-12-28T09:00:00Z";
+    for (const name of ["sleep", "sport", "food"]) expect((await read(name)).result.isError).toBeFalsy();
+    db.healthAt = "2026-12-28T11:00:00Z";
+    for (const name of ["sleep", "sport", "food"]) expect((await read(name)).result.isError).toBe(true);
   });
 
   it("counts foods", async () => {

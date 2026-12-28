@@ -17,7 +17,7 @@ import type { ChatData } from "./load-chat";
 import type { ConversationSummary } from "./load-conversations";
 import { WEB_SEARCH } from "./sources";
 
-const access: Access = { enabled: true, hasSettings: true, plan: "free", consentedAt: "2026-12-01T00:00:00Z", consentVersion: 9, readModules: [], accountModules: ["projekty", "pieniadze"], sources: [], changeModules: [], webSearch: false, addressForm: "neutral", returnsOn: true, habitReviewOn: true, memoryOn: true, lastCardOn: null };
+const access: Access = { enabled: true, hasSettings: true, plan: "free", consentedAt: "2026-12-01T00:00:00Z", consentVersion: 10, readModules: [], accountModules: ["projekty", "pieniadze"], sources: [], changeModules: [], webSearch: false, addressForm: "neutral", returnsOn: true, habitReviewOn: true, memoryOn: true, lastCardOn: null };
 const entry = (id: string, rest: Partial<ConversationSummary> = {}): ConversationSummary => ({ id, title: `Rozmowa ${id}`, sources: [], lastMessageAt: "2026-12-17T15:24:00Z", preview: "Tekst", isNew: false, ...rest });
 const data = (rest: Partial<ChatData> = {}): ChatData => ({
   access,
@@ -41,6 +41,12 @@ beforeEach(() => {
   });
 });
 
+// The boxes of the consent, then the button
+async function start(user: ReturnType<typeof userEvent.setup>, name: string) {
+  for (const box of screen.queryAllByRole("checkbox", { checked: false })) await user.click(box);
+  await user.click(screen.getByRole("button", { name }));
+}
+
 describe("first run", () => {
   const first = data({ access: { ...access, consentedAt: null, consentVersion: null } });
   const readSwitches = () => screen.getAllByRole("switch", { name: /^Może czytać/ });
@@ -57,8 +63,8 @@ describe("first run", () => {
     await user.click(screen.getByRole("switch", { name: /Pieniądze/ }));
     await user.click(screen.getByRole("switch", { name: /Nawyki/ }));
     expect(screen.getByText("Co może czytać · 2 z 5")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Zacznij" }));
-    expect(saveConsent).toHaveBeenCalledExactlyOnceWith(["habits", "money"], null, 9, false, false);
+    await start(user, "Zacznij");
+    expect(saveConsent).toHaveBeenCalledExactlyOnceWith(["habits", "money"], null, 10, false, false, { data: true, health: true });
 
     // The action refreshes the layout; nothing is pinned, the server picks
     rerender(<ChatScreen data={data({ access: { ...access, readModules: ["habits", "money"], sources: ["sleep", "habits", "money"] } })}>{null}</ChatScreen>);
@@ -73,8 +79,8 @@ describe("first run", () => {
     await user.click(screen.getByRole("button", { name: "Zaznacz wszystkie" }));
     for (const s of readSwitches()) expect(s).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Odznacz wszystkie" }));
-    await user.click(screen.getByRole("button", { name: "Zacznij bez danych" }));
-    expect(saveConsent).toHaveBeenCalledExactlyOnceWith([], null, 9, false, false);
+    await start(user, "Zacznij bez danych");
+    expect(saveConsent).toHaveBeenCalledExactlyOnceWith([], null, 10, false, false, { data: true, health: false });
   });
 
   it("changes are off until asked for, and end with the last module that can be changed", async () => {
@@ -93,8 +99,8 @@ describe("first run", () => {
     expect(changes).not.toBeChecked();
     await user.click(changes);
     await user.click(screen.getByRole("switch", { name: /Pieniądze/ }));
-    await user.click(screen.getByRole("button", { name: "Zacznij" }));
-    expect(saveConsent).toHaveBeenCalledExactlyOnceWith(["calendar", "money"], null, 9, true, false);
+    await start(user, "Zacznij");
+    expect(saveConsent).toHaveBeenCalledExactlyOnceWith(["calendar", "money"], null, 10, true, false, { data: true, health: false });
   });
 
   it("the web is off until asked for, also without any module, and is saved with the consent", async () => {
@@ -108,8 +114,8 @@ describe("first run", () => {
     expect(web).not.toBeChecked();
     await user.click(screen.getByRole("button", { name: "Odznacz wszystkie" }));
     await user.click(web);
-    await user.click(screen.getByRole("button", { name: "Zacznij bez danych" }));
-    expect(saveConsent).toHaveBeenCalledExactlyOnceWith([], null, 9, false, true);
+    await start(user, "Zacznij bez danych");
+    expect(saveConsent).toHaveBeenCalledExactlyOnceWith([], null, 10, false, true, { data: true, health: false });
   });
 
   it("the form of address is asked for too, neutral unless changed, and saved before the consent", async () => {
@@ -118,7 +124,7 @@ describe("first run", () => {
     saveAddressForm.mockResolvedValue({ ok: true });
     const { unmount } = render(<ChatScreen data={first}>{null}</ChatScreen>);
     expect(screen.getByRole("combobox", { name: "Jak się do Ciebie zwracać" })).toHaveTextContent("Bez form męskich i żeńskich");
-    await user.click(screen.getByRole("button", { name: "Zacznij bez danych" }));
+    await start(user, "Zacznij bez danych");
     expect(saveAddressForm).not.toHaveBeenCalled();
     unmount();
     // Chosen earlier in the settings
@@ -127,7 +133,7 @@ describe("first run", () => {
     expect(pick).toHaveTextContent("On: zrobiłeś");
     fireEvent.keyDown(pick, { key: "Enter" });
     fireEvent.keyDown(screen.getByRole("option", { name: "Ona: zrobiłaś" }), { key: "Enter" });
-    await user.click(screen.getByRole("button", { name: "Zacznij bez danych" }));
+    await start(user, "Zacznij bez danych");
     expect(saveAddressForm).toHaveBeenCalledExactlyOnceWith("f");
     expect(saveAddressForm.mock.invocationCallOrder[0]).toBeLessThan(saveConsent.mock.invocationCallOrder[1]);
   });
@@ -153,7 +159,7 @@ describe("first run", () => {
     saveConsent.mockResolvedValue({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." });
     render(<ChatScreen data={first}>{null}</ChatScreen>);
     await user.click(screen.getAllByRole("switch")[0]);
-    await user.click(screen.getByRole("button", { name: "Zacznij" }));
+    await start(user, "Zacznij");
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nie udało się zapisać. Spróbuj ponownie."));
     expect(screen.getAllByRole("switch")[0]).toBeChecked();
     // Another window could have given the consent
@@ -202,7 +208,7 @@ describe("a consent refused in an open conversation", () => {
     expect(screen.queryByRole("button", { name: "Spróbuj ponownie" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Wybierz" }));
     saveConsent.mockResolvedValue({ ok: true });
-    await user.click(screen.getByRole("button", { name: "Zacznij bez danych" }));
+    await start(user, "Zacznij bez danych");
     rerender(<ChatScreen data={data({ conversations: [entry("a")] })}>{open}</ChatScreen>);
     expect(window.location.pathname).toBe("/rozmowy/a");
     expect(screen.getByRole("textbox", { name: "Wiadomość" })).toHaveValue("Moje pytanie");

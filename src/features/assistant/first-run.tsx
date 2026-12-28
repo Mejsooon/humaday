@@ -12,9 +12,10 @@ import { Pick } from "@/features/settings/section";
 import { APP_NAME } from "@/lib/brand";
 import { CONSENT_VERSION } from "./access";
 import { saveAddressForm, saveConsent } from "./actions";
+import { ConsentBox } from "./consent-box";
 import type { AddressForm } from "./instructions";
 import { ASSISTANT_SETTINGS_HREF } from "./settings-href";
-import { ADDRESS_FORMS, changeableModules, CONSENT_NEWS, DATA_DESTINATION, MODULES, offeredModules, WEB_SEARCH, type ReadModule } from "./sources";
+import { ADDRESS_FORMS, changeableModules, CONSENT_NEWS, DATA_DESTINATION, dataAgreement, healthAgreement, healthModules, MODULES, NO_DATA_AGREEMENT, offeredModules, WEB_SEARCH, type ReadModule } from "./sources";
 
 function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -57,9 +58,16 @@ export function FirstRun({ accountModules, isRenewed = false, addressForm = "neu
   const [allowChanges, setAllowChanges] = useState(false);
   const [allowWeb, setAllowWeb] = useState(false);
   const [form, setForm] = useState<AddressForm | null>(null);
+  const [agreedData, setAgreedData] = useState(false);
+  const [agreedHealth, setAgreedHealth] = useState(false);
+  // "Zacznij" was pressed without a consent
+  const [isAsked, setAsked] = useState(false);
+  const health = healthModules(chosen);
   // Without anything left to change the permission ends, and choosing a module again does not bring it back
   function choose(next: ReadModule[]) {
     setChosen(next);
+    // The consent names the modules, so another list needs it again
+    if (healthModules(next).join() !== health.join()) setAgreedHealth(false);
     if (changeableModules(next).length === 0) setAllowChanges(false);
   }
   // A choice that was left without saving is not a choice
@@ -69,6 +77,9 @@ export function FirstRun({ accountModules, isRenewed = false, addressForm = "neu
       setAllowChanges(false);
       setAllowWeb(false);
       setForm(null);
+      setAgreedData(false);
+      setAgreedHealth(false);
+      setAsked(false);
     },
     [],
   );
@@ -78,9 +89,10 @@ export function FirstRun({ accountModules, isRenewed = false, addressForm = "neu
   const all = chosen.length === offered.length;
 
   function start() {
+    if (!agreedData || (health.length > 0 && !agreedHealth)) return setAsked(true);
     startTransition(async () => {
       const isFormSaved = form === null || form === addressForm || (await saveAddressForm(form).catch(() => null))?.ok;
-      const result = isFormSaved ? await saveConsent(chosen, null, CONSENT_VERSION, allowChanges, allowWeb).catch(() => null) : null;
+      const result = isFormSaved ? await saveConsent(chosen, null, CONSENT_VERSION, allowChanges, allowWeb, { data: agreedData, health: agreedHealth }).catch(() => null) : null;
       if (result?.ok) return onStarted();
       toast.error(result?.message ?? "Nie udało się zapisać. Spróbuj ponownie.");
       // The reply could have been lost, or another window has given the consent
@@ -146,6 +158,16 @@ export function FirstRun({ accountModules, isRenewed = false, addressForm = "neu
           <Row label="Jak się do Ciebie zwracać" description="Zmienisz to w każdej chwili w Ustawieniach.">
             <Pick label="Jak się do Ciebie zwracać" value={form ?? addressForm} options={ADDRESS_FORMS} width={240} onChange={setForm} />
           </Row>
+        </Card>
+        <Card title="Twoja zgoda">
+          <div className="border-t border-border px-3.5 py-2.5">
+            <ConsentBox label={dataAgreement("wyżej")} checked={agreedData} onChange={setAgreedData} error={isAsked && !agreedData && NO_DATA_AGREEMENT} />
+          </div>
+          {health.length > 0 && (
+            <div className="border-t border-border px-3.5 py-2.5">
+              <ConsentBox label={healthAgreement(health)} checked={agreedHealth} onChange={setAgreedHealth} error={isAsked && !agreedHealth && "Zaznacz zgodę na dane o zdrowiu albo wyłącz te moduły."} />
+            </div>
+          )}
         </Card>
         <div className="flex items-center gap-2">
           <p className="m-0 flex-1 text-[12.5px] leading-[18px] text-[#52525b]">

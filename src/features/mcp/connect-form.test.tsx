@@ -33,7 +33,7 @@ it("a change needs reading, both ways", async () => {
   expect(box("Projekty: zmienia")).not.toBeChecked();
   await user.click(box("Projekty: zmienia"));
   await user.click(screen.getByRole("button", { name: "Połącz" }));
-  expect(actions.approveConnection).toHaveBeenCalledWith({ id: "r1", read: ["projects"], change: ["projects"] });
+  expect(actions.approveConnection).toHaveBeenCalledWith({ id: "r1", read: ["projects"], change: ["projects"], health: false });
   expect(await screen.findByRole("alert")).toHaveTextContent("Nie udało się połączyć.");
 });
 
@@ -42,5 +42,27 @@ it("ticking everything never gives changes, or health data without the consent",
   draw(false);
   await user.click(screen.getByRole("button", { name: "Zaznacz całe czytanie" }));
   await user.click(screen.getByRole("button", { name: "Połącz" }));
-  expect(actions.approveConnection).toHaveBeenCalledWith({ id: "r1", read: ["calendar", "projects", "habits"], change: [] });
+  expect(actions.approveConnection).toHaveBeenCalledWith({ id: "r1", read: ["calendar", "projects", "habits"], change: [], health: false });
+});
+
+it("health data go only with their own consent, which another module ends", async () => {
+  const user = userEvent.setup();
+  const consent = () => screen.queryByRole("checkbox", { name: /^Zgadzam się/ });
+  draw();
+  await user.click(box("Projekty: czyta"));
+  expect(consent()).toBeNull();
+  await user.click(box("Sport: czyta"));
+  expect(consent()).not.toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Połącz" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Zaznacz zgodę");
+  expect(actions.approveConnection).not.toHaveBeenCalled();
+  await user.click(consent()!);
+  await user.click(box("Odżywianie: zmienia"));
+  expect(consent()).not.toBeChecked();
+  expect(consent()).toHaveAccessibleName(/Sport, Odżywianie\.$/);
+  await user.click(consent()!);
+  await user.click(box("Sport: czyta"));
+  expect(consent()).toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Połącz" }));
+  expect(actions.approveConnection).toHaveBeenCalledExactlyOnceWith({ id: "r1", read: ["projects", "food"], change: ["food"], health: true });
 });

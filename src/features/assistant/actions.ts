@@ -20,12 +20,14 @@ import { AREA_KEYS, goalSchema, LINK_KINDS, looksSecret, MAX_GOALS, MEMORY_KINDS
 import { goalColumns, MAX_MEMORIES, MAX_MEMORY_CHARS, restoreMemories as restoreStoredMemories, type MemoryView } from "./memory/memory-store";
 import { HARDEST, ONBOARDING_TOPICS, onboardingSchema, type OnboardingAnswers } from "./memory/onboarding-goals";
 import { dropReturn as dropStoredReturn, endReturn as endStoredReturn, isReturnDate, MAX_RETURN_CHARS, setReturnDate, storeReturn } from "./returns/return-store";
-import { changeableModules, CHANGES, MODULES, offeredModules, SOURCES, type ChangeModule, type ReadModule, type SourceKey } from "./sources";
+import { changeableModules, CHANGES, healthModules, MODULES, offeredModules, SOURCES, type ChangeModule, type ReadModule, type SourceKey } from "./sources";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const DELETE_ERROR = "Nie udało się usunąć. Spróbuj ponownie.";
 const CONSENT_CHANGED = "Zgody zmieniły się w innym oknie. Sprawdź i wybierz jeszcze raz.";
 const CONSENT_OUTDATED = "Treść zgody właśnie się zmieniła. Odśwież stronę i wybierz jeszcze raz.";
+// Only a phone gets here: the web asks before it saves
+const NOT_AGREED = "Ta zgoda ma teraz osobne pole, którego na telefonie jeszcze nie ma. Daj ją w przeglądarce na komputerze.";
 const NO_MESSAGE = "Nie znaleziono wiadomości.";
 const NO_CONVERSATION = "Nie znaleziono rozmowy.";
 const NO_CARD = "Tej karty już nie ma.";
@@ -50,6 +52,7 @@ const restoredSchema = z
   }))
   .min(1)
   .max(MAX_MEMORIES);
+const agreedSchema = z.object({ data: z.boolean(), health: z.boolean() });
 const changesSchema = z.array(z.enum(Object.keys(CHANGES) as [ChangeModule, ...ChangeModule[]])).max(20);
 
 async function session(): Promise<{ supabase: SupabaseClient<Database>; userId: string }> {
@@ -129,7 +132,7 @@ export async function deleteAllConversations(): Promise<ActionResult> {
   return finish(await supabase.from("assistant_conversations").delete().eq("user_id", userId), DELETE_ERROR);
 }
 
-type Decision = "same" | "changed" | { consent_version?: number; read_modules?: ReadModule[]; change_modules?: ChangeModule[]; web_search?: boolean };
+type Decision = "same" | "changed" | "not-agreed" | { consent_version?: number; read_modules?: ReadModule[]; change_modules?: ChangeModule[]; web_search?: boolean };
 
 // decide gets the stored consent and says what to write. A second look only after somebody else has written in between.
 async function writeConsent(decide: (access: Access) => Decision): Promise<ActionResult> {
@@ -144,6 +147,7 @@ async function writeConsent(decide: (access: Access) => Decision): Promise<Actio
     // Also when the reply to an earlier try was lost
     if (decision === "same") return finish({ error: null }, SAVE_ERROR);
     if (decision === "changed") return { ok: false, message: CONSENT_CHANGED };
+    if (decision === "not-agreed") return { ok: false, message: NOT_AGREED };
 
     const values = { consented_at: new Date().toISOString(), ...decision };
     const settings = supabase.from("assistant_settings");
@@ -165,10 +169,11 @@ const sameList = (a: readonly string[] | null, b: readonly string[] | null) => (
 // also told where the data goes. The write happens only when that is still true, so a window opened earlier can neither
 // bring back a withdrawn consent nor switch a module on again. allowChanges: only with a new consent, the chosen modules
 // may also be changed; later saveChangeModules decides. version: of the text on the screen, because nobody can agree to
-// another one than they saw. allowWeb: the same for the search, and later saveWebSearch.
-export async function saveConsent(readModules: ReadModule[], before: ReadModule[] | null, version: number, allowChanges = false, allowWeb = false): Promise<ActionResult> {
-  const [parsed, parsedBefore, parsedAllowed] = [modulesSchema.safeParse(readModules), modulesSchema.nullable().safeParse(before), z.tuple([z.boolean(), z.boolean()]).safeParse([allowChanges, allowWeb])];
-  if (!parsed.success || !parsedBefore.success || !parsedAllowed.success) return { ok: false, message: SAVE_ERROR };
+// another one than they saw. allowWeb: the same for the search, and later saveWebSearch. agreed: what was
+// agreed to on the screen. A new consent needs data, and a module with health data that was not read before needs health.
+export async function saveConsent(readModules: ReadModule[], before: ReadModule[] | null, version: number, allowChanges = false, allowWeb = false, agreed: { data: boolean; health: boolean } = { data: false, health: false }): Promise<ActionResult> {
+  const [parsed, parsedBefore, parsedAllowed, parsedAgreed] = [modulesSchema.safeParse(readModules), modulesSchema.nullable().safeParse(before), z.tuple([z.boolean(), z.boolean()]).safeParse([allowChanges, allowWeb]), agreedSchema.safeParse(agreed)];
+  if (!parsed.success || !parsedBefore.success || !parsedAllowed.success || !parsedAgreed.success) return { ok: false, message: SAVE_ERROR };
   if (version !== CONSENT_VERSION) return { ok: false, message: CONSENT_OUTDATED };
 
   return writeConsent((access) => {
@@ -183,6 +188,8 @@ export async function saveConsent(readModules: ReadModule[], before: ReadModule[
     const web = isNew ? parsedAllowed.data[1] : access.webSearch;
     if (sameList(current, next) && sameList(access.changeModules, changes) && access.webSearch === web) return "same";
     if (!sameList(current, visible(parsedBefore.data))) return "changed";
+    if (isNew && !parsedAgreed.data.data) return "not-agreed";
+    if (healthModules(next).some((key) => !current?.includes(key)) && !parsedAgreed.data.health) return "not-agreed";
     return { consent_version: CONSENT_VERSION, read_modules: next, change_modules: changes, web_search: web };
   });
 }

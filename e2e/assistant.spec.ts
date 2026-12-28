@@ -22,7 +22,7 @@ test.describe("assistant: Rozmowy", () => {
     if (consent) {
       const settings = await admin
         .from("assistant_settings")
-        .insert({ user_id: userId, consented_at: new Date().toISOString(), consent_version: 9, read_modules: ["calendar"] });
+        .insert({ user_id: userId, consented_at: new Date().toISOString(), consent_version: 10, read_modules: ["calendar"] });
       expect(settings.error).toBeNull();
     }
     return { email, password, userId, admin };
@@ -63,6 +63,7 @@ test.describe("assistant: Rozmowy", () => {
     await expect(calendarSwitch).not.toBeChecked();
     await expect(page.getByRole("switch", { checked: true })).toHaveCount(0);
     await calendarSwitch.click();
+    await page.getByRole("checkbox", { name: /^Zgadzam się, żeby/ }).click();
     await page.getByRole("button", { name: "Zacznij", exact: true }).click();
     await expect(field(page)).toBeVisible();
     const settings = await admin.from("assistant_settings").select("read_modules").eq("user_id", userId);
@@ -177,6 +178,7 @@ test.describe("assistant: Rozmowy", () => {
     // The second change is written over the first one
     const sportSwitch = page.getByRole("switch", { name: "Może czytać: Sport" });
     await sportSwitch.click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Zgadzam się" }).click();
     await expect.poll(async () => (await admin.from("assistant_settings").select("read_modules").eq("user_id", userId)).data).toEqual([{ read_modules: ["sport"] }]);
 
     await page.goto(conversationUrl);
@@ -253,7 +255,7 @@ test.describe("assistant: Rozmowy", () => {
     expect(profile.error).toBeNull();
     const settings = await admin
       .from("assistant_settings")
-      .insert({ user_id: userId, consented_at: new Date().toISOString(), consent_version: 9, read_modules: ["calendar"], change_modules: changeModules });
+      .insert({ user_id: userId, consented_at: new Date().toISOString(), consent_version: 10, read_modules: ["calendar"], change_modules: changeModules });
     expect(settings.error).toBeNull();
     const conversation = await admin.from("assistant_conversations").insert({ user_id: userId, title: "Mój plan", sources: ["calendar"] }).select("id").single();
     expect(conversation.error).toBeNull();
@@ -391,7 +393,7 @@ test.describe("assistant: Rozmowy", () => {
     await webSwitch.click();
     await expect.poll(async () => (await admin.from("assistant_settings").select("web_search").eq("user_id", userId)).data).toEqual([{ web_search: true }]);
     const logged = await admin.from("assistant_consents").select("web_search, consent_version").eq("user_id", userId).order("created_at", { ascending: false }).limit(1);
-    expect(logged.data).toEqual([{ web_search: true, consent_version: 9 }]);
+    expect(logged.data).toEqual([{ web_search: true, consent_version: 10 }]);
 
     await page.goto(url);
     await ask(page, `A co mówią badania? ${search}`);
@@ -428,10 +430,11 @@ test.describe("assistant: Rozmowy", () => {
     await expect(page.getByRole("heading", { name: "Zgoda ma nową treść" })).toBeVisible();
     await expect(page.getByRole("switch", { checked: true })).toHaveCount(0);
     await page.getByRole("switch", { name: "Może czytać: Kalendarz i Dziś" }).click();
+    await page.getByRole("checkbox", { name: /^Zgadzam się, żeby/ }).click();
     await page.getByRole("button", { name: "Zacznij", exact: true }).click();
     await expect(field(page)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("region", { name: "Wiadomości" }).getByText("Dawne pytanie")).toBeVisible();
-    expect((await admin.from("assistant_settings").select("consent_version, read_modules, change_modules, web_search").eq("user_id", userId)).data).toEqual([{ consent_version: 9, read_modules: ["calendar"], change_modules: [], web_search: false }]);
+    expect((await admin.from("assistant_settings").select("consent_version, read_modules, change_modules, web_search").eq("user_id", userId)).data).toEqual([{ consent_version: 10, read_modules: ["calendar"], change_modules: [], web_search: false }]);
   });
 
   test("a block edited by hand after the change is not undone without a question", async ({ page }, info) => {

@@ -2,7 +2,7 @@ import { offeredModules, type ReadModule } from "@/features/assistant/sources";
 import type { AccountModule } from "@/features/modules/model";
 
 // Grows with every change of what the screen promises, together with connect-form.tsx
-export const MCP_CONSENT_VERSION = 1;
+export const MCP_CONSENT_VERSION = 2;
 
 type Module = { label: string; text: string; health?: true };
 const MODULES: Record<ReadModule, Module> = {
@@ -15,6 +15,12 @@ const MODULES: Record<ReadModule, Module> = {
   travel: { label: "Podróże", text: "Wyjazdy, plan dni, pakowanie, wydatki i rezerwacje bez numerów i plików" },
   food: { label: "Odżywianie", text: "Posiłki, kalorie, makro i cel, waga, przepisy i produkty", health: true },
 };
+
+// An app gets health data only when the account already had that consent while the person was connecting it: only then did
+// the screen ask about it. Given later, or given again, it needs a new connection.
+export function healthForApp({ health_consent, health_consent_at }: { health_consent: boolean | null; health_consent_at: string | null }, connectedAt: string) {
+  return health_consent_at !== null && Date.parse(health_consent_at) > Date.parse(connectedAt) ? false : health_consent;
+}
 
 export type ConnectModule = Module & { key: ReadModule; closed: boolean };
 
