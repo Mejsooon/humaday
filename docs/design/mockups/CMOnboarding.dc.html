@@ -225,7 +225,6 @@ html,body{margin:0;min-height:100%}
           <sc-if value="{{m.sp}}" hint-placeholder-val="{{false}}"><div class="sp-r"><span class="kk">Co trenujesz?</span><div class="chips" role="group" aria-label="Sporty"><sc-for list="{{sports}}" as="s" hint-placeholder-count="7"><button type="button" class="chipb" aria-pressed="{{s.on}}" onClick="{{s.tog}}">{{s.t}}</button></sc-for></div></div></sc-if>
         </div></sc-for></div>
         <sc-if value="{{nh}}" hint-placeholder-val="{{false}}"><p class="hintb">Trening, sen i odżywianie dołożysz po włączeniu danych o zdrowiu w Ustawieniach, w zakładce Konto.</p></sc-if>
-        <sc-if value="{{atLim}}" hint-placeholder-val="{{false}}"><p class="hintb" role="status">Plan Free ma 3 moduły do wyboru. Odznacz jeden z nich albo dołóż ten później w Pro. {{limT}} bez limitu.</p></sc-if>
         <sc-if value="{{many}}" hint-placeholder-val="{{false}}"><p class="hintb" role="status">To sporo na start. Nic nie szkodzi, ale łatwiej zacząć od trzech.</p></sc-if>
         <sc-if value="{{goalErr}}" hint-placeholder-val="{{false}}"><span class="ferr" role="alert">Wybierz co najmniej jedną rzecz.</span></sc-if>
       </div></sc-if>
@@ -370,7 +369,7 @@ class Component extends DCLogic {
       needOn: (step === 2 && needN > 0) || (step === 3 && !habOk && !!st.tried), needC: 'need' + (st.tried ? ' er' : ''), needT: step === 2 ? (needN === 2 ? 'Ułóż 2 bloki' : 'Jeszcze 1 blok') : !hab ? 'Wybierz nawyk' : 'Wybierz, kiedy',
       enterK: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); next(); } },
       name, onName: (e) => set({ name: e.target.value, tried: false }), nameErr: !!st.tried && !name.trim(), nameInv: st.tried && !name.trim() ? 'true' : 'false',
-      goals: GO.map((g) => { const on = !!goals[g[0]]; return { t: g[1], d: g[2], ic: g[3], on: on ? 'true' : 'false', sp: on && g[0] === 'train', c: 'mc' + (on ? ' on' : '') + (on && g[0] === 'train' ? ' wide' : ''), tog: () => !on && OPT.includes(g[0]) && MOD.length >= 3 ? set({ atLim: true }) : set({ goals: Object.assign({}, goals, { [g[0]]: !on }), tried: false, atLim: false }) }; }), atLim: !!st.atLim, limT: nh ? 'Hasła są' : 'Trening, sen i hasła są', many: gOn.length > 4 && !st.atLim, goalErr: !!st.tried && !!name.trim() && !gOn.length,
+      goals: GO.map((g) => { const on = !!goals[g[0]]; return { t: g[1], d: g[2], ic: g[3], on: on ? 'true' : 'false', sp: on && g[0] === 'train', c: 'mc' + (on ? ' on' : '') + (on && g[0] === 'train' ? ' wide' : ''), tog: () => set({ goals: Object.assign({}, goals, { [g[0]]: !on }), tried: false }) }; }), many: gOn.length > 4, goalErr: !!st.tried && !!name.trim() && !gOn.length,
       sports: SPORTS.map((s) => ({ t: s, on: sports[s] ? 'true' : 'false', tog: () => set({ sports: Object.assign({}, sports, { [s]: !sports[s] }) }) })),
       dayH: late ? 'Ułóż swoje jutro' : 'Ułóż swój dzień', dayW: late ? 'jutro' : 'dziś', sugs: free.map((g) => ({ t: g[1], l: len(g[2]), d: 'background:' + COL[g[3]], drag: dragSug(g), add: () => { if (Date.now() - (this._mv || 0) > 250) addAt(g); } })),
       q: st.q || '', onQ: (e) => set({ q: e.target.value, qErr: '' }), qKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); addQ(); } }, addQ, qErr: !!st.qErr, qErrT: st.qErr || '',

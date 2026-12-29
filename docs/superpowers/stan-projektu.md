@@ -16,6 +16,7 @@ Ostatnia aktualizacja: 2026-12-29 (Wydatki i Subskrypcje zamiast Pieniędzy, wyj
 
 ## W toku
 
+- Makiety nowego cennika (`docs/makiety-nowy-cennik`, na kanwie od 29.12, czekają na akceptację Mejsona): Pro 19 zł, Free bez limitów, bez planu Ultra, „Połączenia” tylko w Pro. Pokazują stan po uruchomieniu płatności, więc aplikacja się od nich różni: ma 29 zł, limity i 25 zmian. Kodu nie zmieniać przed płatnościami.
 - Jedno urządzenie we Free: makiety zaakceptowane 29.12 (18 plansz na kanwie i w `docs/design/mockups`). Kod nie jest zaczęty. Do ustalenia: co Mac dostaje we Free zamiast programu.
 - Tabela tygodnia (scalona, PR 311): godziny w blokach są pod siatką tygodnia w Kalendarzu, a nie na „Dziś”. Bez migracji.
 - Wydatki (scalone): moduł Pieniądze staje się Wydatkami z kategoriami (`/wydatki`) i Subskrypcjami (`/subskrypcje`), bez kont, przychodów i limitów. Claude zapisuje wydatki z podyktowanej wiadomości. Budżet wyjazdu liczy się jedną regułą i ma „Zapłacone” przy punkcie planu. Na `main` i na stronie od 29.12 (PR 308), migracja `20270127100000_point_payments` na produkcji. Tego samego dnia jasne przyciski zamiast czarnych (PR 309). Do sprawdzenia: głosówka z wydatkami w prawdziwej rozmowie z Claude; przycisk w mailach jest jeszcze czarny. Projekt: `specs/2026-12-29-subskrypcje-i-budzet-wyjazdu-design.md`.
@@ -39,7 +40,7 @@ Nie zaczęte: płatności i moduł „Filmy i seriale” (makiety na gałęzi `f
 
 - Konto Apple Developer (99 USD rocznie) przed betą i ktoś z Makiem na godzinny test.
 - Logowanie dwuetapowe na GitHubie: niepotwierdzone, czy włączone.
-- „Do decyzji” z nowych układów w dziennikach 21 i 22.12. Koszt pomyłki jest prawie wszędzie mały. Dwa punkty wymagają wyboru: wybór istniejącego bloku w oknie zadania (Projekty) i liczba pytań w opisie planu Ultra.
+- „Do decyzji” z nowych układów w dziennikach 21 i 22.12. Koszt pomyłki jest prawie wszędzie mały. Wyboru wymaga jeszcze wybór istniejącego bloku w oknie zadania (Projekty).
 - „Require current password when updating” w Supabase (`docs/setup.md`, krok 2.6): niepotwierdzone, czy włączone.
 - Polityka prywatności i regulamin w aplikacji to zaślepki. Ich treść i treść zgody na dane o zdrowiu sprawdza prawnik.
 - Zgoda na usunięcie nieużywanych kolumn (`odlozone.md`, „Osobne decyzje”).

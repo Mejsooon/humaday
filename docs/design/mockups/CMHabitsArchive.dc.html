@@ -746,8 +746,8 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
       <div class="sx-mh rise"><div><span class="sx-kk">:: 01 · Nawyki · archiwum</span><h1>Nawyki<span> / archiwum</span></h1><p class="sx-lead" aria-hidden="true"></p></div></div>
       <!-- pasek odczytu -->
       <section class="sx-pn sx-ro kpi rise" style="animation-delay: 30ms" aria-label="Odczyty archiwum">
-        <div class="sx-roc"><span class="kpi-k">Nawyki w archiwum</span><span class="sx-rov kpi-l"><b class="kpi-v cu">{{leftN}}</b></span><span class="kpi-d">nie liczą się do limitu planu</span></div>
-        <div class="sx-roc"><span class="kpi-k">Aktywne nawyki</span><span class="sx-rov kpi-l"><b class="kpi-v cu">{{activeN}}</b></span><span class="kpi-d">{{limT}}</span></div>
+        <div class="sx-roc"><span class="kpi-k">Nawyki w archiwum</span><span class="sx-rov kpi-l"><b class="kpi-v cu">{{leftN}}</b></span><span class="kpi-d">odłożone, z całą historią</span></div>
+        <div class="sx-roc"><span class="kpi-k">Aktywne nawyki</span><span class="sx-rov kpi-l"><b class="kpi-v cu">{{activeN}}</b></span><span class="kpi-d">na liście w Nawykach</span></div>
         <div class="sx-roc"><span class="kpi-k">Najdłuższa seria</span><span class="sx-rov kpi-l"><b class="kpi-v cu">{{bestN}} dni</b></span><span class="kpi-d">{{bestT}}</span></div>
         <div class="sx-roc"><span class="kpi-k">Odhaczenia w historii</span><span class="sx-rov kpi-l"><b class="kpi-v cu">{{doneN}}</b></span><span class="kpi-d">zostają po przywróceniu</span></div>
       </section>
@@ -863,7 +863,6 @@ class Component extends DCLogic {
       animC: anim ? '' : 'noanim',
       q, onQ: (e) => set({ q: e.target.value }),
       activeN: String(activeN),
-      limT: 'bez limitu w planie Pro',
       leftN: String(left.length), leftW: nw(left.length),
       bestN: best ? String(best[5]) : '0', bestT: best ? best[1] : 'brak nawyków w archiwum',
       doneN: String(left.reduce((a, h) => a + h[6], 0)),
