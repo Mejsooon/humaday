@@ -1,0 +1,32 @@
+name: Uptime
+
+# GitHub e-mails about a failed run, so an outage of Cloudflare is noticed too.
+# shortcut: GitHub can start a schedule late and turns it off after 60 days without commits, use a monitoring service once people pay
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Another address, to try the alarm
+        default: https://humaday.app
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      URL: ${{ inputs.url || 'https://humaday.app' }}
+    steps:
+      - name: The app and the database answer
+        run: |
+          # Three tries over a minute, because a new version of the app can take a few seconds to start
+          for attempt in 1 2 3; do
+            page=$(curl -s -m 25 "$URL/logowanie") && database=$(curl -s -m 25 -o /dev/null -w '%{http_code}' -H 'apikey: sb_publishable_ACO0yl-Qu_-C-s5HKTPX2Q_TUEVNIHK' https://yazntcoocfxfxqqevxoh.supabase.co/auth/v1/health) \
+              && [[ "$page" == *Humaday* && "$database" = 200 ]] && exit 0
+            echo "Try $attempt failed: page ${#page} characters, database ${database:-not checked}"
+            sleep 20
+          done
+          exit 1

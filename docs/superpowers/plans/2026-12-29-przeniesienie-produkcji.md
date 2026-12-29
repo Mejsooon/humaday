@@ -31,7 +31,8 @@ Dla szybkości Claude, zdjęcie, mapę, import, eksport i e-maile sprawdzamy od 
 - [x] Kontener nie zasypia: Worker zagląda do niego co 5 minut. To także podnosi go po awarii i przyspiesza wejście nowej wersji.
 - [x] `RECOVERY_COOKIE_SECRET` jest wyliczany z klucza Supabase, więc jest stały i nie trzeba go wpisywać. Wymiana klucza kończy tylko trwające resety hasła.
 - [x] Klucz publiczny powiadomień jest wyliczany z prywatnego. Musi być taki sam jak na Vercelu, inaczej urządzenia przestaną dostawać powiadomienia.
-- [ ] Przed betą: powiadomienie o niedziałającej aplikacji i limit wydatków w Cloudflare.
+- [x] Alarm: `.github/workflows/uptime.yml` co kwadrans sprawdza stronę i bazę, a GitHub wysyła e-mail o nieudanym przebiegu.
+- [x] Wydatki w Cloudflare: alert e-mail przy 10 USD dla całego konta oraz twarde limity po 10 USD na Workers i Durable Objects. **Po dojściu do limitu aplikacja przestaje działać** do jego podniesienia albo nowego okresu. Kontenera limit nie obejmuje, ale działa tylko jeden, więc jego koszt jest z góry ograniczony.
 
 ### 2. Sekrety (Mejson)
 
