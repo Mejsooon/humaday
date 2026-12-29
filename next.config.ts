@@ -46,6 +46,8 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Content-Security-Policy", value: csp },
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // Vercel's own value; other hosts do not add it. Browsers ignore it on plain HTTP, so also locally.
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // The microphone is for voice notes
           { key: "Permissions-Policy", value: "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)" },
