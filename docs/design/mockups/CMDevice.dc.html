@@ -109,7 +109,7 @@ html,body{margin:0;height:100%}
   <sc-if value="{{fileOn}}" hint-placeholder-val="{{false}}"><div class="dv-file dv-os" role="status"><b>Pobrane pliki</b><div><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt=""><span>Humaday-Setup.exe<br>Pobrano</span><button type="button" onClick="{{openFile}}">Otwórz plik</button></div></div></sc-if>
 
   <div class="dv-page">
-    <sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><div class="dv-sc"><dc-import name="CMTodayFlow" plan="Free" get="{{get}}" on-get="{{onGet}}" hint-size="100%,1469px"></dc-import></div></sc-if>
+    <sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><div class="dv-sc"><dc-import name="CMTodayFlow" plan="Free" get="{{get}}" on-get="{{onGet}}" askapp="{{askapp}}" has="{{installed}}" hint-size="100%,1469px"></dc-import></div></sc-if>
     <sc-if value="{{isAuth}}" hint-placeholder-val="{{true}}"><div class="au dx">
       <main class="af">
         <div class="af-top"><img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 30px; width: auto; display: block"><sc-if value="{{isPick}}" hint-placeholder-val="{{true}}"><button type="button" class="btn s g" onClick="{{logout}}">Wyloguj się</button></sc-if></div>
@@ -154,7 +154,7 @@ html,body{margin:0;height:100%}
   <sc-if value="{{task}}" hint-placeholder-val="{{true}}"><div class="dv-task dv-os"><button type="button" aria-pressed="{{webP}}" onClick="{{goWeb}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Przeglądarka</button><sc-if value="{{installed}}" hint-placeholder-val="{{false}}"><button type="button" aria-pressed="{{appP}}" onClick="{{goApp}}"><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt="">Program Humaday</button></sc-if><p><b>Makieta:</b> {{tip}}</p><sc-if value="{{canNote}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{openNote}}">Otwórz notatkę</button></sc-if><button type="button" onClick="{{reset}}">Od początku</button></div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"select","options":["flow","app","web","webOut","appOut","webDraft","webFailed","webVault","appGot","appBoth","get","getDone","getMac","back"],"default":"flow"},"soon":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"select","options":["flow","app","web","webOut","appOut","webDraft","webFailed","webVault","appGot","appBoth","get","getDone","getMac","ask","back"],"default":"flow"},"soon":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
 const TEXT = 'Zadania 4–7 z listy, potem powtórka wzorów na wariancję. Zapytać Olę, czy na kolokwium można mieć';
 // ta sama notatka zmieniona na obu urządzeniach: druga wersja dochodzi na końcu, z podpisem
 const BOTH = 'Zadania 4–7 z listy. Zacząć od zadania 6, jest najtrudniejsze.\n\n— Dopisane w Chrome, 16:22 —\n' + TEXT;
@@ -173,6 +173,7 @@ const START = {
   get: { view: 'web', web: 'day', app: 'login', get: 'on', installed: false, on: '16:20' },
   getDone: { view: 'web', web: 'day', app: 'login', get: 'done', installed: false, on: '16:20' },
   getMac: { view: 'web', web: 'day', app: 'login', installed: false, on: '16:20', mac: true },
+  ask: { view: 'web', web: 'day', app: 'login', installed: false, on: '16:20', ask0: true },
   back: { view: 'app', web: 'day', app: 'back', installed: true, on: '16:20', stay: 'app' },
   appOut: { view: 'app', web: 'day', app: 'out', installed: true, on: '16:50' }
 };
@@ -219,10 +220,12 @@ class Component extends DCLogic {
     const tip = scr === 'login' ? 'zaloguj się dowolnym przyciskiem' : scr === 'back' ? 'wybierz urządzenie, które zostaje' : scr === 'pick' ? 'wybierz „Używaj tutaj”' : out ? '„Używaj tutaj” przeniesie Humaday z powrotem' : S.noteAt === me ? (S.installed ? 'dopisz coś i bez zapisywania przejdź na drugie urządzenie' : 'dopisz coś i bez zapisywania otwórz pobrany plik') : !S.installed ? (S.get === 'done' ? 'otwórz notatkę, żeby przerwać pisanie, albo od razu pobrany plik' : S.get ? 'kliknij „Pobierz na Windows”' : 'zachęta zamknięta, zacznij od początku') : 'przełącz okno, żeby zobaczyć drugie urządzenie';
     return {
       isWeb: !app, isApp: app, isDay: scr === 'day', isAuth: scr !== 'day', isBack: scr === 'back', mac: !!S.mac, win: !S.mac, isLogin: scr === 'login', isPick: scr === 'pick', isChoice: scr === 'pick' || out,
-      get: app ? '' : S.get || '', onGet: (v) => set({ get: v }), fileOn: !app && S.get === 'done' && !S.installed, openFile: () => set({ installed: true, view: 'app', app: 'login' }),
+      get: app ? '' : S.get || '', onGet: (v) => S.installed && v ? set({ view: 'app' }) : set({ get: v }),
+      // na Macu jeszcze nieustalone, więc „Zapytaj” działa tam jak dotąd
+      askapp: app || S.mac ? '' : S.ask0 ? 'open' : 'on', fileOn: !app && S.get === 'done' && !S.installed, openFile: () => set({ installed: true, view: 'app', app: 'login' }),
       c: {
         k: out ? 'wylogowano' : 'urządzenie', h: out ? 'Humaday działa teraz ' + where : 'Chcesz używać Humaday tutaj?',
-        p: out ? 'Plan Free działa na jednym urządzeniu naraz, więc ' + (app ? 'program się wylogował.' : 'ta karta się wylogowała.') + ' Twoje dane są bezpieczne na koncie.' : 'Plan Free działa na jednym urządzeniu naraz. Dane masz na koncie, więc wszędzie są te same.',
+        p: out ? 'Plan Free działa na jednym urządzeniu naraz, więc ' + (app ? 'program się wylogował.' : 'ta karta się wylogowała.') + (draft === 'failed' ? ' Wszystko poza tym tekstem jest na koncie.' : draft === 'vault' ? ' Wszystko poza tą zmianą jest na koncie.' : ' Twoje dane są bezpieczne na koncie.') : 'Plan Free działa na jednym urządzeniu naraz. Dane masz na koncie, więc wszędzie są te same.',
         on: NAME[edge ? 'edge' : you], onT: (out ? 'od ' : 'ostatnio dziś o ') + S.on, here: NAME[me], hereT: out ? 'wylogowano' : 'to urządzenie',
         use: (out ? 'Zalogujesz się ponownie, a ' : '') + (app ? (out ? (edge ? 'tamta przeglądarka' : 'przeglądarka') + ' się wyloguje.' : 'Przeglądarka się wyloguje. W programie połączysz też swoje AI.') : (out ? (edge ? 'tamta przeglądarka' : 'program') + ' się wyloguje.' : 'Program się wyloguje. Rozmowa z AI działa tylko w nim.'))
       },
