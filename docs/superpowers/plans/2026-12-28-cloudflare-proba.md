@@ -53,9 +53,12 @@ Pułapki: biblioteka `@cloudflare/containers` i domyślny tryb kontenerów są w
 
 ### 2. Konto (Mejson)
 
-- [ ] Płatny plan Workers, 5 USD.
-- [ ] Token API tylko do tego wdrożenia, wpisany w sekretach GitHuba, nie w czacie.
-- [ ] Zmienne projektu próbnego w sekretach. Projekt próbny Supabase musi być włączony.
+- [x] Płatny plan Workers, 5 USD.
+- [x] Token API `humaday-trial` tylko do tego wdrożenia, w sekretach GitHuba. Ważny do 28.01.2027, bez dostępu do domen i DNS.
+- [ ] Sekrety projektu próbnego w GitHubie: `TRIAL_SUPABASE_SECRET_KEY` i `TRIAL_MCP_SECRET` (ten sam, co `humaday_mcp_secret` w Vault projektu próbnego).
+- [ ] W Supabase projektu próbnego: Site URL i adres powrotu na `https://humaday-trial.humaday.workers.dev`.
+
+Wdrożenie: `gh workflow run container.yml --ref <gałąź> -f deploy=true`. Pierwsze, jeszcze bez tych sekretów, przeszło 29.12.
 
 ### 3. Próba na adresie testowym
 
