@@ -12,8 +12,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;min-height:100%}
-/* układ i części z onboardingu „Kierunek” (CMDirection), tabela zgody z CMConnectBoard */
-.ob{--fg:#18181b;--bd:rgba(0,0,0,.07);--inp:rgba(0,0,0,.1);--mut:rgba(0,0,0,.04);--mono:"Geist Mono",ui-monospace,monospace;display:grid;grid-template-columns:660px minmax(0,1fr);height:100vh;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:20px;color:var(--fg);background:#fff;-webkit-font-smoothing:antialiased;overflow:hidden}
+/* układ i części z obecnego onboardingu (CMOnboarding), krok 4, tabela zgody z CMConnectBoard */
+.ob{--fg:#18181b;--bd:rgba(0,0,0,.07);--inp:rgba(0,0,0,.1);--mut:rgba(0,0,0,.04);--mono:"Geist Mono",ui-monospace,monospace;display:grid;grid-template-columns:660px minmax(0,1fr);height:100vh;min-height:760px;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:20px;color:var(--fg);background:#fff;-webkit-font-smoothing:antialiased;overflow:hidden}
 .ob *{box-sizing:border-box}
 .ob button{font:inherit}
 .ob a:focus-visible,.ob button:focus-visible{outline:2px solid #3f7350;outline-offset:2px}
@@ -26,34 +26,35 @@ html,body{margin:0;min-height:100%}
 .ob .btn.g{border-color:transparent;background:transparent;box-shadow:none}
 .ob .btn.g:hover{background:var(--mut)}
 .ob .btn.s{height:32px;padding:0 12px;font-size:13px}
-.ob-l{display:flex;flex-direction:column;gap:20px;height:100vh;padding:24px 44px;border-right:1px solid var(--bd)}
+.ob-l{display:flex;flex-direction:column;gap:20px;height:100vh;min-height:760px;padding:24px 44px;border-right:1px solid var(--bd)}
 .ob-top{display:flex;align-items:center;justify-content:space-between;height:32px}
 .ob .stpr{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .ob .stpr>li{display:flex;flex-direction:column;gap:8px;min-width:0}
-.ob .stpr-bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;height:4px}
-.ob .stpr-bar>i{border-radius:1px;background:#3f7350}
-.ob .stpr-t{font-family:var(--mono);font-size:11px;line-height:14px;letter-spacing:.06em;text-transform:uppercase;color:#2f5239;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ob .stpr-bar{display:block;height:4px;border-radius:1px;background:#3f7350}
+.ob .stpr>li.on .stpr-bar{background:#18181b}
+.ob .stpr-t{font-family:var(--mono);font-size:11px;line-height:14px;letter-spacing:.06em;text-transform:uppercase;color:#2f5239;white-space:nowrap}
+.ob .stpr>li.on .stpr-t{color:#18181b}
 .ob-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:safe center;overflow-y:auto;margin:0 -8px;padding:4px 8px;scrollbar-width:thin}
-.ob-in{display:flex;flex-direction:column;gap:22px;animation:ob-bfade .45s cubic-bezier(.16,1,.3,1) both}
+.ob-in{display:flex;flex-direction:column;gap:18px;animation:ob-bfade .45s cubic-bezier(.16,1,.3,1) both}
 @keyframes ob-bfade{from{opacity:0;transform:translateY(8px)}}
 .ob-h{display:flex;flex-direction:column;gap:8px}
 .ob-h>h1{margin:0;font-size:34px;line-height:38px;letter-spacing:-.035em;text-wrap:balance}
-.ob-h>p{margin:0;max-width:54ch;text-wrap:pretty;font-size:15px;line-height:22px;color:#52525b}
+.ob-h>p{margin:0;text-wrap:pretty;font-size:14px;line-height:20px;color:#52525b}
 .ob-nav{display:flex;align-items:center;gap:8px;padding-top:16px;border-top:1px solid var(--bd)}
 .ob-nav>.sp{flex:1}
 .ob .row{display:flex;flex-wrap:wrap;gap:8px}
 .ob .hlp{margin:0;font-size:12.5px;line-height:18px;color:#62626a}
 .ob .rules{list-style:none;margin:0;padding:0;border-top:1px solid var(--bd)}
-.ob .rules>li{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--bd);line-height:21px}
+.ob .rules>li{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--bd)}
 .ob .rules b{font-weight:500}.ob .rules span{color:#52525b;text-wrap:pretty}
 /* dwa AI obok siebie na równych prawach, alfabetycznie */
-.ob .ais{list-style:none;margin:0;padding:0;border:1px solid var(--inp);border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.05);overflow:hidden}
-.ob .ais li+li{border-top:1px solid var(--bd)}
-.ob .ais button{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:0;background:#fff;color:var(--fg);text-align:left;cursor:pointer}
-.ob .ais button:hover{background:#fafaf9}.ob .ais button:focus-visible{outline-offset:-2px;border-radius:9px}
+.ob .ais{display:grid;gap:10px}
+.ob .ais button{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:1px solid var(--inp);border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04);color:var(--fg);text-align:left;cursor:pointer}
+.ob .ais button[aria-checked="true"]{border-color:#3f7350;box-shadow:0 0 0 1px #3f7350}
 .ob .ais span{flex:1;min-width:0}
-.ob .ais b{display:block;font-size:15px;line-height:22px;font-weight:500}.ob .ais em{display:block;font-style:normal;font-size:13.5px;line-height:20px;color:#52525b}
-.ob .ais svg{flex:none;color:#6b6b73}
+.ob .ais b{display:block;font-weight:500}.ob .ais em{display:block;font-style:normal;font-size:13px;line-height:18px;color:#52525b}
+.ob .ais .rd{flex:none;width:16px;height:16px;border:1px solid #8a8a92;border-radius:50%;background:#fff}
+.ob .ais [aria-checked="true"]>.rd{border:5px solid #3f7350}
 .ob .ai-i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;font:600 12px/1 'Geist Mono',monospace;font-style:normal}
 /* co już się udało, na co czekamy */
 .ob .stp{list-style:none;margin:0;padding:0;border:1px solid var(--bd);border-radius:10px}
@@ -75,7 +76,7 @@ html,body{margin:0;min-height:100%}
 .ob .tag{display:inline-flex;align-items:center;height:16px;padding:0 5px;border:1px solid var(--inp);border-radius:4px;font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:.06em;text-transform:uppercase;color:#52525b}
 .ob .cbx{position:relative;flex:none;justify-self:center;display:grid;place-items:center;width:16px;height:16px;padding:0;border:1px solid #a1a1aa;border-radius:3px;background:#fff;color:#fff;cursor:pointer}
 .ob .cbx::before{content:"";position:absolute;inset:-12px}
-.ob .cbx[aria-checked="true"]{background:var(--fg);border-color:var(--fg)}
+.ob .cbx[aria-checked="true"]{background:#3f7350;border-color:#3f7350}
 .ob .cbx[aria-invalid="true"]{border-color:#d92d20;box-shadow:0 0 0 3px rgba(217,45,32,.12)}
 .ob .ckr{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:18px}
 .ob .ferr{font-size:12.5px;line-height:17px;color:#b42318}
@@ -86,30 +87,30 @@ html,body{margin:0;min-height:100%}
 </helmet>
 <div class="ob">
   <main class="ob-l" id="tresc">
-    <div class="ob-top"><img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none"></div>
-    <ol class="stpr" aria-label="Rozdziały, wszystkie za Tobą"><sc-for list="{{chaps}}" as="s" hint-placeholder-count="4"><li><span class="stpr-bar"><sc-for list="{{s.g}}" as="g" hint-placeholder-count="2"><i></i></sc-for></span><span class="stpr-t">{{s.t}}</span></li></sc-for></ol>
+    <div class="ob-top"><img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none"><a href="CMLoginBoard.dc.html" class="btn s g">Wyloguj</a></div>
+    <ol class="stpr" aria-label="Postęp"><li><span class="stpr-bar"></span><span class="stpr-t">Cele</span></li><li><span class="stpr-bar"></span><span class="stpr-t">Twój dzień</span></li><li><span class="stpr-bar"></span><span class="stpr-t">Nawyk</span></li><li class="on" aria-current="step"><span class="stpr-bar"></span><span class="stpr-t">Twoje AI</span></li></ol>
     <div class="ob-body" role="region" aria-label="Połącz AI" aria-live="polite">
 
       <sc-if value="{{isPick}}" hint-placeholder-val="{{true}}"><div class="ob-in">
         <div class="ob-h"><h1>Połącz AI, którego używasz</h1><p>Zapytasz o swój dzień i zmienisz go w rozmowie, bez wychodzenia z programu.</p></div>
-        <ul class="ais" aria-label="AI do połączenia"><sc-for list="{{ais}}" as="a" hint-placeholder-count="2"><li><button type="button" onClick="{{a.go}}"><i class="ai-i" style="{{a.st}}" aria-hidden="true">{{a.s}}</i><span><b>{{a.n}}</b><em>{{a.h}}</em></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li></sc-for></ul>
+        <div class="ais" role="radiogroup" aria-label="AI do połączenia"><sc-for list="{{ais}}" as="a" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{a.on}}" onClick="{{a.go}}"><i class="ai-i" style="{{a.st}}" aria-hidden="true">{{a.s}}</i><span><b>{{a.n}}</b><em>{{a.h}}</em></span><i class="rd" aria-hidden="true"></i></button></sc-for></div>
         <ul class="rules"><li><b>Za AI płacisz u siebie</b><span>Pytania idą z Twojego planu ChatGPT albo Claude. Humaday nic za nie nie pobiera.</span></li><li><b>Ty wybierasz dane</b><span>Zaraz zaznaczysz, co AI może czytać, a co też zmieniać.</span></li><li><b>AI nie jest konieczne</b><span>Wszystko w Humaday zrobisz też ręcznie.</span></li></ul>
       </div></sc-if>
 
       <sc-if value="{{isMissing}}" hint-placeholder-val="{{false}}"><div class="ob-in">
         <div class="ob-h"><h1>Nie widzę Claude Code na tym komputerze</h1><p>To osobny program firmy Anthropic. Humaday łączy się przez niego z Claude.</p></div>
         <ul class="rules"><li><b>1. Zainstaluj</b><span>Pobierz Claude Code ze strony Anthropic.</span></li><li><b>2. Zaloguj się</b><span>Otwórz go raz i zaloguj się swoim kontem Claude.</span></li><li><b>3. Wróć tutaj</b><span>Kliknij „Sprawdź ponownie”. Resztę zrobi program.</span></li></ul>
-        <div class="row"><button type="button" class="btn p" onClick="{{noop}}">Otwórz stronę Claude Code<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button><button type="button" class="btn" onClick="{{recheck}}">Sprawdź ponownie</button><button type="button" class="btn g" onClick="{{other}}">Wybierz inne AI</button></div>
+        <div class="row"><button type="button" class="btn" onClick="{{noop}}">Otwórz stronę Claude Code<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button></div>
       </div></sc-if>
 
       <sc-if value="{{isWait}}" hint-placeholder-val="{{false}}"><div class="ob-in">
         <div class="ob-h"><h1>{{w.h}}</h1><p>{{w.p}}</p></div>
         <ol class="stp"><sc-for list="{{w.steps}}" as="s" hint-placeholder-count="3"><li class="{{s.c}}"><i aria-hidden="true"><sc-if value="{{s.ok}}" hint-placeholder-val="{{false}}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></sc-if></i>{{s.t}}</li></sc-for></ol>
-        <div class="row"><button type="button" class="btn" onClick="{{again}}">{{w.b}}</button><button type="button" class="btn g" onClick="{{other}}">Anuluj</button></div>
+        <div class="row"><button type="button" class="btn" onClick="{{again}}">{{w.b}}</button></div>
         <p class="hlp">{{w.n}}</p>
       </div></sc-if>
 
-      <sc-if value="{{isAccess}}" hint-placeholder-val="{{false}}"><div class="ob-in" style="gap: 14px">
+      <sc-if value="{{isAccess}}" hint-placeholder-val="{{false}}"><div class="ob-in" style="gap: 12px">
         <div class="ob-h"><h1>Co {{ai}} może zobaczyć?</h1><p>Zaznacz, co może czytać, a co też zmieniać.</p></div>
         <div class="cn-t" role="group" aria-label="Moduły"><div class="cn-r hd"><button type="button" class="lnk" onClick="{{allGo}}">{{allT}}</button><span class="kk">Czyta</span><span class="kk">Zmienia</span></div><sc-for list="{{mods}}" as="m" hint-placeholder-count="8"><div class="cn-r"><div><span class="cn-n">{{m.n}}<sc-if value="{{m.h}}" hint-placeholder-val="{{false}}"><span class="tag">zdrowie</span></sc-if></span><p class="cn-d">{{m.d}}</p></div><button type="button" class="cbx" role="checkbox" aria-checked="{{m.r}}" aria-label="{{m.rL}}" onClick="{{m.rT}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button><button type="button" class="cbx" role="checkbox" aria-checked="{{m.w}}" aria-label="{{m.wL}}" onClick="{{m.wT}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div></sc-for></div>
         <sc-if value="{{hlOn}}" hint-placeholder-val="{{false}}"><div style="display: grid; gap: 6px"><div class="ckr"><button type="button" class="cbx" style="margin-top: 1px" role="checkbox" aria-checked="{{hc}}" aria-invalid="{{he}}" aria-label="Zgoda na przekazywanie danych o zdrowiu" onClick="{{hT}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button><span>Zgadzam się, żeby Humaday przekazywał firmie {{firm}} moje dane o zdrowiu z modułów: {{hlN}}.</span></div><sc-if value="{{heOn}}" hint-placeholder-val="{{false}}"><span class="ferr" role="alert">Zaznacz zgodę albo odznacz moduły ze znakiem „zdrowie”.</span></sc-if></div></sc-if>
@@ -121,7 +122,7 @@ html,body{margin:0;min-height:100%}
         <ul class="rules"><li><b>Czyta</b><span>{{sumR}}</span></li><li><b>Zmienia</b><span>{{sumW}}</span></li><li><b>Zmienisz zdanie?</b><span>AI wymienisz albo rozłączysz w Ustawieniach, w zakładce Połączenia.</span></li></ul>
       </div></sc-if>
     </div>
-    <div class="ob-nav"><button type="button" class="btn g" onClick="{{back}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>Wstecz</button><span class="sp"></span><sc-if value="{{canLater}}" hint-placeholder-val="{{true}}"><a href="CMDesktopAILater.dc.html" class="btn">Później</a></sc-if><sc-if value="{{isAccess}}" hint-placeholder-val="{{false}}"><button type="button" class="btn p" disabled="{{linkOff}}" onClick="{{link}}">Połącz</button></sc-if><sc-if value="{{isDone}}" hint-placeholder-val="{{false}}"><a href="CMTodayFlow.dc.html" class="btn">Przejdź do Dziś</a><a href="CMDesktopAIChat.dc.html" class="btn p">Zacznij rozmowę</a></sc-if></div>
+    <div class="ob-nav"><button type="button" class="btn g" onClick="{{back}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>Wstecz</button><span class="sp"></span><sc-if value="{{canSkip}}" hint-placeholder-val="{{true}}"><a href="CMOnboardingDone.dc.html" class="btn g">Pomiń na razie</a></sc-if><sc-if value="{{isDone}}" hint-placeholder-val="{{false}}"><a href="CMDesktopAIChat.dc.html" class="btn">Zacznij rozmowę</a><a href="CMOnboardingDone.dc.html" class="btn p">Zacznij dzień</a></sc-if><sc-if value="{{canSkip}}" hint-placeholder-val="{{true}}"><button type="button" class="btn p" disabled="{{nextOff}}" onClick="{{next}}">{{nextT}}</button></sc-if></div>
   </main>
   <aside class="pv" aria-hidden="true"><canvas id="ai-cv"></canvas></aside>
 </div>
@@ -137,7 +138,6 @@ const WAIT = {
 };
 // te same moduły i opisy co w CMConnectBoard; 1 = dane o zdrowiu
 const MODS = [['cal', 'Kalendarz i Dziś', 'Bloki z notatkami, plan i wykonanie, powód niezrobienia, zadania'], ['pro', 'Projekty', 'Zadania, kamienie, terminy i czas'], ['spo', 'Sport', 'Biegi, siłownia z seriami, trudność i notatki, szablony, plan tygodnia', 1], ['hab', 'Nawyki i sen', 'Odhaczenia, serie i notatki, godziny snu, samopoczucie, pobudki i tagi', 1], ['mon', 'Wydatki', 'Pojedyncze wydatki z kwotą, datą i kategorią oraz subskrypcje'], ['lea', 'Nauka', 'Kursy z lekcjami, książki, terminy egzaminów'], ['tra', 'Podróże', 'Wyjazdy, plan dni, pakowanie, wydatki i rezerwacje bez numerów i plików'], ['foo', 'Odżywianie', 'Posiłki, kalorie, makro i cel, waga, przepisy i produkty', 1]];
-const CHAPS = [['Dlaczego tu jesteś', 3], ['Twoje teraz', 2], ['Co Cię ciągnie', 3], ['Co Cię zatrzymuje', 2]];
 
 class Component extends DCLogic {
   componentDidMount() { if (!this._live) { this._live = true; this.draw(); } }
@@ -174,17 +174,18 @@ class Component extends DCLogic {
     // nowy moduł ze zdrowiem zmienia treść zgody, więc trzeba ją zaznaczyć jeszcze raz
     const pick = (r, c) => set({ R: r, C: c, he: false, hc: hc && !MODS.some((m) => m[3] && r.includes(m[0]) && !R.includes(m[0])) }), names = (l) => MODS.filter((m) => l.includes(m[0])).map((m) => m[1]).join(', ') || 'nic';
     return {
-      chaps: CHAPS.map(([t, n]) => ({ t, g: Array(n).fill(1) })),
       isPick: sc === 'pick', isMissing: sc === 'missing', isWait: sc === 'wait', isAccess: sc === 'access', isDone: sc === 'done', ai, firm: A.firm,
-      ais: Object.keys(AI).map((n) => ({ n, s: AI[n].s, st: AI[n].st, h: AI[n].h, go: () => n === 'Claude' ? go('missing', { ai: n }) : wait({ ai: n }) })),
-      noop: () => {}, recheck: () => wait({ ai: 'Claude' }), again: () => wait({}), other: () => go('pick'),
+      ais: Object.keys(AI).map((n) => ({ n, s: AI[n].s, st: AI[n].st, h: AI[n].h, on: S.ai === n ? 'true' : 'false', go: () => set({ ai: n }) })),
+      noop: () => {}, again: () => wait({}),
       w: { h: W.h, p: W.p, b: W.b, n: W.n, steps: W.l.map((t, i) => ({ t, ok: i === 0, c: ['dn', 'on', ''][i] })) },
       mods: MODS.map(([k, n, d, h]) => { const r = R.includes(k), w = C.includes(k); return { n, d, h: !!h, r: String(r), w: String(w), rL: n + ': czyta', wL: n + ': zmienia', rT: () => pick(flip(R, k), r ? C.filter((x) => x !== k) : C), wT: () => pick(w || r ? R : R.concat([k]), flip(C, k)) }; }),
       allT: full ? 'Odznacz wszystko' : 'Zaznacz całe czytanie', allGo: () => full ? pick([], []) : pick(MODS.map((m) => m[0]), C),
       hlOn: hl.length > 0, hlN: hl.map((m) => m[1]).join(', '), hc: String(!!hc), he: String(!!S.he), heOn: !!S.he, hT: () => set({ hc: !hc, he: false }),
-      linkOff: !R.length, link: () => hl.length && !hc ? set({ he: true }) : go('done', { R, C, hc }),
+      // jeden główny przycisk na dole, jak w onboardingu
+      nextT: { missing: 'Sprawdź ponownie', access: 'Połącz' }[sc] || 'Dalej', nextOff: sc === 'pick' ? !S.ai : sc === 'access' ? !R.length : sc === 'wait',
+      next: () => sc === 'pick' ? (ai === 'Claude' ? go('missing') : wait({})) : sc === 'missing' ? wait({ ai: 'Claude' }) : hl.length && !hc ? set({ he: true }) : go('done', { R, C, hc }),
       sumR: names(R), sumW: names(C),
-      canLater: sc !== 'done', back: () => sc === 'pick' ? history.back() : go(sc === 'done' ? 'access' : 'pick', sc === 'done' ? { R, C, hc } : {})
+      canSkip: sc !== 'done', back: () => { if (sc === 'pick') location.href = 'CMOnboardingHabit.dc.html'; else go(sc === 'done' ? 'access' : 'pick', sc === 'done' ? { R, C, hc } : { ai }); }
     };
   }
 }
