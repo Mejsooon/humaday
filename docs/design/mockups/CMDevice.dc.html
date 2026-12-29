@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Jedno urządzenie we Free: przebieg do przeklikania</title>
+<script src="./support.js"></script>
+<script src="/_blob/f99a0de1204fd0c1c145d66cf246d003"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%}
+/* ramkę okna, kartę przeglądarki, pobieranie i pasek zadań rysuje system: są tu tylko po to, żeby było widać, na którym urządzeniu jesteśmy */
+.dv{--fg:#18181b;--mfg:#6b6b73;--bd:rgba(0,0,0,.07);--inp:rgba(0,0,0,.1);--mono:"Geist Mono",ui-monospace,monospace;position:relative;display:flex;flex-direction:column;height:100vh;min-height:760px;overflow:hidden;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:20px;color:var(--fg);background:#fff;-webkit-font-smoothing:antialiased}
+.dv *{box-sizing:border-box}
+.dv button{font:inherit}
+.dv :where(a,button,input,textarea):focus-visible{outline:2px solid #3f7350;outline-offset:2px}
+.dv-os{font-family:'Segoe UI Variable','Segoe UI','Inter',system-ui,sans-serif;font-size:12px;line-height:16px;color:#3b3b3b}
+.dv-bar{flex:none;display:flex;align-items:center;gap:10px;height:40px;padding:0 0 0 12px;border-bottom:1px solid #dcdcdc;background:#f3f3f3}
+.dv-bar img,.dv-task img{display:block;width:16px;height:16px;border-radius:4px}
+.dv-url{flex:1;max-width:560px;height:26px;padding:5px 14px;border-radius:13px;background:#fff;color:#3b3b3b}
+.dv-win{display:flex;margin-left:auto}
+.dv-win i{display:grid;place-items:center;width:44px;height:40px}
+.dv-file{position:absolute;right:16px;top:46px;z-index:60;width:320px;padding:14px 16px;border:1px solid #d3d3d3;border-radius:8px;background:#fff;box-shadow:0 8px 16px rgba(0,0,0,.14)}
+.dv-file b{display:block;font-weight:600}
+.dv-file>div{display:flex;align-items:center;gap:12px;margin-top:10px}
+.dv-file img{width:28px;height:28px;border-radius:6px}
+.dv-file span{flex:1;min-width:0}
+.dv-file button{height:28px;padding:0 12px;border:1px solid #c8c8c8;border-radius:4px;background:#fbfbfb;cursor:pointer}
+.dv-file button:hover{background:#f0f0f0}
+/* transform zatrzymuje elementy position:fixed z „Dziś” wewnątrz okna */
+.dv-page{position:relative;flex:1;min-height:0;transform:translateZ(0);overflow:hidden}
+.dv-sc{height:100%;overflow:auto}
+.dv-task{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:48px;padding:0 16px;border-top:1px solid #dcdcdc;background:#f3f3f3}
+.dv-task button{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:0;border-radius:4px;background:none;color:inherit;cursor:pointer}
+.dv-task button:hover{background:#e9e9e9}
+.dv-task button[aria-pressed="true"]{background:#fff;box-shadow:inset 0 -2px #3f7350}
+.dv-task p{flex:1;margin:0 12px;text-align:right}
+/* ekran w stylu logowania (CMLoginBoard, art="krajobraz") */
+.au{display:grid;grid-template-columns:600px minmax(0,1fr);height:100%;background:#fff}
+.af{display:flex;flex-direction:column;min-height:0;padding:24px 40px 20px;border-right:1px solid var(--bd)}
+.af-top{display:flex;align-items:center;justify-content:space-between;height:36px;flex:none}
+.af-box{flex:1;min-height:0;display:flex;align-items:safe center;justify-content:center;overflow:auto;padding:12px 4px}
+.af-in{width:440px;display:flex;flex-direction:column;gap:20px;animation:dv-in .4s cubic-bezier(.16,1,.3,1) both}
+@keyframes dv-in{from{opacity:0;transform:translateY(6px)}}
+.af-h{display:flex;flex-direction:column;gap:8px}
+.af-h h1{margin:0;font-family:'DM Sans',Inter,sans-serif;font-size:34px;line-height:38px;font-weight:500;letter-spacing:-.035em;text-wrap:balance}
+.af-h p{margin:0;color:#52525b;text-wrap:pretty}
+.dx .kk{font-family:var(--mono);font-size:11px;line-height:14px;letter-spacing:.07em;text-transform:uppercase;color:var(--mfg)}
+.dx .kk b{font-weight:500;color:var(--fg)}
+.af-legal{flex:none;margin:0;display:flex;gap:8px}
+.af-legal a{color:inherit;text-decoration:none}.af-legal a:hover{color:var(--fg);text-decoration:underline}
+.dx .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--inp);border-radius:6px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);color:var(--fg);font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer}
+.dx .btn:hover{background:#f6f6f6}
+.dx .btn.p{background:#f1e2db;border-color:#dcbfb2;color:#2a1a14;box-shadow:none}.dx .btn.p:hover{background:#ead6cc}
+.dx .btn.g{border-color:transparent;background:none;box-shadow:none}.dx .btn.g:hover{background:rgba(0,0,0,.04)}
+.dx .btn.s{height:32px;padding:0 12px;font-size:13.5px}
+.dx .btn.w{width:100%}
+.dx .lnk{padding:0;border:0;background:none;color:#2f5239;font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* gdzie Humaday działa teraz */
+.wh{margin:0;border:1px solid var(--bd);border-radius:8px}
+.wh>div{display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:44px;padding:0 14px}
+.wh>div+div{border-top:1px solid var(--bd)}
+.wh dd{margin:0;font-weight:500}.wh small{font-size:13px;color:#52525b}
+/* dwa równe wyjścia: każde ma przycisk tej samej wielkości i jedno zdanie o skutku */
+.op{display:grid;gap:16px}
+.op>div{display:grid;gap:6px}
+.op p{margin:0;font-size:13px;line-height:18px;color:#52525b}
+.dx .tag{height:18px;padding:0 6px;border:1px solid var(--inp);border-radius:4px;font-family:var(--mono);font-size:10px;line-height:16px;font-weight:400;letter-spacing:.06em;text-transform:uppercase;color:#52525b}
+.op .soon{padding:10px 12px;border:1px solid var(--bd);border-radius:6px;background:#fafaf9;color:#3f3f46}
+.dr{padding:14px;border:1px solid var(--bd);border-radius:8px;background:#fafaf9}
+.dr-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dr-h b{font-weight:500}.dr-h small{display:block;font-size:13px;line-height:18px;color:#52525b}
+.dr blockquote{margin:10px 0 0;padding:10px 12px;border:1px solid var(--bd);border-radius:6px;background:#fff;max-height:104px;overflow:auto}
+.dr p{margin:8px 0 0;font-size:13px;line-height:18px;color:#52525b}
+.dx .fld{display:grid;gap:6px}
+.dx .inp{width:100%;height:36px;padding:0 12px;border:1px solid var(--inp);border-radius:6px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);font:inherit;color:var(--fg)}
+.dx .sep2{display:flex;align-items:center;gap:12px}.dx .sep2::before,.dx .sep2::after{content:"";flex:1;height:1px;background:var(--bd)}
+.pa{position:relative;min-width:0;overflow:hidden;display:flex;align-items:flex-end;background:#d6e7ee}
+.pa canvas{position:absolute;inset:0;width:100%;height:100%}
+.pa-copy{position:relative;width:560px;max-width:100%;padding:36px 40px 40px;background:#fff}
+.pa-copy h2{margin:0;font-family:'DM Sans',Inter,sans-serif;font-size:52px;line-height:53px;font-weight:500;letter-spacing:-.045em;color:#101411;text-wrap:balance}
+.pa-copy p{margin:14px 0 0;font-size:17px;line-height:25px;color:#4b544d}
+.dv-nt{position:absolute;inset:0;z-index:70;display:grid;place-items:center;background:rgba(0,0,0,.5)}
+.dv-nt>div{width:480px;padding:24px;border-radius:10px;background:#fff;box-shadow:0 10px 15px -3px rgba(0,0,0,.1)}
+.dv-nt h2{margin:0;font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em}
+.dv-nt p{margin:4px 0 14px;color:#52525b}
+.dv-nt textarea{display:block;width:100%;height:112px;padding:10px 12px;border:1px solid var(--inp);border-radius:6px;font:inherit;color:var(--fg);resize:none}
+.dv-nt footer{display:flex;justify-content:flex-end;margin-top:16px}
+.dv-toast{position:absolute;left:50%;bottom:24px;z-index:80;transform:translateX(-50%);padding:10px 16px;border-radius:8px;background:#18181b;color:#fff;font-size:13.5px;white-space:nowrap;box-shadow:0 10px 15px -3px rgba(0,0,0,.2)}
+@media (prefers-reduced-motion:reduce){.af-in{animation:none}}
+</style>
+</helmet>
+<div class="dv">
+  <sc-if value="{{isWeb}}" hint-placeholder-val="{{true}}"><div class="dv-bar dv-os" aria-hidden="true"><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt=""><span>Humaday</span><span class="dv-url">humaday.app</span><span class="dv-win"><i>–</i><i>□</i><i>✕</i></span></div></sc-if>
+  <sc-if value="{{isApp}}" hint-placeholder-val="{{false}}"><div class="dv-bar dv-os" aria-hidden="true"><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt=""><span>Humaday · program na komputer</span><span class="dv-win"><i>–</i><i>□</i><i>✕</i></span></div></sc-if>
+  <sc-if value="{{fileOn}}" hint-placeholder-val="{{false}}"><div class="dv-file dv-os" role="status"><b>Pobrane pliki</b><div><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt=""><span>Humaday-Setup.exe<br>Pobrano</span><button type="button" onClick="{{openFile}}">Otwórz plik</button></div></div></sc-if>
+
+  <div class="dv-page">
+    <sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><div class="dv-sc"><dc-import name="CMTodayFlow" plan="Free" get="{{get}}" on-get="{{onGet}}" hint-size="100%,1469px"></dc-import></div></sc-if>
+    <sc-if value="{{isAuth}}" hint-placeholder-val="{{true}}"><div class="au dx">
+      <main class="af">
+        <div class="af-top"><img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 30px; width: auto; display: block"><sc-if value="{{isPick}}" hint-placeholder-val="{{true}}"><button type="button" class="btn s g" onClick="{{logout}}">Wyloguj się</button></sc-if></div>
+        <div class="af-box">
+          <sc-if value="{{isLogin}}" hint-placeholder-val="{{false}}"><div class="af-in" style="width: 400px; gap: 16px">
+            <div class="af-h"><span class="kk">:: <b>logowanie</b></span><h1>Zaloguj się do Humaday</h1><p>Wróć do swojego planu tygodnia.</p></div>
+            <button type="button" class="btn w" onClick="{{login}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Kontynuuj z Google</button>
+            <span class="kk sep2">albo e-mail</span>
+            <label class="fld"><span class="kk">E-mail</span><input class="inp" type="email" value="adam@example.com" readonly></label>
+            <label class="fld"><span class="kk">Hasło</span><input class="inp" type="password" value="makieta123" readonly></label>
+            <button type="button" class="btn p w" onClick="{{login}}">Zaloguj się</button>
+          </div></sc-if>
+
+          <sc-if value="{{isChoice}}" hint-placeholder-val="{{true}}"><div class="af-in">
+            <div class="af-h"><span class="kk">:: <b>{{c.k}}</b> · plan free</span><h1>{{c.h}}</h1><p>{{c.p}}</p></div>
+            <sc-if value="{{draft}}" hint-placeholder-val="{{false}}"><section class="dr" aria-label="Niezapisany tekst"><div class="dr-h"><div><b>Ten tekst nie zdążył się zapisać</b><small>Notatka w bloku „Nauka do kolokwium”</small></div><button type="button" class="btn s" onClick="{{copy}}">{{copyT}}</button></div><blockquote>{{text}}</blockquote><p>Czeka w tej karcie. Gdy wrócisz tutaj, znajdziesz go w notatce.</p></section></sc-if>
+            <dl class="wh"><div><dt class="kk">Działa teraz</dt><dd>{{c.on}}</dd><small>{{c.onT}}</small></div><div><dt class="kk">Tutaj</dt><dd>{{c.here}}</dd><small>{{c.hereT}}</small></div></dl>
+            <div class="op">
+              <div><button type="button" class="btn p w" onClick="{{use}}">Używaj tutaj</button><p>{{c.use}}</p></div>
+              <div><button type="button" class="btn w" aria-expanded="{{soonA}}" onClick="{{pro}}">Przejdź na Pro<span class="tag">wkrótce</span></button><sc-if value="{{soonNo}}" hint-placeholder-val="{{true}}"><p>Humaday na wszystkich Twoich urządzeniach naraz.</p></sc-if><sc-if value="{{soon}}" hint-placeholder-val="{{false}}"><p class="soon" role="status">Pro jeszcze nie ruszyło i teraz niczego nie zapłacisz. Na razie wybierz jedno urządzenie. Zmienisz je, kiedy chcesz.</p></sc-if></div>
+            </div>
+            <sc-if value="{{toApp}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-size: 13px; color: #52525b">Masz program na tym komputerze? <button type="button" class="lnk" onClick="{{openApp}}">Otwórz program</button></p></sc-if>
+          </div></sc-if>
+        </div>
+        <p class="af-legal kk"><span>© 2026 Humaday Labs</span><span>·</span><a href="#">Prywatność</a><span>·</span><a href="#">Regulamin</a></p>
+      </main>
+      <aside class="pa" aria-hidden="true"><canvas id="dv-cv"></canvas><div class="pa-copy" id="dv-pl"><h2>{{side.t}}</h2><p>{{side.s}}</p></div></aside>
+    </div></sc-if>
+    <sc-if value="{{noteOn}}" hint-placeholder-val="{{false}}"><div class="dv-nt dx"><div role="dialog" aria-modal="true" aria-labelledby="dv-nh"><h2 id="dv-nh">Nauka do kolokwium</h2><p>Niezapisany tekst jest z powrotem w notatce.</p><textarea aria-label="Notatka" value="{{text}}" onInput="{{typing}}"></textarea><footer><button type="button" class="btn p" onClick="{{saveNote}}">Zapisz</button></footer></div></div></sc-if>
+    <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="dv-toast" role="status">{{toast}}</div></sc-if>
+  </div>
+
+  <sc-if value="{{task}}" hint-placeholder-val="{{true}}"><div class="dv-task dv-os"><button type="button" aria-pressed="{{webP}}" onClick="{{goWeb}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Przeglądarka</button><sc-if value="{{installed}}" hint-placeholder-val="{{false}}"><button type="button" aria-pressed="{{appP}}" onClick="{{goApp}}"><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt="">Program Humaday</button></sc-if><p><b>Makieta:</b> {{tip}}</p><button type="button" onClick="{{reset}}">Od początku</button></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"select","options":["flow","app","web","webOut","webDraft","appOut"],"default":"flow"},"soon":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+const TEXT = 'Zadania 4–7 z listy, potem powtórka wzorów na wariancję. Zapytać Olę, czy na kolokwium można mieć';
+// stan obu urządzeń: day = „Dziś”, login, pick = wybór po zalogowaniu, out = właśnie przestało być aktywne
+const START = {
+  flow: { view: 'web', web: 'day', app: 'login', get: 'on', installed: false, on: '16:20' },
+  app: { view: 'app', web: 'day', app: 'pick', installed: true, on: '16:20' },
+  web: { view: 'web', web: 'pick', app: 'day', installed: true, on: '16:48' },
+  webOut: { view: 'web', web: 'out', app: 'day', installed: true, on: '16:22' },
+  webDraft: { view: 'web', web: 'out', app: 'day', installed: true, on: '16:22', draft: true },
+  appOut: { view: 'app', web: 'day', app: 'out', installed: true, on: '16:50' }
+};
+const NAME = { web: 'Chrome, Windows', app: 'Program, Windows' };
+const other = (d) => d === 'web' ? 'app' : 'web';
+
+class Component extends DCLogic {
+  componentDidMount() { if (!this._live) { this._live = true; this.draw(); } }
+  componentWillUnmount() { this._live = false; cancelAnimationFrame(this._raf); clearTimeout(this.t); }
+  // krajobraz i asystent z logowania; po wylogowaniu wieczór, a asystent śpi
+  draw() {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let drift = 0, last = performance.now() / 1000, day = null;
+    const frame = () => {
+      if (!this._live) return; this._raf = requestAnimationFrame(frame);
+      const cv = document.getElementById('dv-cv'), pl = document.getElementById('dv-pl'); if (!cv || !pl || !window.HD) return;
+      const W = cv.parentElement.clientWidth, H = cv.parentElement.clientHeight; if (!W || !H) return;
+      const t = performance.now() / 1000, dt = Math.min(.05, t - last), still = calm.matches, q = Math.min(2, devicePixelRatio || 1), w = Math.round(W * q), h = Math.round(H * q), m = this._mood; last = t;
+      if (!still) drift += dt * 4; day = day === null || still ? m.p : day + (m.p - day) * (1 - Math.exp(-dt * 2.2));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      const g = cv.getContext('2d'), K = 4; g.setTransform(q, 0, 0, q, 0, 0);
+      HD.paint(g, HD.scene(day * 2, W, H, { hz: .6, u: 1, sunX: .72, sunR: 48, lift: 1.25, drift }));
+      HD.paint(g, HD.figure(Math.min(W - 176, pl.offsetWidth - 192), pl.offsetTop - m.up * K + (still ? 0 : Math.sin(t * 1.5)), K, { eye: [-2.6, .6], hand: m.wave ? 1 : 0, shut: m.sleep || (!still && t % 4.3 < .13) }));
+    };
+    frame();
+  }
+  renderVals() {
+    const P = this.props || {}, key = START[P.start] ? P.start : 'flow', S = Object.assign({ soon: P.soon === true || P.soon === 'true', text: TEXT }, START[key], this.state), flow = key === 'flow' || !!S.moved, me = S.view, you = other(me), scr = S[me], app = me === 'app';
+    if (this.__rerender && !this._live) setTimeout(() => this.componentDidMount(), 0);  // lokalny podgląd nie zawsze wywołuje componentDidMount
+    const set = (o) => { clearTimeout(this.t); this.setState(Object.assign({ toast: '', soon: false, moved: true }, o)); if (o.toast) this.t = setTimeout(() => this.setState({ toast: '' }), 4000); };
+    // jedno aktywne urządzenie: wybór tutaj wylogowuje drugie
+    const activate = () => set({ [me]: 'day', [you]: S[you] === 'day' ? 'out' : S[you], ask: false, get: '', on: app ? '16:22' : '16:50', noteOn: !app && !!S.draft, toast: S.draft && !app ? '' : 'Humaday działa teraz ' + (app ? 'w programie' : 'w tej przeglądarce') });
+    const out = scr === 'out', where = app ? 'w przeglądarce' : 'w programie', draft = out && !app && !!S.draft;
+    this._mood = scr === 'login' ? { p: .7, up: 29 } : draft ? { p: .45, up: 29 } : out ? { p: .34, up: 26, sleep: true } : { p: .84, up: 34, wave: true };
+    const tip = scr === 'login' ? 'zaloguj się dowolnym przyciskiem' : scr === 'pick' || out ? (out && !S.back ? '„Używaj tutaj” przeniesie Humaday z powrotem' : 'wybierz „Używaj tutaj”') : !S.installed ? (S.get === 'done' ? 'otwórz pobrany plik' : S.get ? 'kliknij „Pobierz na Windows”' : 'zachęta zamknięta, zacznij od początku') : 'przełącz okno, żeby zobaczyć drugie urządzenie';
+    return {
+      isWeb: !app, isApp: app, isDay: scr === 'day', isAuth: scr !== 'day', isLogin: scr === 'login', isPick: scr === 'pick', isChoice: scr === 'pick' || out,
+      get: app ? '' : S.get || '', onGet: (v) => set({ get: v }), fileOn: !app && S.get === 'done' && !S.installed, openFile: () => set({ installed: true, view: 'app', app: 'login' }),
+      c: {
+        k: out ? 'wylogowano' : 'urządzenie', h: out ? 'Humaday działa teraz ' + where : 'Chcesz używać Humaday tutaj?',
+        p: out ? 'Plan Free działa na jednym urządzeniu naraz, więc ' + (app ? 'program się wylogował.' : 'ta karta się wylogowała.') + ' Twoje dane są bezpieczne na koncie.' : 'Plan Free działa na jednym urządzeniu naraz. Dane masz na koncie, więc wszędzie są te same.',
+        on: NAME[you], onT: (out ? 'od ' : 'ostatnio dziś o ') + S.on, here: NAME[me], hereT: out ? 'wylogowano' : 'to urządzenie',
+        use: (out ? 'Zalogujesz się ponownie, a ' : '') + (app ? (out ? 'przeglądarka się wyloguje.' : 'Przeglądarka się wyloguje. W programie połączysz też swoje AI.') : (out ? 'program się wyloguje.' : 'Program się wyloguje. Rozmowa z AI działa tylko w nim.'))
+      },
+      side: scr === 'login' ? { t: 'Twój dzień już czeka', s: 'Plan, trening, sen i wydatki są tam, gdzie były.' } : draft ? { t: 'Nic nie zginęło', s: 'Możesz skopiować tekst albo wrócić i dokończyć.' } : out ? { t: 'Tu na razie odpoczywamy', s: 'Twój dzień jest ' + where + '.' } : { t: 'Twój plan idzie z Tobą', s: 'Wybierasz tylko, gdzie go dziś otwierasz.' },
+      // po „Używaj tutaj” na wylogowanym urządzeniu wybór jest już zrobiony, więc po logowaniu nie pytamy drugi raz
+      use: () => out ? set({ [me]: 'login', ask: true }) : activate(), login: () => S.ask || S[you] !== 'day' ? activate() : set({ [me]: 'pick' }), logout: () => set({ [me]: 'login', ask: false }),
+      pro: () => this.setState({ soon: !S.soon }), soon: S.soon, soonNo: !S.soon, soonA: String(S.soon),
+      toApp: !app, openApp: () => set({ view: 'app' }),
+      draft, text: S.text, copyT: S.copied ? 'Skopiowano' : 'Kopiuj tekst', copy: () => { const ok = () => this.setState({ copied: true }); try { navigator.clipboard.writeText(S.text).then(ok, ok); } catch (e) { ok(); } },
+      noteOn: !!S.noteOn && !app, typing: (e) => this.setState({ text: e.target.value }), saveNote: () => set({ noteOn: false, draft: false, toast: 'Notatka zapisana' }),
+      toastOn: !!S.toast, toast: S.toast || '',
+      task: flow, installed: S.installed, webP: String(!app), appP: String(app), goWeb: () => set({ view: 'web' }), goApp: () => set({ view: 'app' }), tip,
+      reset: () => set(Object.assign({ draft: false, copied: false, noteOn: false, ask: false, get: '', text: TEXT }, START.flow))
+    };
+  }
+}
+</script>
+</body>
+</html>
