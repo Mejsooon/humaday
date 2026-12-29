@@ -16,6 +16,7 @@ Ostatnia aktualizacja: 2026-12-29 (Wydatki i Subskrypcje zamiast Pieniędzy, wyj
 
 ## W toku
 
+- Jedno urządzenie we Free: makiety zaakceptowane 29.12 (18 plansz na kanwie i w `docs/design/mockups`). Kod nie jest zaczęty. Do ustalenia: co Mac dostaje we Free zamiast programu.
 - Tabela tygodnia (scalona, PR 311): godziny w blokach są pod siatką tygodnia w Kalendarzu, a nie na „Dziś”. Bez migracji.
 - Wydatki (scalone): moduł Pieniądze staje się Wydatkami z kategoriami (`/wydatki`) i Subskrypcjami (`/subskrypcje`), bez kont, przychodów i limitów. Claude zapisuje wydatki z podyktowanej wiadomości. Budżet wyjazdu liczy się jedną regułą i ma „Zapłacone” przy punkcie planu. Na `main` i na stronie od 29.12 (PR 308), migracja `20270127100000_point_payments` na produkcji. Tego samego dnia jasne przyciski zamiast czarnych (PR 309). Do sprawdzenia: głosówka z wydatkami w prawdziwej rozmowie z Claude; przycisk w mailach jest jeszcze czarny. Projekt: `specs/2026-12-29-subskrypcje-i-budzet-wyjazdu-design.md`.
 - Makiety AI w programie (scalone, zaakceptowane 29.12): „Zapytaj AI” w programie na komputer, przez ChatGPT albo Claude z konta użytkownika. 31 plansz na kanwie, na stronie „AI w programie”, i w `docs/design/mockups`. Stare plansze asystenta (30) usunięte. Kodu jeszcze nie ma. Następny krok to próba techniczna, dopiero na znak Mejsona: logowanie do ChatGPT i wykrywanie Claude Code są założeniami.
