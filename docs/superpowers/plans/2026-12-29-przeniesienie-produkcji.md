@@ -1,6 +1,6 @@
 # Przeniesienie produkcji z Vercela na Cloudflare
 
-**Stan:** decyzja Mejsona z 29.12: przenosimy, szybko. Do przełączenia (etap 4) produkcja działa na Vercelu.
+**Stan:** przełączone 29.12 ok. 13:30. `humaday.app` działa z Cloudflare, Vercel czeka jako powrót (najwcześniej do 12.01.2027).
 
 **Cel:** `humaday.app` działa z kontenera na Cloudflare, z tą samą bazą, bez utraty danych i z powrotem na Vercel w kilka minut.
 
@@ -60,7 +60,7 @@ Domena jest już w Cloudflare, ale jej rekordy kierują wprost na Vercel.
 2. Zapisać obecne rekordy DNS `humaday.app` i `www`.
 3. Dodać do Workera trasę `humaday.app/*`. Bez pośrednika Cloudflare jeszcze nic nie robi.
 4. Włączyć w rekordzie `humaday.app` pośrednika (pomarańczowa chmurka). **Od tej chwili ruch idzie do kontenera.** Rekord dalej wskazuje na Vercel.
-5. `www.humaday.app` odsyła na `humaday.app` regułą w Cloudflare.
+5. `www.humaday.app` zostaje na Vercelu, który odsyła na `humaday.app`. Reguła w Cloudflare dopiero przed wyłączeniem Vercela (etap 6).
 6. Sprawdzić: logowanie hasłem i Google, „Dziś”, zapis, zdjęcie, reset hasła, powiadomienie, Claude, program na komputer.
 
 ### 5. Powrót na Vercel
@@ -72,6 +72,7 @@ Wracamy od razu, gdy nie działa logowanie, zapis albo co najmniej dwa wejścia 
 ### 6. Po dwóch spokojnych tygodniach
 
 - [ ] Trasa zamieniona na Custom Domain, [zalecane, gdy aplikacja działa w całości w Workerze](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
+- [ ] `www` przekierowuje reguła w Cloudflare. Rekord i trasa `proba.humaday.app` usunięte.
 - [ ] Vercel wyłączony, **ale dopiero gdy telefon przejdzie na `humaday.app`.** Aplikacja w `mobile/` i programy starsze niż 0.7.0 mają na stałe wpisany `rhytm-v2.vercel.app`.
 - [ ] Stary klucz Supabase z Vercela unieważniony.
 
