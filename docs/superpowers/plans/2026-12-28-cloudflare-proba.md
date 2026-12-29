@@ -67,7 +67,7 @@ Wdrożenie: `gh workflow run container.yml --ref <gałąź> -f deploy=true`. Pie
 - [ ] Zdjęcie profilowe, mapa, import CSV, eksport.
 - [ ] Połączenie z Claude: odczyt, zmiana, „Rozłącz”.
 - [ ] Limit prób z dwóch różnych adresów IP.
-- [ ] Pomiary: pierwsze wejście po uśpieniu, zwykłe wejście w porównaniu z Vercelem, pamięć po godzinie, wdrożenie nowej wersji w trakcie używania.
+- [ ] Pomiary: pierwsze wejście po uśpieniu, zwykłe wejście w porównaniu z Vercelem, pamięć po godzinie, wdrożenie nowej wersji w trakcie używania. **Zmierzyć, po ilu minutach stary kontener ustępuje:** 29.12 strona bez nowego nagłówka przychodziła jeszcze po zakończonym wdrożeniu, choć Worker był już nowy.
 
 ## Kiedy uznajemy próbę za udaną
 
