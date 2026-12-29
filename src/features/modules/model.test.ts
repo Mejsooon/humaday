@@ -11,7 +11,7 @@ test("an address points to its module, but a similar beginning of a name does no
 
 test("search skips modules that are not on the account and empty groups", () => {
   const groups = [
-    { title: "Moduły", items: [{ href: "/nauka" }, { href: "/pieniadze/subskrypcje" }] },
+    { title: "Moduły", items: [{ href: "/nauka" }, { href: "/subskrypcje" }] },
     { title: "Podróże", items: [{ href: "/podroze/1" }] },
     { title: "Sport", items: [{ href: "/sport" }] },
   ];

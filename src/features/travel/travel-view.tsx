@@ -12,7 +12,6 @@ import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
 import { deleteTrip, restoreTrip } from "./actions";
-import { DeleteTripDialog } from "./delete-trip-dialog";
 import { splitTrips, travelKpis } from "./list-model";
 import type { TravelData, TripSummary } from "./model";
 import { NextTrip } from "./next-trip";
@@ -30,18 +29,11 @@ export function TravelView({ data: serverData, openNew = false }: { data: Travel
   const [trips, hide] = useOptimistic(serverData.trips, (list, id: string) => list.filter((t) => t.trip.id !== id));
   const data: TravelData = { ...serverData, trips };
   const [creating, setCreating] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   // null = the default: the nearest trip and the tab that has something in it
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [pickedTab, setPickedTab] = useState<TripTab | null>(null);
   // <Activity> keeps a left screen: dialogs must not wait for the return
-  useLayoutEffect(
-    () => () => {
-      setCreating(false);
-      setDeletingId(null);
-    },
-    [],
-  );
+  useLayoutEffect(() => () => setCreating(false), []);
   // Entry with `?nowy=1` works once: the address is restored at once, so it does not race with the move to the new trip
   useEffect(() => {
     if (!openNew) return;
@@ -56,23 +48,22 @@ export function TravelView({ data: serverData, openNew = false }: { data: Travel
   const { nearest, up } = split;
   const selected = (trips.find((t) => t.trip.id === pickedId) ?? nearest)?.trip.id ?? null;
   const tab = pickedTab ?? (up.length ? "up" : "past");
-  const toDelete = trips.find((t) => t.trip.id === deletingId);
 
   function pick(t: TripSummary) {
     setPickedId(t.trip.id);
     if (tab !== "all") setPickedTab(t.state === "past" ? "past" : "up");
   }
 
-  function remove(t: TripSummary, payments: "keep" | "remove" | null) {
-    setDeletingId(null);
+  // The payments go to the trash with the trip and come back with it
+  function remove(t: TripSummary) {
     setPickedTab(null);
     const menu = document.querySelector(`#tr-list [data-remove="${t.trip.id}"]`);
     if (menu) focusAfterDelete(menu, "#tr-list [data-remove]", "new-trip");
     startTransition(async () => {
       hide(t.trip.id);
-      const result = await deleteTrip(t.trip.id, payments).catch(() => null);
+      const result = await deleteTrip(t.trip.id).catch(() => null);
       if (!result?.ok) toast.error(result?.message ?? SAVE_ERROR);
-      else undoToast(`Wyjazd „${t.trip.title}” w Koszu${payments === "keep" ? " · zapłaty zostają w Pieniądzach" : payments === "remove" ? " · zapłaty usunięte" : ""}`, () => restoreTrip(t.trip.id));
+      else undoToast(`Wyjazd „${t.trip.title}” w Koszu${t.payments.length ? " razem z zapłatami" : ""}`, () => restoreTrip(t.trip.id));
       router.refresh();
     });
   }
@@ -128,15 +119,13 @@ export function TravelView({ data: serverData, openNew = false }: { data: Travel
             selected={selected}
             onPick={pick}
             onSelect={(t) => setPickedId(t.trip.id)}
-            // The question about payments makes sense only when they are in money
-            onDelete={(t) => (t.payments.length && t.trip.inMoney ? setDeletingId(t.trip.id) : remove(t, null))}
+            onDelete={remove}
             onAdd={() => setCreating(true)}
           />
         )}
       </div>
 
       {creating && <TripFormDialog data={data} onClose={() => setCreating(false)} />}
-      {toDelete && <DeleteTripDialog trip={toDelete} currency={data.currency} onClose={() => setDeletingId(null)} onDelete={(p) => remove(toDelete, p)} />}
     </div>
   );
 }

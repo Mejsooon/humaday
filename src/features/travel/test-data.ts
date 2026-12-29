@@ -5,8 +5,6 @@ import { HOME, tripSummary, type LatLon, type PointKind, type Schedule, type Tra
 
 export const TODAY = "2026-11-17";
 const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
-const CARD = "acc-karta";
-const SAVINGS = "acc-oszcz";
 
 const trip = (over: Partial<Trip> & Pick<Trip, "id" | "title" | "start" | "end" | "budget">): Trip => ({
   country: "Polska", route: "", at: null, tz: "Europe/Warsaw", people: 2, stay: "", stayAddress: "", stayAt: null, template: "city", color: "#c2410c", inCalendar: true, inMoney: true,
@@ -15,8 +13,8 @@ const trip = (over: Partial<Trip> & Pick<Trip, "id" | "title" | "start" | "end" 
 const booking = (r: Partial<TripBooking> & Pick<TripBooking, "id" | "kind" | "title">): TripBooking => ({
   details: "", code: "", price: 0, per: "group", date: null, startMin: null, endMin: null, date2: null, start2: null, end2: null, inCalendar: false, dueDate: null, createdAt: "2026-11-14T10:00:00Z", ...r,
 });
-const payment = (id: string, bookingId: string | null, zloty: number, date: string, accountId: string, description: string): TripPayment => ({
-  id, bookingId, amount: zloty * 100, date, accountId, description, createdAt: `${date}T12:00:00Z`,
+const payment = (id: string, bookingId: string | null, zloty: number, date: string, description: string): TripPayment => ({
+  id, bookingId, amount: zloty * 100, date, description, createdAt: `${date}T12:00:00Z`,
 });
 const packingList = (trip: string, template: Template, done: string[]) =>
   templateItems(template).map((i, position) => ({ id: `${trip}-i${position}`, ...i, done: done.includes(i.title), fromTemplate: true, position }));
@@ -54,10 +52,10 @@ export function lisbon(): TripData {
     ],
     items: packingList("lis", "city", ["Paszport", "Karta EKUZ", "Wygodne buty"]),
     payments: [
-      payment("lis-t1", "lis-lot", 1380, "2026-11-14", SAVINGS, "Lot WAW ⇄ LIS · TAP"),
-      payment("lis-t2", "lis-casa", 300, "2026-11-14", SAVINGS, "Casa Alfama, zaliczka"),
-      payment("lis-t3", null, 39, "2026-11-16", CARD, "Karta SIM"),
-      payment("lis-t4", null, 50, "2026-11-14", CARD, "Ubezpieczenie podróżne"),
+      payment("lis-t1", "lis-lot", 1380, "2026-11-14", "Lot WAW ⇄ LIS · TAP"),
+      payment("lis-t2", "lis-casa", 300, "2026-11-14", "Casa Alfama, zaliczka"),
+      payment("lis-t3", null, 39, "2026-11-16", "Karta SIM"),
+      payment("lis-t4", null, 50, "2026-11-14", "Ubezpieczenie podróżne"),
     ],
   };
 }
@@ -78,7 +76,7 @@ export const gdansk = (): TripData => ({
     booking({ id: "gdn-hot", kind: "stay", title: "Hotel na Długiej · 2 noce", price: 54000 }),
   ],
   items: packingList("gdn", "city", templateItems("city").map((i) => i.title)).slice(0, 8),
-  payments: [payment("gdn-t1", "gdn-poc", 320, "2026-09-21", CARD, "Pociąg Warszawa – Gdańsk"), payment("gdn-t2", "gdn-hot", 540, "2026-09-21", CARD, "Hotel na Długiej · 2 noce")],
+  payments: [payment("gdn-t1", "gdn-poc", 320, "2026-09-21", "Pociąg Warszawa – Gdańsk"), payment("gdn-t2", "gdn-hot", 540, "2026-09-21", "Hotel na Długiej · 2 noce")],
 });
 
 // A trip right after it was created: no stay, plan or bookings
@@ -133,8 +131,7 @@ export const schedule = (): Schedule => ({
 });
 
 export const travelBase = (over: Partial<TravelBase> = {}): TravelBase => ({
-  today: TODAY, nowMin: minutesOf("16:20"), timezone: "Europe/Warsaw", currency: "zł", clock: "24", weekStart: "mon", defaultAccountId: CARD, schedule: schedule(),
-  accounts: [{ id: CARD, name: "Karta", kind: "card" }, { id: "acc-osob", name: "Konto osobiste", kind: "own" }, { id: SAVINGS, name: "Oszczędności", kind: "savings" }],
+  today: TODAY, nowMin: minutesOf("16:20"), timezone: "Europe/Warsaw", currency: "zł", clock: "24", weekStart: "mon", schedule: schedule(),
   ...over,
 });
 // trips: [] gives an empty account, [gdansk()] only past trips

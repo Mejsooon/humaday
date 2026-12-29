@@ -307,11 +307,10 @@ export async function searchAll(q: string): Promise<SearchResult> {
   const rowItems: SearchItem[] = [];
   const moduleItems: SearchItem[] = [];
   const pageItems: SearchItem[] = [];
-  // The system page is called "Subskrypcje" and the module "Pieniądze": both names find it
   const moneyHidden = fields.some(({ page_blocks: { pages: p } }) => p.is_system && p.template_key === "subscriptions" && p.hidden);
-  if ((!moneyHidden && "pieniadze".includes(foldText(query))) || (pagesResult.data ?? []).some((p) => p.is_system && p.template_key === "subscriptions")) {
-    moduleItems.push({ title: "Pieniądze", meta: "moduł", href: "/pieniadze" });
-  }
+  // "pieniądze" is the former name of the module
+  if (!moneyHidden && ["wydatki", "pieniadze"].some((name) => name.includes(foldText(query)))) moduleItems.push({ title: "Wydatki", meta: "moduł", href: "/wydatki" });
+  if ((pagesResult.data ?? []).some((p) => p.is_system && p.template_key === "subscriptions")) moduleItems.push({ title: "Subskrypcje", meta: "Wydatki", href: "/subskrypcje" });
   if (matchesLearn) moduleItems.push({ title: "Nauka", meta: learnCount > 0 ? `${learnCount} w toku` : "moduł", href: "/nauka" });
   if (matchesProjects)
     moduleItems.push({
@@ -363,7 +362,7 @@ export async function searchAll(q: string): Promise<SearchResult> {
     rowItems.push({
       title,
       meta: `w ${page.title.trim() === "" ? "Nowa strona" : page.title}`,
-      href: page.template_key === "subscriptions" && page.is_system ? "/pieniadze/subskrypcje" : `/strony/${page.id}?wiersz=${row.id}`,
+      href: page.template_key === "subscriptions" && page.is_system ? "/subskrypcje" : `/strony/${page.id}?wiersz=${row.id}`,
     });
   }
   if (moduleItems.length > 0) groups.push({ title: "Moduły", items: moduleItems.slice(0, LIMIT) });

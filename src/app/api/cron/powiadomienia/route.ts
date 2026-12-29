@@ -25,7 +25,7 @@ const bodySchema = z.object({ notifications: z.array(z.unknown()) });
 
 const KNOWN_KINDS: string[] = [
   ...["habit", "block", "renewal", "sport", "renewed", "record", "streak"],
-  ...["today", "summary", "ask", "week", "limit", "risk", "meal", "flight", "checkin", "payment", "bedtime", "night", "nudge"],
+  ...["today", "summary", "ask", "week", "risk", "meal", "flight", "checkin", "payment", "bedtime", "night", "nudge"],
 ];
 
 // How many notifications are sent at once (each has its own 10 s timeout)
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
   const validRows = parsed.data.notifications.flatMap((row) => rowSchema.safeParse(row).data ?? []);
   const invalid = parsed.data.notifications.length - validRows.length;
   if (invalid > 0) console.error(`Pominięto nieprawidłowe powiadomienia: ${invalid}`);
-  // An unknown kind comes from a newer database than this code
+  // An unknown kind comes from a newer database than this code; "limit" from the old Money module
   const notifications = validRows.filter((n) => KNOWN_KINDS.includes(n.kind));
   const skipped = validRows.length - notifications.length;
   if (skipped > 0) console.error(`Pominięto powiadomienia o nieznanym rodzaju: ${skipped}`);

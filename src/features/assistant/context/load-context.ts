@@ -9,8 +9,8 @@ import type { FoodData } from "@/features/food/model";
 import { loadHabitsPage, type HabitsPageData } from "@/features/habits/load-habits";
 import { loadLearn, readAllPages } from "@/features/learn/load-learn";
 import type { LearnData } from "@/features/learn/model";
-import { loadMoney } from "@/features/money/load-money";
-import type { MoneyData } from "@/features/money/model";
+import { loadMonth } from "@/features/money/load-money";
+import type { MonthData } from "@/features/money/model";
 import { loadProjects } from "@/features/projects/load-projects";
 import type { ProjectsData } from "@/features/projects/model";
 import { loadSport, type SportData } from "@/features/sport/load-sport";
@@ -84,7 +84,7 @@ function readers(supabase: Db, userId: string, now: Date) {
     projects: once(() => loadProjects(supabase, userId)),
     sport: once(async () => loadSport(supabase, userId, (await profile()).today.slice(0, 7))),
     habits: once(() => loadHabitsPage(supabase, userId)),
-    money: once(() => loadMoney(supabase, userId)),
+    money: once(() => loadMonth(supabase, userId)),
     learn: once(() => loadLearn(supabase, userId)),
     food: once(() => loadFood(supabase, userId, { now })),
     travel: once(() => loadTravel(supabase, userId, now)),
@@ -146,7 +146,7 @@ export type ContextData = {
   projects: ProjectsData | null;
   sport: SportData | null;
   habits: HabitsPageData | null;
-  money: MoneyData | null;
+  money: MonthData | null;
   learn: LearnData | null;
   food: FoodData | null;
   travel: TravelData | null;

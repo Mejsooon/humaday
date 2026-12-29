@@ -353,7 +353,7 @@ test.describe("calendar (web)", () => {
     await expect(popover).toContainText("Odnowienie");
     await expect(popover).toContainText("13 lutego");
     await popover.getByRole("link", { name: "Otwórz w Subskrypcjach" }).click();
-    await expect(page).toHaveURL(/\/pieniadze\/subskrypcje$/);
+    await expect(page).toHaveURL(/\/subskrypcje$/);
 
     // The "Odnowienia" layer hides the entry and is saved on the account
     await page.goto(WEEK_URL);

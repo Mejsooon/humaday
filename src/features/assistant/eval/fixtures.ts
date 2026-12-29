@@ -5,7 +5,7 @@ import type { IsoDate } from "@/components/controls/calendar-math";
 import { category } from "@/features/calendar/fixtures";
 import { foodData } from "@/features/food/test-data";
 import { learnData } from "@/features/learn/test-data";
-import { moneyData } from "@/features/money/test-data";
+import { monthData } from "@/features/money/test-data";
 import { PROJECTS, projectsData } from "@/features/projects/test-data";
 import { sportData } from "@/features/sport/sport-test-data";
 import { travelData } from "@/features/travel/test-data";
@@ -117,7 +117,7 @@ export function contextData(variant: Variant = {}): ContextData {
     projects,
     sport,
     habits: habitsPage(variant),
-    money: moneyData(),
+    money: monthData(),
     learn: learnData(),
     food: foodData(),
     travel: travelData(),

@@ -22,6 +22,7 @@ beforeEach(() => {
   Object.assign(db.tables.assistant_settings[0], { read_modules: MODULES, change_modules: MODULES });
   db.tables.money_accounts = [{ id: uid("account"), user_id: USER, archived_at: null, deleted_at: null }];
   db.tables.money_categories = [{ id: uid("food"), user_id: USER, system_key: null, deleted_at: null }];
+  db.tables.money_settings = [{ user_id: USER, default_account_id: uid("account") }];
   db.tables.money_transactions = [];
   db.tables.learn_courses = [{ id: uid("ccna"), user_id: USER, deleted_at: null }];
   db.tables.learn_terms = [];
@@ -34,8 +35,10 @@ const carryOut = async (op: RecordOp) =>
   (await runDecision(db.client as never, USER, { outcome: "done", text: "", card: { type: "change", modules: ["money"], title: "", openTitle: "", rows: [], link: { href: "/", label: "" } }, ops: [op] }, { conversationId: "c", messageId: "m", busy: [], sources: MODULES }));
 const live = (table: string) => db.all(table).filter((row) => !row.deleted_at);
 
-it("an expense is in Money and goes away with \"Cofnij\"", async () => {
-  const { ok, row } = await carryOut({ kind: "add_transaction", name: "Biedronka", type: "expense", amount: 4599, date: TODAY, categoryId: uid("food"), accountId: uid("account") });
+it("an expense is added and goes away with \"Cofnij\", an income is not added any more", async () => {
+  const add = (type: "expense" | "income") => carryOut({ kind: "add_transaction", name: "Biedronka", type, amount: 4599, date: TODAY, categoryId: uid("food"), accountId: uid("account") });
+  expect(await add("income")).toMatchObject({ ok: false });
+  const { ok, row } = await add("expense");
   expect([ok, live("money_transactions")]).toMatchObject([true, [{ description: "Biedronka", amount: 45.99, category_id: uid("food") }]]);
   expect(await undoChange(row.id)).toMatchObject({ ok: true });
   expect(live("money_transactions")).toEqual([]);
@@ -64,7 +67,7 @@ it("a book and a date of a course are added and taken back", async () => {
 });
 
 it("a switched off module changes nothing", async () => {
-  db.tables.assistant_settings[0].change_modules = ["learn"];
-  expect(await carryOut({ kind: "add_transaction", name: "Kawa", type: "expense", amount: 1200, date: TODAY, categoryId: uid("food"), accountId: uid("account") })).toMatchObject({ ok: false });
-  expect(live("money_transactions")).toEqual([]);
+  db.tables.assistant_settings[0].change_modules = ["money"];
+  expect(await carryOut({ kind: "add_book", name: "Solaris", author: "", status: "want", pages: 200 })).toMatchObject({ ok: false });
+  expect(live("learn_books")).toHaveLength(1);
 });

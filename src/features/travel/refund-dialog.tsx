@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { parseAmount } from "@/features/money/model";
 import { FERR, SportDialog } from "@/features/sport/sport-dialog";
 import { bookingMoney, tripMoney, type TripBooking, type TripPage } from "./model";
-import { AccountChips, Field } from "./trip-ui";
+import { Field } from "./trip-ui";
 import type { useTripSave } from "./use-trip-save";
 
 export function RefundDialog({ page, save, booking, onClose }: { page: TripPage; save: ReturnType<typeof useTripSave>; booking: TripBooking; onClose: () => void }) {
@@ -17,20 +17,17 @@ export function RefundDialog({ page, save, booking, onClose }: { page: TripPage;
   // A retried save after a lost response updates the same refund
   const [id] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState(tripMoney(m.over || m.net, "").replace(/\s/g, ""));
-  // Money usually goes back where it came from; an archived account takes no refund
-  const [account, setAccount] = useState(page.accounts.find((a) => a.id === m.last?.accountId)?.id ?? page.defaultAccountId ?? page.accounts[0]?.id ?? "");
   const [tried, setTried] = useState(false);
   const [pending, setPending] = useState(false);
   const cents = parseAmount(amount) ?? 0;
   const invalid = cents <= 0 || cents > m.net;
-  const overpaymentOnly = m.over > 0 && cents <= m.over;
 
   async function submit() {
     if (pending) return;
     setTried(true);
     if (invalid) return document.getElementById("rf-v")?.focus();
     setPending(true);
-    if (await save.refundBooking(booking.id, { id, amount: cents, accountId: account }, `Zwrot ${money(cents)} · ${overpaymentOnly ? "nadpłata niższa" : "koszt wyjazdu niższy"}`)) onClose();
+    if (await save.refundBooking(booking.id, { id, amount: cents }, `Zwrot ${money(cents)} · koszt wyjazdu niższy`)) onClose();
     else setPending(false);
   }
 
@@ -66,13 +63,8 @@ export function RefundDialog({ page, save, booking, onClose }: { page: TripPage;
             </span>
           )}
         </div>
-        <AccountChips label="Na konto" accounts={page.accounts} value={account} onChange={setAccount} />
         <span className="text-xs leading-4 text-[#52525b]">
-          {overpaymentOnly
-            ? `Wyrówna nadpłatę ${money(m.over)}, koszt wyjazdu zostaje bez zmian. To nie przychód.`
-            : trip.inMoney
-              ? "Obniży koszt wyjazdu i sumę kategorii Podróże. To nie przychód."
-              : "Obniży koszt wyjazdu. To nie przychód."}
+          Obniży koszt wyjazdu, więc w budżecie zostanie więcej.
         </span>
       </div>
     </SportDialog>

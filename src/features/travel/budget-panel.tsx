@@ -24,9 +24,13 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
   const money = (cents: number) => tripMoney(cents, page.currency);
   const b = tripBudget(page.data);
   const parts = [
-    { t: "Rezerwacje", v: b.bookings, c: "#2f5fd0" },
-    { t: "Plan dni", v: b.plan, c: "#3f7350" },
-    { t: "Inne wydatki", v: b.other, c: "#a1a1aa" },
+    { t: "Wydane", v: b.paid, c: "#3f7350" },
+    { t: "Zaplanowane, jeszcze niezapłacone", v: b.planned, c: "repeating-linear-gradient(-45deg,#3f7350 0 2px,#d7e5db 2px 5px)" },
+  ];
+  const purposes = [
+    { t: "Rezerwacje", v: b.bookings, due: b.due },
+    { t: "Plan dni", v: b.plan, due: b.duePlan },
+    { t: "Inne wydatki", v: b.other, due: 0 },
   ];
   // Refunds left among other expenses can make a negative value, which the bar does not draw
   const scale = Math.max(trip.budget, parts.reduce((a, p) => a + Math.max(0, p.v), 0));
@@ -48,7 +52,7 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
     setTried(false);
     setFields(EMPTY_EXPENSE);
     document.getElementById("bd-n")?.focus();
-    const ok = await save.addExpense({ id: entry.id, description: name, amount }, `Dodano wydatek ${money(amount)}${trip.inMoney ? " · jest w Pieniądzach" : ""}`);
+    const ok = await save.addExpense({ id: entry.id, description: name, amount }, `Dodano wydatek ${money(amount)}`);
     // Unless the fields already hold the next one
     if (!ok) setFields((p) => (p.name || p.amount ? p : entry));
   }
@@ -58,7 +62,7 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
       <div id="tp-budget" className="flex max-h-[min(600px,70vh)] flex-col gap-2 overflow-y-auto px-5 pt-4 pb-5">
         <span
           role="img"
-          aria-label={`Rezerwacje ${money(b.bookings)}, plan ${money(b.plan)}, inne ${money(b.other)} z budżetu ${money(trip.budget)}`}
+          aria-label={`Wydane ${money(b.paid)}, zaplanowane ${money(b.planned)} z budżetu ${money(trip.budget)}`}
           className="mb-1.5 flex h-2 flex-none overflow-hidden rounded-full bg-black/[.06]"
         >
           {parts.map((p) => (
@@ -77,17 +81,24 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
           </div>
         ))}
         <div className="mt-0.5 flex h-8 items-center justify-between border-t border-black/[.07] text-[13.5px]">
-          <span>{b.left >= 0 ? "Zostaje" : "Ponad budżet"}</span>
+          <span>{b.left >= 0 ? "Wolne, do zaplanowania" : "Ponad budżet"}</span>
           <b className={cn("font-mono text-[13px] font-medium", b.left < 0 ? "text-[#b42318]" : "text-[#2f5239]")}>{money(Math.abs(b.left))}</b>
         </div>
+        <span className="kk-12 mt-1.5">Na co idzie</span>
+        {purposes.map((p) => (
+          <div key={p.t} className="grid h-[26px] flex-none grid-cols-[minmax(0,1fr)_auto_84px] items-center gap-2.5 text-[13.5px]">
+            <span>{p.t}</span>
+            <small className="text-xs text-muted-foreground">{p.due ? `niezapłacone ${money(p.due)}` : p.v ? "zapłacone" : ""}</small>
+            <span className="text-right font-mono text-[13px]">{money(p.v)}</span>
+          </div>
+        ))}
         <span className="kk-12 mt-1.5">Inne wydatki</span>
         {expenses.map((e) => {
           const description = paymentText(e);
-          const source = [dm(e.date), page.accounts.find((a) => a.id === e.accountId)?.name].filter(Boolean).join(" · ");
           return (
             <div key={e.id} className="grid h-8 grid-cols-[minmax(0,1fr)_auto_24px] items-center gap-2.5 border-t border-black/[.07] text-[13.5px]">
-              <span className="truncate" title={`${description} · ${source}`}>
-                {description} <small className="text-xs text-muted-foreground">{source}</small>
+              <span className="truncate" title={`${description} · ${dm(e.date)}`}>
+                {description} <small className="text-xs text-muted-foreground">{dm(e.date)}</small>
               </span>
               <span className="font-mono text-[13px]">{money(e.amount)}</span>
               <button
@@ -153,7 +164,10 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
           </span>
         )}
       </div>
-      <div className={PANEL_FOOT}>{trip.inMoney ? `w Pieniądzach ${money(b.paid)}` : "poza Pieniędzmi"}</div>
+      <div className={PANEL_FOOT}>
+        {b.paid > trip.budget ? "Wydane ponad budżet" : "Możesz jeszcze wydać"}
+        <b>{money(Math.abs(trip.budget - b.paid))}</b>
+      </div>
     </>
   );
 }

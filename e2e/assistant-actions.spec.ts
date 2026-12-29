@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { askAssistant, openAssistantAccount } from "./helpers/assistant";
 import { shiftDate } from "./helpers/habits";
+import { openMonth } from "./helpers/pages";
 import { weekdayOf } from "./helpers/sport";
 import { expect, test } from "./helpers/test";
 
@@ -100,16 +101,23 @@ test.describe("assistant: actions of the app", () => {
     await act([["delete_project", { id: project, loseTasks: true }]]);
   });
 
-  test("money and learning", async ({ page }, info) => {
-    const { act, ref, today, nextWeek } = await openAccount(page, info);
-    await page.goto("/pieniadze");
-    // The bar and the page heading both have a level 1 heading
-    await expect(page.getByRole("heading", { level: 1, name: /^Pieniądze/ })).toBeVisible();
-    await act([["save_category", { name: "Zwierzaki", limit: 200 }]], { keep: true });
-    await act([["save_transaction", { amount: 84.5, name: "Karma", category: "Zwierzaki", date: today }], ["save_transaction", { amount: 32, name: "Smycz", category: "Zwierzaki", date: today }]], { keep: true });
-    await act([["save_transaction", { id: await ref("money_transactions", "description", "Karma"), amount: 90 }]]);
-    await act([["delete_transaction", { ids: [await ref("money_transactions", "description", "Karma")] }]]);
-    await act([["delete_category", { id: await ref("money_categories", "name", "Zwierzaki"), to: "Inne" }]]);
+  test("expenses and categories", async ({ page }, info) => {
+    const { act, ref, today } = await openAccount(page, info);
+    await openMonth(page);
+    await act([["save_category", { name: "Zwierzęta", color: "różowy" }]], { keep: true });
+    // One dictated message
+    await act([["save_transaction", { amount: 120, name: "Karma", category: "Zwierzęta" }], ["save_transaction", { amount: 32.5, name: "Taksówka", category: "Inne", date: shiftDate(today, -1) }]], { keep: true });
+    const food = await ref("money_transactions", "description", "Karma");
+    await act([["save_transaction", { id: food, amount: 99.99, category: "Inne" }]]);
+    await act([["delete_transaction", { ids: [food] }]]);
+    const pets = await ref("money_categories", "name", "Zwierzęta");
+    await act([["save_category", { id: pets, name: "Pies" }]]);
+    await act([["delete_category", { id: pets, to: "Inne" }]]);
+  });
+
+  test("subscriptions and learning", async ({ page }, info) => {
+    const { act, ref, nextWeek } = await openAccount(page, info);
+    await openMonth(page);
     await act([["save_subscription", { name: "Spotify", price: 23.99, next: nextWeek }]]);
 
     await act([["save_course", { title: "Statystyka", status: "active", lessons: ["Średnia", "Rozkłady", "Testy"], terms: [{ name: "Egzamin", date: nextWeek, start: "10:00" }] }]], { keep: true });
@@ -124,17 +132,19 @@ test.describe("assistant: actions of the app", () => {
 
   test("travel and food", async ({ page }, info) => {
     const { act, ref, today, tomorrow } = await openAccount(page, info);
-    await page.goto("/pieniadze");
-    // The bar and the page heading both have a level 1 heading
-    await expect(page.getByRole("heading", { level: 1, name: /^Pieniądze/ })).toBeVisible();
+    // The first payment would add the default categories, which "Cofnij" does not take back
+    await openMonth(page);
     // A series that the trip takes out of the plan, also on a day that has passed
     await act([["new_block", { title: "Trening języka", date: shiftDate(today, -3), start: "19:00", minutes: 60, repeat: "daily" }]], { keep: true });
     await act([["save_trip", { title: "Praga", country: "Czechy", start: today, end: shiftDate(today, 3), budget: 2000, template: "city", points: [{ title: "Zamek", date: tomorrow, start: "10:00", cost: 50 }], packing: [] }]], { keep: true });
     const trip = await ref("trips", "title", "Praga");
     await act([["save_booking", { trip, kind: "stay", title: "Hostel", date: today, price: 300, payment: "paid" }]], { keep: true });
     await act([["save_trip", { id: trip, start: tomorrow, end: shiftDate(today, 4) }]]);
+    const castle = await ref("trip_points", "title", "Zamek");
+    await act([["edit_trip_point", { id: castle, paid: 55 }]], { keep: true });
+    await act([["delete_trip_points", { ids: [castle], payments: "remove" }]]);
     await act([["delete_booking", { id: await ref("trip_bookings", "title", "Hostel"), payments: "remove" }]]);
-    await act([["delete_trip", { id: trip, payments: "remove" }]]);
+    await act([["delete_trip", { id: trip }]]);
 
     await page.goto("/odzywianie");
     await expect(page.getByRole("heading", { level: 1, name: /^Odżywianie/ })).toBeVisible();

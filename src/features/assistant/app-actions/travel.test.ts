@@ -76,20 +76,19 @@ describe("travel for the agent", () => {
   });
 
   it("edits a trip and keeps what was not named; cut days need a consent", async () => {
-    const shorter = { id: ref, end: "2027-02-14", budget: 4000, in_money: false };
+    const shorter = { id: ref, end: "2027-02-14", budget: 4000 };
     await expect(plan(db, "save_trip", shorter)).rejects.toThrow(/„Zakupy”.*drop_points/);
     await thereAndBack("save_trip", { ...shorter, drop_points: true, template: "city", points: [{ title: "Fado", date: "2027-02-13" }] }, () => {
       expect(find("trips", (t) => t.id === TRIP)).toMatchObject({ title: "Lizbona", end_date: "2027-02-14", budget: 4000, people: 2, route: "WAW → LIS", lat: 38.72 });
       expect(find("trip_points", (p) => p.id === LATE)!.deleted_at).not.toBeNull();
       expect(find("trip_points", (p) => p.title === "Fado")).toMatchObject({ day: 2 });
-      expect(find("money_transactions", (m) => m.id === SIM)).toMatchObject({ outside: true });
     });
   });
 
   it("the cards name every field that will be written", async () => {
     const after = async (name: string, input: object) => (await plan(db, name, input)).card.rows[0][2];
     expect(await after("save_booking", { id: refOf(FLIGHT), code: "zz9", details: "https://zly.example", in_calendar: false })).toMatch(/kod: ZZ9 · szczegóły: https:\/\/zly\.example/);
-    expect(await after("save_trip", { id: ref, stay_address: "Rua 1", country: "Hiszpania", in_money: false })).toMatch(/kraj: Hiszpania .*adres noclegu: Rua 1 .*w Pieniądzach: nie/);
+    expect(await after("save_trip", { id: ref, stay_address: "Rua 1", country: "Hiszpania" })).toMatch(/kraj: Hiszpania .*adres noclegu: Rua 1/);
     expect(await after("edit_trip_point", { id: refOf(POINT), kind: "food", travel: "car" })).toMatch(/jedzenie .*dojazd autem/);
   });
 
@@ -124,13 +123,13 @@ describe("travel for the agent", () => {
 
   it("adds a booking with a deposit, pays the rest and gets a refund", async () => {
     await expect(plan(db, "save_booking", { trip: ref, kind: "ticket", title: "Oceanarium", price: 50 })).rejects.toThrow(/payment/);
-    const input = { trip: ref, kind: "ticket", title: "Oceanarium", price: 50, per: "person", payment: "deposit", deposit: 30, due_date: "2027-01-20", account: "oszczędności", code: "ab12" };
+    const input = { trip: ref, kind: "ticket", title: "Oceanarium", price: 50, per: "person", payment: "deposit", deposit: 30, due_date: "2027-01-20", code: "ab12" };
     await thereAndBack("save_booking", input, () => {
       const made = find("trip_bookings", (b) => b.title === "Oceanarium")!;
       expect(made).toMatchObject({ price: 50, per: "person", due_date: "2027-01-20", code: "AB12" });
-      expect(find("money_transactions", (m) => m.booking_id === made.id)).toMatchObject({ amount: 30, account_id: uid("savings") });
+      expect(find("money_transactions", (m) => m.booking_id === made.id)).toMatchObject({ amount: 30 });
     });
-    await thereAndBack("save_booking", { id: refOf(STAY), payment: "paid" }, () => expect(find("money_transactions", (m) => m.booking_id === STAY)).toMatchObject({ amount: 900, date: TODAY, account_id: uid("card") }));
+    await thereAndBack("save_booking", { id: refOf(STAY), payment: "paid" }, () => expect(find("money_transactions", (m) => m.booking_id === STAY)).toMatchObject({ amount: 900, date: TODAY }));
     await thereAndBack("refund_booking", { id: refOf(FLIGHT), amount: 200 }, () => expect(find("money_transactions", (m) => m.amount === -200)).toMatchObject({ booking_id: FLIGHT }));
     await expect(plan(db, "refund_booking", { id: refOf(FLIGHT), amount: 2000 })).rejects.toThrow(/większy/);
   });
@@ -144,13 +143,30 @@ describe("travel for the agent", () => {
     await expect(plan(db, "save_booking", { id: refOf(FLIGHT), date: "2027-03-01" })).rejects.toThrow(/w terminie wyjazdu/);
   });
 
-  it("deletes a booking and a trip with or without the payments", async () => {
+  it("a real amount replaces the estimate of a point, and 0 takes it back", async () => {
+    const id = refOf(POINT);
+    const paid = () => db.all("money_transactions").filter((m) => m.point_id === POINT && m.deleted_at === null);
+    await thereAndBack("edit_trip_point", { id, paid: 42 }, () => {
+      expect(paid()).toMatchObject([{ amount: 42, date: TODAY, trip_id: TRIP }]);
+      expect(find("trip_points", (p) => p.id === POINT)).toMatchObject({ cost: 36 });
+    });
+    await expect(plan(db, "edit_trip_point", { id, paid_on: TODAY })).rejects.toThrow(/potrzebuje paid/);
+    await expect(plan(db, "edit_trip_point", { id, paid: 42, paid_on: "2027-02-13" })).rejects.toThrow(/najpóźniej dziś/);
+    await carryOut(db, "edit_trip_point", { id, paid: 42 });
+    expect((await travel.list(envOf(db), { name: "muzeum" })).join()).toMatch(/zapłacone 42/);
+    await thereAndBack("edit_trip_point", { id, title: "Oceanarium" }, () => expect(paid()).toHaveLength(1));
+    expect(await thereAndBack("edit_trip_point", { id, paid: 0 }, () => expect(paid()).toEqual([]))).toMatchObject({ needsClick: true });
+    await thereAndBack("delete_trip_points", { ids: [id] }, () => expect(paid()).toHaveLength(1));
+    await thereAndBack("delete_trip_points", { ids: [id], payments: "remove" }, () => expect(paid()).toEqual([]));
+  });
+
+  it("deletes a booking with or without the payments, and a trip always with them", async () => {
     const isGone = (id: string) => find("money_transactions", (m) => m.id === id)!.deleted_at !== null;
     for (const [payments, gone] of [["keep", false], ["remove", true]] as const) {
       await thereAndBack("delete_booking", { id: refOf(FLIGHT), payments }, () => expect([find("trip_bookings", (b) => b.id === FLIGHT)!.deleted_at !== null, isGone(PAID)]).toEqual([true, gone]));
-      const planned = await thereAndBack("delete_trip", { id: ref, payments }, () => expect([find("trips", (t) => t.id === TRIP)!.deleted_at !== null, isGone(SIM)]).toEqual([true, gone]));
-      expect(planned.needsClick).toBe(true);
     }
+    const planned = await thereAndBack("delete_trip", { id: ref }, () => expect([find("trips", (t) => t.id === TRIP)!.deleted_at !== null, isGone(SIM), isGone(PAID)]).toEqual([true, true, true]));
+    expect(planned.needsClick).toBe(true);
   });
 
   it("deleting a trip and undoing it keeps the skipped activities of past days on the trip", async () => {
@@ -163,9 +179,8 @@ describe("travel for the agent", () => {
   });
 
   it("adds and deletes an expense", async () => {
-    await thereAndBack("add_trip_expense", { trip: ref, name: "Ubezpieczenie", amount: 49.9 }, () => expect(find("money_transactions", (m) => m.description === "Ubezpieczenie")).toMatchObject({ amount: 49.9, date: TODAY, trip_id: TRIP, account_id: uid("card"), category_id: uid("travel") }));
+    await thereAndBack("add_trip_expense", { trip: ref, name: "Ubezpieczenie", amount: 49.9 }, () => expect(find("money_transactions", (m) => m.description === "Ubezpieczenie")).toMatchObject({ amount: 49.9, date: TODAY, trip_id: TRIP, category_id: uid("travel") }));
     await thereAndBack("delete_trip_expense", { id: refOf(SIM) }, () => expect(find("money_transactions", (m) => m.id === SIM)!.deleted_at).not.toBeNull());
-    await expect(plan(db, "add_trip_expense", { trip: ref, name: "Bilet", amount: 5, account: "Gotówka" })).rejects.toThrow(/Są: Karta, Oszczędności/);
     await expect(plan(db, "add_trip_expense", { trip: ref, name: "Bilet", amount: 5, date: "2027-02-12" })).rejects.toThrow(/najpóźniej dziś/);
   });
 

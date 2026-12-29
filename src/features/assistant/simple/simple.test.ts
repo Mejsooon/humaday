@@ -168,7 +168,7 @@ describe("the loop", () => {
     const model = modelOf({ tool: "read", input: { module: "money" } }, { text: "Pieniądze są wyłączone." });
     await askOnAccount({ question: "Ile wydaję?", data, allowed: ["calendar"], model });
     const sent = JSON.stringify(model.doStreamCalls[1].prompt);
-    expect(sent).toContain("Pieniądze: wyłączone w Ustawieniach");
+    expect(sent).toContain("Wydatki: wyłączone w Ustawieniach");
     expect(sent).not.toContain("Kategoria");
   });
 

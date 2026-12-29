@@ -6,12 +6,12 @@ import { SEG } from "@/features/sport/sport-filters";
 import { cn } from "@/lib/utils";
 
 const VIEWS = [
-  ["month", "Miesiąc", "/pieniadze"],
-  ["subscriptions", "Subskrypcje", "/pieniadze/subskrypcje"],
+  ["expenses", "Wydatki", "/wydatki"],
+  ["subscriptions", "Subskrypcje", "/subskrypcje"],
 ] as const;
 
-export function ViewSwitch({ active }: { active: "month" | "subscriptions" }) {
-  return <ModuleSwitch label="Widok modułu Pieniądze" items={VIEWS} active={active} className="[&>a]:h-[34px]" />;
+export function MoneySwitch({ active }: { active: "expenses" | "subscriptions" }) {
+  return <ModuleSwitch label="Widok modułu Wydatki" items={VIEWS} active={active} className="[&>a]:h-[34px]" />;
 }
 
 export function ModuleSwitch({

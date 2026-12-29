@@ -71,7 +71,7 @@ export function AppearanceCard({ clock, currency }: { clock: "24" | "12"; curren
           ]}
         />
       </Row>
-      <Row title="Waluta" description="Pieniądze i Podróże">
+      <Row title="Waluta" description="Wydatki i Podróże">
         <Pick label="Waluta" value={value.currency} onChange={(v) => set({ currency: v })} options={CURRENCIES} />
       </Row>
       <RowError>{error}</RowError>

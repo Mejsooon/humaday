@@ -23,9 +23,10 @@ export const ACTION_COMMANDS: Record<string, string[]> = {
     "Oznacz projekt Fanaberia jako zakończony",
   ],
   money: [
-    "Wydałem dziś 84,50 w Biedronce i 32 zł na lunch",
+    "Zapisz: Biedronka 84,50, kawa 16, a wczoraj taksówka 32",
+    "Wydałem 120 zł na karmę dla psa",
     "Dodaj subskrypcję Spotify 23,99 zł co miesiąc, płatna 5 dnia",
-    "Ustaw limit 800 zł na jedzenie w tym miesiącu",
+    "Wstrzymaj Netflixa",
   ],
   learn: [
     "Dodaj kurs Statystyka z lekcjami: średnia i wariancja, rozkłady, testy. Egzamin 15 grudnia o 10",

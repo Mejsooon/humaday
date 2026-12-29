@@ -14,7 +14,7 @@ const PAGES: { title: string; description: string; href: string; color: string }
   { title: "Kalendarz", description: "bloki czasu na tydzień", href: "/kalendarz", color: "bg-[#eff6ff] text-[#1d4ed8]" },
   { title: "Sport", description: "bieganie i treningi", href: "/sport", color: "bg-[#fef6e0] text-[#92400e]" },
   { title: "Nawyki i sen", description: "odhaczanie i heatmapa", href: "/nawyki", color: "bg-brand-soft text-brand-foreground" },
-  { title: "Pieniądze", description: "koszty, konta i subskrypcje", href: "/pieniadze", color: "bg-[#ecfdf3] text-[#15803d]" },
+  { title: "Wydatki", description: "na co poszło i subskrypcje", href: "/wydatki", color: "bg-[#ecfdf3] text-[#15803d]" },
   { title: "Hasła", description: "sejf", href: "/hasla", color: "bg-subtle text-[#3f3f46]" },
   { title: "Nauka", description: "książki i kursy", href: "/nauka", color: "bg-[#fdf6dc] text-[#7a5a06]" },
   { title: "Projekty", description: "postęp, terminy i zadania", href: "/projekty", color: "bg-brand-soft text-brand-foreground" },

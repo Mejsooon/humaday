@@ -46,7 +46,7 @@ describe("RenewalPopover", () => {
     expect(popover).toHaveTextContent("Następne odnowienie21 grudnia");
     expect(popover).toHaveTextContent("KategoriaRozrywka");
     expect(popover).toHaveTextContent(
-      "Odnowienia pochodzą z modułu Pieniądze — w kalendarzu tylko je widać.",
+      "Odnowienia pochodzą z Subskrypcji — w kalendarzu tylko je widać.",
     );
     expect(
       screen.getByRole("link", { name: "Otwórz w Subskrypcjach" }),

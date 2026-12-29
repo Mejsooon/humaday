@@ -18,7 +18,7 @@ test.describe("Travel", () => {
   // (playwright.config.ts)
   test.beforeEach(({ page }) => page.route(/^https:\/\/(photon\.komoot\.io|nominatim\.openstreetmap\.org|tiles\.openfreemap\.org)\//, (route) => route.abort()));
 
-  test("trip with a plan and a booking: Money, the calendar, a skipped fixed block, the trash and back", async ({ page }, info) => {
+  test("trip with a plan and a booking: the budget, the calendar, a skipped fixed block, the trash and back", async ({ page }, info) => {
     test.slow();
     const { userId, today, categoryId } = await createNoonAccount(page, info.project.name);
     const admin = adminClient();
@@ -90,12 +90,18 @@ test.describe("Travel", () => {
     await bookingDialog.getByRole("button", { name: "Dodaj rezerwację" }).click();
     await expect(bookingDialog).toBeHidden();
 
-    // In Money: the travel category and the trip badge
-    const payment = page.getByRole("row").filter({ hasText: "Muzeum Azulejo" });
-    await page.goto("/pieniadze");
-    await expect(payment).toContainText("−80,00 zł");
-    await expect(payment).toContainText("Podróże");
-    await expect(payment.getByRole("link", { name: "Lizbona" })).toHaveAttribute("href", address);
+    // The real amount of a point joins the paid booking in the budget
+    const left = page.getByRole("group", { name: "Wolne w budżecie", exact: true });
+    await expect(left).toContainText(/2\s?920\szł/);
+    await day2.getByRole("checkbox", { name: "Oznacz jako zapłacone: Spacer po Alfamie" }).click();
+    const payment = page.getByRole("dialog", { name: "Oznacz jako zapłacone: Spacer po Alfamie" });
+    await payment.getByRole("textbox", { name: "Ile zapłacono" }).fill("20");
+    const paid = waitForSave(page);
+    await payment.getByRole("button", { name: "Zapisz" }).click();
+    await paid;
+    await expect(left).toContainText(/2\s?900\szł/);
+    await page.reload();
+    await expect(left).toContainText(/2\s?900\szł/);
 
     await checkCalendar(true);
 
@@ -110,21 +116,15 @@ test.describe("Travel", () => {
     await searchDialog.getByRole("option", { name: /Muzeum Azulejo/ }).click();
     await expect(page).toHaveURL(new RegExp(`${address}$`));
 
-    // Deleted while keeping the payments: the fixed block comes back, the expense stays
+    // Deleted together with the payments: the fixed block comes back
     await page.goto("/podroze");
     await page.getByRole("button", { name: "Więcej: Lizbona" }).click();
     await page.getByRole("menuitem", { name: "Usuń wyjazd" }).click();
-    await page
-      .getByRole("dialog", { name: "Usunąć wyjazd „Lizbona”?" })
-      .getByRole("button", { name: /^Usuń wyjazd, zostaw zapłaty/ })
-      .click();
-    await expect(toast(page, "Wyjazd „Lizbona” w Koszu")).toBeVisible();
+    await expect(toast(page, "Wyjazd „Lizbona” w Koszu razem z zapłatami")).toBeVisible();
     expect(await loadSkipped()).toEqual([]);
     await checkCalendar(false);
-    await page.goto("/pieniadze");
-    await expect(payment).toContainText("−80,00 zł");
 
-    // Restored from the trash it has the plan, the booking and the skipped blocks again
+    // Restored from the trash it has the plan, the booking, the payments and the skipped blocks again
     await page.goto("/ustawienia/kosz");
     const trashItem = trashRow(page, "Lizbona");
     await expect(trashItem).toContainText("Wyjazd · ");
@@ -133,7 +133,7 @@ test.describe("Travel", () => {
     await saved;
     expect(await loadSkipped()).toEqual([start, middle, end]);
     await checkCalendar(true);
-    await page.goto("/pieniadze");
-    await expect(payment.getByRole("link", { name: "Lizbona" })).toHaveAttribute("href", address);
+    await page.goto(address);
+    await expect(left).toContainText(/2\s?900\szł/);
   });
 });

@@ -210,6 +210,7 @@ const REFERENCES: Partial<Record<Table, [table: Table, column: string, key?: str
   food_products: [["food_entries", "product_id"], ["food_recipe_items", "product_id"]],
   trips: [["trip_points", "trip_id"], ["trip_items", "trip_id"], ["trip_bookings", "trip_id"], ["money_transactions", "trip_id"]],
   trip_bookings: [["money_transactions", "booking_id"]],
+  trip_points: [["money_transactions", "point_id"]],
 };
 const at = (table: string, key: string[] | undefined, row: Row) => `${table} ${(key ?? ["id"]).map((column) => String(row[column])).join(" ")}`;
 

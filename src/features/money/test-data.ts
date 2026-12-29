@@ -1,6 +1,6 @@
-// Test data from the CMMoney and CMMoneySubs mockups (today = 17.11.2026, the first month = September).
+// Test data from the CMMoneySubs and CMMoney mockups (today = 17.11.2026)
 import type { PageField } from "@/features/pages/fields";
-import type { LimitRow, MoneyData, MonthTotal, Tx } from "./model";
+import { CATEGORY_COLORS, type Category, type Expense, type MoneyData, type MonthData } from "./model";
 import { readSubscriptions, type SubscriptionRow } from "./subscriptions";
 
 export const TODAY = "2026-11-17";
@@ -51,163 +51,63 @@ export const SUB_ROWS = (
   row(`s${i + 1}`, { n, p: { amount, cycle }, r, k, a }, n === "GitHub Copilot" ? { createdAt: "2026-11-02T12:00:00+00:00" } : {}),
 );
 
-// [day, description, category or "in"/"xfer", account, amount in cents, target account], newest first
-type Entry = [day: number, description: string, category: string, account: string, amount: number, to?: string];
-const ENTRIES: Record<string, Entry[]> = {
-  "2026-11": [
-    [17, "Biedronka", "food", "card", 8640], [16, "Kino, Diuna", "fun", "card", 3800], [15, "Stypendium", "in", "personal", 90000],
-    [15, "iCloud+", "fixed", "card", 499], [14, "Lidl", "food", "card", 14270], [12, "Pizza ze znajomymi", "fun", "card", 5800],
-    [12, "Google One 2 TB", "fixed", "card", 4699], [11, "Bilet miesięczny MPK", "trans", "personal", 9900],
-    [10, "Zlecenie Framer, strona fotografki", "in", "personal", 120000], [8, "GitHub Copilot", "fixed", "card", 4000],
-    [8, "Książka do matematyki", "uni", "card", 6400], [6, "Orlen", "trans", "card", 8300], [5, "Claude Pro", "fixed", "card", 9900],
-    [5, "Żabka", "food", "card", 2450], [3, "Biedronka", "food", "card", 11830], [2, "Escape room", "fun", "card", 7000],
-    [2, "Spotify", "fixed", "card", 2399], [1, "Siłownia — karnet", "fixed", "card", 12900],
-  ],
-  "2026-10": [
-    [31, "Halloween, przebranie", "fun", "card", 6500], [30, "Biedronka", "food", "card", 11230],
-    [26, "", "xfer", "personal", 30000, "savings"], [24, "Koncert", "fun", "card", 12000], [24, "YouTube Premium", "fixed", "card", 2999],
-    [23, "Lidl", "food", "card", 14350], [20, "Orlen", "trans", "card", 9100], [18, "Netflix", "fixed", "card", 4300],
-    [17, "Biedronka", "food", "card", 9890], [15, "Stypendium", "in", "personal", 90000], [15, "iCloud+", "fixed", "card", 499],
-    [14, "Buty do biegania, dopłata", "sport", "card", 13900], [13, "Żabka", "food", "card", 3140], [12, "Google One 2 TB", "fixed", "card", 4699],
-    [10, "Kino", "fun", "card", 4200], [9, "Lidl", "food", "card", 15620], [8, "Zlecenie Framer, sklep", "in", "personal", 97500],
-    [8, "GitHub Copilot", "fixed", "card", 4000], [6, "Bilet miesięczny MPK", "trans", "personal", 9900], [5, "Skrypty na studia", "uni", "card", 5800],
-    [5, "Claude Pro", "fixed", "card", 9900], [3, "Biedronka", "food", "card", 12460], [2, "", "xfer", "personal", 120000, "card"],
-    [2, "Spotify", "fixed", "card", 2399], [1, "Siłownia — karnet", "fixed", "card", 12900],
-  ],
-};
-
-const transactions = (month: string): Tx[] =>
-  ENTRIES[month].map(([day, description, category, accountId, amount, to], i) => {
-    const date = `${month}-${String(day).padStart(2, "0")}`;
-    return {
-      id: `${month}-${i + 1}`,
-      kind: category === "in" ? "income" : category === "xfer" ? "transfer" : "expense",
-      date,
-      description,
-      amount,
-      categoryId: category === "in" || category === "xfer" ? null : category,
-      incomeOther: false,
-      accountId,
-      toAccountId: to ?? null,
-      tripId: null,
-      bookingId: null,
-      renewal: category === "fixed",
-      imported: false,
-      createdAt: `${date}T12:00:00+00:00`,
-    };
-  });
-
-// Month sums as from money_months()
-export const sumByMonth = (txs: Tx[]): MonthTotal[] =>
-  Object.values(
-    txs.reduce<Record<string, MonthTotal>>((r, t) => {
-      const month = t.date.slice(0, 7);
-      const sum = (r[`${month} ${t.kind} ${t.categoryId}`] ??= { month, kind: t.kind, categoryId: t.categoryId, total: 0, n: 0 });
-      sum.total += t.amount;
-      sum.n += 1;
-      return r;
-    }, {}),
-  );
-
-// September from the mockup as sums only
-const SEPTEMBER: MonthTotal[] = (
-  [
-    ["income", null, 200000, 2],
-    ["transfer", null, 120000, 2],
-    ["expense", "food", 50430, 4],
-    ["expense", "fixed", 37696, 7],
-    ["expense", "trans", 18700, 2],
-    ["expense", "fun", 4900, 1],
-    ["expense", "sport", 15000, 1],
-    ["expense", "uni", 7250, 1],
-  ] as const
-).map(([kind, categoryId, total, n]) => ({ month: "2026-09", kind, categoryId, total, n }));
-
-const LIMITS: LimitRow[] = (
-  [
-    ["2026-09", { food: 90000, trans: 25000, fun: 20000, sport: 17000, uni: 15000 }],
-    ["2026-10", { food: 95000 }],
-    ["2026-11", { food: 100000, fun: 15000 }],
-  ] as [string, Record<string, number>][]
-).flatMap(([month, amounts]) => Object.entries(amounts).map(([categoryId, amount]) => ({ categoryId, month, amount })));
-
-export function moneyData(month: "2026-11" | "2026-10" = "2026-11", o: Partial<MoneyData> = {}): MoneyData {
-  const isNovember = month === "2026-11";
-  const base = { startDate: "2026-08-31", startSetAt: "2026-08-31T10:00:00+00:00", archived: false, hasTx: true };
+export function moneyData(o: Partial<MoneyData> = {}): MoneyData {
   return {
     today: TODAY,
-    month,
-    firstMonth: "2026-09",
     weekStart: "mon",
     currency: "zł",
     showRenewals: true,
     todayRenewals: true,
-    accounts: [
-      { ...base, id: "personal", name: "Konto osobiste", kind: "own", bank: "PKO", balance: isNovember ? 348020 : 147920, balanceToday: 348020 },
-      { ...base, id: "card", name: "Karta", kind: "card", bank: "Revolut", balance: isNovember ? 41265 : 144152, balanceToday: 41265 },
-      { ...base, id: "savings", name: "Oszczędności", kind: "savings", bank: "cel: wyjazd w lato", balance: 620000, balanceToday: 620000 },
-    ],
-    defaultAccountId: "card",
-    categories: [
-      { id: "food", name: "Jedzenie i zakupy", color: "#3f7350", system: null },
-      { id: "fixed", name: "Stałe płatności", color: "#a16207", system: "fixed" },
-      { id: "trans", name: "Transport", color: "#2643a8", system: null },
-      { id: "fun", name: "Rozrywka", color: "#b45309", system: null },
-      { id: "sport", name: "Sport i zdrowie", color: "#c2410c", system: null },
-      { id: "uni", name: "Studia", color: "#6366f1", system: null },
-      { id: "trip", name: "Podróże", color: "#0e7490", system: "trip" },
-      { id: "misc", name: "Inne", color: "#71717a", system: "other" },
-    ],
-    limits: LIMITS,
-    totals: [...SEPTEMBER, ...sumByMonth([...transactions("2026-10"), ...transactions("2026-11")])],
-    txs: transactions(month),
-    trips: [],
-    due: [],
+    paidThisMonth: 34397,
     subs: { pageId: "page", blockId: "block", hidden: false, fields: FIELDS, rows: SUB_ROWS, subs: readSubscriptions(FIELDS, SUB_ROWS, TODAY, TIME_ZONE) },
     ...o,
   };
 }
 
-// November and October with trips from the CMMoney mockup (14.12)
-const payment = (date: string, description: string, amount: number, accountId: string, tripId: string, bookingId: string | null): Tx => ({
-  id: `${tripId}-${description}`,
-  kind: "expense",
-  date,
-  description,
-  amount,
-  categoryId: "trip",
-  incomeOther: false,
-  accountId,
-  toAccountId: null,
-  tripId,
-  bookingId,
-  renewal: false,
-  imported: false,
-  createdAt: `${date}T13:00:00+00:00`,
-});
-const TRIP_PAYMENTS: Tx[] = [
-  payment("2026-11-16", "Karta SIM", 3900, "card", "lis", null),
-  payment("2026-11-14", "Lot WAW ⇄ LIS · TAP", 138000, "savings", "lis", "flight"),
-  payment("2026-11-14", "Casa Alfama, zaliczka", 30000, "savings", "lis", "casa"),
-  payment("2026-11-14", "Ubezpieczenie podróżne", 5000, "card", "lis", null),
-  payment("2026-10-11", "Gdańsk, jedzenie i wstępy", 24000, "savings", "gdn", null),
-  payment("2026-10-05", "Pociąg i hostel, Gdańsk", 62000, "savings", "gdn", "hostel"),
+const system = { fixed: "fixed", trip: "trip", other: "other" } as Record<string, Category["system"]>;
+export const CATEGORIES: Category[] = (
+  [
+    ["food", "Jedzenie i zakupy", "#9dbfa6"],
+    ["home", "Dom i kosmetyki", "#bccb95"],
+    ["transport", "Transport", "#b2aad3"],
+    ["fun", "Rozrywka", "#edc39a"],
+    ["sport", "Sport i zdrowie", "#e5a57f"],
+    ["study", "Studia", "#9fb1cb"],
+    ["fixed", "Subskrypcje", "#dcc68a"],
+    ["trip", "Podróże", "#7fb4c2"],
+    ["other", "Inne", "#c4c4c8"],
+  ] as const
+).map(([id, name, shown]) => ({ id, name, color: CATEGORY_COLORS.find((c) => c.color === shown)!.key, system: system[id] ?? null }));
+
+// SEED and FIX from the CMMoney mockup: day, description, category, amount, trip
+type Seed = [day: number, description: string, categoryId: string, amount: number, trip?: string];
+const RENEWALS: Seed[] = [[1, "Siłownia — karnet", "fixed", 129], [2, "Spotify", "fixed", 23.99], [5, "Microsoft 365", "fixed", 99], [8, "Canva Pro", "fixed", 40], [12, "Google One 2 TB", "fixed", 46.99], [15, "iCloud+", "fixed", 4.99]];
+const NOVEMBER: Seed[] = [
+  [17, "Biedronka", "food", 86.4], [16, "Kino, Diuna", "fun", 38], [14, "Lidl", "food", 142.7], [12, "Pizza ze znajomymi", "fun", 58], [11, "Bilet miesięczny MPK", "transport", 99], [8, "Książka do matematyki", "study", 64], [6, "Orlen", "transport", 83],
+  [5, "Żabka", "food", 24.5], [3, "Biedronka", "food", 118.3], [2, "Escape room", "fun", 70], [16, "Karta SIM", "trip", 39, "Lizbona"], [14, "Lot WAW ⇄ LIS · TAP", "trip", 1380, "Lizbona"], [14, "Casa Alfama, zaliczka", "trip", 300, "Lizbona"], [14, "Ubezpieczenie podróżne", "trip", 50, "Lizbona"],
 ];
-export function tripMoneyData(month: "2026-11" | "2026-10" = "2026-11", o: Partial<MoneyData> = {}): MoneyData {
-  const d = moneyData(month);
-  return {
-    ...d,
-    accounts: d.accounts.map((a) =>
-      a.id === "card" ? { ...a, balance: month === "2026-11" ? 32365 : a.balance, balanceToday: 32365 } : a.id === "savings" ? { ...a, balance: month === "2026-11" ? 452000 : a.balance, balanceToday: 452000 } : a,
-    ),
-    totals: [...d.totals, ...sumByMonth(TRIP_PAYMENTS)],
-    txs: [...d.txs, ...TRIP_PAYMENTS.filter((t) => t.date.startsWith(month))].sort((a, b) => b.date.localeCompare(a.date)),
-    trips: [
-      { id: "gdn", title: "Gdańsk", start: "2026-10-10", end: "2026-10-12", budget: 90000, paid: 86000 },
-      { id: "lis", title: "Lizbona", start: "2027-02-12", end: "2027-02-16", budget: 300000, paid: 176900 },
-      { id: "tat", title: "Tatry", start: "2027-03-21", end: "2027-03-23", budget: 120000, paid: 0 },
-    ],
-    due: [{ id: "lisboa", tripId: "lis", tripTitle: "Lizbona", name: "Lisboa Card", date: "2026-12-10", amount: 20000 }],
-    ...o,
-  };
+const OCTOBER: Seed[] = [
+  [30, "Biedronka", "food", 112.3], [31, "Halloween, przebranie", "fun", 65], [24, "Koncert", "fun", 120], [23, "Lidl", "food", 143.5], [20, "Orlen", "transport", 91], [17, "Biedronka", "food", 98.9], [14, "Buty do biegania, dopłata", "sport", 139], [13, "Żabka", "food", 31.4],
+  [12, "Środki czystości", "home", 46.2], [10, "Kino", "fun", 42], [9, "Lidl", "food", 156.2], [11, "Gdańsk, jedzenie i wstępy", "trip", 240, "Gdańsk"], [5, "Pociąg i hostel, Gdańsk", "trip", 620, "Gdańsk"], [6, "Bilet miesięczny MPK", "transport", 99], [5, "Skrypty na studia", "study", 58], [3, "Biedronka", "food", 124.6],
+];
+const expenses = (month: string, seeds: Seed[]): Expense[] =>
+  seeds
+    .map(([day, description, categoryId, amount, trip], i): Expense => ({
+      id: `${month}-${i}`,
+      date: `${month}-${String(day).padStart(2, "0")}`,
+      description,
+      amount: Math.round(amount * 100),
+      categoryId,
+      source: categoryId === "fixed" ? "renewal" : trip ? "trip" : "own",
+      trip: trip ? { id: trip, title: trip } : null,
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+const PREVIOUS = expenses("2026-10", [...OCTOBER, ...RENEWALS, [18, "Netflix", "fixed", 43], [24, "YouTube Premium", "fixed", 29.99]]);
+
+export function monthData(o: Partial<MonthData> = {}): MonthData {
+  const current = expenses("2026-11", [...NOVEMBER, ...RENEWALS]);
+  const counts: Record<string, number> = {};
+  for (const e of [...current, ...PREVIOUS]) counts[e.categoryId!] = (counts[e.categoryId!] ?? 0) + 1;
+  return { ...moneyData(), month: "2026-11", firstMonth: "2026-10", categories: CATEGORIES, expenses: current, previous: PREVIOUS, counts, ...o };
 }
+export const octoberData = () => monthData({ month: "2026-10", expenses: PREVIOUS, previous: [] });

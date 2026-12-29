@@ -1839,6 +1839,7 @@ export type Database = {
           account_id: string;
           amount: number;
           booking_id: string | null;
+          point_id: string | null;
           category_id: string | null;
           created_at: string;
           date: string;
@@ -1860,6 +1861,7 @@ export type Database = {
           account_id: string;
           amount: number;
           booking_id?: string | null;
+          point_id?: string | null;
           category_id?: string | null;
           created_at?: string;
           date: string;
@@ -1881,6 +1883,7 @@ export type Database = {
           account_id?: string;
           amount?: number;
           booking_id?: string | null;
+          point_id?: string | null;
           category_id?: string | null;
           created_at?: string;
           date?: string;
@@ -1911,6 +1914,13 @@ export type Database = {
             columns: ["booking_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "trip_bookings";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "money_transactions_point_id_user_id_fkey";
+            columns: ["point_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "trip_points";
             referencedColumns: ["id", "user_id"];
           },
           {
@@ -4088,6 +4098,10 @@ export type Database = {
         Returns: string;
       };
       delete_trip_booking: {
+        Args: { p_id: string; p_keep: boolean };
+        Returns: undefined;
+      };
+      delete_trip_point: {
         Args: { p_id: string; p_keep: boolean };
         Returns: undefined;
       };

@@ -10,6 +10,7 @@ vi.mock("next/headers", () => ({ headers: vi.fn(), cookies: vi.fn() }));
 vi.mock("./usage", () => ({ takeRead: vi.fn(), takeChange: vi.fn(), returnChange: vi.fn() }));
 
 import { withHabits } from "@/features/assistant/app-actions/test-habits";
+import { seedMoneyAccount } from "@/features/assistant/app-actions/test-money";
 import { seedTravelAccount, TRIP } from "@/features/assistant/app-actions/test-travel";
 import { undoChange } from "@/features/assistant/changes/change-actions";
 import { insertRow, isOverLimit } from "@/features/assistant/changes/change-store";
@@ -218,20 +219,28 @@ describe("what the person has not shared", () => {
     expect(await confirm(id, withSleep)).toMatchObject({ isError: false });
   });
 
-  it("travel and money do not name things of closed modules", async () => {
+  it("saves the expenses of one dictated message together, or none of them", async () => {
+    seedMoneyAccount(db as never);
+    const money = { sources: ["money" as const], changeModules: ["money" as const] };
+    const count = db.all("money_transactions").length;
+    const save = (input: object) => ({ action: "save_transaction", input });
+    const dictated = [save({ amount: 84, name: "Biedronka", category: "Jedzenie" }), save({ amount: 16, name: "Kawa", category: "Rozrywka" })];
+    const refused = await call("act", { actions: [...dictated, save({ amount: 120, name: "Karma", category: "Zwierzęta" })] }, money);
+    expect(refused).toMatchObject({ isError: true, text: expect.stringContaining("zaproponuj nową kategorię") });
+    expect(db.all("money_transactions")).toHaveLength(count);
+
+    const saved = await call("act", { actions: [...dictated, save({ amount: 32, name: "Taksówka", category: "Inne", date: "2026-11-16" })] }, money);
+    expect(saved).toMatchObject({ isError: false, text: expect.stringMatching(/Biedronka.*Kawa.*Taksówka.*16\.11/) });
+    expect(db.all("money_transactions").slice(count).map((t) => [t.description, t.amount, t.date])).toEqual([["Biedronka", 84, "2026-11-17"], ["Kawa", 16, "2026-11-17"], ["Taksówka", 32, "2026-11-16"]]);
+  });
+
+  it("travel does not name things of closed modules", async () => {
     seedTravelAccount(db as never);
     const travel = { sources: ["travel" as const], changeModules: ["travel" as const] };
     const trip = `#${TRIP.slice(0, 8)}`;
     const kept = await act("save_trip", { id: trip, keep: ["x"] }, travel);
     expect(kept.text).toContain("Nie ma stałego zajęcia");
     expect(kept.text).not.toMatch(/Angielski|Nauka|Klatka/);
-    const paid = await act("add_trip_expense", { trip, name: "Bilet", amount: 5, account: "x" }, travel);
-    expect(paid.text).toContain("Nie ma konta");
-    expect(paid.text).not.toMatch(/Karta|Oszcz/);
-    const money = { sources: ["money" as const], changeModules: ["money" as const] };
-    const linked = await act("save_transaction", { amount: 5, name: "Bilet", trip: "x" }, money);
-    expect(linked.text).toContain("Podróże są niedostępne");
-    expect(linked.text).not.toContain("Lizbona");
   });
 });
 
@@ -261,6 +270,6 @@ it("changes of apps do not use up the limit of the assistant", async () => {
 it("the instruction names only what may be changed", () => {
   expect(instructionsFor({ changeModules: [] })).toContain("tylko czytać");
   const text = instructionsFor({ changeModules: ["money"] });
-  expect(text).toContain("Zmieniać możesz tylko: Pieniądze.");
+  expect(text).toContain("Zmieniać możesz tylko: Wydatki.");
   expect(text).toContain("confirm");
 });

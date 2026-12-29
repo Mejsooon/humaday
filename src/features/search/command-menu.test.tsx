@@ -39,7 +39,7 @@ beforeEach(() => {
     groups: [
       { scope: "cal", title: "Kalendarz", items: [{ title: "rhytm — kod", meta: "dziś 10:00–12:30 · Projekty", href: "/kalendarz?widok=dzien&data=2026-11-26" }] },
       { scope: "hab", title: "Nawyki", items: [{ title: "Woda 2 l", meta: "codziennie · seria 12 dni", href: "/nawyki/h1" }] },
-      { scope: "mod", title: "Moduły", items: [{ title: "Pieniądze", meta: "6 aktywnych subskrypcji · 128,96 zł / mies.", href: "/pieniadze" }] },
+      { scope: "mod", title: "Moduły", items: [{ title: "Subskrypcje", meta: "6 aktywnych subskrypcji · 128,96 zł / mies.", href: "/subskrypcje" }] },
     ],
   });
   searchAll.mockResolvedValue({
@@ -53,7 +53,7 @@ describe("CommandMenu", () => {
   it("empty field: context groups and quick actions", async () => {
     await openMenu();
     expect(loadSearchContext).toHaveBeenCalledTimes(1);
-    for (const t of [...ACTIONS, "rhytm — kod", "Woda 2 l", "Pieniądze"]) {
+    for (const t of [...ACTIONS, "rhytm — kod", "Woda 2 l", "Subskrypcje"]) {
       expect(options().some((o) => o.includes(t)), t).toBe(true);
     }
     expect(searchAll).not.toHaveBeenCalled();

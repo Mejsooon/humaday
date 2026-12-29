@@ -8,8 +8,8 @@ import { loadEntries, loadFood } from "@/features/food/load-food";
 import { addDays } from "@/features/calendar/view-range";
 import { loadLearn } from "@/features/learn/load-learn";
 import { learnData, makeBook } from "@/features/learn/test-data";
-import { loadMoney } from "@/features/money/load-money";
-import { moneyData } from "@/features/money/test-data";
+import { loadMonth } from "@/features/money/load-money";
+import { monthData } from "@/features/money/test-data";
 import { loadProjects } from "@/features/projects/load-projects";
 import { makeProject, makeTasks, projectsData } from "@/features/projects/test-data";
 import { loadSport } from "@/features/sport/load-sport";
@@ -28,7 +28,7 @@ const back = (i: number) => addDays(TODAY, -i);
 
 vi.mock("@/features/calendar/load-calendar", async (original) => ({ ...(await original<object>()), loadCalendar: vi.fn() }));
 vi.mock("@/features/habits/load-habits", () => ({ loadHabitsPage: vi.fn() }));
-vi.mock("@/features/money/load-money", () => ({ loadMoney: vi.fn() }));
+vi.mock("@/features/money/load-money", () => ({ loadMonth: vi.fn() }));
 vi.mock("@/features/projects/load-projects", () => ({ loadProjects: vi.fn() }));
 vi.mock("@/features/sport/load-sport", () => ({ loadSport: vi.fn() }));
 vi.mock("@/features/food/load-food", () => ({ loadFood: vi.fn(), loadEntries: vi.fn() }));
@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.mocked(loadTripProfile).mockResolvedValue(profile);
   vi.mocked(loadCalendar).mockResolvedValue({ ...calendarInput([["x", "2026-11-16T10:00", 90, "done"]]), statusSince: TODAY, profile });
   vi.mocked(loadHabitsPage).mockResolvedValue(habitsData({ sleepLogs: [night(TODAY, "23:00", "07:00")] }));
-  vi.mocked(loadMoney).mockResolvedValue(moneyData());
+  vi.mocked(loadMonth).mockResolvedValue(monthData());
   vi.mocked(loadProjects).mockResolvedValue(projectsData());
   vi.mocked(loadSport).mockResolvedValue(sportData());
 });
@@ -63,7 +63,7 @@ describe("startContext", () => {
   it("runs only the needed loaders and the shared ones once", async () => {
     await load(["sleep", "habits"]);
     expect(loadHabitsPage).toHaveBeenCalledTimes(1);
-    for (const other of [loadCalendar, loadMoney, loadProjects, loadSport]) expect(other).not.toHaveBeenCalled();
+    for (const other of [loadCalendar, loadMonth, loadProjects, loadSport]) expect(other).not.toHaveBeenCalled();
 
     await load(["calendar", "projects"]);
     expect(loadCalendar).toHaveBeenCalledTimes(1);
@@ -120,8 +120,6 @@ describe("startContext", () => {
     vi.mocked(loadHabitsPage).mockResolvedValue(
       habitsData({ habits: many(20, (i) => habit(`h${i}`, long)), checks: many(30, (i) => ({ habitId: "h0", date: back(i) })), sleepLogs: many(30, (i) => night(back(i), i % 2 ? "23:00" : "01:00", "07:00", long.repeat(3))) }),
     );
-    const money = moneyData();
-    vi.mocked(loadMoney).mockResolvedValue({ ...money, categories: many(40, (i) => ({ ...money.categories[0], id: `c${i}`, name: long })), limits: many(40, (i) => ({ categoryId: `c${i}`, month: "2026-11", amount: 1000 })) });
     vi.mocked(loadLearn).mockResolvedValue(learnData({ books: many(40, (i) => makeBook({ id: `b${i}`, title: long, author: long, status: "now" })) }));
     vi.mocked(loadFood).mockResolvedValue(foodData({ entries: many(30, (i) => entry(back(i), "br", "ow", 1, "eaten")) }));
     const trip = lisbon();

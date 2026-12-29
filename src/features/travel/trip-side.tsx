@@ -1,13 +1,12 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
-import Link from "next/link";
 
-import { HEADING_PANEL_LINK, HeadingPanel } from "@/components/page-heading";
+import { HeadingPanel } from "@/components/page-heading";
 import { plPlural } from "@/features/sport/model";
 import { BookingsPanel } from "./bookings-panel";
 import { BudgetPanel, EMPTY_EXPENSE } from "./budget-panel";
-import { DeleteBookingDialog } from "./delete-booking-dialog";
+import { DeletePaidDialog } from "./delete-paid-dialog";
 import { bookingMoney, tripBudget, tripMoney, type TripBooking, type TripPage } from "./model";
 import { PackingPanel, type NewItem } from "./packing-panel";
 import { RefundDialog } from "./refund-dialog";
@@ -82,18 +81,9 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
       <HeadingPanel
         {...panelProps("budget")}
         label="Budżet"
-        title={
-          <>
-            <b>Budżet</b>
-            {` · ${tripMoney(budget.total, "").trim()} / ${money(trip.budget)}`}
-          </>
-        }
-        side={
-          <Link href="/pieniadze" className={HEADING_PANEL_LINK}>
-            Pieniądze →
-          </Link>
-        }
-        ask={{ detail: `${money(budget.total)} z ${money(trip.budget)}` }}
+        title={<b>Budżet</b>}
+        side={<span className="kk-13">{`z ${money(trip.budget)}`}</span>}
+        ask={{ detail: `wydane ${money(budget.paid)}, zaplanowane ${money(budget.planned)} z ${money(trip.budget)}` }}
         className="w-[400px]"
       >
         <BudgetPanel page={page} save={save} fields={expense} setFields={setExpense} />
@@ -119,7 +109,16 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
         <PackingPanel page={page} save={save} onEdit={onEdit} newItem={newItem} setNewItem={setNewItem} />
       </HeadingPanel>
       {refunding && <RefundDialog key={refunding.id} page={page} save={save} booking={refunding} onClose={() => setRefundId(null)} />}
-      {deleting && <DeleteBookingDialog page={page} booking={deleting} onDelete={(keep) => remove(deleting, keep)} onClose={() => setDeletingId(null)} />}
+      {deleting && (
+        <DeletePaidDialog
+          title="Usunąć rezerwację?"
+          name={deleting.title}
+          {...bookingMoney(deleting, trip.people, payments)}
+          currency={page.currency}
+          onDelete={(keep) => remove(deleting, keep)}
+          onClose={() => setDeletingId(null)}
+        />
+      )}
     </>
   );
 }

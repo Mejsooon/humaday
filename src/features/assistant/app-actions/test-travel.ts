@@ -17,7 +17,7 @@ export const tripRow = (o: Row = {}): Row => ({
 });
 export const pointRow = (o: Row): Row => ({ user_id: USER, trip_id: TRIP, day: 1, start_min: null, end_min: null, cost: 0, in_calendar: false, place: "", address: "", lat: null, lon: null, kind: "see", at_stay: false, created_at: CREATED, deleted_at: null, travel: null, route: null, ...o });
 export const bookingRow = (o: Row): Row => ({ user_id: USER, trip_id: TRIP, kind: "other", details: "", code: "", price: 0, per: "group", date: null, start_min: null, end_min: null, date2: null, start2: null, end2: null, in_calendar: true, due_date: null, created_at: CREATED, deleted_at: null, ...o });
-export const paymentRow = (o: Row): Row => ({ id: crypto.randomUUID(), user_id: USER, kind: "expense", date: TODAY, description: "", category_id: uid("travel"), income_other: false, account_id: uid("card"), to_account_id: null, trip_id: TRIP, booking_id: null, outside: false, created_at: CREATED, deleted_at: null, ...o });
+export const paymentRow = (o: Row): Row => ({ id: crypto.randomUUID(), user_id: USER, kind: "expense", date: TODAY, description: "", category_id: uid("travel"), income_other: false, account_id: uid("card"), to_account_id: null, trip_id: TRIP, booking_id: null, point_id: null, outside: false, created_at: CREATED, deleted_at: null, ...o });
 export const itemRow = (title: string, position: number, o: Row = {}): Row => ({ id: uid(title), user_id: USER, trip_id: TRIP, grp: "Ubrania", title, done: false, from_template: false, position, ...o });
 
 // Short ports of the SQL of the travel migration; pgTAP tests the originals
@@ -58,14 +58,13 @@ export function travelDatabase(db: Account) {
         db.tables.trip_items = db.all("trip_items").filter((i) => i.trip_id !== p_id || !i.from_template || i.done);
         db.all("trip_items").push(...p_items.map((i, n) => itemRow(i.title as string, 100 + n, { id: crypto.randomUUID(), grp: i.grp, from_template: true })));
       }
-      if (found.in_money !== p.in_money) for (const m of of("money_transactions", p_id)) m.outside = !p.in_money;
       Object.assign(found, values);
     },
     delete_trip: ({ p_id, p_payments }: Row) => {
       const found = trip(p_id);
       found.deleted_at = now();
       for (const table of ["block_exceptions", "template_skips"]) for (const x of of(table, p_id)) if (String(x.occurrence_date ?? x.date) < TODAY) x.trip_id = null;
-      if (p_payments === "remove" || !found.in_money) for (const m of of("money_transactions", p_id)) m.deleted_at ??= now();
+      if (p_payments === "remove") for (const m of of("money_transactions", p_id)) m.deleted_at ??= now();
     },
     save_trip_booking: ({ p }: { p: Row & { payments?: Row[]; add?: Row[] } }) => {
       const { payments, add = [], ...values } = p;
@@ -84,6 +83,10 @@ export function travelDatabase(db: Account) {
     delete_trip_booking: ({ p_id, p_keep }: Row) => {
       Object.assign(db.all("trip_bookings").find((b) => b.id === p_id)!, { deleted_at: now() });
       if (!p_keep) for (const m of of("money_transactions", p_id, "booking_id")) m.deleted_at ??= now();
+    },
+    delete_trip_point: ({ p_id, p_keep }: Row) => {
+      Object.assign(db.all("trip_points").find((p) => p.id === p_id)!, { deleted_at: now() });
+      if (!p_keep) for (const m of of("money_transactions", p_id, "point_id")) m.deleted_at ??= now();
     },
   };
   const { from, rpc } = db.client;

@@ -11,6 +11,8 @@ export async function loadNotifications(supabase: SupabaseClient<Database>, user
     .from("notifications")
     .select("id, kind, ref, title, body, url, created_at, read_at")
     .eq("user_id", userId)
+    // The database still writes them, but the category limits are gone from the app
+    .neq("kind", "limit")
     // Cron cleans up older entries; the filter is for when it is not running
     .gte("created_at", new Date(Date.now() - THIRTY_DAYS_MS).toISOString())
     .order("created_at", { ascending: false })

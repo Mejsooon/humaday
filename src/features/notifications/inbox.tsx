@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, Bell, CalendarDays, CreditCard, Folder, ListChecks, MessageCircle, Moon, Plane, Sun, Trophy, Utensils, Wallet } from "lucide-react";
+import { Activity, Bell, CalendarDays, CreditCard, Folder, ListChecks, MessageCircle, Moon, Plane, Sun, Trophy, Utensils } from "lucide-react";
 import { toast } from "sonner";
 
 import { ActionPopover, Button } from "@/components/controls";
@@ -49,7 +49,6 @@ export const ICONS = {
   summary: { Icon: Moon, className: BLUE },
   ask: { Icon: CalendarDays, className: BLUE },
   week: { Icon: Activity, className: ORANGE },
-  limit: { Icon: Wallet, className: YELLOW },
   risk: { Icon: Folder, className: ORANGE },
   meal: { Icon: Utensils, className: ORANGE },
   flight: { Icon: Plane, className: PURPLE },

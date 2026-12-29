@@ -69,7 +69,7 @@ const LOT = "Lot WAW ⇄ LIS · TAP";
 // The payments the server will count from the sent form
 const afterSave = (id: string, gross: number) => {
   const pay = actions.saveBooking.mock.calls[0][1].pay;
-  return nextPayments({ id, title: "X" }, lisbon().payments.filter((p) => p.bookingId === id), gross, pay, () => "new", "").map((p) => [p.id, p.amount, p.date, p.accountId]);
+  return nextPayments({ id, title: "X" }, lisbon().payments.filter((p) => p.bookingId === id), gross, pay, () => "new", "").map((p) => [p.id, p.amount, p.date]);
 };
 
 describe("booking", () => {
@@ -101,7 +101,7 @@ describe("booking", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(actions.saveBooking).toHaveBeenCalledWith("lis", {
       id: expect.any(String), kind: "ticket", title: "Oceanarium", details: "", code: "OC-5521", price: 4000, per: "person", date: "2027-02-15", startMin: 1050, endMin: 1170, date2: null, start2: null, end2: null,
-      inCalendar: true, dueDate: "2027-02-12", pay: { mode: "paid", date: "2026-11-17", accountId: "acc-karta", deposit: 0 },
+      inCalendar: true, dueDate: "2027-02-12", pay: { mode: "paid", date: "2026-11-17", deposit: 0 },
     });
   });
 
@@ -125,10 +125,9 @@ describe("booking", () => {
     expect(alerts()).toEqual(["Termin: dd.mm.rrrr, od dziś."]);
     expect(actions.saveBooking).not.toHaveBeenCalled();
     type("Reszta do", "1.02.2027");
-    await clickOn(u, "radio", "Oszczędności");
     await clickOn(u, "button", "Dodaj rezerwację");
     await waitFor(() => expect(actions.saveBooking).toHaveBeenCalled());
-    expect(actions.saveBooking.mock.calls[0][1]).toMatchObject({ price: 32000, per: "group", dueDate: "2027-02-01", pay: { mode: "deposit", date: "2026-11-16", accountId: "acc-oszcz", deposit: 10000 } });
+    expect(actions.saveBooking.mock.calls[0][1]).toMatchObject({ price: 32000, per: "group", dueDate: "2027-02-01", pay: { mode: "deposit", date: "2026-11-16", deposit: 10000 } });
   });
 
   it("an unreadable return does not vanish silently", async () => {
@@ -148,7 +147,7 @@ describe("booking", () => {
     expect(field("Zapłacone dnia")).toHaveValue("14.11.2026");
     await clickOn(u, "button", "Zapisz zmiany");
     await waitFor(() => expect(actions.saveBooking).toHaveBeenCalled());
-    expect(afterSave("lis-lot", 138000)).toEqual([["lis-t1", 138000, "2026-11-14", "acc-oszcz"]]);
+    expect(afterSave("lis-lot", 138000)).toEqual([["lis-t1", 138000, "2026-11-14"]]);
 
     actions.saveBooking.mockClear();
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -157,7 +156,7 @@ describe("booking", () => {
     expect(screen.getByText(/zostaje, dojdzie reszta 20 zł/)).toBeInTheDocument();
     await clickOn(u, "button", "Zapisz zmiany");
     await waitFor(() => expect(actions.saveBooking).toHaveBeenCalled());
-    expect(afterSave("lis-lot", 140000)).toEqual([["lis-t1", 138000, "2026-11-14", "acc-oszcz"], ["new", 2000, "2026-11-17", "acc-oszcz"]]);
+    expect(afterSave("lis-lot", 140000)).toEqual([["lis-t1", 138000, "2026-11-14"], ["new", 2000, "2026-11-17"]]);
   });
 
   it("a lower price keeps the payments and announces an overpayment, also at price zero", async () => {
@@ -169,26 +168,17 @@ describe("booking", () => {
     type("Cena", "0");
     await clickOn(u, "button", "Zapisz zmiany");
     await waitFor(() => expect(actions.saveBooking).toHaveBeenCalled());
-    expect(afterSave("lis-lot", 0)).toEqual([["lis-t1", 138000, "2026-11-14", "acc-oszcz"]]);
+    expect(afterSave("lis-lot", 0)).toEqual([["lis-t1", 138000, "2026-11-14"]]);
   });
 
   it("switching a paid booking to unpaid says before saving that the payment will be removed", async () => {
     const u = renderTrip();
     await menu(u, LOT, "Edytuj");
     await clickOn(u, "radio", "Do opłacenia");
-    expect(screen.getByText(/^Usunie zapisaną zapłatę \(1\s380 zł\), także z Pieniędzy\./)).toBeInTheDocument();
+    expect(screen.getByText(/^Usunie zapisaną zapłatę \(1\s380 zł\)\./)).toBeInTheDocument();
     await clickOn(u, "button", "Zapisz zmiany");
     await waitFor(() => expect(actions.saveBooking).toHaveBeenCalled());
     expect(afterSave("lis-lot", 138000)).toEqual([]);
-  });
-
-  it("a new payment does not go to an archived account", async () => {
-    const u = renderTrip({ accounts: [{ id: "acc-karta", name: "Karta", kind: "card" }] });
-    await menu(u, CASA, "Edytuj");
-    await clickOn(u, "radio", "Opłacona");
-    await clickOn(u, "button", "Zapisz zmiany");
-    await waitFor(() => expect(actions.saveBooking).toHaveBeenCalled());
-    expect(afterSave("lis-casa", 92000)).toEqual([["lis-t2", 30000, "2026-11-14", "acc-oszcz"], ["new", 62000, "2026-11-17", "acc-karta"]]);
   });
 
   it("a failed save keeps the dialog with the typed data", async () => {
@@ -217,7 +207,7 @@ describe("booking", () => {
     expect(alerts()).toEqual(["Zwrot od 0,01 do 300 zł."]);
     type("Kwota zwrotu", "120,50");
     await clickOn(u, "button", "Zapisz zwrot");
-    await waitFor(() => expect(actions.refundBooking).toHaveBeenCalledWith("lis", "lis-casa", { id: expect.any(String), amount: 12050, accountId: "acc-oszcz" }));
+    await waitFor(() => expect(actions.refundBooking).toHaveBeenCalledWith("lis", "lis-casa", { id: expect.any(String), amount: 12050 }));
   });
 
   it("deleting a paid booking asks about the payment, an unpaid one does not", async () => {
@@ -226,11 +216,11 @@ describe("booking", () => {
     await waitFor(() => expect(actions.deleteBooking).toHaveBeenCalledWith("lis", "lis-card", false));
     await menu(u, CASA, "Usuń");
     expect(actions.deleteBooking).toHaveBeenCalledTimes(1);
-    await clickOn(u, "button", /^Zostaw zapłatę w Pieniądzach/);
+    await clickOn(u, "button", /^Zostaw zapłatę/);
     await waitFor(() => expect(actions.deleteBooking).toHaveBeenCalledWith("lis", "lis-casa", true));
   });
 
-  it("a fully refunded one asks too, so the payment and the refund do not vanish from money", async () => {
+  it("a fully refunded one asks too, so the payment and the refund do not vanish", async () => {
     const u = renderTrip({ modify: (d) => d.payments.push({ ...d.payments[1], id: "zwrot", amount: -30000 }) });
     await menu(u, CASA, "Usuń");
     expect(actions.deleteBooking).not.toHaveBeenCalled();
@@ -346,7 +336,7 @@ describe("editing a trip", () => {
     expect(actions.updateTrip).not.toHaveBeenCalled();
   });
 
-  it("changing dates recounts the regular activities, people recount the budget, and the switch says what happens to paid money", async () => {
+  it("changing dates recounts the regular activities, and people recount the budget", async () => {
     const u = renderTrip({ editing: true });
     expect(dialog().getByText("zostaje Czytanie · pomijamy 15 stałych bloków")).toBeInTheDocument();
     type("Data powrotu", "14.02.2027");
@@ -354,7 +344,5 @@ describe("editing a trip", () => {
     await clickOn(u, "button", "Więcej osób");
     // Flight 690 and card 100 per person
     expect(dialog().getByText(/^budżet 3\s763 \/ 3\s000 zł · ponad o 763 zł$/)).toBeInTheDocument();
-    await clickOn(u, "switch", "Kategoria Podróże w Pieniądzach");
-    expect(dialog().getByText(/^zapłacone 1\s769 zł zniknie z Pieniędzy/)).toBeInTheDocument();
   });
 });

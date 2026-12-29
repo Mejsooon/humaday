@@ -49,6 +49,13 @@ export async function approveConnection(input: { id: string; read: ReadModule[];
       .single();
     if (added.error) return failedAfter(before.data.length > 0);
 
+    // An app only reads until a change is planned, so the starting categories have to exist before the first dictated expense
+    if (read.includes("money")) {
+      const { error } = await supabase.rpc("ensure_money", { p_month: `${new Date().toISOString().slice(0, 7)}-01` });
+      // The app is then told to ask for one visit to that screen
+      if (error) console.error("Starting money categories not created", error.code);
+    }
+
     const approved = await supabase.auth.oauth.approveAuthorization(input.id).catch(() => null);
     const address = approved?.data?.redirect_url;
     if (!address || !appAt(address)) {

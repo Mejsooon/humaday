@@ -60,7 +60,7 @@ describe("what the assistant may read", () => {
     expect(actions.saveConsent).toHaveBeenCalledExactlyOnceWith(["habits", "money"], ["calendar", "money"], 10, ...AGREED);
     // Everything off is still a consent, only without data
     fireEvent.click(toggle("Nawyki i sen"));
-    fireEvent.click(toggle("Pieniądze"));
+    fireEvent.click(toggle("Wydatki"));
     await saving();
     expect(actions.saveConsent).toHaveBeenLastCalledWith([], ["habits", "money"], 10, ...AGREED);
     expect(actions.withdrawConsent).not.toHaveBeenCalled();
@@ -83,8 +83,8 @@ describe("what the assistant may read", () => {
     expect(screen.getByText(/trafiają do firmy, której model wybierzesz w rozmowie, .*na serwery w Stanach Zjednoczonych/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Wycofaj zgodę" })).toBeNull();
     for (const s of screen.getAllByRole("switch")) expect(s).not.toBeChecked();
-    fireEvent.click(toggle("Pieniądze"));
-    expect(toggle("Pieniądze")).not.toBeChecked();
+    fireEvent.click(toggle("Wydatki"));
+    expect(toggle("Wydatki")).not.toBeChecked();
     expect(screen.getByRole("alert")).toHaveTextContent("Bez tej zgody asystent nie może odpowiadać.");
     turnOn("Sport");
     await saving();
@@ -175,7 +175,7 @@ describe("what the assistant may read", () => {
     tab();
     turnOn("Sport");
     await saving();
-    fireEvent.click(toggle("Pieniądze"));
+    fireEvent.click(toggle("Wydatki"));
     turnOn("Nawyki i sen");
     await saving();
     expect(actions.saveConsent.mock.calls).toEqual([[["calendar", "sport", "money"], ["calendar", "money"], 10, ...AGREED]]);
@@ -185,7 +185,7 @@ describe("what the assistant may read", () => {
 
   it("a click made before fresh data came says what the screen showed then", async () => {
     const { rerender } = tab();
-    fireEvent.click(toggle("Pieniądze"));
+    fireEvent.click(toggle("Wydatki"));
     // The consent was withdrawn in another window
     rerender(<AssistantTab {...PROPS} allowed={null} />);
     await saving();
@@ -212,7 +212,7 @@ describe("what the assistant may read", () => {
 describe("what the assistant may change", () => {
   it("only modules of the account, and only those it may read", async () => {
     tab();
-    expect(screen.getAllByRole("switch", { name: /^Może zmieniać/ }).map((s) => s.getAttribute("aria-label"))).toEqual(["Kalendarz i Dziś", "Sport", "Nawyki i sen", "Pieniądze"].map((name) => `Może zmieniać: ${name}`));
+    expect(screen.getAllByRole("switch", { name: /^Może zmieniać/ }).map((s) => s.getAttribute("aria-label"))).toEqual(["Kalendarz i Dziś", "Sport", "Nawyki i sen", "Wydatki"].map((name) => `Może zmieniać: ${name}`));
     expect(screen.getByText("1 z 4")).toBeInTheDocument();
     expect(changeToggle("Sport")).toBeDisabled();
     expect(screen.getAllByText("Najpierw pozwól mu czytać te dane")).toHaveLength(2);
@@ -329,7 +329,7 @@ describe("the web", () => {
     await saving();
     expect(actions.saveWebSearch).not.toHaveBeenCalled();
     actions.saveConsent.mockResolvedValue({ ok: false, message: "Nie udało się zapisać." });
-    turnOn("Pieniądze");
+    turnOn("Wydatki");
     fireEvent.click(web());
     await saving();
     expect(actions.saveWebSearch).not.toHaveBeenCalled();
@@ -343,7 +343,7 @@ describe("the web", () => {
     await saving();
     expect(actions.saveWebSearch).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
-    fireEvent.click(toggle("Pieniądze"));
+    fireEvent.click(toggle("Wydatki"));
     fireEvent.click(toggle("Kalendarz i Dziś"));
     await saving();
     expect(web()).toBeChecked();

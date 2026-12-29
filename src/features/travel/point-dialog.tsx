@@ -10,8 +10,10 @@ import { formatAmount } from "@/features/money/model";
 import { FERR, FLD, LBL, INPUT, SportDialog, SwitchRow } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
 import { checkPoint, SUFFIX, type PointCheck, type PointDraft } from "./day-plan";
-import { blockEnd, dayPoints, dayText, placeKey, timeText, tripDays, type TripPage } from "./model";
+import { blockEnd, dayPoints, dayText, placeKey, pointPaid, timeText, tripDays, type TripPage, type TripPoint } from "./model";
 import { PlacePicker, placeText, type PickedPlace } from "./place-picker";
+import { Field } from "./trip-ui";
+import { checkPay, payFields, type PayFields } from "./point-payment";
 import type { useTripSave } from "./use-trip-save";
 
 const NO_PLACE: PickedPlace = { place: "", address: "", at: null, kind: "see", atStay: false };
@@ -22,6 +24,7 @@ export function PointDialog({
   pointId,
   place = false,
   onSaved,
+  onDelete,
   onClose,
 }: {
   page: TripPage;
@@ -30,6 +33,8 @@ export function PointDialog({
   // Straight to the choice of a place
   place?: boolean;
   onSaved: (key: string, day: number) => void;
+  // A paid point first asks about its payment
+  onDelete: (point: TripPoint) => void;
   onClose: () => void;
 }) {
   const { data, clock, currency, timezone } = page;
@@ -42,6 +47,10 @@ export function PointDialog({
     end: p.endMin === null ? "" : timeText(p.endMin),
     cost: p.cost ? formatAmount(p.cost, p.cost % 100 ? 2 : 0) : "",
   }));
+  const [wasPaid] = useState(() => pointPaid(p.id, data.payments) !== null);
+  const [isPaid, setIsPaid] = useState(wasPaid);
+  const [pay, setPay] = useState<PayFields>(() => payFields(p, data.payments, page.today));
+  const [payId] = useState(() => crypto.randomUUID());
   const [day, setDay] = useState(p.day);
   const [chosen, setChosen] = useState<PickedPlace>({ place: p.place, address: p.address, at: p.at, kind: p.kind, atStay: p.atStay });
   const [inCalendar, setInCalendar] = useState(p.inCalendar);
@@ -53,6 +62,8 @@ export function PointDialog({
   const hasPlace = chosen.atStay || chosen.at !== null;
   const checked = checkPoint(fields);
   const error: Extract<PointCheck, { ok: false }> | null = tried && !checked.ok ? checked : null;
+  const checkedPay = checkPay(pay, page.today);
+  const payError = tried && !error && isPaid && !checkedPay.ok ? checkedPay : null;
   const days = tripDays(trip);
   const date = days.find((d) => d.day === day)?.date ?? trip.start;
 
@@ -84,11 +95,16 @@ export function PointDialog({
       setTried(true);
       return document.getElementById(`pe-${checked.field}`)?.focus();
     }
+    if (isPaid && !checkedPay.ok) {
+      setTried(true);
+      return document.getElementById(`pe-paid-${checkedPay.field}`)?.focus();
+    }
     const { title, startMin, endMin, cost } = checked;
     setPending(true);
     const ok = await save.savePoint(
       { id: p.id, day, startMin, endMin, title, cost, inCalendar: inCalendar && startMin !== null, ...chosen },
       day === p.day ? `Zapisano „${title}”` : `Przeniesiono „${title}” na dzień ${day}`,
+      isPaid && checkedPay.ok ? { id: payId, amount: checkedPay.amount, date: checkedPay.date } : wasPaid ? null : undefined,
     );
     setPending(false);
     if (!ok) return;
@@ -109,6 +125,14 @@ export function PointDialog({
     autoComplete: "off",
     value: fields[k],
     onChange: (e: { target: { value: string } }) => setFields({ ...fields, [k]: e.target.value }),
+  });
+
+  const payProps = (k: keyof PayFields) => ({
+    id: `pe-paid-${k}`,
+    "aria-invalid": payError?.field === k,
+    "aria-describedby": payError?.field === k ? "pe-paid-error" : undefined,
+    value: pay[k],
+    onChange: (e: { target: { value: string } }) => setPay({ ...pay, [k]: e.target.value }),
   });
 
   if (placeStep) {
@@ -161,8 +185,8 @@ export function PointDialog({
           disabled={pending}
           className="mr-auto h-9 px-4 text-[#b42318] hover:text-[#b42318]"
           onClick={() => {
-            void save.deletePoint(p.id, `Usunięto „${p.title}”`);
             onClose();
+            onDelete(p);
           }}
         >
           Usuń punkt
@@ -219,7 +243,7 @@ export function PointDialog({
           </div>
           <div className={FLD}>
             <label className={LBL} htmlFor="pe-cost">
-              Koszt
+              Szacunek
             </label>
             <span className="relative">
               <Input {...fieldProps("cost")} inputMode="decimal" placeholder="0" className={cn(INPUT, "pr-9")} />
@@ -230,6 +254,26 @@ export function PointDialog({
         {error && (
           <p id="pe-error" role="alert" className={FERR}>
             {error.message}
+          </p>
+        )}
+        <SwitchRow
+          label="Zapłacone"
+          hint={isPaid ? "ta kwota zastępuje szacunek" : "liczy się szacunek, dopóki nie zapłacisz"}
+          checked={isPaid}
+          onChange={(on) => {
+            setIsPaid(on);
+            if (on && !pay.amount) setPay({ ...pay, amount: fields.cost });
+          }}
+        />
+        {isPaid && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field {...payProps("amount")} label="Ile zapłacono" unit={currency} inputMode="decimal" placeholder="0" />
+            <Field {...payProps("date")} label="Kiedy" placeholder="dd.mm.rrrr" />
+          </div>
+        )}
+        {payError && (
+          <p id="pe-paid-error" role="alert" className={FERR}>
+            {payError.field === "amount" ? "Wpisz zapłaconą kwotę, np. 42 albo 12,50." : payError.message}
           </p>
         )}
         <div className={FLD}>

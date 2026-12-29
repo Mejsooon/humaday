@@ -32,11 +32,10 @@ export const KIND_GROUPS = [
     ],
   },
   {
-    module: "Pieniądze",
+    module: "Wydatki",
     kinds: [
       { key: "renewals", title: "Odnowienia subskrypcji", description: "Dzień przed pobraniem płatności, o 9:00" },
       { key: "renewed", title: "Odnowione subskrypcje", description: "W dniu odnowienia, o 9:00" },
-      { key: "limit", title: "Przekroczony limit", description: "Gdy wydatki w kategorii przekroczą limit miesiąca" },
     ],
   },
   {
@@ -65,5 +64,5 @@ export type KindKey = (typeof KIND_GROUPS)[number]["kinds"][number]["key"];
 export const KIND_KEYS: KindKey[] = KIND_GROUPS.flatMap((g) => g.kinds.map((k) => k.key));
 // Hidden without the consent to health data
 export const HEALTH_KINDS: readonly KindKey[] = ["sport", "week", "records", "bedtime", "meal"];
-export const FLAG_KEYS = ["today", "summary", "ask", "sport", "week", "records", "streaks", "bedtime", "renewed", "limit", "risk", "meal", "flight", "checkin", "payment", "nudge"] as const;
+export const FLAG_KEYS = ["today", "summary", "ask", "sport", "week", "records", "streaks", "bedtime", "renewed", "risk", "meal", "flight", "checkin", "payment", "nudge"] as const;
 export type FlagColumn = `${(typeof FLAG_KEYS)[number]}_enabled`;

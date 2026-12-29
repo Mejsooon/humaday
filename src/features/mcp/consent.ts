@@ -1,7 +1,7 @@
 import { offeredModules, type ReadModule } from "@/features/assistant/sources";
 import type { AccountModule } from "@/features/modules/model";
 
-// Grows with every change of what the screen promises, together with connect-form.tsx
+// Grows when the screen lets an app see or do more than before, together with connect-form.tsx. Less needs no new consent.
 export const MCP_CONSENT_VERSION = 2;
 
 type Module = { label: string; text: string; health?: true };
@@ -10,7 +10,7 @@ const MODULES: Record<ReadModule, Module> = {
   projects: { label: "Projekty", text: "Zadania, kamienie, terminy i czas" },
   sport: { label: "Sport", text: "Biegi, siłownia z seriami, trudność i notatki, szablony, plan tygodnia", health: true },
   habits: { label: "Nawyki i sen", text: "Odhaczenia, serie i notatki, godziny snu, samopoczucie, pobudki i tagi", health: true },
-  money: { label: "Pieniądze", text: "Pojedyncze wpisy, konta, limity i subskrypcje, bez numerów kont" },
+  money: { label: "Wydatki", text: "Pojedyncze wydatki z kwotą, datą i kategorią oraz subskrypcje" },
   learn: { label: "Nauka", text: "Kursy z lekcjami, książki, terminy egzaminów" },
   travel: { label: "Podróże", text: "Wyjazdy, plan dni, pakowanie, wydatki i rezerwacje bez numerów i plików" },
   food: { label: "Odżywianie", text: "Posiłki, kalorie, makro i cel, waga, przepisy i produkty", health: true },

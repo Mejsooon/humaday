@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { csvToValues, parseCsv, suggestMapping, toCsv, type CsvMapping } from "./csv";
+import { decodeText } from "./read-csv";
 import type { PageField } from "./fields";
 import type { TableRow } from "./table-model";
 
@@ -224,5 +225,12 @@ describe("csvToValues", () => {
       { k: { amount: 120, cycle: "year" }, c: false },
       { k: { amount: 15, cycle: "month" }, c: null },
     ]);
+  });
+});
+
+describe("decodeText", () => {
+  it("reads UTF-8 and Windows-1250", () => {
+    expect(decodeText(new TextEncoder().encode("Żabka").buffer as ArrayBuffer)).toBe("Żabka");
+    expect(decodeText(Uint8Array.from([0xaf, 0x61, 0x62, 0x6b, 0x61]).buffer)).toBe("Żabka");
   });
 });

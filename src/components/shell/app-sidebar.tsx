@@ -249,7 +249,7 @@ export function AppSidebar({
   const others = pageList.filter((p) => !p.favorite);
   const newPage = () => window.dispatchEvent(new Event("rhytm:new-page"));
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string): boolean => pathname === href || pathname.startsWith(`${href}/`) || (href === "/wydatki" && isActive("/subskrypcje"));
   const isActiveWithSubpages = (page: PageSummary) => [page.id, ...page.children].some((id) => isActive(`/strony/${id}`));
   // The trash is under /ustawienia but has its own item
   const settingsActive = isActive("/ustawienia") && !isActive("/ustawienia/kosz");

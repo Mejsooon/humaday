@@ -4,13 +4,12 @@ import { deleteRecipe, deleteRecipeForever, restoreRecipe } from "@/features/foo
 import { deleteHabit } from "@/features/habits/actions";
 import { deleteBook, deleteBookForever, restoreBook } from "@/features/learn/book-actions";
 import { changeCourse, deleteCourseForever, restoreCourse } from "@/features/learn/course-actions";
-import { deleteTransactions, restoreTransactions } from "@/features/money/actions";
 import { deletePage, deletePageForever, deleteRow, deleteRowForever, restorePage, restoreRow } from "@/features/pages/actions";
 import { deleteDatabaseForever, restoreDatabase } from "@/features/pages/doc-actions";
 import { deleteProjectForever, restoreProject } from "@/features/projects/project-actions";
 import { deleteTask, deleteTaskForever, restoreTask } from "@/features/projects/task-actions";
 import { deleteBookingForever, deletePointForever, deleteTripForever, restoreBooking, restorePoint, restoreTrip } from "@/features/travel/actions";
-import { deleteTransactionForever, deleteTrashItem, restoreTrashItem, trashBlock } from "./trash-actions";
+import { deleteTransactionForever, deleteTrashItem, restoreTransaction, restoreTrashItem, trashBlock, trashTransaction } from "./trash-actions";
 import type { TrashKind } from "./trash-model";
 
 export type TrashOutcome = { ok: true } | { ok: false; message: string };
@@ -37,5 +36,5 @@ export const TRASH_ACTIONS: Record<TrashKind, { restore: TrashAction; revert?: T
   product: { restore: restoreProduct, revert: deleteProduct, remove: deleteProductForever },
   habit: { restore: restoreTrashItem, revert: deleteHabit, remove: deleteTrashItem },
   block: { restore: restoreTrashItem, revert: trashBlock, remove: deleteTrashItem },
-  transaction: { restore: (id) => restoreTransactions([id]), revert: (id) => deleteTransactions([id]), remove: deleteTransactionForever },
+  transaction: { restore: restoreTransaction, revert: trashTransaction, remove: deleteTransactionForever },
 };

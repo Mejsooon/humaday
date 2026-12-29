@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const actions = vi.hoisted(() => {
   const ok = () => vi.fn(async () => ({ ok: true }) as { ok: boolean; message?: string; limit?: string });
   return {
-    trash: { restoreTrashItem: ok(), trashBlock: ok(), deleteTrashItem: ok(), deleteTransactionForever: ok(), emptyTrash: ok(), noteRestore: vi.fn(async () => ({ id: "w1" })), forgetRestore: vi.fn(async () => {}) },
+    trash: { restoreTrashItem: ok(), trashBlock: ok(), deleteTrashItem: ok(), deleteTransactionForever: ok(), restoreTransaction: ok(), trashTransaction: ok(), emptyTrash: ok(), noteRestore: vi.fn(async () => ({ id: "w1" })), forgetRestore: vi.fn(async () => {}) },
     habits: { deleteHabit: ok() },
     pages: { restorePage: ok(), deletePage: ok(), deletePageForever: ok(), restoreRow: ok(), deleteRow: ok(), deleteRowForever: ok() },
     doc: { restoreDatabase: ok(), deleteDatabaseForever: ok() },
@@ -20,7 +20,6 @@ vi.mock("@/features/food/product-actions", () => ({ deleteProduct: vi.fn(), dele
 vi.mock("@/features/food/recipe-actions", () => ({ deleteRecipe: vi.fn(), deleteRecipeForever: vi.fn(), restoreRecipe: vi.fn() }));
 vi.mock("@/features/learn/book-actions", () => ({ deleteBook: vi.fn(), deleteBookForever: vi.fn(), restoreBook: vi.fn() }));
 vi.mock("@/features/learn/course-actions", () => ({ changeCourse: vi.fn(), deleteCourseForever: vi.fn(), restoreCourse: vi.fn() }));
-vi.mock("@/features/money/actions", () => ({ deleteTransactions: vi.fn(), restoreTransactions: vi.fn() }));
 vi.mock("@/features/projects/project-actions", () => ({ deleteProjectForever: vi.fn(), restoreProject: vi.fn() }));
 vi.mock("@/features/projects/task-actions", () => ({ deleteTask: vi.fn(), deleteTaskForever: vi.fn(), restoreTask: vi.fn() }));
 vi.mock("@/features/travel/actions", () => ({ deleteBookingForever: vi.fn(), deletePointForever: vi.fn(), deleteTripForever: vi.fn(), restoreBooking: vi.fn(), restorePoint: vi.fn(), restoreTrip: vi.fn() }));

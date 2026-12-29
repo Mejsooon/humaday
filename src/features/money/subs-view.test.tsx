@@ -24,7 +24,6 @@ vi.mock("./subscription-actions", () => actions);
 vi.mock("@/features/pages/actions", () => ({ restoreRow, updateField, importCsvRows: vi.fn() }));
 vi.mock("@/features/calendar/settings-actions", () => ({ saveCalendarSettings }));
 
-import { MonthView } from "./month-view";
 import { SubsView } from "./subs-view";
 import type { Subscription } from "./subscriptions";
 import { moneyData } from "./test-data";
@@ -38,7 +37,7 @@ beforeEach(() => {
 
 function openView(edit: (s: Subscription) => Subscription = (s) => s) {
   const { subs } = moneyData();
-  render(<SubsView data={moneyData("2026-11", { subs: { ...subs, subs: subs.subs.map(edit) } })} initialView="table" />);
+  render(<SubsView data={moneyData({ subs: { ...subs, subs: subs.subs.map(edit) } })} initialView="table" />);
   return userEvent.setup();
 }
 const list = () => screen.getByRole("region", { name: /Subskrypcje · 13/ });
@@ -53,29 +52,13 @@ const pickFromMenu = async (user: ReturnType<typeof userEvent.setup>, name: stri
 };
 const clickUndo = () => act(() => (toast.mock.lastCall![1] as { action: { onClick: () => Promise<void> } }).action.onClick());
 
-it("on a renewal day upcoming payments are the same on both screens", async () => {
-  const { subs } = moneyData();
-  const data = moneyData("2026-11", {
-    subs: { ...subs, subs: subs.subs.map((s) => (s.name === "Netflix" ? { ...s, anchor: "2026-11-17", next: "2026-11-17", days: 0 } : s)) },
-  });
-  const read = async (screenElement: React.ReactElement, button: RegExp, name: string) => {
-    const { unmount } = render(screenElement);
-    await userEvent.click(screen.getByRole("button", { name: button }));
-    const panel = screen.getByRole("dialog", { name });
-    const rows = within(panel).getAllByRole("listitem").map((item) => item.textContent!);
-    const result = {
-      count: rows.length,
-      today: rows.filter((r) => r.includes("Netflix") && r.includes("dziś")).length,
-      total: /razem\s[\d\s]+,\d\d/.exec(panel.textContent!)?.[0].replace(/\s/g, " "),
-    };
-    unmount();
-    return result;
-  };
-  const subscriptions = await read(<SubsView data={data} initialView="table" />, /^Najbliższe/, "Najbliższe");
-  const month = await read(<MonthView data={data} />, /^Płatności/, "Płatności");
-  expect(subscriptions).toEqual(month);
-  // Netflix today instead of tomorrow, and once more in 30 days
-  expect(month).toEqual({ count: 9, today: 1, total: "razem 459,96" });
+it("a renewal due today is among the upcoming ones, and once more in 30 days", async () => {
+  openView((s) => (s.name === "Netflix" ? { ...s, anchor: "2026-11-17", next: "2026-11-17", days: 0 } : s));
+  await userEvent.click(screen.getByRole("button", { name: /^Najbliższe/ }));
+  const panel = screen.getByRole("dialog", { name: "Najbliższe" });
+  const rows = within(panel).getAllByRole("listitem").map((item) => item.textContent!);
+  expect([rows.length, rows.filter((r) => r.includes("Netflix")).length, rows.filter((r) => r.includes("dziś")).length]).toEqual([9, 2, 1]);
+  expect(panel.textContent!.replace(/\s/g, " ")).toContain("razem 459,96");
 });
 
 it("the kind filter and the tab combine", async () => {
@@ -189,7 +172,7 @@ it("the calendar switch changes at once, and an error reverts it", async () => {
 it("switching on renewals in the calendar also switches on the field hidden by the old menu", async () => {
   const { subs } = moneyData();
   const fields = subs.fields.map((f) => (f.type === "renewal" ? { ...f, config: { ...f.config, show_in_calendar: false } } : f));
-  render(<SubsView data={moneyData("2026-11", { showRenewals: false, subs: { ...subs, fields } })} initialView="table" />);
+  render(<SubsView data={moneyData({ showRenewals: false, subs: { ...subs, fields } })} initialView="table" />);
   await userEvent.click(screen.getByRole("button", { name: "Kalendarz" }));
   const toggle = screen.getByRole("switch", { name: "Odnowienia w kalendarzu" });
   updateField.mockResolvedValueOnce({ ok: false, message: "Błąd pola" });

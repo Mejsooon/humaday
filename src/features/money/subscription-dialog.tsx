@@ -35,17 +35,12 @@ export function SubscriptionDialog({
   const tomorrow = addDays(data.today, 1);
   const inOneMonth = nextRenewal(data.today, "month", tomorrow);
   const kinds = subscriptionFields(data.subs.fields).categoryField?.config.options ?? [];
-  // Also the subscription's current account, even an archived one
-  const accounts = data.accounts.filter((a) => !a.archived || a.id === edit?.accountId);
 
   const [name, setName] = useState(edit?.name ?? "");
   const [price, setPrice] = useState(edit?.price ? (edit.price / 100).toFixed(2).replace(".", ",") : "");
   const [cycle, setCycle] = useState<"month" | "year">(edit?.cycle ?? "month");
   const [renewalDate, setRenewalDate] = useState<IsoDate | null>(edit ? edit.next : inOneMonth);
   const [kindId, setKindId] = useState(edit ? edit.kind.id : (kinds[0]?.id ?? null));
-  // null = no assigned account: the dialog shows the default one but does not save it
-  const [pickedAccountId, setPickedAccountId] = useState(edit ? (accounts.find((a) => a.id === edit.accountId)?.id ?? null) : data.defaultAccountId);
-  const accountId = pickedAccountId ?? data.defaultAccountId;
   const [remind, setRemind] = useState(edit?.remind ?? true);
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
@@ -64,8 +59,6 @@ export function SubscriptionDialog({
 
   const kind = kinds.find((r) => r.id === kindId);
   const color = SUB_KINDS[kind?.label ?? ""] ?? SUB_KINDS.Inne;
-  // Nothing is charged to an archived account: renewals then take the default one
-  const account = data.accounts.find((a) => a.id === accountId && !a.archived) ?? data.accounts.find((a) => a.id === data.defaultAccountId);
 
   // A paused one is not in the sum after an edit either
   const yearly = (cents ?? 0) * (cycle === "year" ? 1 : 12);
@@ -103,7 +96,7 @@ export function SubscriptionDialog({
       return window.setTimeout(() => missing[1]()?.focus());
     }
     setError("");
-    const input: SubInput = { name: title, price: cents, cycle, next: dueDate, kindId, remind, accountId: pickedAccountId };
+    const input: SubInput = { name: title, price: cents, cycle, next: dueDate, kindId, remind };
     if (edit) {
       const result = await send(() => updateSubscription(edit.rowId, input));
       if (!result) return;
@@ -288,32 +281,6 @@ export function SubscriptionDialog({
         </ToggleGroup>
       </div>
 
-      <div className={cn(FLD, "flex-none")}>
-        <span className={LABEL}>Konto</span>
-        <ToggleGroup
-          type="single"
-          aria-label="Konto"
-          value={accountId}
-          // A click on the selected one gives an empty value: it assigns the shown account
-          onValueChange={(v) => setPickedAccountId(v || accountId)}
-          spacing={1.5}
-          className="w-full flex-wrap"
-        >
-          {accounts.map((a) => (
-            <ToggleGroupItem key={a.id} value={a.id} className={cn(DIALOG_CHIP, "max-w-full")}>
-              <span className="truncate">{a.name}</span>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
-
-      <p className="m-0 -mt-1.5 flex flex-none items-center gap-2 text-[13px] leading-5 text-[#52525b]">
-        <i aria-hidden="true" className="size-2 flex-none rounded-[2px] bg-[#dcc68a]" />
-        <span className="min-w-0 [overflow-wrap:anywhere]">
-          {`W budżecie: kategoria ${data.categories.find((c) => c.system === "fixed")?.name ?? "Stałe płatności"} · każde odnowienie to transakcja z konta „${account?.name}”`}
-        </span>
-      </p>
-
       <div
         role="group"
         aria-label="Koszt"
@@ -343,7 +310,7 @@ export function SubscriptionDialog({
         kick="subskrypcja"
         step={step}
         of={3}
-        title={["Co i za ile?", "Kiedy następna płatność?", "Z czego płacisz?"][step - 1]}
+        title={["Co i za ile?", "Kiedy następna płatność?", "Jaki to rodzaj?"][step - 1]}
         crumbs={[`${name.trim()} · ${money(cents ?? 0)}`, dueDate === null ? "" : formatDatePl(dueDate)].slice(0, step - 1)}
         error={error || undefined}
         pending={pending}

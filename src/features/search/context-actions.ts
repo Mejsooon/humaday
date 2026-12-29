@@ -13,6 +13,8 @@ import { loadLearnCount } from "@/features/learn/load-learn";
 import { BOOK_STATUS, COURSE_STATUS } from "@/features/learn/model";
 import { loadModules } from "@/features/modules/load-modules";
 import { withoutRemovedModules } from "@/features/modules/model";
+import { readExpenses, unsavedRenewals } from "@/features/money/load-money";
+import { inMonth } from "@/features/money/model";
 import { loadSubscriptions, subsTotals } from "@/features/money/subscriptions";
 import { formatMoney } from "@/features/pages/fields";
 import { MOVED_PAGES } from "@/features/pages/catalog";
@@ -22,6 +24,7 @@ import { PROJECT_STATUS } from "@/features/projects/model";
 import { plPlural, sportStatus } from "@/features/sport/model";
 import { loadTripCount } from "@/features/travel/load-travel";
 import { rangeText, whenText } from "@/features/travel/model";
+import { monthBounds } from "@/features/today/model";
 import { createClient } from "@/lib/supabase/server";
 import { formatClockTime } from "@/lib/time/timezones";
 
@@ -58,7 +61,7 @@ export async function loadSearchContext(): Promise<ContextResult> {
     const today = todayIso(profile.timezone);
     const formatTime = (min: number) => formatClockTime(Math.floor(min / 60) % 24, min % 60, profile.clock);
 
-    const [calendar, habitsRes, schedulesRes, templatesRes, pagesRes, subscriptions, booksRes, coursesRes, learnCount, projectsRes, tasksRes, projectCount, recipesRes, recipeCount, tripsRes, tripCount] = await Promise.all([
+    const [calendar, habitsRes, schedulesRes, templatesRes, pagesRes, subscriptions, booksRes, coursesRes, learnCount, projectsRes, tasksRes, projectCount, recipesRes, recipeCount, tripsRes, tripCount, monthSpent] = await Promise.all([
       loadCalendar(supabase, user.id, { from: today, to: today }, profile, today, { allWorkouts: true }),
       supabase.from("habits").select("*").eq("user_id", user.id).order("created_at", { ascending: true }),
       supabase.from("habit_schedules").select("*").eq("user_id", user.id).order("valid_from", { ascending: true }),
@@ -147,6 +150,12 @@ export async function loadSearchContext(): Promise<ContextResult> {
         console.error("Ctrl K: nie udało się policzyć wyjazdów", e);
         return 0;
       }),
+      readExpenses(supabase, user.id, `${today.slice(0, 7)}-01`, monthBounds(today.slice(0, 7)).to)
+        .then((expenses) => expenses.reduce((sum, e) => sum + e.amount, 0))
+        .catch((e) => {
+          console.error("Ctrl K: nie udało się zsumować wydatków", e);
+          return 0;
+        }),
     ]);
     // Errors of projects, food and travel hide only their own items
     for (const r of [projectsRes, tasksRes]) if (r.error) console.error("Ctrl K: nie udało się wczytać Projektów", r.error);
@@ -283,22 +292,19 @@ export async function loadSearchContext(): Promise<ContextResult> {
     const modules: ContextGroup["items"] = [];
     if (subscriptions !== undefined && !subscriptions?.hidden) {
       const totals = subsTotals(subscriptions?.subs ?? []);
-      const n = totals.active;
-      const form = rowsForm(n);
+      const unsaved = await unsavedRenewals(supabase, user.id, subscriptions?.subs ?? [], null, `${today.slice(0, 7)}-01`, today).catch(() => []);
+      const spent = monthSpent + unsaved.reduce((sum, e) => sum + e.amount, 0);
       modules.push({
-        title: "Pieniądze",
-        meta:
-          n === 0
-            ? "moduł"
-            : `${n} ${form === "one" ? "aktywna subskrypcja" : form === "few" ? "aktywne subskrypcje" : "aktywnych subskrypcji"} · ${formatMoney(totals.monthly / 100)} ${profile.currency} / mies.`,
-        href: "/pieniadze",
+        title: "Wydatki",
+        meta: spent ? `${formatMoney(spent / 100)} ${profile.currency} ${inMonth(today.slice(0, 7))}` : "moduł",
+        href: "/wydatki",
       });
       const next = totals.next;
       if (next && next.days !== null && next.days <= RENEWAL_DAYS) {
         modules.push({
           title: next.name,
           meta: `Subskrypcje · ${formatMoney((next.price ?? 0) / 100)} ${profile.currency} · odnowienie ${next.days === 0 ? "dziś" : next.days === 1 ? "jutro" : `za ${next.days} dni`}`,
-          href: "/pieniadze/subskrypcje",
+          href: "/subskrypcje",
         });
       }
     }

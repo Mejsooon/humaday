@@ -14,12 +14,12 @@ describe("NotFoundSearch", () => {
     expect(screen.getAllByRole("link")).toHaveLength(6);
   });
 
-  it("\"kos\" matches a title and the description of another page", () => {
+  it("\"pod\" matches a title and the description of another page", () => {
     render(<NotFoundSearch />);
-    fireEvent.change(field(), { target: { value: "kos" } });
+    fireEvent.change(field(), { target: { value: "pod" } });
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(2);
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/pieniadze", "/ustawienia/kosz"]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/dzis", "/podroze"]);
   });
 
   it("does not suggest modules outside the account, and Polish letters are optional", () => {

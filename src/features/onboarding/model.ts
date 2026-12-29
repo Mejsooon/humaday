@@ -18,7 +18,7 @@ export const GOALS = [
   { key: "sleep", title: "Lepiej spać", area: "Nawyki i sen", module: null },
   { key: "learn", title: "Uczyć się i więcej czytać", area: "Nauka", module: "nauka" },
   { key: "proj", title: "Kończyć swoje projekty", area: "Projekty", module: "projekty" },
-  { key: "money", title: "Pilnować wydatków", area: "Pieniądze", module: "pieniadze" },
+  { key: "money", title: "Wiedzieć, na co idą pieniądze", area: "Wydatki", module: "pieniadze" },
   { key: "food", title: "Jeść lepiej", area: "Odżywianie", module: "odzywianie" },
   { key: "travel", title: "Planować wyjazdy", area: "Podróże", module: "podroze" },
   { key: "pass", title: "Uporządkować hasła", area: "Hasła", module: null },
@@ -134,7 +134,6 @@ export function habitIdeas(goals: readonly GoalKey[]): string[] {
   return [
     has("learn") && "Czytanie 20 min",
     has("train") && "Rozciąganie 10 min",
-    has("money") && "Zapisać wydatki dnia",
     has("food") && "Warzywa do obiadu",
     has("sleep") && "Bez telefonu po 22:30",
     has("proj") && "Jeden mały krok w projekcie",

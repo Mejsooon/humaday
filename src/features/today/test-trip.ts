@@ -4,15 +4,13 @@ import { todayTrip, tripCard, tripEvents, tzShift, type TripData } from "@/featu
 import { lisbon, travelBase } from "@/features/travel/test-data";
 
 export function todayTripData(now: string, data: TripData = lisbon()): TodayTripData | null {
-  const { timezone, currency, clock, accounts, defaultAccountId } = travelBase();
+  const { timezone, currency, clock } = travelBase();
   const context = { timezone, currency, clock };
   const trip = todayTrip([data], new Date(now), timezone);
   return (
     trip && {
       trip,
       context,
-      accounts,
-      defaultAccountId,
       card: tripCard(trip, timezone),
       events: tripEvents(data, trip.today, trip.today, context).filter((e) => e.startMin !== null),
       skipped: [{ key: "b:x:y", date: trip.today, startMin: 780, endMin: 900, title: "Framer — strona klienta", color: null }],

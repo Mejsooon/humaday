@@ -15,6 +15,7 @@ import {
   markPackingSeen,
   movePoint,
   payBooking,
+  payPoint,
   refundBooking,
   saveBooking,
   savePoint,
@@ -30,7 +31,7 @@ import {
 import { bookingMoney, bookingName, lostPoints, nextPayments, nights, samePlace, type TripData, type TripPage, type TripPayment, type TripPoint } from "./model";
 import { templateItems, type PackGroup } from "./packing";
 import type { Travel } from "./routes";
-import type { BookingInput, EditTripInput, ExpenseInput, MoveInput, PointInput, RefundInput } from "./schemas";
+import type { BookingInput, EditTripInput, ExpenseInput, MoveInput, PointInput, PointPayInput, RefundInput } from "./schemas";
 
 // Undo returns the whole trip from before the change, so an older one would wipe a newer save. Every save (here and in
 // the calendar) therefore hides the previous toast. The id differs each time, because sonner loses a toast shown under
@@ -45,10 +46,13 @@ export const isLastTripToast = (id: string) => id === `podroze-${toastCounter}`;
 // The same change for the screen and for the preview in the dialogs
 export function applyTrip(d: TripData, input: EditTripInput): TripData {
   const kept = d.items.filter((i) => !i.fromTemplate || i.done);
+  const lost = lostPoints(d.points, nights(input)).map((p) => p.id);
   return {
     ...d,
     trip: { ...d.trip, ...input },
-    points: d.points.filter((p) => !lostPoints([p], nights(input)).length),
+    points: d.points.filter((p) => !lost.includes(p.id)),
+    // Payments of the cut days stay as other expenses
+    payments: d.payments.map((p) => (p.pointId && lost.includes(p.pointId) ? { ...p, pointId: null } : p)),
     items:
       input.template === d.trip.template
         ? d.items
@@ -76,7 +80,7 @@ export function applyBooking(d: TripData, input: BookingInput): TripData {
 
 // `data`: the trip with changes that are still being saved. Every change resolves to false when it was not saved (the
 // toast has already been shown). message null = no toast and no undo.
-export function useTripSave(page: Pick<TripPage, "data" | "today" | "defaultAccountId">) {
+export function useTripSave(page: Pick<TripPage, "data" | "today">) {
   const router = useRouter();
   const undoToast = useUndoToast();
   const [data, applyPatch] = useOptimistic(page.data, (state: TripData, patch: (d: TripData) => TripData) => patch(state));
@@ -120,7 +124,13 @@ export function useTripSave(page: Pick<TripPage, "data" | "today" | "defaultAcco
 
   const patchPoint = (pointId: string, change: Partial<TripPoint>) => (d: TripData): TripData => ({ ...d, points: d.points.map((p) => (p.id === pointId ? { ...p, ...change } : p)) });
   const withCreatedAt = (p: Omit<TripPayment, "createdAt">): TripPayment => ({ ...p, createdAt: new Date().toISOString() });
-  const accountId = page.defaultAccountId ?? "";
+  const withPointPayment = (d: TripData, point: { id: string; title: string }, pay: PointPayInput | null): TripData => ({
+    ...d,
+    payments: [
+      ...d.payments.filter((p) => p.pointId !== point.id),
+      ...(pay ? [withCreatedAt({ id: pay.id, bookingId: null, pointId: point.id, amount: pay.amount, date: pay.date, description: point.title })] : []),
+    ],
+  });
 
   return {
     data,
@@ -128,10 +138,19 @@ export function useTripSave(page: Pick<TripPage, "data" | "today" | "defaultAcco
     updateTrip: (input: EditTripInput, message: string | null) =>
       run(["trip", input], (d) => applyTrip(d, input), () => updateTrip(id, input), message),
 
-    savePoint: (input: PointInput, message: string | null) =>
-      run(["point", input], (d) => (d.points.some((p) => p.id === input.id) ? { ...d, points: d.points.map((p) => (p.id === input.id ? { ...p, ...input, travel: samePlace(p, input) ? p.travel : null } : p)) } : { ...d, points: [...d.points, { ...input, createdAt: new Date().toISOString() }] }), () => savePoint(id, input), message),
-    deletePoint: (pointId: string, message: string | null) =>
-      run(["point-", pointId], (d) => ({ ...d, points: d.points.filter((p) => p.id !== pointId) }), () => deletePoint(id, pointId), message),
+    savePoint: (input: PointInput, message: string | null, pay?: PointPayInput | null) =>
+      run(["point", input, pay], (before) => {
+        const d = pay === undefined ? before : withPointPayment(before, input, pay);
+        return d.points.some((p) => p.id === input.id) ? { ...d, points: d.points.map((p) => (p.id === input.id ? { ...p, ...input, travel: samePlace(p, input) ? p.travel : null } : p)) } : { ...d, points: [...d.points, { ...input, createdAt: new Date().toISOString() }] };
+      }, () => savePoint(id, input, pay), message),
+    payPoint: (point: Pick<TripPoint, "id" | "title">, pay: PointPayInput | null, message: string | null) =>
+      run(["pay point", point.id, pay], (d) => withPointPayment(d, point, pay), () => payPoint(id, point.id, pay), message),
+    deletePoint: (pointId: string, keep: boolean, message: string | null) =>
+      run(["point-", pointId, keep], (d) => ({
+        ...d,
+        points: d.points.filter((p) => p.id !== pointId),
+        payments: d.payments.flatMap((p) => (p.pointId !== pointId ? p : keep ? { ...p, pointId: null } : [])),
+      }), () => deletePoint(id, pointId, keep), message),
     movePoint: (pointId: string, to: MoveInput, message: string | null) => run(["move", pointId, to], patchPoint(pointId, to), () => movePoint(id, pointId, to), message),
     setPointCalendar: (pointId: string, on: boolean, message: string | null) => run(["cal", pointId, on], patchPoint(pointId, { inCalendar: on }), () => setPointCalendar(id, pointId, on), message),
 
@@ -153,13 +172,13 @@ export function useTripSave(page: Pick<TripPage, "data" | "today" | "defaultAcco
         const { gross, left } = bookingMoney(b, d.trip.people, d.payments);
         if (left === 0) return d;
         const ownPayments = d.payments.filter((p) => p.bookingId === bookingId);
-        const pay = { mode: "paid" as const, date: page.today, accountId, deposit: 0 };
+        const pay = { mode: "paid" as const, date: page.today, deposit: 0 };
         return { ...d, payments: [...d.payments.filter((p) => p.bookingId !== bookingId), ...nextPayments(b, ownPayments, gross, pay, () => crypto.randomUUID(), new Date().toISOString())] };
       }, () => payBooking(id, bookingId), message),
     refundBooking: (bookingId: string, input: RefundInput, message: string | null) =>
       run(["refund", bookingId, input], (d) => {
         const b = d.bookings.find((x) => x.id === bookingId);
-        return b ? { ...d, payments: [...d.payments, withCreatedAt({ id: input.id, bookingId, amount: -input.amount, date: page.today, accountId: input.accountId, description: `${bookingName(b.title)}, zwrot` })] } : d;
+        return b ? { ...d, payments: [...d.payments, withCreatedAt({ id: input.id, bookingId, amount: -input.amount, date: page.today, description: `${bookingName(b.title)}, zwrot` })] } : d;
       }, () => refundBooking(id, bookingId, input), message),
     setBookingCalendar: (bookingId: string, on: boolean, message: string | null) =>
       run(["bcal", bookingId, on], (d) => ({ ...d, bookings: d.bookings.map((b) => (b.id === bookingId ? { ...b, inCalendar: on } : b)) }), () => setBookingCalendar(id, bookingId, on), message),
@@ -167,7 +186,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today" | "defaultAcco
     addExpense: (input: ExpenseInput, message: string | null) =>
       run(["expense", input], (d) => ({
         ...d,
-        payments: [...d.payments, withCreatedAt({ id: input.id, bookingId: null, amount: input.amount, date: input.date ?? page.today, accountId: input.accountId ?? accountId, description: input.description })],
+        payments: [...d.payments, withCreatedAt({ id: input.id, bookingId: null, amount: input.amount, date: input.date ?? page.today, description: input.description })],
       }), () => addTripExpense(id, input), message),
     deleteExpense: (paymentId: string, message: string | null) =>
       run(["expense-", paymentId], (d) => ({ ...d, payments: d.payments.filter((p) => p.id !== paymentId) }), () => deleteTripExpense(id, paymentId), message),

@@ -1,9 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const { actions, toast } = vi.hoisted(() => ({
-  actions: { payBooking: vi.fn(), toggleItem: vi.fn(), addTripExpense: vi.fn(), undoTrip: vi.fn() },
+  actions: { payBooking: vi.fn(), toggleItem: vi.fn(), addTripExpense: vi.fn(), payPoint: vi.fn(), undoTrip: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -27,6 +27,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true, undo: { trip: "before" } });
 });
+afterEach(() => void vi.useRealTimers());
 const renderCard = (now: string, data = lisbon()) => {
   const trip = todayTripData(now, data)!;
   const Card = trip.trip.mode === "soon" ? TripSoonPanel : TripDayCard;
@@ -46,7 +47,7 @@ it("before the trip: payment from the card and \"Cofnij\", the rest leads to the
 
   await userEvent.click(screen.getByRole("button", { name: "Oznacz jako opłacone: Casa Alfama" }));
   expect(actions.payBooking).toHaveBeenCalledWith("lis", "lis-casa");
-  expect(screen.getByText(/^620\szł opłacone, w Pieniądzach$/)).toBeInTheDocument();
+  expect(screen.getByText(/^620\szł opłacone$/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Opłacone: Casa Alfama" })).toHaveFocus();
   // A second click does nothing: only "Cofnij" reverts the payment
   await userEvent.click(screen.getByRole("button", { name: "Opłacone: Casa Alfama" }));
@@ -60,7 +61,7 @@ it("before the trip: payment from the card and \"Cofnij\", the rest leads to the
   finishSave();
   await vi.waitFor(() => expect(toast).toHaveBeenCalled());
   const [message, options] = toast.mock.calls[0];
-  expect(message).toMatch(/^Opłacone: Casa Alfama, 620\szł · w Pieniądzach z konta Karta$/);
+  expect(message).toMatch(/^Opłacone: Casa Alfama, 620\szł$/);
   options.action.onClick();
   await vi.waitFor(() => expect(actions.undoTrip).toHaveBeenCalledWith({ trip: "before" }));
 });
@@ -97,8 +98,40 @@ it("during the trip: an expense by Enter is in the total at once, and without an
 
   await user.type(screen.getByRole("textbox", { name: "Nowy wydatek: kwota" }), "12,50{Enter}");
   expect(actions.addTripExpense).toHaveBeenCalledWith("lis", { id: expect.any(String), description: "Kawa", amount: 1250 });
-  // PLN 18 for the planned train and a coffee
-  expect(screen.getByText(new RegExp(`^${spaced("30,50 zł")}$`))).toBeInTheDocument();
+  // Only what was paid: the planned train waits for "Zapłacone"
+  expect(screen.getByText(new RegExp(`^${spaced("12,50 zł")}$`))).toBeInTheDocument();
+});
+
+it("a planned expense from \"Z planu\" pays its point instead of adding a second expense", async () => {
+  vi.useFakeTimers({ now: new Date(DURING), toFake: ["Date"] });
+  actions.payPoint.mockImplementation(() => new Promise(() => {}));
+  const user = userEvent.setup();
+  renderCard(DURING);
+  const chip = () => screen.queryByRole("button", { name: /^Pociąg do Sintry/ });
+  await user.click(chip()!);
+  expect(screen.getByRole("textbox", { name: "Nowy wydatek: kwota" })).toHaveValue("18");
+  await user.click(screen.getByRole("button", { name: "Zapłać" }));
+  expect(actions.payPoint).toHaveBeenCalledWith("lis", expect.any(String), { id: expect.any(String), amount: 1800, date: "2027-02-14" });
+  expect(actions.addTripExpense).not.toHaveBeenCalled();
+  expect(chip()).not.toBeInTheDocument();
+});
+
+it("where it is already tomorrow, the payment gets the day of the profile", async () => {
+  vi.useFakeTimers({ now: new Date("2027-02-13T22:00:00Z"), toFake: ["Date"] });
+  renderCard(DURING);
+  await userEvent.click(screen.getByRole("button", { name: /^Pociąg do Sintry/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Zapłać" }));
+  expect(actions.payPoint).toHaveBeenCalledWith("lis", expect.any(String), expect.objectContaining({ date: "2027-02-13" }));
+});
+
+it("another name typed over a planned one is an ordinary expense", async () => {
+  const user = userEvent.setup();
+  renderCard(DURING);
+  await user.click(screen.getByRole("button", { name: /^Pociąg do Sintry/ }));
+  await user.type(screen.getByRole("textbox", { name: "Nowy wydatek: nazwa" }), " i kawa");
+  await user.click(screen.getByRole("button", { name: "Dodaj" }));
+  expect(actions.addTripExpense).toHaveBeenCalledWith("lis", { id: expect.any(String), description: "Pociąg do Sintry i kawa", amount: 1800 });
+  expect(actions.payPoint).not.toHaveBeenCalled();
 });
 
 it("a failed expense returns to the fields", async () => {

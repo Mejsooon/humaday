@@ -1,4 +1,4 @@
-// Saves missing renewals as transactions with the current price and account. Called on entering Money and before every
+// Saves missing renewals as transactions with the current price and account. Called on entering Subscriptions and before every
 // subscription change.
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -11,7 +11,7 @@ export async function syncRenewals(
   supabase: SupabaseClient<Database>,
   userId: string,
   today: IsoDate,
-  // already loaded subscriptions (the Money screen reads them itself)
+  // already loaded subscriptions (the screen reads them itself)
   preloaded?: SubscriptionsData,
 ): Promise<{ ok: boolean }> {
   const { error: ensureError } = await supabase.rpc("ensure_money", { p_month: `${today.slice(0, 7)}-01` });

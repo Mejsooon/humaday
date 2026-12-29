@@ -13,8 +13,9 @@ import { plPlural } from "@/features/sport/model";
 import { cn } from "@/lib/utils";
 import { BookingDialog } from "./booking-dialog";
 import { DayPlan, EMPTY_DRAFT, type Adding } from "./day-plan";
+import { DeletePaidDialog } from "./delete-paid-dialog";
 import { EditTripDialog } from "./edit-trip-dialog";
-import { bookingName, daysTo, dm, emptyDays, flightLegs, nights, rangeText, timeText, tripBudget, tripDays, tripState, tripMoney, type TripPage } from "./model";
+import { bookingName, daysTo, dm, emptyDays, flightLegs, nights, pointPaid, rangeText, timeText, tripBudget, tripDays, tripState, tripMoney, type TripPage, type TripPoint } from "./model";
 import { TEMPLATES } from "./packing";
 import { PointDialog } from "./point-dialog";
 import { RouteMap } from "./route-map";
@@ -31,7 +32,7 @@ const HASH_PANEL: Record<string, TripPanel> = { "#tp-book": "book", "#tp-budget"
 // From the address: `?okno=edycja`, `?okno=punkt&dzien=N` or `?okno=lista`; `dialog` keeps the address values. Every entry is a new object
 // from the server.
 export type TripEntry = { dialog: "edycja" | "punkt" | "lista"; day: number | null };
-type OpenDialog = null | { kind: "booking"; bookingId: string | null; preset?: "flight" } | { kind: "edit" } | { kind: "point"; pointId: string; place?: boolean };
+type OpenDialog = null | { kind: "booking"; bookingId: string | null; preset?: "flight" } | { kind: "edit" } | { kind: "point"; pointId: string; place?: boolean } | { kind: "deletePoint"; pointId: string };
 
 function tripKpis({ data, today, currency, timezone, clock }: TripPage): Kpi[] {
   const { trip, points, bookings } = data;
@@ -59,18 +60,17 @@ function tripKpis({ data, today, currency, timezone, clock }: TripPage): Kpi[] {
       },
     },
     {
-      name: budget.left >= 0 ? "Zostało z budżetu" : "Ponad budżet",
+      name: budget.left >= 0 ? "Wolne w budżecie" : "Ponad budżet",
       value: money(Math.abs(budget.left)),
       bad: budget.left < 0,
       text: `z ${money(trip.budget)}`,
       tip: {
         rows: [
-          ["Rezerwacje", money(budget.bookings)],
-          ["Koszty z planu dni", money(budget.plan)],
-          ["Inne wydatki", money(budget.other)],
-          ["Już w Pieniądzach", trip.inMoney ? money(budget.paid) : "—"],
+          ["Wydane", money(budget.paid)],
+          ["Do zapłaty za rezerwacje", money(budget.due)],
+          ["Plan dni, niezapłacone", money(budget.duePlan)],
         ],
-        note: "Koszty z planu dni to szacunek. Do Pieniędzy trafi dopiero wpisany wydatek.",
+        note: "Punkt planu liczy się raz: najpierw szacunek, a po „Zapłacone” prawdziwa kwota.",
       },
     },
     {
@@ -126,6 +126,18 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
     // A point of another day than the one on the map switches the map to its day
     if (day !== undefined && shownDay !== null) setPickedDay(day);
   };
+
+  const deleting = dialog?.kind === "deletePoint" ? points.find((p) => p.id === dialog.pointId) : undefined;
+  const deletingPaid = deleting && pointPaid(deleting.id, page.data.payments);
+  // A paid point asks about its payment first
+  function deletePoint(p: TripPoint): boolean {
+    if (pointPaid(p.id, page.data.payments)) {
+      setDialog({ kind: "deletePoint", pointId: p.id });
+      return false;
+    }
+    void save.deletePoint(p.id, false, `Usunięto „${p.title}”`);
+    return true;
+  }
 
   // Entry from the address works once; then the address is plain again, so a reload does not open the dialog twice
   const handledEntry = useRef<TripEntry | null>(null);
@@ -282,6 +294,7 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
           onHover={setHovered}
           adding={adding}
           onAdding={setAdding}
+          onDeletePoint={deletePoint}
           onPoint={(pointId, place) => setDialog({ kind: "point", pointId, place })}
           onBooking={(bookingId) => setDialog({ kind: "booking", bookingId })}
           onStay={() => setDialog({ kind: "edit" })}
@@ -291,7 +304,21 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
       {dialog?.kind === "booking" && <BookingDialog page={page} save={save} bookingId={dialog.bookingId} preset={dialog.preset} onClose={() => setDialog(null)} />}
       {dialog?.kind === "edit" && <EditTripDialog page={page} save={save} onClose={() => setDialog(null)} />}
       {dialog?.kind === "point" && points.some((p) => p.id === dialog.pointId) && (
-        <PointDialog page={page} save={save} pointId={dialog.pointId} place={dialog.place} onSaved={select} onClose={() => setDialog(null)} />
+        <PointDialog page={page} save={save} pointId={dialog.pointId} place={dialog.place} onSaved={select} onDelete={deletePoint} onClose={() => setDialog(null)} />
+      )}
+      {deleting && deletingPaid && (
+        <DeletePaidDialog
+          title="Usunąć punkt planu?"
+          name={deleting.title}
+          paidIn={deletingPaid.amount}
+          currency={page.currency}
+          onDelete={(keep) => {
+            const paid = tripMoney(deletingPaid.amount, page.currency);
+            setDialog(null);
+            void save.deletePoint(deleting.id, keep, `Usunięto „${deleting.title}” · ${paid} ${keep ? "zostaje w wydatkach" : "też usunięte"}`);
+          }}
+          onClose={() => setDialog(null)}
+        />
       )}
     </div>
   );

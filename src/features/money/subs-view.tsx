@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ellipsis, Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -23,9 +22,8 @@ import { CsvImportDialog } from "@/features/pages/table/csv-import-dialog";
 import { plPlural } from "@/features/sport/model";
 import { SAVE_ERROR, BTN, FERR, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
-import { SEGMENT } from "./budgets";
-import { formatMoney, monthStats, subsKpis, type MoneyData } from "./model";
-import { ViewSwitch } from "./readouts";
+import { formatMoney, subsKpis, type MoneyData } from "./model";
+import { MoneySwitch } from "./readouts";
 import { NO_FILTER, SubsList, type SubsViewMode } from "./subs-list";
 import { SubsPanels } from "./subs-panels";
 import { SubscriptionDialog } from "./subscription-dialog";
@@ -33,6 +31,8 @@ import { deleteSubscription, setSubscriptionActive, setSubscriptionRemind, undoS
 import { SUB_KINDS, subscriptionFields, subsTotals, type Subscription } from "./subscriptions";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
+const SEGMENT =
+  "block h-7 min-w-1.5 flex-[0_1_auto] cursor-pointer rounded-[2px/10px] border-0 bg-clip-content! py-2 outline-none transition-[opacity,filter] duration-200 first:rounded-l-[6px_14px] last:rounded-r-[6px_14px] hover:brightness-90 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#18181b] motion-reduce:transition-none";
 const TH =
   "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-6";
 const TD = "h-12 border-t border-black/[.07] px-3 py-0 group-first/r:border-t-0 last:pr-6";
@@ -46,7 +46,6 @@ export function SubsView({
   data: MoneyData;
   initialView: SubsViewMode;
 }) {
-  const s = monthStats(data);
   const { subs } = data.subs;
   const money = (cents: number) => formatMoney(cents, data.currency);
   const [filter, setFilter] = useState(NO_FILTER);
@@ -136,8 +135,8 @@ export function SubsView({
       <ModuleHeader
         ask
         title="Subskrypcje"
-        webParent="Pieniądze"
-        webParentHref="/pieniadze"
+        webParent="Wydatki"
+        webParentHref="/wydatki"
         webAction={
           <>
             <Button variant="outline" className="gap-1.5 border-black/10 bg-white has-[>svg]:px-4" onClick={() => setImportCsv(true)}>
@@ -153,7 +152,7 @@ export function SubsView({
       />
 
       <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
-        <PageHeading label="01 · Pieniądze · stałe płatności" title="Pieniądze" after="subskrypcje" spaceBelow>
+        <PageHeading label="01 · Wydatki · stałe płatności" title="Wydatki" after="subskrypcje" spaceBelow>
           <SubsPanels
             data={data}
             onPause={(x) => void change(x, () => setSubscriptionActive(x.rowId, false), `Wstrzymano „${x.name}”`)}
@@ -162,11 +161,11 @@ export function SubsView({
               changeView("table");
             }}
           />
-          <ViewSwitch active="subscriptions" />
+          <MoneySwitch active="subscriptions" />
         </PageHeading>
 
         <div className={cn("[animation-delay:40ms]", ENTRANCE)}>
-          <KpiRow label="Odczyt stałych płatności" items={subsKpis(data, s)} />
+          <KpiRow label="Odczyt stałych płatności" items={subsKpis(data)} />
         </div>
 
         <SectionCard
@@ -250,18 +249,6 @@ export function SubsView({
               </table>
             </>
           )}
-          <p className="m-0 flex flex-wrap items-center justify-between gap-x-3 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground [&_b]:font-medium [&_b]:text-[#18181b]">
-            <span>
-              {"W budżecie miesiąca to kategoria "}
-              <b>{data.categories.find((c) => c.system === "fixed")?.name ?? "Stałe płatności"}</b>
-            </span>
-            <Link
-              href="/pieniadze"
-              className="rounded-sm font-sans text-[13px] font-medium text-[#3f7350] no-underline underline-offset-3 outline-none hover:underline focus-visible:shadow-focus"
-            >
-              Pulpit miesiąca →
-            </Link>
-          </p>
         </SectionCard>
 
         <div className={cn("[animation-delay:120ms]", ENTRANCE)}>

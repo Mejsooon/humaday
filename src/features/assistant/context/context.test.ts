@@ -4,7 +4,7 @@ import { workout } from "@/features/calendar/fixtures";
 import { foodData } from "@/features/food/test-data";
 import type { Entry, Meal } from "@/features/food/model";
 import { learnData } from "@/features/learn/test-data";
-import { moneyData, tripMoneyData } from "@/features/money/test-data";
+import { monthData } from "@/features/money/test-data";
 import { makeProject, makeTask, projectsData } from "@/features/projects/test-data";
 import { run, sportData } from "@/features/sport/sport-test-data";
 import { travelData } from "@/features/travel/test-data";
@@ -272,32 +272,19 @@ describe("habitsContext with little or too much data", () => {
 });
 
 describe("moneyContext", () => {
-  const t = texts(moneyContext(moneyData()));
-
-  it("gives totals, limits and subscriptions computed by the module", () => {
-    expect(t.slice(0, 2)).toEqual([
-      "Wydane w listopadzie (1.11–17.11): 1 127,87 zł.",
-      "Wydane w październiku (cały miesiąc): 1 697,86 zł, o 569,99 zł więcej niż dotąd w listopadzie.",
+  it("gives the sums of the module, without names of expenses", () => {
+    expect(texts(moneyContext(monthData()))).toEqual([
+      "Wydane w listopadzie (1.11–17.11), razem z subskrypcjami i wyjazdami: 2 896,87 zł.",
+      "Wydane w październiku (cały miesiąc): 2 604,06 zł.",
+      "Kategoria „Podróże”: 1 769 zł (61% wydatków).",
+      "Kategoria „Jedzenie i zakupy”: 371,90 zł (13% wydatków).",
+      "Kategoria „Subskrypcje”: 343,97 zł (12% wydatków).",
+      "Kategoria „Transport”: 182 zł (6% wydatków).",
+      "Kategoria „Rozrywka”: 166 zł (6% wydatków).",
+      "Kategoria „Studia”: 64 zł (2% wydatków).",
+      "Subskrypcje: 12 aktywnych, razem 517,79 zł miesięcznie (roczne rozłożone na 12 miesięcy) i 6 213,50 zł rocznie.",
+      "Odnowienia w listopadzie: zapłacone 343,97 zł, do końca miesiąca jeszcze 72,99 zł.",
     ]);
-    // day 17 of 30
-    expect(t[2]).toBe("W kategoriach z limitem i stałych płatnościach wydane 1 127,87 zł z 2 136,96 zł. Równe tempo na dziś to 1 210,94 zł, czyli zapas 83,07 zł.");
-    expect(t).toContain("Subskrypcje: 12 aktywnych, razem 517,79 zł miesięcznie (roczne rozłożone na 12 miesięcy).");
-    expect(t).toContain("Kategoria „Jedzenie i zakupy”: 371,90 zł (33% wydatków), limit 1 000 zł, zostało 628,10 zł.");
-    expect(t).toContain("Kategoria „Rozrywka”: 166 zł (15% wydatków), limit 150 zł, przekroczony o 16 zł.");
-    expect(t).toContain("Kategoria „Stałe płatności”: 343,97 zł (30% wydatków), razem z odnowieniami do końca miesiąca 416,96 zł.");
-  });
-
-  it("an expense without a live category is still in the list", () => {
-    const d = moneyData();
-    const deleted = texts(moneyContext({ ...d, categories: d.categories.filter((c) => c.id !== "uni") }));
-    expect(deleted).toContain("Bez kategorii: 64 zł.");
-  });
-
-  it("never has transaction, account, subscription names, income or balances", () => {
-    const d = tripMoneyData();
-    const text = texts(moneyContext(d)).join("\n");
-    const secrets = [...d.txs.map((x) => x.description), ...d.accounts.flatMap((a) => [a.name, a.bank]), ...d.subs.subs.map((s) => s.name), "2 100", "3 480,20", "Lisboa Card"];
-    expect(secrets.filter((s) => text.includes(s))).toEqual([]);
   });
 });
 

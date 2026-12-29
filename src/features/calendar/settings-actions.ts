@@ -42,6 +42,6 @@ export async function saveCalendarSettings(patch: Partial<CalendarSettings>): Pr
   revalidatePath("/ustawienia/kalendarz");
   revalidatePath("/dzis");
   // the calendar switch for renewals
-  revalidatePath("/pieniadze/subskrypcje");
+  revalidatePath("/subskrypcje");
   return { ok: true };
 }
