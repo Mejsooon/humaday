@@ -1966,3 +1966,45 @@ describe("CalendarView — status in the block popover", () => {
     expect(screen.queryByRole("dialog", { name: "Algebra — niezrobione?" })).not.toBeInTheDocument();
   });
 });
+
+describe("CalendarView: hours of the week", () => {
+  const weekSection = () => screen.queryByRole("region", { name: /Tydzień/ });
+
+  it("counts what the grid shows and says what is hidden", () => {
+    const data = calendarData();
+    const hidden = { ...data, categories: data.categories.map((c) => (c.id === "c2" ? { ...c, hidden: true } : c)) };
+    const { unmount } = renderUi(data);
+    expect(weekSection()).toHaveTextContent(/plan 2 h/);
+    expect(weekSection()).not.toHaveTextContent(/ukrytych/);
+    unmount();
+    renderUi(hidden);
+    expect(weekSection()).toHaveTextContent(/bez ukrytych kategorii/);
+    expect(weekSection()).toHaveTextContent(/plan 1 h/);
+  });
+
+  it("the workouts switch takes them out of the hours", async () => {
+    saveCalendarSettings.mockResolvedValue({ ok: true });
+    renderUi({ ...calendarData(), sport: [templatePlan()] });
+    expect(weekSection()).toHaveTextContent(/plan 3,5 h/);
+    await userEvent.click(layerSwitch("Treningi"));
+    expect(weekSection()).toHaveTextContent(/bez treningów/);
+    expect(weekSection()).toHaveTextContent(/plan 2 h/);
+  });
+
+  it("a week ahead shows only the plan", () => {
+    render(<CalendarView view="tydzien" date="2026-11-18" today="2026-11-10" nowMinutes={600} data={calendarData()} />);
+    expect(weekSection()).toHaveTextContent(/plan 2 h/);
+    expect(weekSection()).not.toHaveTextContent(/zrobione/);
+    expect(screen.getByRole("button", { name: /↓/ })).toHaveTextContent("plan2 h");
+  });
+
+  it("only in the week view; an empty week has a sentence and no shortcut", () => {
+    const { rerender } = renderUi({ ...calendarData(), blocks: [] });
+    expect(weekSection()).toHaveTextContent("W tym tygodniu nie ma bloków.");
+    expect(screen.queryByRole("button", { name: /↓/ })).toBeNull();
+    rerender(<CalendarView view="dzien" date="2026-11-18" today="2026-11-17" nowMinutes={600} data={calendarData()} />);
+    expect(weekSection()).toBeNull();
+    rerender(agenda(calendarData()));
+    expect(weekSection()).toBeNull();
+  });
+});

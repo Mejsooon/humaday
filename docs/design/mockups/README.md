@@ -50,4 +50,4 @@ Tego samego dnia „Zapytaj” i nowy pasek boczny trafiły do pozostałych modu
 
 29.12 jasne przyciski zamiast czarnych (43 pliki): główny przycisk `#f1e2db` z ramką `#dcbfb2` i napisem `#2a1a14`, po najechaniu `#ead6cc`, zaznaczona opcja `#f8f1ed`, nieaktywny przycisk szary. Ciemne zostają kratki wyboru, znacznik „dziś”, dymki, powiadomienia na dole i dane na wykresach, a „Usuń” jest czerwone.
 
-29.12 tabela „Tydzień · godziny w blokach” przeniesiona z „Dziś” do widoku tygodnia w Kalendarzu, pod siatkę (czeka na akceptację Mejsona). Liczy ją `CMCalendar` z tych samych bloków co siatkę, a skrót „zrobione 8 h ↓” w rogu siatki do niej przewija. Nowe plansze: `CMCalendarPast` (poprzedni tydzień) i `CMCalendarWeekEmpty` (tydzień bez bloków). Na „Dziś” Nawyki mają numer 03.
+29.12 tabela „Tydzień · godziny w blokach” przeniesiona z „Dziś” do widoku tygodnia w Kalendarzu, pod siatkę (zaakceptowane). Liczy ją `CMCalendar` z tych samych bloków co siatkę, a skrót „zrobione 8 h ↓” w rogu siatki do niej przewija. Nowe plansze: `CMCalendarPast` (poprzedni tydzień) i `CMCalendarWeekEmpty` (tydzień bez bloków). Na „Dziś” Nawyki mają numer 03.
