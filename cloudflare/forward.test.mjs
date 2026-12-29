@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { forwardRequest } from "./forward.mjs";
+import { forwardRequest, redirectToHttps } from "./forward.mjs";
+
+describe("redirectToHttps", () => {
+  it("sends plain HTTP to the encrypted address", () => {
+    const response = redirectToHttps(new Request("http://trial.example.com/logowanie?a=1"));
+    expect([response?.status, response?.headers.get("location")]).toEqual([308, "https://trial.example.com/logowanie?a=1"]);
+  });
+
+  it("lets HTTPS through", () => {
+    expect(redirectToHttps(new Request("https://trial.example.com/logowanie"))).toBeNull();
+  });
+});
 
 describe("forwardRequest", () => {
   it("replaces trusted headers sent by a visitor", () => {
