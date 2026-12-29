@@ -658,7 +658,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .tc-p .mono{font-size:12.5px;color:#52525b}.tc-p>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc-p i{width:9px;height:9px;border-radius:50%;border:1.5px solid #a1a1aa;background:#fff;z-index:1}
 .tc-p:not(:last-child)::after{content:"";position:absolute;left:58px;top:50%;width:1px;height:100%;background:rgba(0,0,0,.12)}
-.tc-p.ps{color:#6b6b73}.tc-p.ps i{background:#a1a1aa}.tc-p.nx{font-weight:600}.tc-p.nx .mono{color:#0e7490}.tc-p.nx i{border-color:#0e7490;background:#0e7490}
+.tc-p.ps{position:relative;color:#6b6b73}.tc-p.ps i{background:#a1a1aa}.tc-p.nx{font-weight:600}.tc-p.nx .mono{color:#0e7490}.tc-p.nx i{border-color:#0e7490;background:#0e7490}
 .tc-l>li{display:flex;align-items:center;gap:12px;min-height:48px;padding:7px 0;border-top:1px solid var(--bd)}.tc-l>li:first-child{border-top:0}
 .tc-g .tc-l>li{min-height:40px;padding:6px 0}
 .tc-t{display:flex;flex-direction:column;flex:1;min-width:0}.tc-t b{font-weight:500}.tc-t .tc-nm{font-weight:600}.tc-t small{font-size:12.5px;line-height:17px;color:#6b6b73}
@@ -670,6 +670,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .tc-x{display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:8px;margin-top:16px}
 .tc-i{min-width:0;height:32px;padding:0 10px;border:1px solid var(--inp);border-radius:6px;background:#fff;font:inherit;font-size:13.5px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .tc-i:focus-visible{outline:none;border-color:#3f7350;box-shadow:0 0 0 3px rgba(63,115,80,.25)}
+.tc-pl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12.5px;color:#6b6b73}.tc-pc{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--inp);border-radius:6px;background:#fff;font:inherit;color:#18181b;cursor:pointer}.tc-pc:hover{background:#f6f6f6}.tc-pc[aria-pressed="true"]{border-color:#3f7350;background:#eef5f0}.tc-pc:focus-visible{outline:none;border-color:#3f7350;box-shadow:0 0 0 3px rgba(63,115,80,.25)}
 .tc-e{display:block;margin-top:6px;font-size:12.5px;color:#b42318}
 .tc-sk{display:flex;justify-content:space-between;gap:16px;margin:0;padding:12px 24px;border-top:1px solid var(--bd);font-size:13px;color:#6b6b73}.tc-sk a{font-weight:500;color:#2f5239;text-decoration:none}.tc-sk a:hover{text-decoration:underline}
 
@@ -908,7 +909,8 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
             <sc-if value="{{TC.fly}}" hint-placeholder-val="{{true}}"><div><span class="kk">Przed wyjściem · <b>{{TC.left}}</b></span><ul class="tc-l"><sc-for list="{{TC.todo}}" as="x" hint-placeholder-count="3"><li class="{{x.c}}"><sc-if value="{{x.ck}}" hint-placeholder-val="{{true}}"><button type="button" class="ck" aria-pressed="{{x.p}}" aria-label="{{x.lbl}}" onClick="{{x.tog}}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></sc-if><sc-if value="{{x.go}}" hint-placeholder-val="{{false}}"><i class="tc-dot" aria-hidden="true"></i></sc-if><span class="tc-t"><b>{{x.t}}</b><sc-if value="{{x.s}}" hint-placeholder-val="{{true}}"><small>{{x.s}}</small></sc-if></span><sc-if value="{{x.go}}" hint-placeholder-val="{{false}}"><a href="CMTrip.dc.html">{{x.go}}</a></sc-if></li></sc-for></ul></div></sc-if>
             <sc-if value="{{TC.on}}" hint-placeholder-val="{{false}}"><div><span class="kk">Wydatki · dziś <b>{{TC.today}}</b></span>
               <div class="tc-m"><span><b>{{TC.all}}</b> z {{TC.bud}}</span><span class="{{TC.restC}}">{{TC.rest}}</span></div><span class="{{TC.pC}}" role="progressbar" aria-label="Budżet wyjazdu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{TC.pN}}"><i style="{{TC.pS}}"></i></span>
-              <div class="tc-x"><input class="tc-i" placeholder="np. Kawa" aria-label="Nowy wydatek: nazwa" aria-invalid="{{TC.inv}}" value="{{TC.iN}}" onInput="{{TC.onN}}" onKeyDown="{{TC.key}}"><input class="tc-i" inputmode="decimal" placeholder="0 zł" aria-label="Nowy wydatek: kwota w zł" aria-invalid="{{TC.inv}}" value="{{TC.iV}}" onInput="{{TC.onV}}" onKeyDown="{{TC.key}}"><button type="button" class="btn s" onClick="{{TC.add}}">Dodaj</button></div>
+              <div class="tc-x"><input class="tc-i" placeholder="np. Kawa" aria-label="Nowy wydatek: nazwa" aria-invalid="{{TC.inv}}" value="{{TC.iN}}" onInput="{{TC.onN}}" onKeyDown="{{TC.key}}"><input class="tc-i" inputmode="decimal" placeholder="0 zł" aria-label="Nowy wydatek: kwota w zł" aria-invalid="{{TC.inv}}" value="{{TC.iV}}" onInput="{{TC.onV}}" onKeyDown="{{TC.key}}"><button type="button" class="btn s" onClick="{{TC.add}}">{{TC.addT}}</button></div>
+              <sc-if value="{{TC.hasPl}}" hint-placeholder-val="{{false}}"><div class="tc-pl"><span>Z planu:</span><button type="button" class="tc-pc" aria-pressed="{{TC.plP}}" onClick="{{TC.plGo}}">Pociąg do Sintry <span class="mono">≈ 18 zł</span></button></div></sc-if>
               <sc-if value="{{TC.err}}" hint-placeholder-val="{{false}}"><span class="tc-e" role="alert">{{TC.err}}</span></sc-if></div></sc-if>
           </div>
         </section></sc-if>
@@ -1507,20 +1509,21 @@ class Component extends DCLogic {
     // plan dnia z wyjazdu: wszystkie punkty, także te spoza Kalendarza
     const PTS = TM === 'fly' ? [[6 + 35 / 60, 'Lot WAW → LIS', 'TP1245 · lądowanie 10:20 w Lizbonie'], [10 + 20 / 60, 'Przylot, transfer metrem do Baixa', ''], [15, 'Zameldowanie, spacer po Alfamie', ''], [20, 'Kolacja: Time Out Market', '']] : TM === 'on' ? [[10, 'Pociąg do Sintry', ''], [12, 'Pałac Pena', 'Sintra · bilety opłacone'], [19, 'Powrót do Lizbony', '']] : [];
     const nxI = PTS.findIndex((x) => x[0] > NOW), nx = PTS[nxI] || [0, '', ''], inT = (h) => (h >= 1 ? Math.floor(h) + ' h ' : '') + Math.round(h % 1 * 60) + ' min';
-    const tcX = tcd.ex || 0, tcAll = 2771 + tcX, tcB = 3000, tcI = st.tcI || { n: '', v: '' }, tcErr = st.tcErr || '';
+    const tcX = tcd.ex || 0, tcAll = 2753 + tcX, tcB = 3000, tcI = st.tcI || { n: '', v: '' }, tcErr = st.tcErr || '';
     const TODO = (TM === 'soon' ? [['pay', 'Zapłać: Casa Alfama', '620 zł do pt. 12.02'], ['pack', 'Spakuj 6 rzeczy', 'gotowe 3 z 9', 'Lista'], ['plan', 'Dzień 4 bez planu', 'pn. 15.02', 'Zaplanuj']] : [['pay', 'Zapłać: Casa Alfama', '620 zł, dziś na miejscu'], ['k1', 'Spakuj: Ładowarka', ''], ['k2', 'Spakuj: Powerbank', '']])
       .map(([k, n, s, go]) => { const on = !!tcd[k], pay = k === 'pay'; return { t: n, s: on && pay ? '620 zł opłacone' : s, go: go || '', ck: !go, c: on ? 'dn' : '', p: on ? 'true' : 'false', lbl: pay ? (on ? 'Opłacone: Casa Alfama' : 'Oznacz jako opłacone: Casa Alfama') : (on ? 'Cofnij: ' : 'Odhacz: ') + n, tog: pay && on ? () => {} : () => tcSet({ [k]: !on }, on ? n + ' · cofnięte' : pay ? 'Opłacone: Casa Alfama, 620 zł' : n.replace('Spakuj: ', '') + ' · spakowane') }; });
     const tdL = TODO.filter((x) => !x.c).length;
     const addX = () => {
       const i = this.state.tcI || {}, n = (i.n || '').trim(), v = +String(i.v || '').replace(/\s/g, '').replace(',', '.');
       if (!n || !(v > 0)) return set({ tcErr: !n ? 'Wpisz, na co poszło.' : 'Wpisz kwotę w złotych, np. 24,50.' });
-      act({ tcd: Object.assign({}, tcd, { ex: tcX + v }), tcI: { n: '', v: '' }, tcErr: '' }, n + ' · ' + zl(v) + ' w wydatkach wyjazdu');
+      act({ tcd: Object.assign({}, tcd, { ex: tcX + v }, i.pt ? { train: true } : {}), tcI: { n: '', v: '' }, tcErr: '' }, i.pt ? 'Zapłacone: ' + n + ', ' + zl(v) : n + ' · ' + zl(v) + ' w wydatkach wyjazdu');
     };
     const TC = {
       k: TM === 'fly' ? 'dziś wylot · dzień 1 z 5' : 'dzień 3 z 5', time: fmt(nx[0]), n: nx[1], s: nx[2], in: 'za ' + inT(nx[0] - NOW), fly: TM === 'fly', on: TM === 'on',
       pts: PTS.map((x, i) => ({ tm: fmt(x[0]), n: x[1], c: 'tc-p' + (i < nxI ? ' ps' : i === nxI ? ' nx' : '') })),
       copy: () => act({}, 'Skopiowano kod QX7R2M'), todo: TODO, left: tdL ? 'zostało ' + tdL : 'wszystko gotowe',
-      today: zl(18 + tcX), all: zl(tcAll), bud: zl(tcB), rest: tcAll > tcB ? 'ponad budżet o ' + zl(tcAll - tcB) : 'wolne ' + zl(tcB - tcAll), restC: tcAll > tcB ? 'ov' : '', pC: tcAll / tcB >= 0.9 ? 'pg w' : 'pg', pS: 'width:' + Math.min(100, tcAll / tcB * 100).toFixed(1) + '%' + (tcAll > tcB ? ';background:#d1453b' : ''), pN: String(Math.min(100, Math.round(tcAll / tcB * 100))),
+      today: zl(tcX), all: zl(tcAll), bud: zl(tcB), rest: tcAll > tcB ? 'ponad budżet o ' + zl(tcAll - tcB) : 'wolne ' + zl(tcB - tcAll), restC: tcAll > tcB ? 'ov' : '', pC: tcAll / tcB >= 0.9 ? 'pg w' : 'pg', pS: 'width:' + Math.min(100, tcAll / tcB * 100).toFixed(1) + '%' + (tcAll > tcB ? ';background:#d1453b' : ''), pN: String(Math.min(100, Math.round(tcAll / tcB * 100))),
+      hasPl: TM === 'on' && !tcd.train, plP: tcI.pt ? 'true' : 'false', plGo: () => set({ tcI: tcI.pt ? { n: '', v: '' } : { n: 'Pociąg do Sintry', v: '18', pt: true }, tcErr: '' }), addT: tcI.pt ? 'Zapłać' : 'Dodaj',
       iN: tcI.n, iV: tcI.v, onN: (e) => { this.state.tcI = Object.assign({}, this.state.tcI || {}, { n: e.target.value }); }, onV: (e) => { this.state.tcI = Object.assign({}, this.state.tcI || {}, { v: e.target.value }); }, key: (e) => { if (e.key === 'Enter') addX(); }, add: addX, err: tcErr, inv: tcErr ? 'true' : 'false'
     };
     if (NH) ro.pop();

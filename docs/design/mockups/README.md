@@ -1,6 +1,6 @@
 # Makiety Humaday (wzorzec wyglądu)
 
-**Od 2026-12-10 wiążąca jest kanwa „Humaday Web Design”** (dawniej „Rhytm Data Design” i „Rhytm Web Design”, artefakt `9fcc947b-68e5-40ad-ac3a-fb108e022abb`). W tym katalogu leży jej komplet: 255 plików z ekranami na laptopa (bez telefonu), skopiowanych bez zmian. Starsze serie (`S2*`, `NW*`, `C*`, stare `CM*`, telefon `M*`/`MN*`, Trener) usunięto 10.12; są w historii gita.
+**Od 2026-12-10 wiążąca jest kanwa „Humaday Web Design”** (dawniej „Rhytm Data Design” i „Rhytm Web Design”, artefakt `9fcc947b-68e5-40ad-ac3a-fb108e022abb`). W tym katalogu leży jej komplet: 260 plików z ekranami na laptopa (bez telefonu), skopiowanych bez zmian. Starsze serie (`S2*`, `NW*`, `C*`, stare `CM*`, telefon `M*`/`MN*`, Trener) usunięto 10.12; są w historii gita.
 
 - Implementacja ma wyglądać i zachowywać się jak te ekrany: czytaj też skrypt na końcu pliku (klasa `Component`), nie tylko zrzut.
 - Pod każdą makietą na kanwie jest notatka „… — z czego się składa” (bloki shadcn / ReUI / Kibo / Magic UI). Notatki są tylko na kanwie (`project/canvas.json`).
@@ -15,7 +15,7 @@
 - **Kalendarz** (20): `CMCalendar`, `CMCalendarDay`, `CMCalendarMonth`, `CMBlockDialog`, `CMBlockProject`, `CMBlockTasks`, `CMScopeDialog`, `CMCategoryDialog`, `CMCalendarRenewal`, `CMCalendarTrip`, `CMDeleteBlockDialog`, `CMCalendarEntry`, `CMCalendarEntryNoHealth`, `CMCalendarBlock`, `CMCalendarWorkout`, `CMSlotMove`, `CMSlotDuplicate`, `CMSlotClash`, `CMSlotFull`, `CMPickSlot`
 - **Sport** (27): `CMSport`, `CMSportClosed`, `CMSportCalendar`, `CMRunDialog`, `CMRunWhen`, `CMRunHow`, `CMGymLog`, `CMExerciseDetail`, `CMWorkoutTemplates`, `CMActivityDialog`, `CMActivityWhen`, `CMActivityHow`, `CMGymSummary`, `CMGymDuplicate`, `CMSportEmpty`, `CMGymPlan`, `CMGymPlanWhat`, `CMGymPlanRun`, `CMGymPlanWhen`, `CMGymPlanEdit`, `CMSportPole`, `CMRunResult`, `CMRunResultHow`, `CMRunResultEarly`, `CMRunStats`, `CMExercises`, `CMExerciseNew`
 - **Nawyki i sen** (9): `CMHabits`, `CMHabitsClosed`, `CMHabitDetail`, `CMHabitDialog`, `CMHabitReading`, `CMSleepDialog`, `CMHabitsEmpty`, `CMHabitsArchive`, `CMHabitsEmptyNoHealth`
-- **Subskrypcje** (4, dawniej Pieniądze; od 29.12 bez miesiąca, kont, limitów i importu wyciągu, stare plansze są w historii gita): `CMMoneySubs`, `CMMoneySubsAdd`, `CMMoneySubsImport`, `CMMoneySubsCards`
+- **Wydatki** (9, dawniej Pieniądze; od 29.12 wydatki z kategoriami i subskrypcje, bez kont, przychodów, limitów i importu wyciągu, stare plansze są w historii gita): `CMMoney`, `CMMoneyAdd`, `CMMoneyCategory`, `CMMoneyPrev`, `CMMoneyEmpty`, `CMMoneySubs`, `CMMoneySubsAdd`, `CMMoneySubsImport`, `CMMoneySubsCards`
 - **Nauka** (13): `CMLearnBooks`, `CMLearnCourses`, `CMLearnBooksTable`, `CMLearnBooksAdd`, `CMLearnBooksFinish`, `CMLearnCourseSheet`, `CMLearnCoursesAdd`, `CMLearnCourseEdit`, `CMLearnCoursesList`, `CMLearnCoursesBlocks`, `CMLearnCoursesNoRead`, `CMLearnCourseTerm`, `CMLearnBooksGenres`
 - **Projekty** (12): `CMProjects`, `CMProject`, `CMProjectsBoard`, `CMProjectsAdd`, `CMProjectsBlocks`, `CMProjectsFinish`, `CMProjectsKeep`, `CMProjectsAreas`, `CMProjectList`, `CMProjectTask`, `CMProjectEdit`, `CMProjectsLimit`
 - **Hasła** (6): `CMPasswords`, `CMVaultLocked`, `CMVaultSetup`, `CMVaultReset`, `CMPasswordAdd`, `CMPasswordCategories`
