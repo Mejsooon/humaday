@@ -73,9 +73,9 @@ Wracamy od razu, gdy nie działa logowanie, zapis albo co najmniej dwa wejścia 
 ### 6. Po dwóch spokojnych tygodniach
 
 - [ ] Trasa zamieniona na Custom Domain, [zalecane, gdy aplikacja działa w całości w Workerze](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
-- [ ] `www` przekierowuje reguła w Cloudflare. Rekord i trasa `proba.humaday.app` usunięte.
-- [ ] Vercel wyłączony, **ale dopiero gdy telefon przejdzie na `humaday.app`.** Aplikacja w `mobile/` i programy starsze niż 0.7.0 mają na stałe wpisany `rhytm-v2.vercel.app`.
-- [ ] Stary klucz Supabase z Vercela unieważniony.
+- [x] `www` przekierowuje reguła w Cloudflare. Rekord i trasa `proba.humaday.app` usunięte (29.12).
+- [x] Vercel wyłączony (29.12, po wstrzymaniu telefonu), **ale dopiero gdy telefon przejdzie na `humaday.app`.** Aplikacja w `mobile/` i programy starsze niż 0.7.0 mają na stałe wpisany `rhytm-v2.vercel.app`.
+- [x] Stary klucz Supabase z Vercela unieważniony (29.12).
 
 **Przed pierwszą osobą w becie** stary adres ma już nie obsługiwać aplikacji, także przed upływem dwóch tygodni.
 
