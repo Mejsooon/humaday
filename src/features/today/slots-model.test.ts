@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Habit } from "@/features/habits/model";
-import { bestSlot, dayChoices, freeStarts, moveProposals, slotShort, todaySuggestions } from "./slots-model";
+import { bestSlot, freeStarts, moveProposals, slotShort, todaySuggestions } from "./slots-model";
 import type { OccStatus, TodayBlock } from "./status-model";
 
 const today = "2026-11-17"; // Tuesday
@@ -86,14 +86,8 @@ describe("freeStarts", () => {
   });
 });
 
-describe("dayChoices and slotShort", () => {
-  it("6 days with labels", () => {
-    const d = dayChoices(today);
-    expect(d).toHaveLength(6);
-    expect(d.slice(0, 3).map((x) => x.label)).toEqual(["dziś, wt 17.11", "jutro, śr 18.11", "czw 19.11"]);
-    expect(d[0].date).toBe(today);
-  });
-  it("slotShort", () => {
+describe("slotShort", () => {
+  it("the day and the hour in the chosen clock", () => {
     expect(slotShort(today, 1200, today, "12")).toBe("dziś, 8:00 PM");
     expect(slotShort("2026-11-18", 960, today, "24")).toBe("śr 18.11, 16:00");
   });

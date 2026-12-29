@@ -93,8 +93,8 @@ describe("the switch", () => {
     expect((await read("calendar")).status).toBe(200);
   });
 
-  it("the old address of the app does not get it", async () => {
-    expect((await rpc("tools/list", {}, tokenOf(), "rhytm-v2.vercel.app")).status).toBe(404);
+  it("another address of the app does not get it", async () => {
+    expect((await rpc("tools/list", {}, tokenOf(), "other.humaday.app")).status).toBe(404);
   });
 });
 

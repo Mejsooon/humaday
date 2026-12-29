@@ -8,8 +8,7 @@ import { evenAnswer } from "@/lib/auth/even-answer";
 import { isPasswordPwned } from "@/lib/auth/hibp";
 import type { Database } from "@/types/database";
 
-// The rules of the account forms, shared by the web's actions and the phone app (features/phone/account-functions.ts).
-// Each function returns null or the reason of a refusal; the caller has already checked the format of the data. Supabase
+// The rules of the account forms. Each function returns null or the reason of a refusal; the caller has already checked the format of the data. Supabase
 // checks Turnstile (Auth → Attack Protection), so calling its API directly does not get around it.
 
 type Client = SupabaseClient<Database>;
@@ -38,18 +37,6 @@ export async function siteOrigin(): Promise<string> {
     requestHeaders.get("x-forwarded-proto") ??
     (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
-}
-
-// Both addresses of the app. The old one stays for installed programs and phones that have it built in.
-const APP_ORIGINS = ["https://humaday.app", "https://rhytm-v2.vercel.app"];
-
-// Google must return to the address where the sign-in started, because the PKCE verifier is in that address's cookies.
-// The Host header can be forged, so it only chooses between the app's own addresses.
-export async function signInOrigin(): Promise<string> {
-  const main = await siteOrigin();
-  const requestHeaders = await headers();
-  const current = `https://${requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host")}`;
-  return APP_ORIGINS.includes(current) ? current : main;
 }
 
 const isRateLimit = (error: AuthError) => error.code === "over_request_rate_limit" || error.status === 429;

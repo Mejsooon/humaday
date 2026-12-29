@@ -34,7 +34,7 @@ import {
   saveDaySummary,
   setBlockStatus,
   undoFinishBlock,
-  undoMovedRest,
+  
 } from "./status-actions";
 
 const B1 = "b1000000-0000-4000-8000-000000000001";
@@ -739,24 +739,6 @@ describe("restoreOccurrence", () => {
     expect(result).toEqual({ ok: true });
     expect(changeOccurrence).not.toHaveBeenCalled();
     expect(tables.block_statuses.upsert).not.toHaveBeenCalled();
-  });
-});
-
-describe("undoMovedRest", () => {
-  const input = { blockId: B1, date: "2026-12-08", newId: NEW_BLOCK, dueDate: "2026-12-08", status: null };
-
-  it("takes every task of the new block back, then deletes the block", async () => {
-    tables.tasks = fakeTable({ data: [{ id: T1 }, { id: T2 }] });
-    expect(await undoMovedRest(input)).toEqual({ ok: true });
-    expect(tables.tasks.update).toHaveBeenCalledWith({ block_id: B1, occurrence_date: "2026-12-08", due_date: "2026-12-08" });
-    expect(tables.tasks.in).toHaveBeenCalledWith("id", [T1, T2]);
-    expect(tables.blocks.delete).toHaveBeenCalled();
-  });
-
-  it("the tasks could not be read → the block stays, because deleting it would delete them", async () => {
-    tables.tasks = fakeTable({ error: { message: "x" } });
-    expect((await undoMovedRest(input)).ok).toBe(false);
-    expect(tables.blocks.delete).not.toHaveBeenCalled();
   });
 });
 

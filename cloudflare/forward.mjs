@@ -1,5 +1,5 @@
 // The app trusts these headers (attempt limits per visitor, the address in redirects and the origin check of Server
-// Actions). On Vercel the platform sets them. Here only this file does, so a visitor's own values never get through.
+// Actions). Only this file sets them, so a visitor's own values never get through.
 const TRUSTED = ["x-real-ip", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-forwarded-port", "forwarded"];
 
 // One person has a whole /64 of IPv6 and can change the rest at will, so the attempt limit counts the network
@@ -10,7 +10,6 @@ function visitorAddress(ip) {
   return `${groups.slice(0, 4).join(":")}::`;
 }
 
-// Vercel does this by itself
 export function redirectToHttps(request) {
   const url = new URL(request.url);
   if (url.protocol === "https:") return null;

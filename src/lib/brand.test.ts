@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { APP_NAME, currentTitle } from "./brand";
 
 // The former name may stay only where changing it would break something: saved data, keys and cookies of the browser,
-// addresses, and what the server recognizes the desktop and phone apps by. Longer entries go first.
+// addresses, and what the server recognizes the desktop app by. Longer entries go first.
 const ALLOWED = [
   // The encryption of saved passwords and the name the password manager keeps the master password under
   "rhytm-secret:v",
@@ -36,15 +36,11 @@ const ALLOWED = [
   "rhytm:page",
   "rhytm:quick-add",
   "rhytm:search",
-  // The desktop and phone apps
+  // The desktop app
   "rhytm://auth/callback",
   "rhytmDesktop",
   "RhytmDesktop/",
-  "RhytmPhone/",
-  "x-rhytm-version",
-  "@rhytm/rhytm",
-  // The desktop program: its address, and what 0.5.1 and older left on the computer (desktop/e2e/packaged.spec.ts)
-  "rhytm-v2.vercel.app",
+  // The desktop program: what 0.5.1 and older left on the computer (desktop/e2e/packaged.spec.ts)
   "pl.rhytm.desktop",
   "was called Rhytm",
   '"appData"), "Rhytm"',

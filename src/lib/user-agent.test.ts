@@ -27,11 +27,6 @@ describe("describeUserAgent", () => {
     expect(describeUserAgent(`${CHROME_WINDOWS} RhytmDesktop/0.2.0`)).toEqual({ label: "Humaday · Windows", mobile: false });
   });
 
-  it("the phone app", () => {
-    expect(describeUserAgent("RhytmPhone/0.1.0 (iPhone)")).toEqual({ label: "Humaday · iPhone", mobile: true });
-    expect(describeUserAgent("RhytmPhone/0.1.0 (Android)")).toEqual({ label: "Humaday · Android", mobile: true });
-  });
-
   it("Chrome on Windows", () => {
     expect(describeUserAgent(CHROME_WINDOWS)).toEqual({
       label: "Chrome · Windows",

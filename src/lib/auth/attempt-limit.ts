@@ -30,7 +30,7 @@ async function takeAttempt(key: string, limit: Limit): Promise<boolean> {
   }
 }
 
-// Codes and links from e-mails, per visitor. x-real-ip is set by Vercel and a visitor cannot forge it there; without it
+// Codes and links from e-mails, per visitor. x-real-ip is set by the Worker (cloudflare/forward.mjs) and a visitor cannot forge it; without it
 // (locally and in CI) there is no limit.
 export async function takeVerification(): Promise<boolean> {
   const ip = (await headers()).get("x-real-ip");

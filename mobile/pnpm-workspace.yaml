@@ -1,2 +1,0 @@
-# Its own install: the web (and Vercel) must not download React Native
-nodeLinker: hoisted

@@ -526,7 +526,6 @@ describe("signInWithGoogle on two addresses", () => {
 
   it.each([
     ["humaday.app", "https://humaday.app"],
-    ["rhytm-v2.vercel.app", "https://rhytm-v2.vercel.app"],
     ["evil.com", "https://humaday.app"],
     ["humaday.app.evil.com", "https://humaday.app"],
     ["evil.com/humaday.app", "https://humaday.app"],
@@ -537,7 +536,7 @@ describe("signInWithGoogle on two addresses", () => {
   });
 
   it("e-mails keep the main address", async () => {
-    host.value = "rhytm-v2.vercel.app";
+    host.value = "evil.com";
     resendMock.mockResolvedValue({ error: null });
     await resendConfirmation("a@b.pl", "tok");
     expect(resendMock.mock.lastCall?.[0].options.emailRedirectTo).toBe("https://humaday.app/auth/confirm");

@@ -74,7 +74,7 @@ const COLUMNS = "id, kind, state, card, ops, undo, after, conversation_id, messa
 const VIEW_COLUMNS = "id, kind, state, card, ops, conversation_id, message_id, connection_id, created_at, state_at, applied_at";
 const KEPT_DAYS = 30;
 export const MAX_APPLIED_PER_DAY = 100;
-// A function that was killed leaves its state behind. Longer than any function of the app can run (300 s on Vercel), so
+// A function that was killed leaves its state behind. Longer than any function of the app can run (300 s), so
 // that a slow one cannot write after the plan was judged.
 const STALE_MS = 360_000;
 

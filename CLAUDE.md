@@ -22,7 +22,7 @@ Każda rozmowa zaczyna się od przeczytania dwóch plików:
 
 1. **Pełny redesign webu od A do Z** według makiet z kanwy, sekcja po sekcji, tylko układ na laptopa.
 2. **Potem aplikacja desktopowa w Electronie** (Windows i macOS), zbudowana z tego webu.
-3. **Telefon w Expo (iOS i Android)**, od decyzji Mejsona z 2026-12-24: osobna aplikacja w `mobile/` według artefaktu „Rhytm Mobile Design” (`3b7353cd-09e7-4264-94fd-95dd64c9899a`), który jest dla telefonu wiążący tak jak kanwa webu dla webu. Projekt i pakiety: `docs/superpowers/specs/2026-12-24-aplikacja-mobilna-design.md`.
+3. **Aplikacja na telefon wstrzymana** (decyzja Mejsona z 2026-12-29): nie ma jeszcze użytkowników, a każda zmiana w webie dokładała jej pracy. Kod `mobile/` i trasy `/api/telefon` są usunięte, zostają w historii gita (ostatni commit z nimi: `594f5bc6`). Makiety zostają na kanwach „Humaday Mobile Design”. Nie dopisuj niczego dla telefonu, dopóki Mejson do niego nie wróci.
 
 Web zostaje tylko na laptopa: widoków poniżej 800 px, makiet telefonu w `docs/design/mockups` i przebiegu `mobile` w e2e nadal nie ma.
 
@@ -34,7 +34,7 @@ Web zostaje tylko na laptopa: widoków poniżej 800 px, makiet telefonu w `docs/
   - scalanie do `main` tylko po słowach Mejsona „scal do main”, przez `git merge --no-ff`, z testami na połączonym kodzie;
   - **Bez pytania (od 2026-11-27):** po zielonych testach lokalnych Claude sam commituje, wypycha gałąź `feat/*` albo `docs/*` i otwiera pull request; czerwone CI poprawia sam. Do `main` scala dopiero po „scal do main”;
   - zdalne gałęzie usuwa Mejson.
-- **Migracje na produkcję wykonuje Mejson** (`pnpm exec supabase db push --remote`), po zielonym CI. Claude pisze migrację z testem pgTAP w `supabase/tests/` i podaje Mejsonowi gotowe polecenie oraz kolejność: przed wdrożeniem kodu na Vercel czy po nim. Kod pakietu z migracją, który nie działa na starej bazie, Claude scala dopiero po potwierdzeniu Mejsona, że migracja przeszła. Migracje usuwające dane (DELETE, DROP z danymi, zawężenie typu) opisuje wprost i podaje polecenie dopiero po wyraźnym potwierdzeniu Mejsona w rozmowie.
+- **Migracje na produkcję wykonuje Mejson** (`pnpm exec supabase db push --remote`), po zielonym CI. Claude pisze migrację z testem pgTAP w `supabase/tests/` i podaje Mejsonowi gotowe polecenie oraz kolejność: przed scaleniem kodu do `main` (samo się wdraża na Cloudflare) czy po nim. Kod pakietu z migracją, który nie działa na starej bazie, Claude scala dopiero po potwierdzeniu Mejsona, że migracja przeszła. Migracje usuwające dane (DELETE, DROP z danymi, zawężenie typu) opisuje wprost i podaje polecenie dopiero po wyraźnym potwierdzeniu Mejsona w rozmowie.
 - **Sekretów** (kluczy, haseł, tokenów) nie wpisuje się w czacie.
 - **Kod:**
   - **po angielsku** (decyzja Mejsona z 2026-12-17): nazwy plików, funkcji, zmiennych i typów, wewnętrzne identyfikatory (`id`, `data-*`, grupy CSS), tytuły testów oraz nowe migracje. Nazwy czytelne i pełne, jednoliterowe tylko w krótkich funkcjach;

@@ -569,7 +569,7 @@ export async function markPackingSeen(tripId: string): Promise<TripResult> {
 
 
 // Public map servers cut off our whole server for asking too often, so each account has a limit. shortcut: the counter
-// lives in the memory of one process, so each Vercel instance counts on its own; move it to a table or Redis when the
+// lives in the memory of one process, so each server instance counts on its own; move it to a table or Redis when the
 // map servers start to object
 const PER_MINUTE = 30;
 const ROUTES_PER_MINUTE = 60;

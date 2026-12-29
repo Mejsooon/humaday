@@ -41,25 +41,6 @@ export function fitView([[west, south], [east, north]]: MapBounds, { w, h }: Map
 }
 export const clampZoom = (zoom: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
 
-// Markers that would cover each other move apart, in pixels
-export function spreadMarks(marks: XY[], gap: number): XY[] {
-  const moved = marks.map((mark) => ({ ...mark }));
-  for (let round = 0; round < 12; round++)
-    for (let i = 1; i < moved.length; i++)
-      for (let j = 0; j < i; j++) {
-        const [a, b] = [moved[i], moved[j]];
-        const [dx, dy] = [a.x - b.x || 0.1, a.y - b.y];
-        const distance = Math.hypot(dx, dy);
-        if (distance >= gap) continue;
-        const push = (gap - distance) / 2 / distance;
-        a.x += dx * push;
-        a.y += dy * push;
-        b.x -= dx * push;
-        b.y -= dy * push;
-      }
-  return moved;
-}
-
 export const boundsOf = (points: LatLon[]): MapBounds | null =>
   points.length
     ? [

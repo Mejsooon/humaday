@@ -20,7 +20,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { dropSessionCookies, SHORT_SESSION_COOKIE } from "@/lib/supabase/session-cookie";
 import { isDesktopApp } from "@/lib/user-agent";
-import { confirmSignupCode, registerAccount, sendAccountMail, setConfirmedPassword, signInOrigin, signInRefusal } from "./account";
+import { confirmSignupCode, registerAccount, sendAccountMail, setConfirmedPassword, signInRefusal, siteOrigin } from "./account";
 
 export type AuthFormState = {
   status: "idle" | "error" | "success";
@@ -131,7 +131,7 @@ export async function signIn(
 // Signing in with Google: redirects to the provider, which returns to /auth/callback. The desktop app opens the
 // provider in the browser, so there the return page hands the code back to the app.
 export async function signInWithGoogle(formData: FormData): Promise<never> {
-  const origin = await signInOrigin();
+  const origin = await siteOrigin();
 
   const returnPath = isDesktopApp((await headers()).get("user-agent")) ? "/auth/desktop" : "/auth/callback";
 

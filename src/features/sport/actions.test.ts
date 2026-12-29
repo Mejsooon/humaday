@@ -35,7 +35,6 @@ import {
   saveTemplate,
   setExerciseBodyweight,
   updateSet,
-  copyWorkout,
   updateExercise,
 } from "./actions";
 import { moveSession } from "./session-actions";
@@ -103,7 +102,6 @@ describe("without a session", () => {
     ["addSet", () => addSet(SESSION, SQUAT)],
     ["deleteSets", () => deleteSets([SET])],
     ["moveExercise", () => moveExercise(SESSION, SQUAT, DEADLIFT)],
-    ["copyWorkout", () => copyWorkout(SESSION)],
     ["updateExercise", () => updateExercise(SQUAT, { rest_s: 60 })],
     [
       "saveTemplate",
@@ -871,32 +869,6 @@ describe("deleting a template", () => {
     tables.sport_sessions = [fakeTable({ data: [] }), fakeTable({ error: { message: "x" } })];
     expect(await deleteTemplate(TEMPLATE)).toMatchObject({ ok: false });
     expect((tables.workout_templates as Fake).delete).not.toHaveBeenCalled();
-  });
-});
-
-describe("copy and exercises", () => {
-  it("a workout copy has no entered values", async () => {
-    tables.sport_sessions = fakeTable({ single: { id: SESSION, title: "Push", start_local: "2026-11-11T17:00:00", template_id: TEMPLATE } });
-    tables.gym_sets = fakeTable({ data: [{ exercise_id: SQUAT, exercise_position: 1, set_no: 1, weight_kg: 60, reps: 5, set_type: "W", done: true }] });
-    expect(await copyWorkout(SESSION, "2026-11-25")).toEqual({ ok: true, id: SESSION });
-    expect((tables.sport_sessions as Fake).insert).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Push", start_local: "2026-11-25T17:00:00", template_id: TEMPLATE }),
-    );
-    expect((tables.gym_sets as Fake).insert).toHaveBeenCalledWith([
-      {
-        user_id: "u1",
-        session_id: SESSION,
-        exercise_id: SQUAT,
-        exercise_position: 1,
-        set_no: 1,
-        set_type: "W",
-        weight_kg: null,
-        reps: null,
-        duration_s: null,
-        distance_km: null,
-        done: false,
-      },
-    ]);
   });
 });
 

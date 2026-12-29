@@ -44,7 +44,7 @@ jobs:
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       # Testowe klucze Cloudflare Turnstile (zawsze przechodzą)
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
-      # Sekret HMAC ciasteczka resetu hasła — w CI stała wartość testowa (produkcja ma własny w Vercelu)
+      # Sekret HMAC ciasteczka resetu hasła — w CI stała wartość testowa (produkcja ma własny)
       RECOVERY_COOKIE_SECRET: ci-tylko-testy-recovery-secret-0123456789
       # Włącza testy wymagające lokalnego Supabase
       E2E_SUPABASE: "1"

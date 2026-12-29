@@ -3,7 +3,6 @@ import { createClient } from "@supabase/supabase-js";
 import * as webpush from "web-push";
 import { z } from "zod";
 
-import { isPhoneToken, sendToPhones } from "@/features/notifications/expo-push";
 import { currentTitle } from "@/lib/brand";
 
 // No `export const runtime`: with cacheComponents Next uses Node.js by default and rejects this export in a route
@@ -12,7 +11,7 @@ import { currentTitle } from "@/lib/brand";
 // Rows from claim_due_notifications (one per reminder and device pair); limits as in the database
 // (push_subscriptions_lengths) with room for the text
 const rowSchema = z.object({
-  endpoint: z.string().min(1).max(1000).refine((endpoint) => endpoint.startsWith("https://") || isPhoneToken(endpoint)),
+  endpoint: z.string().min(1).max(1000).startsWith("https://"),
   p256dh: z.string().min(1).max(1000),
   auth: z.string().min(1).max(1000),
   kind: z.string().min(1).max(50),
@@ -35,7 +34,7 @@ const BATCH_SIZE = 50;
 // Called by pg_cron/pg_net (dispatch_notifications in Supabase): body { notifications: [...] }, header Authorization:
 // Bearer <CRON_SECRET>. Response { sent, failed, removed }. pg_net waits for the response at most 10 s
 // (timeout_milliseconds) but does not repeat the request: the reminders are already marked in push_log. A longer send
-// (many batches) still continues on Vercel, and its result stays only in the function logs; the trace in the database
+// (many batches) still continues, and its result stays only in the server logs; the trace in the database
 // is net._http_response with a timeout error.
 export async function POST(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
@@ -90,14 +89,11 @@ export async function POST(request: Request) {
   }
   webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
 
-  const browsers = notifications.filter(({ endpoint }) => !isPhoneToken(endpoint));
-  const phones = sendToPhones(notifications.filter(({ endpoint }) => isPhoneToken(endpoint)));
-
   // In batches, so that hundreds at once do not open hundreds of connections
   const results: PromiseSettledResult<unknown>[] = [];
-  for (let start = 0; start < browsers.length; start += BATCH_SIZE) {
+  for (let start = 0; start < notifications.length; start += BATCH_SIZE) {
     const batch = await Promise.allSettled(
-      browsers.slice(start, start + BATCH_SIZE).map((n) =>
+      notifications.slice(start, start + BATCH_SIZE).map((n) =>
         webpush.sendNotification(
           { endpoint: n.endpoint, keys: { p256dh: n.p256dh, auth: n.auth } },
           JSON.stringify({ title: n.title, body: n.body, tag: n.tag, url: n.url }),
@@ -118,7 +114,7 @@ export async function POST(request: Request) {
       return;
     }
     failed += 1;
-    const endpoint = browsers[index].endpoint;
+    const endpoint = notifications[index].endpoint;
     const statusCode = (result.reason as { statusCode?: number })?.statusCode;
     // Logs contain only the status and the push server's origin, without keys, the endpoint path and the text
     let origin = "unknown";
@@ -134,11 +130,6 @@ export async function POST(request: Request) {
       expiredEndpoints.push(endpoint);
     }
   });
-
-  const toPhones = await phones;
-  sent += toPhones.sent;
-  failed += toPhones.failed;
-  expiredEndpoints.push(...toPhones.expired);
 
   let removed = 0;
   if (expiredEndpoints.length > 0) {

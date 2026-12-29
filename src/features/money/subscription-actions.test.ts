@@ -4,8 +4,7 @@ import { fakeTable } from "@/test-utils/fake-supabase";
 import { FIELDS, TIME_ZONE, row } from "./test-data";
 import type { SubscriptionRow } from "./subscriptions";
 
-const { getUser, from, rpc, revalidatePath, loadSubscriptions, syncRenewals, purgePageRows } = vi.hoisted(() => ({
-  purgePageRows: vi.fn(),
+const { getUser, from, rpc, revalidatePath, loadSubscriptions, syncRenewals } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
@@ -21,7 +20,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("./subscriptions", async (original) => ({ ...(await original<object>()), loadSubscriptions }));
-vi.mock("@/features/pages/actions", () => ({ purgePageRows }));
 vi.mock("./renewals-sync", () => ({ syncRenewals }));
 
 import {
@@ -31,7 +29,7 @@ import {
   setSubscriptionRemind,
   setTodayRenewals,
   undoAddSubscription,
-  undoImportSubscriptions,
+  
   undoSubscription,
   updateSubscription,
   type SubInput,
@@ -181,14 +179,6 @@ describe("adding", () => {
     expect(await undoAddSubscription(SUB)).toEqual({ ok: true });
     expect(tables.page_rows.delete).toHaveBeenCalled();
     expect(tables.page_rows.eq).toHaveBeenCalledWith("block_id", "block");
-  });
-
-  it("undoing an import deletes its rows, the renewals saved since and the kinds it added", async () => {
-    purgePageRows.mockResolvedValue({ ok: true });
-    expect(await undoImportSubscriptions([SUB], { [CARD]: ["new"] })).toEqual({ ok: true });
-    expect(tables.money_transactions.delete).toHaveBeenCalled();
-    expect(tables.money_transactions.in).toHaveBeenCalledWith("subscription_row_id", [SUB]);
-    expect(purgePageRows).toHaveBeenCalledWith("block", [SUB], [], { [CARD]: ["new"] });
   });
 
   it("the Today switch is saved in the profile", async () => {

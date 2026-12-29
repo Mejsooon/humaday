@@ -1,6 +1,6 @@
 name: Container
 
-# The web app outside Vercel: runs the e2e tests on the image with 1 GB of memory, and the Cloudflare Worker with it.
+# The web app as in production: runs the e2e tests on the image with 1 GB of memory, and the Cloudflare Worker with it.
 # Started by hand with "deploy", it puts the trial on Cloudflare instead.
 on:
   workflow_dispatch:
