@@ -18,7 +18,7 @@ import { weekdayOf } from "@/features/calendar/view-range";
 import { parseAmount } from "@/features/money/model";
 import { plPlural } from "@/features/sport/model";
 import type { TodayTripData } from "@/features/travel/load-travel";
-import { bookingName, dm, flightLegs, hoursText, localClock, nights, pointAt, timeText, tripCard, tripMoney, whenText, type TripTodo } from "@/features/travel/model";
+import { bookingName, dm, flightLegs, hoursText, localClock, nights, pointAt, pointPaid, timeText, tripCard, tripMoney, whenText, type TripTodo } from "@/features/travel/model";
 import { useTripSave } from "@/features/travel/use-trip-save";
 import { cn } from "@/lib/utils";
 import { CK } from "./day-flow";
@@ -33,7 +33,7 @@ const todoKey = (todo: TripTodo) => (todo.kind === "pay" ? todo.booking.id : tod
 function useTripCard(trip: TodayTripData, nowMin: number) {
   const { context } = trip;
   const { today } = trip.trip;
-  const save = useTripSave({ data: trip.trip.data, today, defaultAccountId: trip.defaultAccountId });
+  const save = useTripSave({ data: trip.trip.data, today });
   const { data } = save;
   const card = tripCard({ ...trip.trip, data, nowMin }, context.timezone);
   const money = (cents: number) => tripMoney(cents, context.currency);
@@ -51,7 +51,6 @@ function useTripCard(trip: TodayTripData, nowMin: number) {
   const todos = [...card.todo, ...checkedTodos].sort((a, b) => orderKey(a).localeCompare(orderKey(b)));
   const remember = (todo: TripTodo) => setCheckedOff((o) => [...o.filter((x) => todoKey(x.todo) !== todoKey(todo)), { day: today, todo }]);
 
-  const account = trip.accounts.find((a) => a.id === trip.defaultAccountId)?.name;
   const todoRows = todos.map((todo) => {
     const key = todoKey(todo);
     const done = !openKeys.has(key);
@@ -62,7 +61,7 @@ function useTripCard(trip: TodayTripData, nowMin: number) {
         <TodoRow
           key={key}
           t={`Zapłać: ${bookingName(title)}`}
-          s={done ? `${money(todo.left)} opłacone, ${data.trip.inMoney ? "w Pieniądzach" : "poza Pieniędzmi"}` : `${money(todo.left)}${dueText}`}
+          s={done ? `${money(todo.left)} opłacone` : `${money(todo.left)}${dueText}`}
           done={done}
           label={done ? `Opłacone: ${bookingName(title)}` : `Oznacz jako opłacone: ${bookingName(title)}`}
           // Only "Cofnij" in the toast reverts a payment: unchecking would also take away an earlier advance
@@ -71,7 +70,7 @@ function useTripCard(trip: TodayTripData, nowMin: number) {
               ? undefined
               : () => {
                   remember(todo);
-                  void save.payBooking(todo.booking.id, `Opłacone: ${bookingName(title)}, ${money(todo.left)}${data.trip.inMoney ? ` · w Pieniądzach${account ? ` z konta ${account}` : ""}` : ""}`);
+                  void save.payBooking(todo.booking.id, `Opłacone: ${bookingName(title)}, ${money(todo.left)}`);
                 }
           }
         />
@@ -194,7 +193,7 @@ export function TripDayCard({ trip, nowMin }: { trip: TodayTripData; nowMin: num
   const details = flight
     ? [flight.number, flight.endMin !== null && `lądowanie ${time(flight.endMin)}${flight.endDate > flight.date ? " (+1)" : ""}, ${flight.to.city}`]
     : point
-      ? [point.atStay ? data.trip.stay : point.place !== point.title && point.place, point.cost > 0 && `${money(point.cost)} w planie`]
+      ? [point.atStay ? data.trip.stay : point.place !== point.title && point.place, pointPaid(point.id, data.payments) ? "opłacone" : point.cost > 0 && `${money(point.cost)} w planie`]
       : [];
   const untimed = rows.filter((r) => r.startMin === null).map((r) => r.title);
 
@@ -303,7 +302,7 @@ export function TripDayCard({ trip, nowMin }: { trip: TodayTripData; nowMin: num
               const { today } = trip.trip;
               return save.addExpense(
                 { id, description, amount, ...(today < localClock(timezone, new Date()).today && { date: today }) },
-                `${description} · ${money(amount)}${data.trip.inMoney ? " w Pieniądzach, kategoria Podróże" : " w wydatkach wyjazdu"}`,
+                `${description} · ${money(amount)} w wydatkach wyjazdu`,
               );
             }}
           />
@@ -360,7 +359,7 @@ function Expenses({
         <span>
           <b className="font-semibold text-[#18181b]">{money(total)}</b> z {money(budget)}
         </span>
-        <span className={cn(overBudget && "text-[#b42318]")}>{overBudget ? `ponad budżet o ${money(total - budget)}` : `zostało ${money(budget - total)}`}</span>
+        <span className={cn(overBudget && "text-[#b42318]")}>{overBudget ? `ponad budżet o ${money(total - budget)}` : `wolne ${money(budget - total)}`}</span>
       </div>
       <Progress
         value={Math.min(100, Math.max(0, (total / budget) * 100))}

@@ -286,19 +286,19 @@ export async function loadSearchContext(): Promise<ContextResult> {
       const n = totals.active;
       const form = rowsForm(n);
       modules.push({
-        title: "Pieniądze",
+        title: "Subskrypcje",
         meta:
           n === 0
             ? "moduł"
             : `${n} ${form === "one" ? "aktywna subskrypcja" : form === "few" ? "aktywne subskrypcje" : "aktywnych subskrypcji"} · ${formatMoney(totals.monthly / 100)} ${profile.currency} / mies.`,
-        href: "/pieniadze",
+        href: "/subskrypcje",
       });
       const next = totals.next;
       if (next && next.days !== null && next.days <= RENEWAL_DAYS) {
         modules.push({
           title: next.name,
           meta: `Subskrypcje · ${formatMoney((next.price ?? 0) / 100)} ${profile.currency} · odnowienie ${next.days === 0 ? "dziś" : next.days === 1 ? "jutro" : `za ${next.days} dni`}`,
-          href: "/pieniadze/subskrypcje",
+          href: "/subskrypcje",
         });
       }
     }

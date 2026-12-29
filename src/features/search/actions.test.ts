@@ -144,7 +144,7 @@ describe("searchAll", () => {
   });
 
   it("money module: found by its name and by the former subscriptions page, always as one entry", async () => {
-    const moduleGroup = { title: "Moduły", items: [{ title: "Pieniądze", meta: "moduł", href: "/pieniadze" }] };
+    const moduleGroup = { title: "Moduły", items: [{ title: "Subskrypcje", meta: "moduł", href: "/subskrypcje" }] };
     for (const query of ["Pieni", "pieniadze", "PIENIĄDZE"]) expect([query, await searchAll(query)]).toEqual([query, { ok: true, groups: [moduleGroup] }]);
     tables.pages = fakeTable({ data: [{ id: SYSTEM_PAGE, title: "Subskrypcje", is_system: true, hidden: false, template_key: "subscriptions", page_blocks: [] }] });
     expect(await searchAll("subskr")).toEqual({ ok: true, groups: [moduleGroup] });

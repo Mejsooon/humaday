@@ -21,6 +21,7 @@ export type TripTab = "up" | "past" | "all";
 const TH =
   "h-10 border-b border-black/[.07] bg-[#fafafa] px-4 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-5";
 const TD = "h-[76px] border-t border-black/[.07] px-4 py-0 group-first/row:border-t-0 first:pl-6 last:pr-5 last:pl-0";
+const barWidth = (value: number, budget: number) => `${Math.max(0, Math.min(100, (value / budget) * 100))}%`;
 const VALUE = "block truncate text-sm leading-5 tabular-nums";
 const CAPTION = "block truncate text-[13px] leading-[18px] text-muted-foreground";
 
@@ -176,10 +177,11 @@ export function TripsTable({
                     <td className={TD}>
                       <span className="mb-2 flex items-baseline justify-between gap-3">
                         <span className={VALUE}>{`${amountText(money.total)} z ${tripMoney(trip.budget, currency)}`}</span>
-                        <small className={cn(CAPTION, "flex-none", money.left < 0 && "text-[#b42318]")}>{money.left < 0 ? `ponad o ${left}` : `${isPast ? "zostało" : "zostaje"} ${left}`}</small>
+                        <small className={cn(CAPTION, "flex-none", money.left < 0 && "text-[#b42318]")}>{money.left < 0 ? `ponad o ${left}` : `${isPast ? "zostało" : "wolne"} ${left}`}</small>
                       </span>
-                      <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-black/[.06]">
-                        <i className="block h-full rounded-full bg-(--tc)" style={{ width: `${Math.max(0, Math.min(100, (money.total / trip.budget) * 100))}%` }} />
+                      <span aria-hidden="true" className="relative block h-2 overflow-hidden rounded-full bg-black/[.06]">
+                        <i className="absolute inset-y-0 left-0 rounded-full bg-(--tc) opacity-35" style={{ width: barWidth(money.total, trip.budget) }} />
+                        <i className="absolute inset-y-0 left-0 rounded-full bg-(--tc)" style={{ width: barWidth(money.paid, trip.budget) }} />
                       </span>
                     </td>
                     <td className={cn(TD, "text-right")}>
@@ -187,8 +189,7 @@ export function TripsTable({
                     </td>
                     <td className={TD} onClick={(e) => e.stopPropagation()}>
                       <span className="flex justify-end">
-                        {/* modal={false}: a modal menu would block the delete dialog opened from it */}
-                        <DropdownMenu modal={false}>
+                        <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button data-remove={trip.id} variant="ghost" size="icon-sm" aria-label={`Więcej: ${trip.title}`} className="rounded-md text-[#18181b]">
                               <Ellipsis aria-hidden="true" />

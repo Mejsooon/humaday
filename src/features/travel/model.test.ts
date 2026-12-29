@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { CURRENCY_SYMBOLS } from "@/features/money/model";
 import { cityCode } from "./airports";
 import {
-  awayTimezone, blockEnd, bookingMoney, bookingsOutside, calendarCount, dayPoints, dayRoute, emptyDays, flightLegs, hasMap, kmText, legText, lostPoints, mapMarks, missingRoutes, nearestTrip, nextPayments, parseDay, parseTime, placeKey, pointNumbers, rangeLong,
-  rangeText, skipPreview, stayRows, todayTrip, tripBudget, tripCard, tripEvents, tripHome, tripMode, tripSkips, tripSummary, tzShift, whenText, withStays, type PayForm, type TripBooking, type TripData, type TripPayment,
+  awayTimezone, blockEnd, bookingMoney, bookingsOutside, calendarCount, dayPoints, dayRoute, emptyDays, flightLegs, hasMap, kmText, legText, lostPoints, mapMarks, missingRoutes, nearestTrip, nextPayments, otherExpenses, parseDay, parseTime, placeKey, pointNumbers, pointPaid, rangeLong,
+  rangeText, skipPreview, stayRows, todayTrip, tripBudget, tripCard, tripEvents, tripHome, tripMode, tripMoney, tripSkips, tripSummary, tzShift, whenText, withStays, type PayForm, type TripBooking, type TripData, type TripPayment,
 } from "./model";
 import { itemNote, TEMPLATES, templateItems } from "./packing";
 import { gdansk, copenhagen, lisbon, newYork, schedule, tatras, TODAY, travelBase, travelData } from "./test-data";
@@ -69,7 +70,46 @@ describe("trip", () => {
 
 describe("money", () => {
   it("Lisbon: 2,973 of 3,000 PLN, 820 PLN due", () => {
-    expect(tripBudget(lisbon())).toEqual({ bookings: toCents(2500), plan: toCents(384), other: toCents(89), total: toCents(2973), left: toCents(27), paidBookings: toCents(1680), paid: toCents(1769), due: toCents(820) });
+    expect(tripBudget(lisbon())).toEqual({ bookings: toCents(2500), plan: toCents(384), other: toCents(89), total: toCents(2973), left: toCents(27), paidBookings: toCents(1680), paid: toCents(1769), due: toCents(820), duePlan: toCents(384), planned: toCents(1204) });
+  });
+
+  it("spent and planned add up to the cost, and with what is left to the budget, in every currency", () => {
+    const pay = (id: string, zloty: number, over: Partial<TripPayment>): TripPayment => ({ id, bookingId: null, amount: Math.round(zloty * 100), date: "2026-11-15", description: "", createdAt: "2026-11-15T10:00:00Z", ...over });
+    const changes: Record<string, (d: TripData) => void> = {
+      "as planned": () => {},
+      "a paid point": (d) => d.payments.push(pay("x", 42.5, { pointId: "lis-p3" })),
+      "a paid point without an estimate": (d) => d.payments.push(pay("x", 12.34, { pointId: "lis-p5" })),
+      "a refund": (d) => d.payments.push(pay("x", -100, { bookingId: "lis-lot" })),
+      "a refunded deposit": (d) => d.payments.push(pay("x", -300, { bookingId: "lis-casa" })),
+      "an overpayment": (d) => d.payments.push(pay("x", 1000.01, { bookingId: "lis-casa" })),
+      "an overpayment partly refunded": (d) => d.payments.push(pay("x", 1000, { bookingId: "lis-casa" }), pay("y", -80, { bookingId: "lis-casa" })),
+      "a payment left by a deleted booking": (d) => {
+        d.bookings = d.bookings.filter((b) => b.id !== "lis-lot");
+        d.payments = d.payments.map((p) => (p.bookingId === "lis-lot" ? { ...p, bookingId: null, cancelled: true } : p));
+      },
+      "over the budget": (d) => d.payments.push(pay("x", 5000, {})),
+    };
+    for (const [name, change] of Object.entries(changes)) {
+      const d = lisbon();
+      change(d);
+      const m = tripBudget(d);
+      expect(m.paid + m.planned, name).toBe(m.total);
+      expect(m.bookings + m.plan + m.other, name).toBe(m.total);
+      expect(m.total + m.left, name).toBe(d.trip.budget);
+      // Spent is exactly the sum of the payments, whatever they are for
+      expect(m.paid, name).toBe(d.payments.reduce((a, p) => a + p.amount, 0));
+      for (const currency of Object.values(CURRENCY_SYMBOLS)) expect(tripMoney(m.paid, currency), name).toBe(tripMoney(m.paid, "zł").replace("zł", currency));
+    }
+  });
+
+  it("a paid point counts once: the real amount instead of the estimate", () => {
+    const d = lisbon();
+    // Dinner: 140 planned, 162.50 paid
+    d.payments.push({ id: "x", bookingId: null, pointId: "lis-p3", amount: 16250, date: "2026-11-15", description: "", createdAt: "2026-11-15T10:00:00Z" });
+    expect(tripBudget(d)).toMatchObject({ plan: toCents(406.5), duePlan: toCents(244), other: toCents(89), paid: toCents(1931.5), total: toCents(2995.5), left: toCents(4.5) });
+    expect(pointPaid("lis-p3", d.payments)).toEqual({ amount: 16250, date: "2026-11-15" });
+    expect(pointPaid("lis-p4", d.payments)).toBeNull();
+    expect(otherExpenses(d.payments).map((p) => p.id)).toEqual(["lis-t3", "lis-t4"]);
   });
 
   it("the number of people changes the cost and the rest", () => {
@@ -79,20 +119,20 @@ describe("money", () => {
   });
 
   const b = { ...lisbon().bookings[1], price: toCents(100) };
-  const payment = (id: string, amount: number, date = "2026-11-14"): TripPayment => ({ id, bookingId: b.id, amount, date, accountId: "a", description: "", createdAt: `${date}T10:00:00Z` });
+  const payment = (id: string, amount: number, date = "2026-11-14"): TripPayment => ({ id, bookingId: b.id, amount, date, description: "", createdAt: `${date}T10:00:00Z` });
 
-  it("a refund lowers the cost, an overpayment does not", () => {
+  it("a refund lowers the cost, and an overpayment is spent until it is refunded", () => {
     expect(bookingMoney(b, 2, [payment("1", toCents(100)), payment("2", -toCents(30))])).toMatchObject({ cost: toCents(70), left: 0, net: toCents(70), over: 0 });
-    // The price fell from 150 to 100: 50 overpaid, refunding it does not change the cost of 100
-    expect(bookingMoney(b, 2, [payment("1", toCents(150))])).toMatchObject({ cost: toCents(100), left: 0, over: toCents(50) });
+    // The price fell from 150 to 100: 50 overpaid
+    expect(bookingMoney(b, 2, [payment("1", toCents(150))])).toMatchObject({ cost: toCents(150), left: 0, over: toCents(50) });
     expect(bookingMoney(b, 2, [payment("1", toCents(150)), payment("2", -toCents(50))])).toMatchObject({ cost: toCents(100), left: 0, over: 0 });
   });
 
   it("an edit keeps the payments and adds only the rest", () => {
-    const pay: PayForm = { mode: "paid", date: TODAY, accountId: "k", deposit: 0 };
+    const pay: PayForm = { mode: "paid", date: TODAY, deposit: 0 };
     const run = (old: TripPayment[], gross: number, p: Partial<PayForm>) => nextPayments({ id: "b", title: "Casa Alfama · 4 noce" }, old, gross, { ...pay, ...p }, () => "n", "teraz");
     const previous = payment("1", toCents(300));
-    expect(run([], toCents(920), {})).toMatchObject([{ amount: toCents(920), description: "Casa Alfama · 4 noce", accountId: "k" }]);
+    expect(run([], toCents(920), {})).toMatchObject([{ amount: toCents(920), description: "Casa Alfama · 4 noce" }]);
     expect(run([previous], toCents(920), {})).toMatchObject([previous, { id: "n", amount: toCents(620), description: "Casa Alfama, reszta" }]);
     expect(run([], toCents(920), { mode: "deposit", deposit: toCents(300) })).toMatchObject([{ amount: toCents(300), description: "Casa Alfama, zaliczka" }]);
     expect(run([previous], toCents(920), { mode: "deposit", deposit: toCents(200) })).toMatchObject([{ id: "1", amount: toCents(200) }]);
@@ -358,15 +398,15 @@ describe("today card", () => {
   it("before the landing destination points count in destination time, and a point before the departure in home time", () => {
     const d = newYork();
     // 15:00 in Warsaw is 09:00 in New York
-    expect(cardAt("2027-02-12T14:00:00Z", d)).toMatchObject({ away: false, nowMin: h("15:00"), next: { title: "Meldunek" }, nextIn: 330, spentToday: toCents(5) });
+    expect(cardAt("2027-02-12T14:00:00Z", d)).toMatchObject({ away: false, nowMin: h("15:00"), next: { title: "Meldunek" }, nextIn: 330, spentToday: 0 });
     expect(cardAt("2027-02-12T14:00:00Z", d)?.rows.map((r) => r.past)).toEqual([true, true, false, false]);
     expect(cardAt("2027-02-12T06:30:00Z", d)).toMatchObject({ phase: "fly", next: { title: "Taksówka na lotnisko" }, nextIn: 30 });
     // 14:40 in New York, after the landing
-    expect(cardAt("2027-02-12T19:40:00Z", d)).toMatchObject({ away: true, next: { title: "Broadway" }, nextIn: 80, spentToday: toCents(45) });
+    expect(cardAt("2027-02-12T19:40:00Z", d)).toMatchObject({ away: true, next: { title: "Broadway" }, nextIn: 80, spentToday: 0 });
   });
 
   it("during the trip: destination time and expenses", () => {
-    expect(cardAt("2027-02-14T11:20:00Z")).toMatchObject({ phase: "on", day: 3, nowMin: h("11:20"), away: true, next: { title: "Pałac Pena" }, spentToday: toCents(18), money: { total: toCents(2973) } });
+    expect(cardAt("2027-02-14T11:20:00Z")).toMatchObject({ phase: "on", day: 3, nowMin: h("11:20"), away: true, next: { title: "Pałac Pena" }, spentToday: 0, money: { total: toCents(2973) } });
   });
 });
 

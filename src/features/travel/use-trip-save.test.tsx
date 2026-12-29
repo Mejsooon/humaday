@@ -52,7 +52,7 @@ it("a failed save reverts the change on screen and says why", async () => {
   const release = holdBack(actions.deletePoint, { ok: false, message: "Nie ma już takiego punktu planu." });
   const { result } = renderHook(() => useTripSave(tripPage()));
   let saving: Promise<boolean>;
-  await act(async () => void (saving = result.current.deletePoint("lis-p1", "Usunięto")));
+  await act(async () => void (saving = result.current.deletePoint("lis-p1", false, "Usunięto")));
   expect(result.current.data.points.some((p) => p.id === "lis-p1")).toBe(false);
   await act(async () => release[0]());
   expect(await saving!).toBe(false);
@@ -115,7 +115,7 @@ it("a new booking has the id the database will save it under from the start", as
   holdBack(actions.saveBooking);
   const { result } = renderHook(() => useTripSave(tripPage()));
   const base = lisbon().bookings[1];
-  const newBooking = { ...base, id: "from-browser", pay: { mode: "paid" as const, date: "2026-11-17", accountId: "acc-karta", deposit: 0 } };
+  const newBooking = { ...base, id: "from-browser", pay: { mode: "paid" as const, date: "2026-11-17", deposit: 0 } };
   await act(async () => void result.current.saveBooking(newBooking, null));
   expect(result.current.data.bookings.at(-1)?.id).toBe("from-browser");
   expect(result.current.data.payments.at(-1)?.bookingId).toBe("from-browser");

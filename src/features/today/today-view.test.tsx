@@ -284,7 +284,7 @@ describe("TodayView — blocks under the buttons", () => {
   it("without data a button is disabled and says why; with the setting off it is gone", () => {
     const { rerender } = render(<TodayView data={{ ...todayData(), renewals: { due: [], hasAny: false } }} name="Mejson" />);
     expect(screen.getByRole("button", { name: "Odnowienia" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Odnowienia" })).toHaveAttribute("title", "Pojawią się, gdy dodasz subskrypcje w Pieniądzach");
+    expect(screen.getByRole("button", { name: "Odnowienia" })).toHaveAttribute("title", "Pojawią się, gdy dodasz subskrypcje");
     expect(screen.getByRole("button", { name: "Wniosek" })).toBeDisabled();
     rerender(<TodayView data={{ ...todayData(), renewals: null }} name="Mejson" />);
     expect(screen.queryByRole("button", { name: "Odnowienia" })).not.toBeInTheDocument();

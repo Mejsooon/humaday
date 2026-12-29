@@ -135,7 +135,7 @@ function InsightActions({ insight: { n, best, evening }, children }: { insight: 
   );
 }
 
-const RENEWALS_HREF = "/pieniadze/subskrypcje";
+const RENEWALS_HREF = "/subskrypcje";
 const dayName = (days: number | null) => (days === 0 ? "dziś" : "jutro");
 
 function RenewalsPanel({ renewals: { due, hasAny }, currency }: { renewals: NonNullable<TodayData["renewals"]>; currency: string }) {
@@ -143,7 +143,7 @@ function RenewalsPanel({ renewals: { due, hasAny }, currency }: { renewals: NonN
     <HeadingPanel
       label="Odnowienia"
       count={due.length}
-      emptyReason={due.length ? undefined : hasAny ? "Brak odnowień z przypomnieniem dziś i jutro" : "Pojawią się, gdy dodasz subskrypcje w Pieniądzach"}
+      emptyReason={due.length ? undefined : hasAny ? "Brak odnowień z przypomnieniem dziś i jutro" : "Pojawią się, gdy dodasz subskrypcje"}
       title={
         <>
           <b>Odnowienia</b> · {[...new Set(due.map((s) => dayName(s.days)))].join(" i ")}

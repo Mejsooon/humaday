@@ -32,7 +32,7 @@ test("Free with 3 modules: the fourth opens the limit dialog instead of saving",
   window.addEventListener(LIMIT_EVENT, limit, { once: true });
   render(<AddModuleMenu modules={["nauka", "projekty", "podroze"]} plan="free" />);
   await user.click(screen.getByRole("button", { name: "Dodaj moduł" }));
-  await user.click(screen.getByRole("menuitem", { name: /Pieniądze/ }));
+  await user.click(screen.getByRole("menuitem", { name: /Subskrypcje/ }));
   expect(limit).toHaveBeenCalled();
   expect(setModule).not.toHaveBeenCalled();
 });

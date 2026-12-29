@@ -120,8 +120,6 @@ describe("startContext", () => {
     vi.mocked(loadHabitsPage).mockResolvedValue(
       habitsData({ habits: many(20, (i) => habit(`h${i}`, long)), checks: many(30, (i) => ({ habitId: "h0", date: back(i) })), sleepLogs: many(30, (i) => night(back(i), i % 2 ? "23:00" : "01:00", "07:00", long.repeat(3))) }),
     );
-    const money = moneyData();
-    vi.mocked(loadMoney).mockResolvedValue({ ...money, categories: many(40, (i) => ({ ...money.categories[0], id: `c${i}`, name: long })), limits: many(40, (i) => ({ categoryId: `c${i}`, month: "2026-11", amount: 1000 })) });
     vi.mocked(loadLearn).mockResolvedValue(learnData({ books: many(40, (i) => makeBook({ id: `b${i}`, title: long, author: long, status: "now" })) }));
     vi.mocked(loadFood).mockResolvedValue(foodData({ entries: many(30, (i) => entry(back(i), "br", "ow", 1, "eaten")) }));
     const trip = lisbon();

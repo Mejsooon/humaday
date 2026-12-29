@@ -218,20 +218,13 @@ describe("what the person has not shared", () => {
     expect(await confirm(id, withSleep)).toMatchObject({ isError: false });
   });
 
-  it("travel and money do not name things of closed modules", async () => {
+  it("travel does not name things of closed modules", async () => {
     seedTravelAccount(db as never);
     const travel = { sources: ["travel" as const], changeModules: ["travel" as const] };
     const trip = `#${TRIP.slice(0, 8)}`;
     const kept = await act("save_trip", { id: trip, keep: ["x"] }, travel);
     expect(kept.text).toContain("Nie ma stałego zajęcia");
     expect(kept.text).not.toMatch(/Angielski|Nauka|Klatka/);
-    const paid = await act("add_trip_expense", { trip, name: "Bilet", amount: 5, account: "x" }, travel);
-    expect(paid.text).toContain("Nie ma konta");
-    expect(paid.text).not.toMatch(/Karta|Oszcz/);
-    const money = { sources: ["money" as const], changeModules: ["money" as const] };
-    const linked = await act("save_transaction", { amount: 5, name: "Bilet", trip: "x" }, money);
-    expect(linked.text).toContain("Podróże są niedostępne");
-    expect(linked.text).not.toContain("Lizbona");
   });
 });
 
@@ -261,6 +254,6 @@ it("changes of apps do not use up the limit of the assistant", async () => {
 it("the instruction names only what may be changed", () => {
   expect(instructionsFor({ changeModules: [] })).toContain("tylko czytać");
   const text = instructionsFor({ changeModules: ["money"] });
-  expect(text).toContain("Zmieniać możesz tylko: Pieniądze.");
+  expect(text).toContain("Zmieniać możesz tylko: Subskrypcje.");
   expect(text).toContain("confirm");
 });

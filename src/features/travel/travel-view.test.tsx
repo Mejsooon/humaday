@@ -76,23 +76,12 @@ describe("entry from Ctrl K (`?nowy=1`)", () => {
 });
 
 describe("deleting a trip", () => {
-  it("without payments it does not ask, and undo restores the trip", async () => {
+  it("happens at once, and undo restores the trip", async () => {
     const user = renderView();
     await remove(user, "Tatry");
-    expect(actions.deleteTrip).toHaveBeenCalledWith("tat", null);
+    expect(actions.deleteTrip).toHaveBeenCalledWith("tat");
     fireEvent.click(await screen.findByRole("button", { name: "Cofnij" }));
     expect(actions.restoreTrip).toHaveBeenCalledWith("tat");
-  });
-
-  it("with payments it asks what to do with them; cancel deletes nothing", async () => {
-    const user = renderView();
-    await remove(user, "Lizbona");
-    await user.click(screen.getByRole("button", { name: "Anuluj" }));
-    expect(actions.deleteTrip).not.toHaveBeenCalled();
-    await remove(user, "Lizbona");
-    await user.click(screen.getByRole("button", { name: /zostaw zapłaty/ }));
-    expect(actions.deleteTrip).toHaveBeenCalledWith("lis", "keep");
-    expect(await screen.findByText(/zapłaty zostają w Pieniądzach/)).toBeVisible();
   });
 
   it("after deleting by keyboard the focus moves to the next trip, and after the last one to the new trip button", async () => {
@@ -108,14 +97,6 @@ describe("deleting a trip", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Więcej: Gdańsk" })).toHaveFocus());
     await removeByKeyboard("Gdańsk");
     await waitFor(() => expect(screen.getByRole("button", { name: "Nowy wyjazd" })).toHaveFocus());
-  });
-
-  it("does not ask about payments of a trip outside money", async () => {
-    const outsideMoney = lisbon();
-    outsideMoney.trip.inMoney = false;
-    const user = renderView(travelData([outsideMoney, tatras()]));
-    await remove(user, "Lizbona");
-    expect(actions.deleteTrip).toHaveBeenCalledWith("lis", null);
   });
 });
 
@@ -156,7 +137,7 @@ describe("new trip", { timeout: 15_000 }, () => {
     await user.click(screen.getByRole("button", { name: "Utwórz wyjazd" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/podroze/nowy"));
     expect(actions.createTrip).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Kopenhaga", start: "2027-04-23", end: "2027-04-26", budget: 250050, people: 2, inCalendar: true, inMoney: true, keep: ["Czytanie"], oneOff: [{ id: "b-raz", action: "move" }] }),
+      expect.objectContaining({ title: "Kopenhaga", start: "2027-04-23", end: "2027-04-26", budget: 250050, people: 2, inCalendar: true, keep: ["Czytanie"], oneOff: [{ id: "b-raz", action: "move" }] }),
     );
     fireEvent.click(await screen.findByRole("button", { name: "Cofnij" }));
     expect(actions.undoCreateTrip).toHaveBeenCalledWith({ id: "nowy", blocks: [] });

@@ -38,30 +38,18 @@ const cost = () => screen.getByRole("group", { name: "Koszt" }).textContent!.rep
 it("an edit shows the next renewal and does not send it unchanged", async () => {
   // An anchor on the 31st: the dialog shows 30.11, and an unchanged date comes back the same, so the action leaves the
   // anchor alone
-  const user = openDialog("Netflix", { accountId: "personal", anchor: "2026-08-31", next: "2026-11-30", days: 13 });
+  const user = openDialog("Netflix", { anchor: "2026-08-31", next: "2026-11-30", days: 13 });
   expect(screen.getByRole("button", { name: /^Data: .*30\.11/ })).toBeInTheDocument();
   const price = screen.getByLabelText("Cena");
   await user.clear(price);
   await user.type(price, "49,99");
   await save(user);
   expect(actions.updateSubscription).toHaveBeenCalledWith("s1", {
-    name: "Netflix", price: 4999, cycle: "month", next: "2026-11-30", kindId: "Rozrywka", remind: true, accountId: "personal",
+    name: "Netflix", price: 4999, cycle: "month", next: "2026-11-30", kindId: "Rozrywka", remind: true,
   });
   expect(onClose).toHaveBeenCalled();
   await clickUndo();
   expect(actions.undoSubscription).toHaveBeenCalledWith(undo);
-});
-
-it("without an assigned account the default one shows, and it is saved only after a click", async () => {
-  const user = openDialog("Netflix");
-  const cardRadio = screen.getByRole("radio", { name: "Karta" });
-  expect(cardRadio).toBeChecked();
-  actions.updateSubscription.mockResolvedValueOnce({ ok: false, message: "Błąd" });
-  await save(user);
-  expect(actions.updateSubscription).toHaveBeenLastCalledWith("s1", expect.objectContaining({ accountId: null }));
-  await user.click(cardRadio);
-  await save(user);
-  expect(actions.updateSubscription).toHaveBeenLastCalledWith("s1", expect.objectContaining({ accountId: "card" }));
 });
 
 it("rejects today's date and an earlier one", async () => {
@@ -103,11 +91,11 @@ it("adding in three steps: each step checks only its fields, default fields, liv
   expect(screen.getByRole("dialog", { name: "Kiedy następna płatność?" })).toBeInTheDocument();
   await user.click(screen.getByRole("radio", { name: "Za tydzień" }));
   await next();
-  expect(screen.getByRole("dialog", { name: "Z czego płacisz?" })).toBeInTheDocument();
+  expect(screen.getByRole("dialog", { name: "Jaki to rodzaj?" })).toBeInTheDocument();
   expect(cost()).toBe("Miesięcznie42,00 złRocznie504 złWszystkie miesięcznie559,79 zł");
   await save(user);
   expect(actions.addSubscription).toHaveBeenCalledWith({
-    name: "Notion Plus", price: 4200, cycle: "month", next: "2026-11-24", kindId: "Rozrywka", remind: true, accountId: "card",
+    name: "Notion Plus", price: 4200, cycle: "month", next: "2026-11-24", kindId: "Rozrywka", remind: true,
   });
   expect(toast.mock.lastCall![0].replace(/\s/g, " ")).toBe("Dodano „Notion Plus” · 42,00 zł / mies.");
   await clickUndo();
@@ -120,9 +108,9 @@ it("editing a paused one does not add it to the total", () => {
 });
 
 it("a server error stays in the dialog", async () => {
-  actions.updateSubscription.mockResolvedValue({ ok: false, message: "Wybierz aktywne konto." });
+  actions.updateSubscription.mockResolvedValue({ ok: false, message: "Nie znaleziono subskrypcji." });
   const user = openDialog("Netflix");
   await save(user);
-  expect(screen.getByRole("alert")).toHaveTextContent("Wybierz aktywne konto.");
+  expect(screen.getByRole("alert")).toHaveTextContent("Nie znaleziono subskrypcji.");
   expect(onClose).not.toHaveBeenCalled();
 });

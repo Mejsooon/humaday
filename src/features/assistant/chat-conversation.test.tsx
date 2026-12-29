@@ -271,7 +271,7 @@ describe("the field", () => {
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByRole("menuitemcheckbox", { name: /^Sen/ })).toBeChecked();
     // Money is not on this account at all; sport is, but without a consent
-    expect(within(menu).queryByRole("menuitemcheckbox", { name: /Pieniądze/ })).toBeNull();
+    expect(within(menu).queryByRole("menuitemcheckbox", { name: /Subskrypcje/ })).toBeNull();
     expect(within(menu).getByRole("menuitem", { name: /Sport.*Włącz w Ustawieniach/ })).toHaveAttribute("href", "/ustawienia/asystent");
     await user.keyboard("{Home}{ArrowDown}{Enter}");
     expect(actions.setConversationSources).toHaveBeenCalledWith("a", ["sleep", "projects"]);

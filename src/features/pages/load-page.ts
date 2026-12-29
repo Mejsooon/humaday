@@ -51,7 +51,7 @@ export async function movedPageHref(id: string): Promise<string | null> {
   if (!idSchema.safeParse(id).success) return null;
   const supabase = await createClient();
   const { data } = await supabase.from("pages").select("template_key, is_system").eq("id", id).maybeSingle();
-  if (data?.is_system) return data.template_key === "subscriptions" ? "/pieniadze/subskrypcje" : "/hasla";
+  if (data?.is_system) return data.template_key === "subscriptions" ? "/subskrypcje" : "/hasla";
   return MOVED_PAGES[data?.template_key ?? ""] ?? null;
 }
 

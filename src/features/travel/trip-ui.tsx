@@ -5,9 +5,7 @@ import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FLD, INPUT, LBL, SEG } from "@/features/sport/sport-dialog";
-import { CHIP } from "@/features/today/move-dialog";
 import { cn } from "@/lib/utils";
-import type { TripPage } from "./model";
 
 export const LINK =
   "ml-auto inline-flex flex-none cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[#3f7350] no-underline underline-offset-3 outline-none hover:underline focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-50";
@@ -58,20 +56,5 @@ export function Segment<T extends string>({
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
-  );
-}
-
-export function AccountChips({ label, accounts, value, onChange }: { label: string; accounts: TripPage["accounts"]; value: string; onChange: (id: string) => void }) {
-  return (
-    <div className={FLD}>
-      <span className={LBL}>{label}</span>
-      <ToggleGroup type="single" aria-label={label} value={value} onValueChange={(v) => v && onChange(v)} spacing={1.5} className="w-full flex-wrap">
-        {accounts.map((a) => (
-          <ToggleGroupItem key={a.id} value={a.id} className={cn(CHIP, "max-w-full font-medium")}>
-            <span className="truncate">{a.name}</span>
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-    </div>
   );
 }

@@ -29,7 +29,7 @@ const FIRST_QUESTIONS: [text: string, source: SourceKey][] = [
   ["Jak minął mi tydzień?", "calendar"],
   ["Co odkładam najczęściej?", "projects"],
   ["Czy śpię lepiej, kiedy biegam rano?", "sleep"],
-  ["Na co idą moje pieniądze?", "money"],
+  ["Ile płacę za subskrypcje?", "money"],
 ];
 const COUNTER_FROM = 2700;
 export const TOOL =

@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("./geo", () => ({ findCity, findAddress, findRoute, searchPlaces }));
 
-import { addItem, addTripExpense, createTrip, deleteBooking, deleteItem, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, refundBooking, restoreBooking, restorePoint, restoreSkipped, saveBooking, savePoint, setTripCalendar, undoTrip, updateTrip } from "./actions";
+import { addItem, addTripExpense, createTrip, deleteBooking, deleteItem, deletePoint, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, payPoint, refundBooking, restoreBooking, restorePoint, restoreSkipped, saveBooking, savePoint, setTripCalendar, undoTrip, updateTrip } from "./actions";
 import type { BookingInput, EditTripInput, NewTripInput, PointInput } from "./schemas";
 
 const uuid = (n: number) => `d1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -30,7 +30,7 @@ const snapshot = () => ({
   points: [{ id: POINT, trip_id: TRIP, day: 5, start_min: 720, end_min: null, title: "Wymeldowanie", cost: 0, in_calendar: false, place: "", address: "", lat: null, lon: null, kind: "bed", at_stay: true, created_at: "2026-11-10T10:00:00Z", deleted_at: null }],
   bookings: [{ id: STAY, trip_id: TRIP, kind: "stay", title: "Casa Alfama · 4 noce", details: "", code: "", price: 920, per: "group", date: null, start_min: null, end_min: null, date2: null, start2: null, end2: null, in_calendar: false, due_date: "2027-02-12", created_at: "2026-11-10T10:00:00Z", deleted_at: null }],
   items: [],
-  payments: [{ id: PAYMENT, trip_id: TRIP, booking_id: STAY, kind: "expense", amount: 300, date: "2026-11-14", account_id: CARD, description: "Casa Alfama, zaliczka", created_at: "2026-11-14T10:00:00Z", deleted_at: null }],
+  payments: [{ id: PAYMENT, trip_id: TRIP, booking_id: STAY as string | null, kind: "expense", amount: 300, date: "2026-11-14", account_id: CARD, description: "Casa Alfama, zaliczka", created_at: "2026-11-14T10:00:00Z", deleted_at: null }],
 });
 let state = snapshot();
 const tables: Record<string, ReturnType<typeof fakeTable>> = {};
@@ -55,11 +55,11 @@ beforeEach(() => {
   rpc.mockImplementation(async (n: string) => ({ data: n === "trip_snapshot" ? state : n === "create_trip" ? { id: TRIP, undo: { id: TRIP, blocks: [] } } : null, error: null }));
 });
 
-const newTrip: NewTripInput = { title: " Lizbona ", country: "", start: "2027-02-12", end: "2027-02-16", people: 2, budget: 300000, template: "city", color: "#c2410c", inCalendar: true, inMoney: true, keep: ["Czytanie"], oneOff: [] };
+const newTrip: NewTripInput = { title: " Lizbona ", country: "", start: "2027-02-12", end: "2027-02-16", people: 2, budget: 300000, template: "city", color: "#c2410c", inCalendar: true, keep: ["Czytanie"], oneOff: [] };
 const edit: EditTripInput = { ...newTrip, title: "Lizbona", country: "Portugalia", route: "WAW → LIS", stay: "Casa Alfama", stayAddress: "Rua de São Miguel", dropPoints: false };
 const booking: BookingInput = {
   id: STAY, kind: "stay", title: "Casa Alfama · 4 noce", details: "", code: "", price: 92000, per: "group", date: null, startMin: null, endMin: null, date2: null, start2: null, end2: null, inCalendar: false, dueDate: "2027-02-12",
-  pay: { mode: "paid", date: "2026-11-17", accountId: CARD, deposit: 0 },
+  pay: { mode: "paid", date: "2026-11-17", deposit: 0 },
 };
 const point: PointInput = { id: NEW_ID, day: 2, startMin: 540, endMin: null, title: "Belém", cost: 3600, inCalendar: true, place: "", address: "", at: null, kind: "see", atStay: false };
 
@@ -215,6 +215,46 @@ describe("day plan", () => {
   });
 });
 
+describe("payment of a plan point", () => {
+  const pay = { id: NEW_ID, amount: 4250, date: "2026-11-16" };
+  const paidRow = () => ({ ...state.payments[0], id: uuid(70), booking_id: null, point_id: POINT, amount: 40 });
+
+  it("is a trip expense linked to the point; paying again corrects the same row", async () => {
+    expect((await payPoint(TRIP, POINT, pay)).ok).toBe(true);
+    expect(tables.money_transactions.upsert).toHaveBeenCalledWith(expect.objectContaining({ id: NEW_ID, kind: "expense", amount: 42.5, date: "2026-11-16", category_id: "category", account_id: CARD, trip_id: TRIP, point_id: POINT, description: "Wymeldowanie" }));
+    tables.money_transactions.upsert.mockClear();
+    state.payments.push(paidRow());
+    expect((await payPoint(TRIP, POINT, pay)).ok).toBe(true);
+    expect(tables.money_transactions.upsert).not.toHaveBeenCalled();
+    expect(tables.money_transactions.update).toHaveBeenCalledWith({ amount: 42.5, date: "2026-11-16", description: "Wymeldowanie" });
+    expect(tables.money_transactions.eq).toHaveBeenCalledWith("id", uuid(70));
+  });
+
+  it("needs a positive amount, a day until today and a point of this trip", async () => {
+    expect((await payPoint(TRIP, POINT, { ...pay, amount: 0 })).ok).toBe(false);
+    expect(await payPoint(TRIP, POINT, { ...pay, date: "2026-11-18" })).toEqual({ ok: false, message: "Data zapłaty najpóźniej dziś." });
+    expect((await payPoint(TRIP, uuid(77), pay)).ok).toBe(false);
+    expect((await savePoint(TRIP, { ...point, id: POINT }, { ...pay, date: "2026-11-18" })).ok).toBe(false);
+    expect(tables.trip_points.update).not.toHaveBeenCalled();
+    expect(tables.money_transactions.upsert).not.toHaveBeenCalled();
+  });
+
+  it("undoing it moves the row to the trash, and an edit without a payment leaves it alone", async () => {
+    state.payments.push(paidRow());
+    expect((await savePoint(TRIP, { ...point, id: POINT })).ok).toBe(true);
+    expect(tables.money_transactions.update).not.toHaveBeenCalled();
+    expect((await payPoint(TRIP, POINT, null)).ok).toBe(true);
+    expect(tables.money_transactions.update).toHaveBeenCalledWith({ deleted_at: expect.any(String) });
+    expect(tables.money_transactions.in).toHaveBeenCalledWith("id", [uuid(70)]);
+  });
+
+  it("deleting a point says what happens to the payment", async () => {
+    expect((await deletePoint(TRIP, POINT, true)).ok).toBe(true);
+    expect(argsOf("delete_trip_point")).toEqual({ p_id: POINT, p_keep: true });
+    expect((await deletePoint(TRIP, uuid(77), true)).ok).toBe(false);
+  });
+});
+
 describe("bookings and money", () => {
   const sentPayments = () => argsOf("save_trip_booking").p.payments;
 
@@ -222,8 +262,8 @@ describe("bookings and money", () => {
     expect((await saveBooking(TRIP, booking)).ok).toBe(true);
     expect(argsOf("save_trip_booking").p).toMatchObject({ id: STAY, trip_id: TRIP, price: 920, due_date: "2027-02-12" });
     expect(sentPayments()).toEqual([
-      { id: PAYMENT, amount: 300, date: "2026-11-14", account_id: CARD, description: "Casa Alfama, zaliczka" },
-      { amount: 620, date: "2026-11-17", account_id: CARD, description: "Casa Alfama, reszta" },
+      { id: PAYMENT, amount: 300, date: "2026-11-14", description: "Casa Alfama, zaliczka" },
+      { amount: 620, date: "2026-11-17", description: "Casa Alfama, reszta" },
     ]);
   });
 
@@ -259,34 +299,20 @@ describe("bookings and money", () => {
     expect((await deposit(20000)).ok).toBe(true);
   });
 
-  it("an account that is archived or of another user takes no payment", async () => {
-    tables.money_accounts = fakeTable({ data: null });
-    expect(await saveBooking(TRIP, { ...booking, pay: { ...booking.pay, accountId: uuid(50) } })).toEqual({ ok: false, message: "Wybierz aktywne konto." });
-  });
-
-  it("mark as paid: the rest today from the default account, nothing the second time", async () => {
+  it("mark as paid: the rest today, nothing the second time", async () => {
     expect((await payBooking(TRIP, STAY)).ok).toBe(true);
     // No payment list: a payment from another tab stays, and the database counts the rest up to the full price
-    expect(argsOf("save_trip_booking").p).toEqual({ id: STAY, add: [{ up_to: 920, date: "2026-11-17", account_id: CARD, description: "Casa Alfama, reszta" }] });
+    expect(argsOf("save_trip_booking").p).toEqual({ id: STAY, add: [{ up_to: 920, date: "2026-11-17", description: "Casa Alfama, reszta" }] });
     rpc.mockClear();
     state.payments[0].amount = 920;
     expect((await payBooking(TRIP, STAY)).ok).toBe(true);
     expect(argsOf("save_trip_booking")).toBeUndefined();
   });
 
-  it("pays from the chosen account when it is active", async () => {
-    expect((await payBooking(TRIP, STAY, uuid(51))).ok).toBe(true);
-    expect(argsOf("save_trip_booking").p.add[0]).toMatchObject({ account_id: uuid(51) });
-    rpc.mockClear();
-    tables.money_accounts = fakeTable({ data: null });
-    expect(await payBooking(TRIP, STAY, uuid(51))).toEqual({ ok: false, message: "Wybierz aktywne konto." });
-    expect(argsOf("save_trip_booking")).toBeUndefined();
-  });
-
   it("a refund is only added, and the database rejects one that is too big", async () => {
-    const refundInput = { id: NEW_ID, amount: 30000, accountId: CARD };
+    const refundInput = { id: NEW_ID, amount: 30000 };
     expect((await refundBooking(TRIP, STAY, refundInput)).ok).toBe(true);
-    expect(argsOf("save_trip_booking").p).toEqual({ id: STAY, add: [{ id: NEW_ID, amount: -300, date: "2026-11-17", account_id: CARD, description: "Casa Alfama, zwrot" }] });
+    expect(argsOf("save_trip_booking").p).toEqual({ id: STAY, add: [{ id: NEW_ID, amount: -300, date: "2026-11-17", description: "Casa Alfama, zwrot" }] });
     expect((await refundBooking(TRIP, STAY, { ...refundInput, amount: 0 })).ok).toBe(false);
     rpc.mockImplementation(async (n: string) => (n === "trip_snapshot" ? { data: state, error: null } : { data: null, error: { message: "refund_too_big" } }));
     expect(await refundBooking(TRIP, STAY, refundInput)).toEqual({ ok: false, message: "Zwroty nie mogą być większe niż zapłacona kwota." });

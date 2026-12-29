@@ -29,7 +29,6 @@ import {
   setSubscriptionRemind,
   setTodayRenewals,
   undoAddSubscription,
-  
   undoSubscription,
   updateSubscription,
   type SubInput,
@@ -38,12 +37,12 @@ import { readSubscriptions } from "./subscriptions";
 
 const ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const SUB = "a1000000-0000-4000-8000-000000000001";
-const CARD = "a1000000-0000-4000-8000-000000000002";
+const ACCOUNT = "a1000000-0000-4000-8000-000000000002";
 const CHANGED_AT = "2026-11-17T12:00:00.123456+00:00";
 
 // A payment on the 31st: in November it falls on the 30th, and the anchor stays the 31st
 const NETFLIX = { n: "Netflix", p: { amount: 43.99, cycle: "month" }, r: "2026-10-31", k: "Rozrywka", a: true };
-const input: SubInput = { name: "Netflix", price: 4900, cycle: "month", next: "2026-11-30", kindId: "Rozrywka", remind: true, accountId: CARD };
+const input: SubInput = { name: "Netflix", price: 4900, cycle: "month", next: "2026-11-30", kindId: "Rozrywka", remind: true };
 
 let tables: Record<string, ReturnType<typeof fakeTable>>;
 const setup = (o: Record<string, unknown> = {}, rowPatch: Partial<SubscriptionRow> = {}) => {
@@ -62,7 +61,6 @@ beforeEach(() => {
   setup();
   tables = {
     profiles: fakeTable({ single: { timezone: TIME_ZONE } }),
-    money_accounts: fakeTable({ single: { archived_at: null } }),
     money_transactions: fakeTable(),
     page_rows: fakeTable({ data: [{ id: SUB }], single: { updated_at: CHANGED_AT } }),
   };
@@ -77,7 +75,7 @@ describe("editing a subscription", () => {
       undo: { rowId: SUB, at: CHANGED_AT, values: { n: "Netflix", p: { amount: 43.99, cycle: "month" }, k: "Rozrywka" }, remind: true, accountId: null },
     });
     expect(rpc).toHaveBeenCalledWith("save_money_subscription", {
-      p_row: SUB, p_block: null, p_values: { n: "Netflix", p: { amount: 49, cycle: "month" }, k: "Rozrywka" }, p_remind: true, p_account: CARD,
+      p_row: SUB, p_block: null, p_values: { n: "Netflix", p: { amount: 49, cycle: "month" }, k: "Rozrywka" }, p_remind: true, p_account: null,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
     expect(tables.page_rows.select).toHaveBeenCalledWith("updated_at");
@@ -99,10 +97,10 @@ describe("editing a subscription", () => {
     expect(await updateSubscription(SUB, { ...input, cycle: "year", next: "2026-11-17" })).toEqual({ ok: false, message: "Data od jutra, np. 18.11.2026." });
   });
 
-  it("without an assigned account it stays without one and without a check", async () => {
-    expect((await updateSubscription(SUB, { ...input, accountId: null })).ok).toBe(true);
-    expect(sentArgs().p_account).toBeNull();
-    expect(from).not.toHaveBeenCalledWith("money_accounts");
+  it("the account chosen before stays with the subscription", async () => {
+    setup({}, { accountId: ACCOUNT });
+    expect((await updateSubscription(SUB, input)).ok).toBe(true);
+    expect(sentArgs().p_account).toBe(ACCOUNT);
   });
 
   it("a failed renewal save stops the edit", async () => {
@@ -113,12 +111,6 @@ describe("editing a subscription", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("an archived account stays only where it already was", async () => {
-    tables.money_accounts = fakeTable({ single: { archived_at: "2026-11-01" } });
-    expect((await updateSubscription(SUB, input)).ok).toBe(false);
-    setup({}, { accountId: CARD });
-    expect((await updateSubscription(SUB, input)).ok).toBe(true);
-  });
 });
 
 describe("switches and deleting", () => {
@@ -157,7 +149,7 @@ describe("adding", () => {
   it("saves an active subscription at the end of the module's table", async () => {
     expect(await addSubscription({ ...input, name: " Dysk ", kindId: null, next: "2026-11-18" })).toEqual({ ok: true, id: SUB });
     expect(rpc).toHaveBeenCalledWith("save_money_subscription", {
-      p_row: null, p_block: "block", p_values: { n: "Dysk", p: { amount: 49, cycle: "month" }, k: null, r: "2026-11-18", a: true }, p_remind: true, p_account: CARD,
+      p_row: null, p_block: "block", p_values: { n: "Dysk", p: { amount: 49, cycle: "month" }, k: null, r: "2026-11-18", a: true }, p_remind: true, p_account: null,
     });
   });
 
@@ -173,7 +165,7 @@ describe("adding", () => {
   });
 
   it("undo deletes for good only the module's row", async () => {
-    expect((await undoAddSubscription(CARD)).ok).toBe(false);
+    expect((await undoAddSubscription(ACCOUNT)).ok).toBe(false);
     expect(tables.money_transactions.delete).not.toHaveBeenCalled();
     expect(tables.page_rows.delete).not.toHaveBeenCalled();
     expect(await undoAddSubscription(SUB)).toEqual({ ok: true });

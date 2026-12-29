@@ -18,6 +18,8 @@ const MAX_AMOUNT = 999_999_999;
 const BAD_AMOUNT = "Kwota w złotych, np. 80 albo 79,90.";
 export const BAD_BUDGET = "Budżet od 1 do 100 000 zł, np. 3500 albo 2999,99.";
 export const BAD_EXPENSE = "Wpisz nazwę i kwotę, np. 25 albo 12,50.";
+export const BAD_PAID = "Wpisz kwotę, np. 42 albo 12,50.";
+export const BAD_PAID_DAY = "Data zapłaty najpóźniej dziś.";
 const BAD_POINT_TIMES = "„Do” musi być po godzinie startu, np. 11:30.";
 
 const textSchema = (max: number) => z.string().trim().max(max, `Tekst może mieć maksymalnie ${max} znaków.`);
@@ -36,7 +38,6 @@ const tripShape = {
   template: packTemplateSchema.nullable(),
   color: z.enum(TRIP_COLORS.map((c) => c.value)),
   inCalendar: z.boolean(),
-  inMoney: z.boolean(),
   keep: z.array(textSchema(200)).max(200),
 };
 const checkTerm = <T extends { start: IsoDate; end: IsoDate }>(t: T, ctx: z.RefinementCtx) => {
@@ -82,6 +83,13 @@ export const pointSchema = z
   .refine((p) => p.endMin === null || (p.startMin !== null && p.endMin > p.startMin), { path: ["endMin"], message: BAD_POINT_TIMES })
   // Without a start time there is no block in the calendar
   .transform((p) => ({ ...p, inCalendar: p.inCalendar && p.startMin !== null })) satisfies z.ZodType<PointInput>;
+// id: of a new payment; a paid point keeps the one it has
+export type PointPayInput = { id: string; amount: number; date: IsoDate };
+export const pointPaySchema = z.object({
+  id: idSchema,
+  amount: z.number(BAD_PAID).int(BAD_PAID).min(1, BAD_PAID).max(MAX_AMOUNT, "Za duża kwota."),
+  date: isoDateSchema.refine((d) => d >= FIRST_DAY, BAD_PAID_DAY),
+}) satisfies z.ZodType<PointPayInput>;
 export const travelSchema = z.object({ pointIds: z.array(idSchema).min(1).max(500), travel: z.enum(TRAVELS).nullable() });
 export type MoveInput = Pick<TripPoint, "day" | "startMin" | "endMin">;
 export const moveSchema = z
@@ -107,7 +115,7 @@ export const bookingSchema = z
     end2: endMinuteSchema,
     inCalendar: z.boolean(),
     dueDate: isoDateSchema.nullable(),
-    pay: z.object({ mode: z.enum(["paid", "deposit", "due"]), date: isoDateSchema, accountId: idSchema, deposit: z.number().int().min(0).max(MAX_AMOUNT) }),
+    pay: z.object({ mode: z.enum(["paid", "deposit", "due"]), date: isoDateSchema, deposit: z.number().int().min(0).max(MAX_AMOUNT) }),
   })
   .transform((b) => ({
     ...b,
@@ -116,14 +124,13 @@ export const bookingSchema = z
   })) satisfies z.ZodType<BookingInput>;
 
 // A refund and an expense get their id in the browser: a repeated save updates the same entry
-export const refundSchema = z.object({ id: idSchema, amount: z.number().int().min(1).max(MAX_AMOUNT), accountId: idSchema });
+export const refundSchema = z.object({ id: idSchema, amount: z.number().int().min(1).max(MAX_AMOUNT) });
 export type RefundInput = z.infer<typeof refundSchema>;
-export type ExpenseInput = { id: string; description: string; amount: number; accountId?: string; date?: IsoDate };
+export type ExpenseInput = { id: string; description: string; amount: number; date?: IsoDate };
 export const expenseSchema = z.object({
   id: idSchema,
   description: z.string().trim().min(1, BAD_EXPENSE).max(200, "Opis może mieć maksymalnie 200 znaków."),
   amount: z.number(BAD_EXPENSE).int(BAD_EXPENSE).min(1, BAD_EXPENSE).max(MAX_AMOUNT, "Za duża kwota."),
-  accountId: idSchema.optional(),
   date: isoDateSchema.refine((d) => d >= FIRST_DAY && d <= LAST_DAY, "Nieprawidłowa data.").optional(),
 }) satisfies z.ZodType<ExpenseInput>;
 

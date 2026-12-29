@@ -19,7 +19,7 @@ const data: TrashData = {
     { id: "k1", title: "Basen", category: "Sport", inside: 0, start: "2026-11-14T18:00:00", durationMin: 60, series: false, deletedAt: "2026-12-05T10:00:00Z" },
     { id: "k2", title: "Rutyna", category: "", inside: 3, start: "2026-11-14T07:00:00", durationMin: 30, series: true, deletedAt: "2026-12-04T10:00:00Z" },
   ],
-  transactions: [{ id: "t", title: "Kino", amount: -1038, category: "Rozrywka", deletedAt: "2026-12-03T10:00:00Z" }],
+  transactions: [{ id: "t", title: "Hotel", amount: 1038, trip: "Lizbona", deletedAt: "2026-12-03T10:00:00Z" }],
 };
 
 describe("trash: model", () => {
@@ -33,18 +33,18 @@ describe("trash: model", () => {
     expect(note("w1")).toMatchObject({ module: "strony", detail: "Wiersz · Strona · Pluginy" });
   });
 
-  it("describes items: a page without a name, a database, a block, a series, a transaction", () => {
+  it("describes items: a page without a name, a database, a block, a series, an expense of a trip", () => {
     expect(note("s")).toMatchObject({ title: "Nowa strona", detail: "Strona · 2 podstrony", inside: 2 });
     expect(note("b")).toMatchObject({ detail: "Baza danych · Strona · Dom · 5 wierszy", inside: 5 });
     expect(note("k1")).toMatchObject({ title: "Basen · 14.11, 18:00–19:00", detail: "Blok w Kalendarzu · Sport" });
     expect(note("k2")).toMatchObject({ title: "Rutyna · cykliczny, 07:00–07:30", detail: "Blok w Kalendarzu · 3 zadania" });
-    expect(note("t")?.detail).toBe("Transakcja · −1 038,00 zł · Rozrywka");
+    expect(note("t")?.detail).toBe("Wydatek · 1 038,00 zł · Podróż · Lizbona");
   });
 
   it("filters by module and text, and the tabs have only modules with items", () => {
     expect(filterTrash(items, { module: "kalendarz", logEntry: "" })).toHaveLength(2);
-    expect(filterTrash(items, { module: "all", logEntry: " rozRYWKA " }).map((i) => i.id)).toEqual(["t"]);
-    expect(trashTabs(items).map((tab) => `${tab.module}:${tab.count}`)).toEqual(["nawyki:1", "kalendarz:2", "pieniadze:2", "hasla:1", "strony:3"]);
+    expect(filterTrash(items, { module: "all", logEntry: " lizBONA " }).map((i) => i.id)).toEqual(["t"]);
+    expect(trashTabs(items).map((tab) => `${tab.module}:${tab.count}`)).toEqual(["nawyki:1", "kalendarz:2", "pieniadze:1", "hasla:1", "podroze:1", "strony:3"]);
   });
 
   it("counts the days until an item disappears", () => {

@@ -6,7 +6,7 @@ const { toast, actions } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: Object.fromEntries(
     [
-      "addItem", "addTripExpense", "deleteBooking", "deletePoint", "deleteTripExpense", "findPlaces", "loadRoute", "lookupCity", "markPackingSeen", "movePoint", "payBooking", "refundBooking", "saveBooking", "savePoint",
+      "addItem", "addTripExpense", "deleteBooking", "deletePoint", "deleteTripExpense", "findPlaces", "loadRoute", "lookupCity", "markPackingSeen", "movePoint", "payBooking", "payPoint", "refundBooking", "saveBooking", "savePoint",
       "setBookingCalendar", "setPointCalendar", "setTravel", "toggleItem", "uncheckItems", "undoTrip", "updateTrip",
     ].map((n) => [n, vi.fn()]),
   ) as Record<string, ReturnType<typeof vi.fn>>,
@@ -127,9 +127,36 @@ it("deleting a point has undo", async () => {
   const { user } = renderTrip();
   await user.click(buttonNamed("Usuń: Pastéis de Belém"));
   await waitFor(() => expect(toast).toHaveBeenCalled());
-  expect(actions.deletePoint).toHaveBeenCalledWith("lis", "lis-p5");
+  expect(actions.deletePoint).toHaveBeenCalledWith("lis", "lis-p5", false);
   await act(async () => toast.mock.calls[0][1].action.onClick());
   expect(actions.undoTrip).toHaveBeenCalledWith({ trip: "before" });
+});
+
+it("paying a plan point: the amount starts from the estimate, the day is today at the latest", async () => {
+  const { user } = renderTrip();
+  await user.click(screen.getByRole("checkbox", { name: "Oznacz jako zapłacone: Kolacja: Time Out Market" }));
+  const amount = await screen.findByRole("textbox", { name: "Ile zapłacono" });
+  expect(amount).toHaveValue("140");
+  fireEvent.change(screen.getByRole("textbox", { name: "Kiedy" }), { target: { value: "18.11.2026" } });
+  await user.click(buttonNamed("Zapisz"));
+  expect(screen.getByRole("alert")).toHaveTextContent("Data zapłaty najpóźniej dziś.");
+  expect(actions.payPoint).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole("textbox", { name: "Kiedy" }), { target: { value: "16.11.2026" } });
+  await user.clear(amount);
+  await user.type(amount, "162,50{Enter}");
+  await waitFor(() => expect(actions.payPoint).toHaveBeenCalledWith("lis", "lis-p3", { id: expect.any(String), amount: 16250, date: "2026-11-16" }));
+  // The click in the popover does not select the point under it
+  expect(buttonNamed("Kolacja: Time Out Market")).toHaveAttribute("aria-pressed", "false");
+});
+
+it("deleting a paid point asks about the payment", async () => {
+  const d = lisbon();
+  d.payments.push({ id: "x", bookingId: null, pointId: "lis-p3", amount: 16250, date: "2026-11-16", description: "Kolacja", createdAt: "2026-11-16T10:00:00Z" });
+  const { user } = renderTrip(d);
+  await user.click(buttonNamed("Usuń: Kolacja: Time Out Market"));
+  expect(actions.deletePoint).not.toHaveBeenCalled();
+  await user.click(dialog().getByRole("button", { name: /^Zostaw zapłatę/ }));
+  await waitFor(() => expect(actions.deletePoint).toHaveBeenCalledWith("lis", "lis-p3", true));
 });
 
 it("a place from the list: a late response is dropped, the nearest to the stay is first, arrow and Enter choose", async () => {

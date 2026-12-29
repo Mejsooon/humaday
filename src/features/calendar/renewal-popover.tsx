@@ -166,12 +166,12 @@ export function RenewalPopover({
           ))}
         </dl>
         <p className="mt-2.5 mb-0 text-xs text-[#52525b]">
-          Odnowienia pochodzą z modułu Pieniądze — w kalendarzu tylko je
-          widać.
+          Odnowienia pochodzą z modułu Subskrypcje — w kalendarzu tylko
+          je widać.
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#f0f0f2] pt-3">
           <Button variant="outline" size="sm" asChild className={BUTTON}>
-            {/* A system page redirects to Money, a regular page made from the template opens on its own */}
+            {/* A system page redirects to the module, a regular page made from the template opens on its own */}
             <Link href={`/strony/${item.pageId}`}>Otwórz w Subskrypcjach</Link>
           </Button>
           <Button

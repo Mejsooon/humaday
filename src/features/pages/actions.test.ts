@@ -193,7 +193,7 @@ describe("rows", () => {
     expect(tables.page_rows.eq).toHaveBeenCalledWith("page_blocks.pages.is_system", true);
     // Today in the profile time zone (UTC+14)
     expect(syncRenewals).toHaveBeenCalledWith(expect.anything(), "u1", "2026-11-20");
-    expect(revalidatePath).toHaveBeenCalledWith("/pieniadze/subskrypcje");
+    expect(revalidatePath).toHaveBeenCalledWith("/subskrypcje");
     expect(tables.page_rows.update).not.toHaveBeenCalled();
 
     syncRenewals.mockResolvedValue({ ok: true });
@@ -410,9 +410,10 @@ describe("loadTrash", () => {
     });
     tables.money_transactions = fakeTable({
       data: [
-        { id: "t1", kind: "expense", description: "Kino", amount: 38, deleted_at: "2026-11-05T10:00:00Z", money_categories: { name: "Rozrywka" }, trips: null, trip_bookings: null },
-        // Deleted together with its trip: it returns with the trip, so it has no entry
-        { id: "t2", kind: "expense", description: "Hotel", amount: 500, deleted_at: "2026-11-04T10:00:00Z", money_categories: null, trips: { deleted_at: "2026-11-04T10:00:00Z" }, trip_bookings: null },
+        { id: "t1", description: "Karta SIM", amount: 39, deleted_at: "2026-11-05T10:00:00Z", trips: { title: "Lizbona", deleted_at: null }, trip_bookings: null, trip_points: null },
+        // Deleted together with its trip or point: it returns with it, so it has no entry
+        { id: "t2", description: "Hotel", amount: 500, deleted_at: "2026-11-04T10:00:00Z", trips: { title: "Gdańsk", deleted_at: "2026-11-04T10:00:00Z" }, trip_bookings: null, trip_points: null },
+        { id: "t3", description: "Muzeum", amount: 42, deleted_at: "2026-11-03T10:00:00Z", trips: { title: "Lizbona", deleted_at: null }, trip_bookings: null, trip_points: { deleted_at: "2026-11-03T10:00:00Z" } },
       ],
     });
     tables.learn_books = fakeTable({
@@ -446,7 +447,7 @@ describe("loadTrash", () => {
       ],
       habits: [{ id: "n1", title: "Woda", inside: 4, deletedAt: "2026-11-07T10:00:00Z" }],
       blocks: [{ id: "b1", title: "Basen", category: "Sport", inside: 1, start: "2026-11-14T18:00:00", durationMin: 60, series: false, deletedAt: "2026-11-06T10:00:00Z" }],
-      transactions: [{ id: "t1", title: "Kino", amount: -38, category: "Rozrywka", deletedAt: "2026-11-05T10:00:00Z" }],
+      transactions: [{ id: "t1", title: "Karta SIM", amount: 39, trip: "Lizbona", deletedAt: "2026-11-05T10:00:00Z" }],
       travel: [
         { kind: "trip", id: "w1", title: "Gdańsk", detail: "Wyjazd · 4–06.09.2026", inside: 0, deletedAt: "2026-11-10T10:00:00Z" },
         { kind: "point", id: "u1", title: "Oceanarium", detail: "Punkt planu · Podróż · Lizbona, dzień 2", deletedAt: "2026-11-09T10:00:00Z" },
@@ -617,7 +618,7 @@ describe("importCsvRows", () => {
     syncRenewals.mockResolvedValue({ ok: true });
     expect((await importCsvRows(BLOCK, [], [{ [TITLE_FIELD]: "Netflix" }])).ok).toBe(true);
     expect(syncRenewals.mock.invocationCallOrder[1]).toBeLessThan(tables.page_rows.insert.mock.invocationCallOrder[0]);
-    expect(revalidatePath).toHaveBeenCalledWith("/pieniadze");
+    expect(revalidatePath).toHaveBeenCalledWith("/subskrypcje");
   });
 
   it("a full plan says how many fit", async () => {

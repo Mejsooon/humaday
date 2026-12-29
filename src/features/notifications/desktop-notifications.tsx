@@ -62,6 +62,7 @@ async function showNew(notify: NonNullable<DesktopBridge["notify"]>) {
     .from("notifications")
     .select("id, kind, title, body, url, created_at")
     .eq("user_id", userId)
+    .neq("kind", "limit")
     .is("read_at", null)
     .gte("created_at", new Date(now.getTime() - HOUR_MS).toISOString())
     .order("created_at");

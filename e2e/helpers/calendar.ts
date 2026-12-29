@@ -137,7 +137,7 @@ export async function waitForSave(page: Page) {
   await response.finished();
 }
 
-// The system page with subscriptions is created on the first visit to /pieniadze/subskrypcje; its row is seeded through
+// The system page with subscriptions is created on the first visit to /subskrypcje; its row is seeded through
 // the admin API (values by field ids; "Data odnowienia" anchors the series). Returns the page id.
 export async function seedRenewal(
   page: Page,

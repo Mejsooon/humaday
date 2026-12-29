@@ -3,7 +3,7 @@
 export const LIMIT_INFO = {
   // Enforced by the profile_modules_limit trigger
   modules: { limit: 3, module: "Moduły", unit: "moduły do wyboru na koncie", many: "modułów" },
-  subscriptions: { limit: 15, module: "Pieniądze", unit: "subskrypcje", many: "subskrypcji" },
+  subscriptions: { limit: 15, module: "Subskrypcje", unit: "subskrypcje", many: "subskrypcji" },
   learn: { limit: 10, module: "Nauka", unit: "nieukończone książki i kursy", many: "książek i kursów" },
   projects: { limit: 8, module: "Projekty", unit: "aktywne projekty", many: "aktywnych projektów" },
   passwords: { limit: 25, module: "Hasła", unit: "wpisy w sejfie", many: "wpisów w sejfie" },

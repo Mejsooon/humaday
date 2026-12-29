@@ -44,6 +44,7 @@
   ],
   "keep": {
     "src/features/assistant/ask/pick-place.ts": [
+      "subskrypcje",
       "dzis",
       "kalendarz",
       "projekty",
@@ -285,8 +286,7 @@
       "przepis",
       "nowy"
     ],
-    "src/app/(app)/pieniadze": [
-      "miesiac",
+    "src/app/(app)/subskrypcje": [
       "widok"
     ],
     "src/app/(app)/podroze": [

@@ -1,16 +1,23 @@
-import { decodeStatement } from "@/features/money/statement";
 import { CSV_MAX_BYTES, parseCsv } from "./csv";
 import type { Csv } from "./page-model";
 
 export type CsvFile = { name: string; csv: Csv };
+
+// Banks and older spreadsheets save files in Windows-1250, whose text is not valid UTF-8
+export function decodeText(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1250").decode(bytes);
+  }
+}
 
 // The checked file, or a message why it does not fit
 export async function readCsv(name: string, size: number, read: () => Promise<ArrayBuffer>): Promise<CsvFile | string> {
   if (size > CSV_MAX_BYTES) return "Plik jest większy niż 1 MB.";
   const bytes = await read().catch(() => null);
   if (!bytes) return "Nie udało się odczytać pliku.";
-  // UTF-8, or windows-1250 from an older Excel when that fails
-  const text = decodeStatement(bytes);
+  const text = decodeText(bytes);
   if (text.includes("\0")) return "To nie jest plik CSV. W arkuszu wybierz zapis jako CSV.";
   const { header, rows } = parseCsv(text);
   if (header.length === 0) return "Plik jest pusty.";

@@ -1,7 +1,7 @@
 // Modules the user adds to the account (profiles.modules). Every account has Today, Calendar, Sport, Habits and
 // Passwords.
 export const ACCOUNT_MODULES = [
-  { key: "pieniadze", label: "Pieniądze", href: "/pieniadze", about: "Wydatki, limity i subskrypcje" },
+  { key: "pieniadze", label: "Subskrypcje", href: "/subskrypcje", about: "Stałe płatności i przypomnienia" },
   { key: "nauka", label: "Nauka", href: "/nauka", about: "Książki i kursy" },
   { key: "projekty", label: "Projekty", href: "/projekty", about: "Kamienie, zadania i terminy" },
   { key: "podroze", label: "Podróże", href: "/podroze", about: "Plan, rezerwacje i budżet wyjazdu" },

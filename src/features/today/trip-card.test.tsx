@@ -46,7 +46,7 @@ it("before the trip: payment from the card and \"Cofnij\", the rest leads to the
 
   await userEvent.click(screen.getByRole("button", { name: "Oznacz jako opłacone: Casa Alfama" }));
   expect(actions.payBooking).toHaveBeenCalledWith("lis", "lis-casa");
-  expect(screen.getByText(/^620\szł opłacone, w Pieniądzach$/)).toBeInTheDocument();
+  expect(screen.getByText(/^620\szł opłacone$/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Opłacone: Casa Alfama" })).toHaveFocus();
   // A second click does nothing: only "Cofnij" reverts the payment
   await userEvent.click(screen.getByRole("button", { name: "Opłacone: Casa Alfama" }));
@@ -60,7 +60,7 @@ it("before the trip: payment from the card and \"Cofnij\", the rest leads to the
   finishSave();
   await vi.waitFor(() => expect(toast).toHaveBeenCalled());
   const [message, options] = toast.mock.calls[0];
-  expect(message).toMatch(/^Opłacone: Casa Alfama, 620\szł · w Pieniądzach z konta Karta$/);
+  expect(message).toMatch(/^Opłacone: Casa Alfama, 620\szł$/);
   options.action.onClick();
   await vi.waitFor(() => expect(actions.undoTrip).toHaveBeenCalledWith({ trip: "before" }));
 });
@@ -97,8 +97,8 @@ it("during the trip: an expense by Enter is in the total at once, and without an
 
   await user.type(screen.getByRole("textbox", { name: "Nowy wydatek: kwota" }), "12,50{Enter}");
   expect(actions.addTripExpense).toHaveBeenCalledWith("lis", { id: expect.any(String), description: "Kawa", amount: 1250 });
-  // PLN 18 for the planned train and a coffee
-  expect(screen.getByText(new RegExp(`^${spaced("30,50 zł")}$`))).toBeInTheDocument();
+  // Only what was paid: the planned train waits for "Zapłacone"
+  expect(screen.getByText(new RegExp(`^${spaced("12,50 zł")}$`))).toBeInTheDocument();
 });
 
 it("a failed expense returns to the fields", async () => {

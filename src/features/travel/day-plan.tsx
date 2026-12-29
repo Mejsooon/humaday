@@ -13,7 +13,8 @@ import { parseAmount } from "@/features/money/model";
 import { FERR } from "@/features/sport/sport-dialog";
 import { plPlural } from "@/features/sport/model";
 import { cn } from "@/lib/utils";
-import { calendarCount, dayColor, dayPoints, dayRoute, dayText, kmText, legText, parseTime, placeKey, pointNumbers, stayRows, timeText, tripBudget, tripDays, tripMoney, TRAVEL_NAME, tzShift, withStays, type PlanRow, type PointKind, type RouteLeg, type StayRow, type Trip, type TripPage } from "./model";
+import { calendarCount, dayColor, dayPoints, dayRoute, dayText, kmText, legText, parseTime, placeKey, pointCost, pointNumbers, pointPaid, stayRows, timeText, tripBudget, tripDays, tripMoney, TRAVEL_NAME, tzShift, withStays, type PlanRow, type PointKind, type RouteLeg, type StayRow, type Trip, type TripPage, type TripPoint } from "./model";
+import { PointPayment } from "./point-payment";
 import { TRAVELS, type Travel } from "./routes";
 import { ENTRANCE, FOOT } from "./trip-ui";
 import { useRowFocus } from "./use-row-focus";
@@ -62,7 +63,7 @@ export type Adding = { day: number; draft: PointDraft };
 const rowClass = (clock: "12" | "24", isOnMap: boolean, isLit: boolean) =>
   cn(
     "group/row grid h-[46px] items-center gap-3 rounded-[6px] pr-1.5 pl-2.5 transition-colors hover:bg-[#fafaf8]",
-    clock === "12" ? "grid-cols-[136px_22px_minmax(0,1fr)_100px_28px_28px_28px]" : "grid-cols-[96px_22px_minmax(0,1fr)_100px_28px_28px_28px]",
+    clock === "12" ? "grid-cols-[136px_22px_minmax(0,1fr)_98px_100px_28px_28px_28px]" : "grid-cols-[96px_22px_minmax(0,1fr)_98px_100px_28px_28px_28px]",
     isOnMap && "cursor-pointer",
     isOnMap && isLit && "bg-[#f3f6f8] shadow-[inset_3px_0_0_var(--c)] hover:bg-[#f3f6f8]",
   );
@@ -130,6 +131,7 @@ function StayLine({
           </>
         )}
       </span>
+      <span />
       <span className="text-right font-mono text-[13px] whitespace-nowrap text-muted-foreground">{booking ? "w rezerwacji" : "Brak kwoty"}</span>
       <button
         type="button"
@@ -174,6 +176,7 @@ export function DayPlan({
   adding,
   onAdding,
   onPoint,
+  onDeletePoint,
   onBooking,
   onStay,
 }: {
@@ -191,6 +194,8 @@ export function DayPlan({
   onAdding: Dispatch<SetStateAction<Adding | null>>;
   // place: straight to the choice of a place
   onPoint: (pointId: string, place?: boolean) => void;
+  // true = deleted at once, false = first a question about its payment
+  onDeletePoint: (point: TripPoint) => boolean;
   onBooking: (bookingId: string) => void;
   // The stay and its address are edited with the trip
   onStay: () => void;
@@ -265,7 +270,7 @@ export function DayPlan({
           const rows = dayPoints(data, day, timezone);
           const stays = stayRows(data, day);
           const numbers = pointNumbers(data, day);
-          const dayCost = rows.reduce((a, r) => a + (r.point?.cost ?? 0), 0);
+          const dayCost = rows.reduce((a, r) => a + (r.point ? pointCost(r.point, data.payments) : 0), 0);
           const { km, legs } = dayRoute(data, day);
           const isOpen = adding?.day === day;
           return (
@@ -318,6 +323,7 @@ export function DayPlan({
                     ? `Nie ma w Kalendarzu: ${r.title}. Wyjazd nie trafia do Kalendarza, włączysz to w Edytuj`
                     : `Nie ma w Kalendarzu: ${r.title}. Dodasz w edycji ${flight ? "rezerwacji" : "punktu"}`;
                 const placeName = flight ? "" : isStay ? trip.stay || "Nocleg" : p!.place;
+                const paid = p && pointPaid(p.id, data.payments);
                 const leg = p && legs.find((l) => l.pointId === p.id);
                 return (
                   <Fragment key={r.key}>
@@ -367,7 +373,10 @@ export function DayPlan({
                         </>
                       )}
                     </span>
-                    <span className={cn("text-right font-mono text-[13px] whitespace-nowrap", !p?.cost && "text-muted-foreground")}>{flight ? "w rezerwacji" : p!.cost ? tripMoney(p!.cost, currency) : "Brak kwoty"}</span>
+                    {p ? <PointPayment page={page} save={save} point={p} /> : <span />}
+                    <span className={cn("text-right font-mono text-[13px] whitespace-nowrap", paid ? "font-medium text-[#2f5239]" : !p?.cost && "text-muted-foreground")}>
+                      {flight ? "w rezerwacji" : paid ? tripMoney(paid.amount, currency) : p!.cost ? `≈ ${tripMoney(p!.cost, currency)}` : "Brak kwoty"}
+                    </span>
                     {/* Adding asks for hours, so it happens in the dialog; here the button only shows the state and removes */}
                     <button
                       type="button"
@@ -407,8 +416,8 @@ export function DayPlan({
                         className={cn(ICON_BUTTON, "hover:text-[#b42318]!")}
                         onClick={(e) => {
                           e.stopPropagation();
-                          focusAfterDelete(e.currentTarget, `#tp-plan [data-remove="${day}"]`, `add-${day}`);
-                          void save.deletePoint(p.id, `Usunięto „${p.title}”`);
+                          const button = e.currentTarget;
+                          if (onDeletePoint(p)) focusAfterDelete(button, `#tp-plan [data-remove="${day}"]`, `add-${day}`);
                         }}
                       >
                         <X aria-hidden="true" className="size-3.5" />

@@ -26,10 +26,9 @@ export type SubInput = {
   next: IsoDate;
   kindId: string | null;
   remind: boolean;
-  // null = the default account
-  accountId: string | null;
 };
-// The state before the change; at = the moment of the change (ISO, the database's clock)
+// The state before the change; at = the moment of the change (ISO, the database's clock). accountId: of the renewals;
+// the screen no longer shows it, but an older choice stays.
 export type SubUndo = { rowId: string; at: string; values: Record<string, unknown>; remind: boolean; accountId: string | null };
 
 async function authenticate() {
@@ -60,26 +59,11 @@ async function loadAndSyncRenewals(supabase: SupabaseClient<Database>, userId: s
 }
 
 function refresh() {
-  revalidatePath("/pieniadze");
-  revalidatePath("/pieniadze/subskrypcje");
+  revalidatePath("/subskrypcje");
   revalidatePath("/dzis");
   revalidatePath("/kalendarz");
   // the counter in the sidebar
   revalidatePath("/", "layout");
-}
-
-// The chosen account must be active; an archived one may stay only when the subscription already has it
-async function checkAccount(supabase: SupabaseClient<Database>, userId: string, accountId: string | null, currentAccountId: string | null): Promise<string | null> {
-  if (accountId === null) return null;
-  const { data, error } = await supabase
-    .from("money_accounts")
-    .select("archived_at")
-    .eq("id", accountId)
-    .eq("user_id", userId)
-    .is("deleted_at", null)
-    .maybeSingle();
-  if (error) return SAVE_ERROR;
-  return data && (data.archived_at === null || accountId === currentAccountId) ? null : "Wybierz aktywne konto.";
 }
 
 const dateError = (today: IsoDate) => `Data od jutra, np. ${formatDatePl(addDays(today, 1))}.`;
@@ -91,14 +75,13 @@ async function saveChange(
   sub: Subscription,
   values: Record<string, CellValue>,
   remind: boolean,
-  accountId: string | null,
 ): Promise<ActionResult & { undo?: SubUndo }> {
   const { error } = await supabase.rpc("save_money_subscription", {
     p_row: sub.rowId,
     p_block: null,
     p_values: values as Json,
     p_remind: remind,
-    p_account: accountId,
+    p_account: sub.accountId,
   });
   if (error) return { ok: false, message: error.message === "row_not_found" ? NO_SUBSCRIPTION : SAVE_ERROR };
   refresh();
@@ -132,8 +115,6 @@ export async function addSubscription(input: SubInput): Promise<ActionResult> {
   const kind = categoryField ? normalizeValue(categoryField, s.kindId) : null;
   // A kind outside the field's options (deleted in another tab) is an error, not a silently missing kind
   if (!titleField || !amountField || !renewalField || kind !== s.kindId) return { ok: false, message: SAVE_ERROR };
-  const accountError = await checkAccount(supabase, userId, s.accountId, null);
-  if (accountError) return { ok: false, message: accountError };
 
   const values: Record<string, CellValue> = {
     [titleField.id]: normalizeValue(titleField, s.name),
@@ -147,7 +128,7 @@ export async function addSubscription(input: SubInput): Promise<ActionResult> {
     p_block: loaded.data.blockId,
     p_values: values as Json,
     p_remind: s.remind,
-    p_account: s.accountId,
+    p_account: null,
   });
   if (error || !data) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   refresh();
@@ -170,8 +151,6 @@ export async function updateSubscription(rowId: string, input: SubInput): Promis
   const kind = categoryField ? normalizeValue(categoryField, s.kindId) : null;
   // A kind outside the field's options (deleted in another tab) is an error, not a silently missing kind
   if (!titleField || !amountField || !renewalField || kind !== s.kindId) return { ok: false, message: SAVE_ERROR };
-  const accountError = await checkAccount(supabase, userId, s.accountId, sub.accountId);
-  if (accountError) return { ok: false, message: accountError };
 
   const values: Record<string, CellValue> = {
     [titleField.id]: normalizeValue(titleField, s.name),
@@ -180,7 +159,7 @@ export async function updateSubscription(rowId: string, input: SubInput): Promis
   if (categoryField) values[categoryField.id] = kind;
   // Without a date or cycle change the anchor stays, otherwise a payment on the 31st would move to the 28th for good
   if (newAnchor) values[renewalField.id] = normalizeValue(renewalField, s.next);
-  return saveChange(supabase, userId, loaded.data, sub, values, s.remind, s.accountId);
+  return saveChange(supabase, userId, loaded.data, sub, values, s.remind);
 }
 
 export async function setSubscriptionActive(rowId: string, active: boolean): Promise<ActionResult & { undo?: SubUndo }> {
@@ -191,7 +170,7 @@ export async function setSubscriptionActive(rowId: string, active: boolean): Pro
   if (!loaded || !activeField) return { ok: false, message: SAVE_ERROR };
   const sub = loaded.data.subs.find((x) => x.rowId === rowId);
   if (!sub) return { ok: false, message: NO_SUBSCRIPTION };
-  return saveChange(supabase, userId, loaded.data, sub, { [activeField.id]: active }, sub.remind, sub.accountId);
+  return saveChange(supabase, userId, loaded.data, sub, { [activeField.id]: active }, sub.remind);
 }
 
 export async function setSubscriptionRemind(rowId: string, remind: boolean): Promise<ActionResult & { undo?: SubUndo }> {
@@ -201,7 +180,7 @@ export async function setSubscriptionRemind(rowId: string, remind: boolean): Pro
   if (!loaded) return { ok: false, message: SAVE_ERROR };
   const sub = loaded.data.subs.find((x) => x.rowId === rowId);
   if (!sub) return { ok: false, message: NO_SUBSCRIPTION };
-  return saveChange(supabase, userId, loaded.data, sub, {}, remind, sub.accountId);
+  return saveChange(supabase, userId, loaded.data, sub, {}, remind);
 }
 
 // The fields, reminder and account return, and renewals saved after the change are gone, in one write

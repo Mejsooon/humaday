@@ -1,9 +1,9 @@
-// Entries of Money, Learning and Travel that the assistant can add, and the progress of a book: carried out, compared
+// Entries of Learning and Travel that the assistant can add, and the progress of a book: carried out, compared
 // and undone with the actions of their screens.
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { addBook, deleteBook, patchBook } from "@/features/learn/book-actions";
 import { deleteTerm, saveTerm } from "@/features/learn/course-actions";
-import { addTransaction, discardTransaction } from "@/features/money/actions";
+import { trashTransaction } from "@/features/settings/trash-actions";
 import { deletePoint, savePoint } from "@/features/travel/actions";
 import type { Db } from "./change-store";
 import type { ResolvedOp } from "./operations";
@@ -12,6 +12,7 @@ import type { ResolvedOp } from "./operations";
 export type BookProgress = { status: "now" | "want" | "drop"; page: number };
 // amount: in hundredths. name: of the entry itself, as it was typed
 export type RecordOp =
+  // Only in changes saved before the Money module went away: it can be undone, but not carried out
   | { kind: "add_transaction"; name: string; type: "expense" | "income"; amount: number; date: IsoDate; categoryId: string | null; accountId: string }
   | { kind: "add_book"; name: string; author: string; status: "now" | "want"; pages: number | null }
   | { kind: "update_book"; name: string; bookId: string; before: BookProgress; after: BookProgress }
@@ -79,7 +80,7 @@ export const isRecordDone = (op: RecordOp, now: unknown[]): boolean => op.kind !
 export async function applyRecord(op: RecordOp): Promise<Result> {
   switch (op.kind) {
     case "add_transaction":
-      return addTransaction({ kind: op.type, amount: op.amount, date: op.date, description: op.name, categoryId: op.categoryId, incomeOther: op.type === "income", accountId: op.accountId, toAccountId: null, tripId: null });
+      return { ok: false, message: "Wydatków poza wyjazdami nie ma już w aplikacji." };
     case "add_book":
       return addBook({ title: op.name, author: op.author, status: op.status, pages: op.pages, page: 0, genreId: null, rating: 0, finishedOn: null, note: "" });
     case "update_book":
@@ -96,7 +97,7 @@ export async function applyRecord(op: RecordOp): Promise<Result> {
 export async function undoRecord(op: RecordOp, id: string): Promise<Result> {
   switch (op.kind) {
     case "add_transaction":
-      return discardTransaction(id);
+      return trashTransaction(id);
     case "add_book":
       return deleteBook(id);
     case "update_book":
@@ -104,6 +105,7 @@ export async function undoRecord(op: RecordOp, id: string): Promise<Result> {
     case "add_term":
       return deleteTerm(id);
     case "add_trip_point":
-      return deletePoint(op.tripId, id);
+      // A payment added since then was not part of the change, so it stays
+      return deletePoint(op.tripId, id, true);
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { moneyPanel, nearestTodo, splitTrips, tileDays, travelKpis, yearMonths } from "./list-model";
+import { budgetSummary, nearestTodo, splitTrips, tileDays, travelKpis, yearMonths } from "./list-model";
 import { gdansk, lisbon, tatras, TODAY, travelData } from "./test-data";
 
 const data = travelData();
@@ -13,16 +13,19 @@ describe("trip list: numbers from the mockup", () => {
     expect(travelKpis(s, "zł").map((k) => [k.name, k.value, k.text].map(plainSpaces).join(" | "))).toEqual([
       "Nadchodzące wyjazdy | 2 | Lizbona i Tatry",
       "Do zapłaty za rezerwacje | 1 460 zł | Lizbona 820 zł, Tatry 640 zł",
-      "Zostało z budżetu na 2027 | 587 zł | z 4 200 zł na 2 wyjazdy",
+      "Wolne w budżecie na 2027 | 587 zł | z 4 200 zł na 2 wyjazdy",
       "Noce poza domem w 2027 | 6 | Lizbona 4, Tatry 2",
     ]);
   });
 
-  it("the budget in money counts what is paid and skips trips outside money", () => {
-    expect(moneyPanel(s)).toMatchObject({ budget: 420000, paid: 176900, due: 146000, total: 361300, before: 86000, next: { left: 20000 } });
+  it("the budget of the year is the sum of its trips, also of those once kept outside money", () => {
     const outside = lisbon();
     outside.trip.inMoney = false;
-    expect(moneyPanel(splitTrips(travelData([outside, tatras()])))).toMatchObject({ budget: 120000, paid: 0, next: { left: 64000 } });
+    for (const split of [s, splitTrips(travelData([outside, tatras(), gdansk()]))]) {
+      const m = budgetSummary(split);
+      expect(m).toMatchObject({ budget: 420000, paid: 176900, planned: 184400, left: 58700, before: 86000, next: { left: 20000 } });
+      expect(m.paid + m.planned + m.left).toBe(m.budget);
+    }
   });
 
   it("the to-do list of the nearest trip", () => {

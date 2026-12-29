@@ -37,9 +37,8 @@ export function NextTrip({ trip: t, data, onAdd }: { trip: TripSummary | null; d
   const href = `/podroze/${trip.id}`;
   const daysLeft = countdown(t);
   const parts = [
-    { t: "rezerwacje", v: money.bookings, c: trip.color },
-    { t: "plan", v: money.plan, c: `color-mix(in srgb, ${trip.color} 50%, #fff)` },
-    { t: "inne", v: money.other, c: "#a1a1aa" },
+    { t: "wydane", v: money.paid, c: trip.color },
+    { t: "zaplanowane", v: money.planned, c: `color-mix(in srgb, ${trip.color} 45%, #fff)` },
   ].filter((c) => c.v > 0);
   const todo = nearestTodo(t, data);
   const openCount = todo.filter((row) => !row.done).length;

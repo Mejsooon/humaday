@@ -18,6 +18,7 @@ vi.mock("@/lib/supabase/client", () => ({
       const query = {
         select: () => query,
         eq: () => query,
+        neq: () => query,
         is: () => query,
         gte: () => query,
         order: async () => ({ data: db.entries, error: null }),

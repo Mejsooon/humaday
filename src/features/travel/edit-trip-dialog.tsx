@@ -44,7 +44,6 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
     template: trip.template,
     color: (TRIP_COLORS.find((c) => c.value === trip.color) ?? TRIP_COLORS[0]).value,
     inCalendar: trip.inCalendar,
-    inMoney: trip.inMoney,
     keep: trip.keep,
     dropPoints: false,
   });
@@ -83,22 +82,12 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
     template: f.template,
     color: f.color,
     inCalendar: f.inCalendar,
-    inMoney: f.inMoney,
     keep: f.keep,
     dropPoints: f.dropPoints && lost.length > 0,
   };
   const after = tripBudget(input ? applyTrip(d, input) : { ...d, trip: { ...trip, people: f.people } });
   const overBudget = after.total - budget;
   const preview = term && skipPreview(page.schedule, { from: term.start, to: term.end, today: page.today, keep: f.keep, bookings: d.bookings, tripId: trip.id, restored: trip.restored });
-
-  // What the switch does with money already paid
-  const paid = tripBudget(d).paid;
-  const moneyNote =
-    f.inMoney === trip.inMoney || paid === 0
-      ? "plan i wydatki wyjazdu"
-      : f.inMoney
-        ? `zapłacone ${money(paid)} dojdzie do Pieniędzy i sald kont`
-        : `zapłacone ${money(paid)} zniknie z Pieniędzy i sald kont, tu zostanie`;
 
   async function submit() {
     if (pending) return;
@@ -246,16 +235,15 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
         {f.template !== trip.template && d.items.length > 0 && (
           <span className="text-xs leading-4 text-[#52525b]">Z obecnej listy zostaną rzeczy własne i odhaczone, reszta zniknie.</span>
         )}
-        <div className="grid grid-cols-2 gap-3 [&>label]:min-h-14 [&>label]:rounded-[6px] [&>label]:border-black/10 [&>label]:py-2">
+        <div className="[&>label]:min-h-14 [&>label]:rounded-[6px] [&>label]:border-black/10 [&>label]:py-2">
           <SwitchRow label="Dodaj do Kalendarza" hint="pasek na cały dzień, loty i wybrane punkty planu jako bloki" checked={f.inCalendar} onChange={(inCalendar) => update({ inCalendar })} />
-          <SwitchRow label="Kategoria Podróże w Pieniądzach" hint={moneyNote} checked={f.inMoney} onChange={(inMoney) => update({ inMoney })} />
         </div>
         <KeepPicker preview={preview} value={f.keep} onChange={(keep) => update({ keep })} />
         <div className={PREVIEW} aria-live="polite">
           <span className="kk-12">Po zapisie</span>
           <b className="font-mono text-[13px] font-medium">{term ? `${rangeLong(term.start, term.end)} · ${nightsText(nights(term))} · ${plPlural(nights(term) + 1, "dzień", "dni", "dni")}` : "termin do poprawy"}</b>
           <span className={cn("ml-auto min-w-0 truncate text-[12.5px]", !badBudget && overBudget > 0 ? "text-[#b42318]" : "text-[#52525b]")}>
-            {badBudget ? "budżet do poprawy" : `budżet ${tripMoney(after.total, "").trim()} / ${money(budget)} · ${overBudget > 0 ? `ponad o ${money(overBudget)}` : `zostaje ${money(-overBudget)}`}`}
+            {badBudget ? "budżet do poprawy" : `budżet ${tripMoney(after.total, "").trim()} / ${money(budget)} · ${overBudget > 0 ? `ponad o ${money(overBudget)}` : `wolne ${money(-overBudget)}`}`}
           </span>
         </div>
       </form>

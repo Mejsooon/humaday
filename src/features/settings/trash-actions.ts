@@ -1,6 +1,6 @@
 "use server";
 
-// Trash: habits and blocks from snapshots, transactions, the restore log and emptying. The modules' own actions restore
+// Trash: habits and blocks from snapshots, expenses of trips, the restore log and emptying. The modules' own actions restore
 // the rest.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const NOT_IN_TRASH = "Tej pozycji nie ma już w Koszu.";
+const REFUND_TOO_BIG = "Zwroty tej rezerwacji byłyby większe niż jej wpłaty. Najpierw usuń albo zmniejsz zwrot.";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -50,6 +51,32 @@ export async function deleteTrashItem(id: string): Promise<ActionResult> {
   if (data.length === 0) return { ok: false, message: NOT_IN_TRASH };
   revalidatePath("/ustawienia/kosz");
   return { ok: true };
+}
+
+async function setTransactionDeleted(id: string, deletedAt: string | null, unlinkPoint = false): Promise<ActionResult> {
+  const { supabase, userId } = await requireUser();
+  if (!idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
+  const { error } = await supabase.from("money_transactions").update({ deleted_at: deletedAt, ...(unlinkPoint && { point_id: null }) }).eq("id", id).eq("user_id", userId);
+  // The database guards that booking refunds do not exceed the payments
+  if (error) return { ok: false, message: error.message === "refund_too_big" ? REFUND_TOO_BIG : SAVE_ERROR };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function trashTransaction(id: string): Promise<ActionResult> {
+  return setTransactionDeleted(id, new Date().toISOString());
+}
+
+export async function restoreTransaction(id: string): Promise<ActionResult> {
+  const { supabase, userId } = await requireUser();
+  if (!idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
+  const { data: row, error } = await supabase.from("money_transactions").select("point_id").eq("id", id).eq("user_id", userId).maybeSingle();
+  if (error) return { ok: false, message: SAVE_ERROR };
+  if (!row?.point_id) return setTransactionDeleted(id, null);
+  // The point may have been paid again since: it has one payment, so this one becomes another expense of the trip
+  const paid = await supabase.from("money_transactions").select("id").eq("point_id", row.point_id).eq("user_id", userId).is("deleted_at", null).neq("id", id).limit(1);
+  if (paid.error) return { ok: false, message: SAVE_ERROR };
+  return setTransactionDeleted(id, null, paid.data.length > 0);
 }
 
 export async function deleteTransactionForever(id: string): Promise<ActionResult> {

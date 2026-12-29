@@ -42,7 +42,6 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
   const [budget, setBudget] = useState("");
   const [templateValue, setTemplateValue] = useState<string>("city");
   const [inCalendar, setInCalendar] = useState(true);
-  const [inMoney, setInMoney] = useState(true);
   const [keep, setKeep] = useState(data.lastKeep);
   // By block id; without a choice the block stays
   const [oneOffActions, setOneOffActions] = useState<Record<string, string>>({});
@@ -131,7 +130,6 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
         template,
         color,
         inCalendar,
-        inMoney,
         keep,
         oneOff: (preview?.oneOff ?? []).flatMap((b) => {
           const action = oneOffActions[b.id];
@@ -144,7 +142,7 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
     const { id, undo } = "undo" in result ? result : {};
     const skippedCount = preview?.items.length ?? 0;
     undoToast(
-      `Utworzono wyjazd „${title}”${inCalendar ? " · w Kalendarzu" : ""}${inMoney ? " · w Pieniądzach" : ""}${skippedCount ? ` · pominięte bloki: ${skippedCount}` : ""}`,
+      `Utworzono wyjazd „${title}”${inCalendar ? " · w Kalendarzu" : ""}${skippedCount ? ` · pominięte bloki: ${skippedCount}` : ""}`,
       undo === undefined
         ? undefined
         : async () => {
@@ -317,9 +315,8 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
         )}
         {step === 3 && (
           <>
-            <div className="grid grid-cols-2 gap-2 [&>label]:rounded-[6px] [&>label]:border-black/10">
+            <div className="[&>label]:rounded-[6px] [&>label]:border-black/10">
               <SwitchRow label="Dodaj do Kalendarza" hint={`${term ? `pasek ${dm(term.start)}–${dm(term.end)}` : "pasek na cały dzień"}, loty jako bloki`} checked={inCalendar} onChange={setInCalendar} />
-              <SwitchRow label="Kategoria Podróże" hint={validBudget === null ? "plan budżetu w Pieniądzach" : `plan ${tripMoney(validBudget, data.currency)} w Pieniądzach`} checked={inMoney} onChange={setInMoney} />
             </div>
 
             <KeepPicker preview={preview} value={keep} onChange={setKeep} />

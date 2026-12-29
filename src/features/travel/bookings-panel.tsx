@@ -26,8 +26,6 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
   const money = (cents: number) => tripMoney(cents, page.currency);
   const close = useHeadingPanelClose();
   const budget = tripBudget(page.data);
-  const defaultAccountName = page.accounts.find((a) => a.id === page.defaultAccountId)?.name;
-  const fromAccountText = defaultAccountName ? ` z konta ${defaultAccountName}` : "";
 
   async function copy(code: string) {
     try {
@@ -135,10 +133,10 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
                         {m.left > 0 && (
                           <DropdownMenuItem
                             className={cn(MENU_ITEM, "flex-col items-start gap-0")}
-                            onSelect={() => void save.payBooking(b.id, `Opłacone: ${bookingName(b.title)}, ${money(m.left)}${trip.inMoney ? ` · w Pieniądzach${fromAccountText}` : ""}`)}
+                            onSelect={() => void save.payBooking(b.id, `Opłacone: ${bookingName(b.title)}, ${money(m.left)}`)}
                           >
                             Oznacz jako opłacone
-                            <span className="text-xs leading-4 font-normal text-[#52525b]">{`${money(m.left)}, dziś${fromAccountText}`}</span>
+                            <span className="text-xs leading-4 font-normal text-[#52525b]">{`${money(m.left)}, z dzisiejszą datą`}</span>
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem className={MENU_ITEM} onSelect={() => openDialog(() => onBooking(b.id))}>
@@ -150,7 +148,7 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
-                        {/* We ask about a fully refunded one too: otherwise the payment and the refund would vanish from money without a question */}
+                        {/* We ask about a fully refunded one too: otherwise the payment and the refund would vanish without a question */}
                         <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => (m.last ? openDialog(() => onDelete(b.id)) : onDelete(b.id))}>
                           Usuń
                         </DropdownMenuItem>

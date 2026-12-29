@@ -34,6 +34,7 @@ import {
   lostPoints,
   nights,
   otherExpenses,
+  pointPaid,
   rangeText,
   skipPreview,
   tripDays,
@@ -49,7 +50,7 @@ import {
 import { PACK_GROUPS } from "@/features/travel/packing";
 import { TRAVELS, type Travel } from "@/features/travel/routes";
 import { stayEnd } from "@/features/travel/booking-check";
-import { bookingProblem, itemSchema, newTripSchema, pointSchema, type BookingInput, type ExpenseInput, type NewTripInput, type PointInput } from "@/features/travel/schemas";
+import { BAD_PAID_DAY, bookingProblem, itemSchema, newTripSchema, pointPaySchema, pointSchema, type BookingInput, type ExpenseInput, type NewTripInput, type PointInput, type PointPayInput } from "@/features/travel/schemas";
 import { dayText, Refusal } from "../changes/planned-change";
 import { clean, listed } from "../context/facts";
 import { label } from "./pick";
@@ -59,7 +60,6 @@ const date = isoDateSchema;
 const start = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Godzina ma postać GG:MM.");
 const end = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, "Godzina ma postać GG:MM.");
 const amount = z.number().min(0).max(9_999_999);
-const account = z.string().trim().min(1).max(60).nullish();
 const minutesOf = (hour: string) => Number(hour.slice(0, 2)) * 60 + Number(hour.slice(3, 5));
 const cents = (major: number) => Math.round(major * 100);
 const linkTo = (trip: Pick<Trip, "id">) => ({ href: `/podroze/${trip.id}`, label: "Pokaż wyjazd" });
@@ -182,7 +182,7 @@ const addPoints = action({
 const NONE = "brak";
 const editPoint = action({
   signature:
-    'edit_trip_point { id: "#…", title?, date?: "RRRR-MM-DD" przenosi na inny dzień, start?: "GG:MM" albo "brak", end?: "GG:MM" albo "brak", cost?: zł, kind?: see|food|transit|air|bed, place?: nazwa miejsca, at_stay?: true|false (punkt w noclegu), in_calendar?: true|false, travel?: walk|car|straight|auto (dojazd do punktu) } zmienia punkt planu',
+    'edit_trip_point { id: "#…", title?, date?: "RRRR-MM-DD" przenosi na inny dzień, start?: "GG:MM" albo "brak", end?: "GG:MM" albo "brak", cost?: zł planowany koszt, paid?: zł zapłacona kwota, która zastępuje planowaną w budżecie (0 cofa zapłatę), paid_on?: "RRRR-MM-DD" (domyślnie dziś), kind?: see|food|transit|air|bed, place?: nazwa miejsca, at_stay?: true|false (punkt w noclegu), in_calendar?: true|false, travel?: walk|car|straight|auto (dojazd do punktu) } zmienia punkt planu',
   schema: z.object({
     ...pointFields,
     id: refSchema,
@@ -190,6 +190,8 @@ const editPoint = action({
     date: date.nullish(),
     start: start.or(z.literal(NONE)).nullish(),
     end: end.or(z.literal(NONE)).nullish(),
+    paid: amount.nullish(),
+    paid_on: date.nullish(),
     at_stay: z.boolean().nullish(),
     travel: z.enum([...TRAVELS, "auto"]).nullish(),
   }),
@@ -221,43 +223,62 @@ const editPoint = action({
       kind: input.kind ?? located?.kind ?? p.kind,
       atStay,
     });
+    const paidSoFar = pointPaid(p.id, t.payments);
+    if (input.paid_on && input.paid == null && !paidSoFar) throw new Refusal("paid_on potrzebuje paid: zapłaconej kwoty.");
+    // undefined leaves the payment as it is, null takes it back
+    let pay: PointPayInput | null | undefined;
+    if (input.paid === 0) pay = null;
+    else if (input.paid != null || input.paid_on) {
+      pay = check(pointPaySchema, { id: crypto.randomUUID(), amount: input.paid == null ? paidSoFar!.amount : cents(input.paid), date: input.paid_on ?? paidSoFar?.date ?? data.today });
+      if (pay.date > data.today) throw new Refusal(BAD_PAID_DAY);
+    }
     const travel = input.travel ? { to: (input.travel === "auto" ? null : input.travel) as Travel | null } : null;
     return {
-      input: { tripId: trip.id, point: next, travel },
+      input: { tripId: trip.id, point: next, pay, travel },
       name: clean(p.title),
-      before: pointText(p, trip, data),
-      after: [next.title !== p.title && clean(next.title), pointText(next, trip, data), next.kind !== p.kind && POINT_KIND[next.kind], next.atStay !== p.atStay && yesNo("w noclegu", next.atStay), next.inCalendar !== p.inCalendar && yesNo("w kalendarzu", next.inCalendar), input.travel && `dojazd ${TRAVEL[input.travel]}`]
+      before: [pointText(p, trip, data), paidSoFar && `zapłacone ${tripMoney(paidSoFar.amount, data.currency)}`].filter(Boolean).join(" · "),
+      after: [next.title !== p.title && clean(next.title), pointText(next, trip, data), next.kind !== p.kind && POINT_KIND[next.kind], next.atStay !== p.atStay && yesNo("w noclegu", next.atStay), next.inCalendar !== p.inCalendar && yesNo("w kalendarzu", next.inCalendar), input.travel && `dojazd ${TRAVEL[input.travel]}`, pay && `zapłacone ${tripMoney(pay.amount, data.currency)}, ${dayText(pay.date, data.today)}`, pay === null && paidSoFar && "bez zapłaty"]
         .filter(Boolean)
         .join(" · "),
+      needsClick: pay === null && paidSoFar !== null,
       title: "Punkt planu zmieniony",
       openTitle: "Zmienić punkt planu?",
       link: linkTo(trip),
     };
   },
-  scope: ({ point }) => [{ table: "trip_points", column: "id", values: [point.id] }],
-  run: ({ tripId, point, travel }) => inOrder([() => savePoint(tripId, point), ...(travel ? [() => setTravel(tripId, [point.id], travel.to)] : [])]),
+  scope: ({ point }) => [
+    { table: "trip_points", column: "id", values: [point.id] },
+    { table: "money_transactions", column: "point_id", values: [point.id] },
+  ],
+  run: ({ tripId, point, pay, travel }) => inOrder([() => savePoint(tripId, point, pay), ...(travel ? [() => setTravel(tripId, [point.id], travel.to)] : [])]),
 });
 
 const deletePoints = action({
-  signature: 'delete_trip_points { ids: ["#…"] } usuwa punkty planu jednego wyjazdu',
-  schema: z.object({ ids: z.array(refSchema).min(1).max(50) }),
+  signature: 'delete_trip_points { ids: ["#…"], payments?: keep|remove (domyślnie keep: zapłaty zostają jako inne wydatki wyjazdu) } usuwa punkty planu jednego wyjazdu',
+  schema: z.object({ ids: z.array(refSchema).min(1).max(50), payments: z.enum(["keep", "remove"]).nullish() }),
   isRemoval: true,
-  async plan({ ids }, env) {
+  async plan({ ids, payments }, env) {
     const data = await load(env);
     const found = ids.map((ref) => findIn(data, ref, (x) => x.points, "punkt planu"));
     const { trip } = found[0].trip;
     if (found.some((f) => f.trip.trip.id !== trip.id)) throw new Refusal("To punkty z różnych wyjazdów. Usuń je osobnymi akcjami.");
+    const unique = [...new Set(found.map((f) => f.found.id))];
+    const keep = payments !== "remove";
+    const paid = unique.reduce((sum, id) => sum + (pointPaid(id, found[0].trip.payments)?.amount ?? 0), 0);
     return {
-      input: { tripId: trip.id, ids: [...new Set(found.map((f) => f.found.id))] },
+      input: { tripId: trip.id, ids: unique, keep },
       name: clean(trip.title),
-      before: listed(found.map((f) => clean(f.found.title)), 12),
+      before: [listed(found.map((f) => clean(f.found.title)), 12), paid > 0 && `${keep ? "zapłaty zostają" : "razem z zapłatami"}: ${tripMoney(paid, data.currency)}`].filter(Boolean).join(" · "),
       title: found.length > 1 ? "Punkty planu usunięte" : "Punkt planu usunięty",
       openTitle: found.length > 1 ? "Usunąć punkty planu?" : "Usunąć punkt planu?",
       link: linkTo(trip),
     };
   },
-  scope: ({ ids }) => [{ table: "trip_points", column: "id", values: ids }],
-  run: ({ tripId, ids }) => inOrder(ids.map((id) => () => deletePoint(tripId, id))),
+  scope: ({ ids, keep }) => [
+    { table: "trip_points", column: "id", values: ids },
+    { table: "money_transactions", column: "point_id", values: keep ? [] : ids },
+  ],
+  run: ({ tripId, ids, keep }) => inOrder(ids.map((id) => () => deletePoint(tripId, id, keep))),
 });
 
 // Packing --------------------------------------------------------------------------------------------------------------
@@ -336,7 +357,7 @@ function keptActivities({ schedule }: TravelData, wanted: string[], env: Env): s
 }
 
 const saveTrip = action({
-  signature: `save_trip { id?: "#…", title?: dokąd, country?: kraj (podaj przy zmianie miejsca), start?: "RRRR-MM-DD", end?: "RRRR-MM-DD", budget?: zł (gdy go nie podano, oszacuj i powiedz o tym), people?: liczba osób (domyślnie 1), template?: city|mountain|beach|none gotowa lista pakowania, stay?: nazwa noclegu, stay_address?: adres noclegu (ulica i numer; z obu nocleg pokazuje się w planie dnia i na mapie, więc podaj je zawsze, gdy nocleg jest znany, a gdy nie znasz adresu, powiedz o tym), keep?: [nazwy stałych zajęć, które zostają w planie na czas wyjazdu; domyślnie jak w ostatnim wyjeździe], in_calendar?: true|false, in_money?: true|false, points?: [${POINT}], packing?: [${ITEM}], drop_points?: true } bez id tworzy wyjazd razem z planem dni i listą pakowania (wymaga title, start, end i budget), z id zmienia wyjazd, a points i packing dopisuje. Inne stałe bloki i treningi znikają z planu na czas wyjazdu. Strefę czasową aplikacja ustala z miejsca. Zmiana dat przesuwa cały plan dni; drop_points to zgoda na usunięcie punktów ze skróconych dni`,
+  signature: `save_trip { id?: "#…", title?: dokąd, country?: kraj (podaj przy zmianie miejsca), start?: "RRRR-MM-DD", end?: "RRRR-MM-DD", budget?: zł (gdy go nie podano, oszacuj i powiedz o tym), people?: liczba osób (domyślnie 1), template?: city|mountain|beach|none gotowa lista pakowania, stay?: nazwa noclegu, stay_address?: adres noclegu (ulica i numer; z obu nocleg pokazuje się w planie dnia i na mapie, więc podaj je zawsze, gdy nocleg jest znany, a gdy nie znasz adresu, powiedz o tym), keep?: [nazwy stałych zajęć, które zostają w planie na czas wyjazdu; domyślnie jak w ostatnim wyjeździe], in_calendar?: true|false, points?: [${POINT}], packing?: [${ITEM}], drop_points?: true } bez id tworzy wyjazd razem z planem dni i listą pakowania (wymaga title, start, end i budget), z id zmienia wyjazd, a points i packing dopisuje. Inne stałe bloki i treningi znikają z planu na czas wyjazdu. Strefę czasową aplikacja ustala z miejsca. Zmiana dat przesuwa cały plan dni; drop_points to zgoda na usunięcie punktów ze skróconych dni`,
   schema: z.object({
     id: refSchema.nullish(),
     title: z.string().trim().min(1).max(60).nullish(),
@@ -350,7 +371,6 @@ const saveTrip = action({
     stay_address: z.string().trim().max(200).nullish(),
     keep: z.array(z.string().trim().min(1).max(200)).max(50).nullish(),
     in_calendar: z.boolean().nullish(),
-    in_money: z.boolean().nullish(),
     points: z.array(newPoint).max(MAX_POINTS).nullish(),
     packing: z.array(newItem).max(50).nullish(),
     drop_points: z.boolean().nullish(),
@@ -374,7 +394,6 @@ const saveTrip = action({
       template: input.template ? (input.template === "none" ? null : input.template) : (old?.template ?? null),
       color: (old?.color ?? TRIP_COLORS[uses.indexOf(Math.min(...uses))].value) as NewTripInput["color"],
       inCalendar: input.in_calendar ?? old?.inCalendar ?? true,
-      inMoney: input.in_money ?? old?.inMoney ?? true,
       keep: input.keep ? keptActivities(data, input.keep, env) : (old?.keep ?? data.lastKeep),
       oneOff: [],
     });
@@ -390,7 +409,7 @@ const saveTrip = action({
     const skipped = skipPreview(data.schedule, { from: shape.start, to: shape.end, today: data.today, keep: shape.keep, ...(found && { bookings: found.bookings, tripId: found.trip.id, restored: found.trip.restored }) }).items.length;
     const text = (t: Pick<Trip, "start" | "end" | "people" | "budget">) => `${rangeText(t.start, t.end, true)} · ${t.people} os. · ${tripMoney(t.budget, data.currency)}`;
     return {
-      input: { id: old?.id ?? null, shape, route: old?.route ?? "", stay, dropped: dropped.map((p) => p.id), points, items, isMoneyChanged: old !== undefined && old.inMoney !== shape.inMoney },
+      input: { id: old?.id ?? null, shape, route: old?.route ?? "", stay, dropped: dropped.map((p) => p.id), points, items },
       name: clean(old?.title ?? title),
       before: old ? text(old) : "",
       after: [
@@ -403,7 +422,6 @@ const saveTrip = action({
         input.keep && `zostają zajęcia: ${shape.keep.map((k) => clean(k)).join(", ") || "żadne"}`,
         input.template && `lista pakowania: ${TEMPLATE[input.template]}`,
         shape.inCalendar !== (old?.inCalendar ?? true) && yesNo("w kalendarzu", shape.inCalendar),
-        shape.inMoney !== (old?.inMoney ?? true) && yesNo("w Pieniądzach", shape.inMoney),
         points.length > 0 && `plan: ${points.map((p) => newPointText(p, shape, data)).join("; ")}`,
         items.length > 0 && `do spakowania: ${items.map((i) => clean(i.title)).join(", ")}`,
         dropped.length > 0 && `usunięte z planu: ${listed(dropped.map((p) => clean(p.title)), 10)}`,
@@ -424,7 +442,6 @@ const saveTrip = action({
           { table: "trips", column: "id", values: [t.id] },
           { table: "trip_points", column: "id", values: [...t.dropped, ...t.points.map((p) => p.id)] },
           { table: "trip_items", column: "trip_id", values: [t.id] },
-          { table: "money_transactions", column: "trip_id", values: t.isMoneyChanged ? [t.id] : [] },
         ],
   async run({ id, shape, route, stay, dropped, points, items }, { supabase }) {
     const addParts = async (tripId: string): Promise<Result> => {
@@ -450,10 +467,10 @@ const saveTrip = action({
 });
 
 const deleteTripAction = action({
-  signature: 'delete_trip { id: "#…", payments?: keep|remove (domyślnie keep: zapłaty zostają w Pieniądzach) } usuwa wyjazd do Kosza, a pominięte stałe zajęcia wracają do planu',
-  schema: z.object({ id: refSchema, payments: z.enum(["keep", "remove"]).nullish() }),
+  signature: 'delete_trip { id: "#…" } usuwa wyjazd razem z zapłatami do Kosza, a pominięte stałe zajęcia wracają do planu',
+  schema: z.object({ id: refSchema }),
   isRemoval: true,
-  async plan({ id, payments }, env) {
+  async plan({ id }, env) {
     const data = await load(env);
     const { trip, money } = findTrip(data, id);
     // Deleting cuts the skipped activities of past days off from the trip; those from today the database works out itself
@@ -463,24 +480,22 @@ const deleteTripAction = action({
     ]);
     if (blocks.error || templates.error) throw new Error("Assistant action: skips");
     const skipped = { blocks: [...new Set(blocks.data.map((x) => x.occurrence_date))], templates: [...new Set(templates.data.map((x) => x.date))] };
-    const withPayments = payments === "remove" || !trip.inMoney;
-    const paid = tripMoney(money.paid, data.currency);
     return {
-      input: { id: trip.id, payments: payments ?? "keep", withPayments, skipped },
+      input: { id: trip.id, skipped },
       name: clean(trip.title),
-      before: [rangeText(trip.start, trip.end, true), money.paid > 0 && (withPayments ? `razem z zapłatami ${paid}` : `zapłaty ${paid} zostają w Pieniądzach`)].filter(Boolean).join(" · "),
+      before: [rangeText(trip.start, trip.end, true), money.paid > 0 && `razem z zapłatami ${tripMoney(money.paid, data.currency)}`].filter(Boolean).join(" · "),
       title: "Wyjazd usunięty",
       openTitle: "Usunąć wyjazd?",
       link: listLink,
     };
   },
-  scope: ({ id, withPayments, skipped }) => [
+  scope: ({ id, skipped }) => [
     { table: "trips", column: "id", values: [id] },
-    { table: "money_transactions", column: "trip_id", values: withPayments ? [id] : [] },
+    { table: "money_transactions", column: "trip_id", values: [id] },
     { table: "block_exceptions", column: "occurrence_date", values: skipped.blocks, key: ["block_id", "occurrence_date"] },
     { table: "template_skips", column: "date", values: skipped.templates, key: ["template_id", "date"] },
   ],
-  run: ({ id, payments }) => deleteTrip(id, payments),
+  run: ({ id }) => deleteTrip(id),
 });
 
 const restoreActivity = action({
@@ -514,16 +529,9 @@ const whenOf = (b: Pick<TripBooking, "kind" | "date" | "startMin" | "date2" | "s
   return [part(b.date, b.startMin), part(b.date2, b.kind === "stay" ? b.end2 : b.start2)].filter(Boolean).join(b.kind === "stay" ? ", wymeldowanie " : ", powrót ");
 };
 
-function accountOf(data: TravelData, name: string | null | undefined, env: Env): string {
-  const found = name ? data.accounts.find((a) => plain(a.name) === plain(name)) : (data.accounts.find((a) => a.id === data.defaultAccountId) ?? data.accounts[0]);
-  if (found) return found.id;
-  if (name && !env.mayUse?.("money")) throw new Refusal(`Nie ma konta „${clean(name)}”. Zapytaj o nazwę albo pomiń account.`);
-  throw new Refusal(name && data.accounts.length > 0 ? `Nie ma konta „${clean(name)}”. Są: ${data.accounts.map((a) => label(a.name)).join(", ")}.` : "Nie ma jeszcze żadnego konta. Najpierw trzeba otworzyć Pieniądze.");
-}
-
 const saveBookingAction = action({
   signature:
-    'save_booking { id?: "#…", trip?: "#…" (dla nowej), kind?: flight|stay|ticket|other, title?: nazwa, details?: tekst, code?: kod rezerwacji, date?: "RRRR-MM-DD", start?: "GG:MM", end?: "GG:MM", return_date?, return_start?, return_end? (powrót przy flight; przy stay return_date to dzień wymeldowania, a return_end jego godzina), price?: zł, per?: person|group (cena za osobę albo za wszystkich), payment?: paid|deposit|due (opłacone, zaliczka, do zapłaty), deposit?: zł, paid_on?: "RRRR-MM-DD", account?: nazwa konta, due_date?: "RRRR-MM-DD" termin zapłaty, in_calendar?: true|false } dodaje rezerwację albo zmienia istniejącą. Nazwę i adres noclegu zapisz też w wyjeździe przez save_trip (stay, stay_address). Z ceną podaj payment, a przy deposit i due także due_date. payment: paid przy istniejącej dopłaca brakującą resztę, a due usuwa zapisane wpłaty',
+    'save_booking { id?: "#…", trip?: "#…" (dla nowej), kind?: flight|stay|ticket|other, title?: nazwa, details?: tekst, code?: kod rezerwacji, date?: "RRRR-MM-DD", start?: "GG:MM", end?: "GG:MM", return_date?, return_start?, return_end? (powrót przy flight; przy stay return_date to dzień wymeldowania, a return_end jego godzina), price?: zł, per?: person|group (cena za osobę albo za wszystkich), payment?: paid|deposit|due (opłacone, zaliczka, do zapłaty), deposit?: zł, paid_on?: "RRRR-MM-DD", due_date?: "RRRR-MM-DD" termin zapłaty, in_calendar?: true|false } dodaje rezerwację albo zmienia istniejącą. Nazwę i adres noclegu zapisz też w wyjeździe przez save_trip (stay, stay_address). Z ceną podaj payment, a przy deposit i due także due_date. payment: paid przy istniejącej dopłaca brakującą resztę, a due usuwa zapisane wpłaty',
   schema: z.object({
     id: refSchema.nullish(),
     trip: refSchema.nullish(),
@@ -542,7 +550,6 @@ const saveBookingAction = action({
     payment: z.enum(["paid", "deposit", "due"]).nullish(),
     deposit: amount.nullish(),
     paid_on: date.nullish(),
-    account,
     due_date: date.nullish(),
     in_calendar: z.boolean().nullish(),
   }),
@@ -564,7 +571,7 @@ const saveBookingAction = action({
     if (gross > 0 && !chosen) throw new Refusal("Podaj payment: paid, deposit albo due. Gdy nie wiesz, zapytaj.");
     const mode: PayForm["mode"] = gross > 0 ? chosen! : "paid";
     const deposit = mode !== "deposit" ? 0 : input.deposit == null ? (soFar?.paidIn ?? 0) : cents(input.deposit);
-    // A correction keeps the date and account of the last payment, as the form suggests
+    // A correction keeps the date of the last payment, as the form suggests
     const isNewPayment = mode !== "due" && (mode === "paid" ? gross : deposit) > (soFar?.paidIn ?? 0);
     const last = isNewPayment ? null : soFar?.last;
     const minute = (value: string | null | undefined, was: number | null | undefined) => (value ? minutesOf(value) : (was ?? null));
@@ -583,7 +590,7 @@ const saveBookingAction = action({
       ...back,
       inCalendar: input.in_calendar ?? old?.inCalendar ?? true,
       dueDate: input.due_date ?? old?.dueDate ?? null,
-      pay: { mode, date: input.paid_on ?? last?.date ?? data.today, accountId: input.account || !last ? accountOf(data, input.account, env) : last.accountId, deposit },
+      pay: { mode, date: input.paid_on ?? last?.date ?? data.today, deposit },
     };
     const problem = bookingProblem({ ...booking, details: "", code: "" }, t.trip, data.today, old?.dueDate, soFar?.refunded);
     if (problem) throw new Refusal(problem.message);
@@ -603,14 +610,14 @@ const saveBookingAction = action({
         input.end && `do ${input.end}`,
         input.return_end && `powrót do ${input.return_end}`,
         payText(mode, gross, deposit, booking.dueDate),
-        gross > 0 && (input.account || input.paid_on) && mode !== "due" && `zapłata ${booking.pay.date}${input.account || env.mayUse?.("money") ? `, konto ${label(data.accounts.find((a) => a.id === booking.pay.accountId)?.name ?? "")}` : ""}`,
+        gross > 0 && input.paid_on && mode !== "due" && `zapłata ${booking.pay.date}`,
         input.code != null && onCard("kod", input.code.toUpperCase()),
         input.details != null && onCard("szczegóły", input.details),
         booking.inCalendar !== (old?.inCalendar ?? true) && yesNo("w kalendarzu", booking.inCalendar),
       ]
         .filter(Boolean)
         .join(" · "),
-      // The payments written down before disappear from Money
+      // The payments written down before disappear
       needsClick: Boolean(soFar && soFar.paidIn > 0 && mode !== "paid" && deposit < soFar.paidIn),
       title: old ? "Rezerwacja zmieniona" : "Rezerwacja dodana",
       openTitle: old ? "Zmienić rezerwację?" : "Dodać rezerwację?",
@@ -653,8 +660,8 @@ const deleteBookingAction = action({
 });
 
 const refund = action({
-  signature: 'refund_booking { id: "#…", amount: zł, account?: nazwa konta } wpisuje zwrot pieniędzy za rezerwację, z dzisiejszą datą',
-  schema: z.object({ id: refSchema, amount: amount.min(0.01), account }),
+  signature: 'refund_booking { id: "#…", amount: zł } wpisuje zwrot pieniędzy za rezerwację, z dzisiejszą datą',
+  schema: z.object({ id: refSchema, amount: amount.min(0.01) }),
   async plan(input, env) {
     const data = await load(env);
     const { trip: t, found: b } = findIn(data, input.id, (x) => x.bookings, "rezerwacja");
@@ -662,7 +669,7 @@ const refund = action({
     const value = cents(input.amount);
     if (value > net) throw new Refusal(`Zwrot nie może być większy niż zapłacona kwota: ${tripMoney(net, data.currency)}.`);
     return {
-      input: { tripId: t.trip.id, bookingId: b.id, refund: { id: crypto.randomUUID(), amount: value, accountId: accountOf(data, input.account, env) } },
+      input: { tripId: t.trip.id, bookingId: b.id, refund: { id: crypto.randomUUID(), amount: value } },
       name: `${clean(bookingName(b.title))}, zwrot`,
       after: tripMoney(value, data.currency),
       title: "Zwrot zapisany",
@@ -675,8 +682,8 @@ const refund = action({
 });
 
 const addExpense = action({
-  signature: 'add_trip_expense { trip: "#…", name: tekst, amount: zł, date?: "RRRR-MM-DD" najpóźniej dziś, account?: nazwa konta } dodaje wydatek na wyjeździe',
-  schema: z.object({ trip: refSchema, name: z.string().trim().min(1).max(200), amount: amount.min(0.01), date: date.nullish(), account }),
+  signature: 'add_trip_expense { trip: "#…", name: tekst, amount: zł, date?: "RRRR-MM-DD" najpóźniej dziś } dodaje wydatek na wyjeździe. Zapłatę za rezerwację zapisz przez save_booking, a za punkt planu przez edit_trip_point, bo inaczej policzy się dwa razy',
+  schema: z.object({ trip: refSchema, name: z.string().trim().min(1).max(200), amount: amount.min(0.01), date: date.nullish() }),
   async plan(input, env) {
     const data = await load(env);
     const { trip } = findTrip(data, input.trip);
@@ -684,7 +691,7 @@ const addExpense = action({
     if (on > data.today) throw new Refusal("Wydatek może mieć datę najpóźniej dziś. Planowany koszt to cost punktu planu albo rezerwacja z payment: due.");
     const value = cents(input.amount);
     return {
-      input: { tripId: trip.id, expense: { id: crypto.randomUUID(), description: input.name, amount: value, date: on, accountId: accountOf(data, input.account, env) } satisfies ExpenseInput },
+      input: { tripId: trip.id, expense: { id: crypto.randomUUID(), description: input.name, amount: value, date: on } satisfies ExpenseInput },
       name: clean(input.name),
       after: `${tripMoney(value, data.currency)} · ${dayText(on, data.today)} · ${clean(trip.title)}`,
       title: "Wydatek dodany",
@@ -697,7 +704,7 @@ const addExpense = action({
 });
 
 const deleteExpense = action({
-  signature: 'delete_trip_expense { id: "#…" } usuwa wydatek wyjazdu, także z Pieniędzy',
+  signature: 'delete_trip_expense { id: "#…" } usuwa wydatek wyjazdu',
   schema: z.object({ id: refSchema }),
   isRemoval: true,
   async plan({ id }, env) {
@@ -713,13 +720,17 @@ const deleteExpense = action({
 function rowsOf(t: TripSummary, currency: string): string[] {
   const { trip, points, bookings, items, payments } = t;
   const money = (value: number) => tripMoney(value, currency);
-  const facts = [trip.country && clean(trip.country), `${trip.people} os.`, `budżet ${money(trip.budget)}`, trip.stay && `nocleg: ${clean(trip.stay)}${trip.stayAt ? "" : trip.stayAddress ? " (adresu nie ma na mapie)" : " (bez adresu)"}`, trip.keep.length > 0 && `zostają zajęcia: ${trip.keep.map((k) => clean(k)).join(", ")}`, !trip.inCalendar && "poza kalendarzem", !trip.inMoney && "poza Pieniędzmi"];
+  const facts = [trip.country && clean(trip.country), `${trip.people} os.`, `budżet ${money(trip.budget)}`, trip.stay && `nocleg: ${clean(trip.stay)}${trip.stayAt ? "" : trip.stayAddress ? " (adresu nie ma na mapie)" : " (bez adresu)"}`, trip.keep.length > 0 && `zostają zajęcia: ${trip.keep.map((k) => clean(k)).join(", ")}`, !trip.inCalendar && "poza kalendarzem"];
+  const costOf = (p: TripPoint) => {
+    const paid = pointPaid(p.id, payments);
+    return paid ? `, zapłacone ${money(paid.amount)}` : p.cost > 0 ? `, planowany koszt ${money(p.cost)}` : "";
+  };
   const things = (done: boolean) => items.filter((i) => i.done === done).map((i) => clean(i.title)).join(", ") || "nic";
   return [
     `${refOf(trip.id)} wyjazd „${clean(trip.title)}” ${trip.start} – ${trip.end}, ${facts.filter(Boolean).join(", ")}`,
     ...[...points]
       .sort((a, b) => a.day - b.day || (a.startMin ?? -1) - (b.startMin ?? -1))
-      .map((p) => `${refOf(p.id)} punkt planu ${[addDays(trip.start, p.day - 1), hoursOf(p), `„${clean(p.title)}”`].filter(Boolean).join(" ")}${p.place ? `, miejsce: ${clean(p.place)}` : ""}${p.cost > 0 ? `, ${money(p.cost)}` : ""}${p.inCalendar ? ", w kalendarzu" : ""}`),
+      .map((p) => `${refOf(p.id)} punkt planu ${[addDays(trip.start, p.day - 1), hoursOf(p), `„${clean(p.title)}”`].filter(Boolean).join(" ")}${p.place ? `, miejsce: ${clean(p.place)}` : ""}${costOf(p)}${p.inCalendar ? ", w kalendarzu" : ""}`),
     ...bookings.map((b) => {
       const { left } = bookingMoney(b, trip.people, payments);
       return `${refOf(b.id)} rezerwacja (${KIND_LABEL[b.kind]}) ${[`„${clean(b.title)}”`, whenOf(b)].filter(Boolean).join(" ")}${left > 0 ? `, do zapłaty ${money(left)}${b.dueDate ? ` do ${b.dueDate}` : ""}` : ""}`;

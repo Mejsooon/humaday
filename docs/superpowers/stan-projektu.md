@@ -1,6 +1,6 @@
 # Stan projektu rhytm (aktualizuj na koniec każdego etapu)
 
-Ostatnia aktualizacja: 2026-12-29 (wyjście z Vercela, telefon wstrzymany). Skrócony 23.12: pełna historia etapów jest w dziennikach i w gicie (`git show 8658ab86:docs/superpowers/stan-projektu.md`).
+Ostatnia aktualizacja: 2026-12-29 (Subskrypcje zamiast Pieniędzy, wyjście z Vercela, telefon wstrzymany). Skrócony 23.12: pełna historia etapów jest w dziennikach i w gicie (`git show 8658ab86:docs/superpowers/stan-projektu.md`).
 
 ## Gdzie jesteśmy
 
@@ -16,6 +16,7 @@ Ostatnia aktualizacja: 2026-12-29 (wyjście z Vercela, telefon wstrzymany). Skr�
 
 ## W toku
 
+- `feat/subskrypcje-i-podroze`: moduł Pieniądze staje się Subskrypcjami (`/subskrypcje`), a budżet wyjazdu liczy się jedną regułą i ma „Zapłacone” przy punkcie planu. Makiety zaakceptowane 29.12, kod gotowy. Przed scaleniem migracja `20270127100000_point_payments`. Projekt: `specs/2026-12-29-subskrypcje-i-budzet-wyjazdu-design.md`.
 - `docs/strona-asystent-plany` (PR 144): dzienniki strony, filmów i rolek z innych rozmów. Nie zamykać ani nie usuwać, bo tych wpisów nie ma w `main`. Scalenie wymaga połączenia dzienników z 19 i 21–23.12.
 - `docs/makiety-dzis-2212`: makiety telefonu i ich dziennik, osobna rozmowa.
 
@@ -39,7 +40,6 @@ Nie zaczęte: płatności i moduł „Filmy i seriale” (makiety na gałęzi `f
 - „Require current password when updating” w Supabase (`docs/setup.md`, krok 2.6): niepotwierdzone, czy włączone.
 - Polityka prywatności i regulamin w aplikacji to zaślepki. Ich treść i treść zgody na dane o zdrowiu sprawdza prawnik.
 - Zgoda na usunięcie nieużywanych kolumn (`odlozone.md`, „Osobne decyzje”).
-- Import wyciągu z prawdziwego pliku z banku: niepotwierdzony.
 
 ## Wskazówki do pracy
 

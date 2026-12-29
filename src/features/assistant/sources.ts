@@ -12,7 +12,7 @@ export const MODULES: Record<ReadModule, { label: string; description: string; a
   projects: { label: "Projekty", description: "Zadania, kamienie, terminy i czas", account: "projekty" },
   sport: { label: "Sport", description: "Biegi, treningi siłowe z seriami, szablony, plan tygodnia. To dane o zdrowiu", account: null },
   habits: { label: "Nawyki i sen", description: "Odhaczenia, serie, godziny snu i notatki snu. To dane o zdrowiu", account: null },
-  money: { label: "Pieniądze", description: "Pojedyncze wpisy, konta, limity i subskrypcje, bez numerów kont", account: "pieniadze" },
+  money: { label: "Subskrypcje", description: "Nazwy, ceny i terminy odnowień", account: "pieniadze" },
   learn: { label: "Nauka", description: "Kursy z lekcjami, książki, terminy egzaminów", account: "nauka" },
   travel: { label: "Podróże", description: "Wyjazdy, plan dni, pakowanie, wydatki i rezerwacje, bez numerów i plików rezerwacji", account: "podroze" },
   food: { label: "Odżywianie", description: "Posiłki, kalorie, makro i cel, waga, przepisy i produkty. To dane o zdrowiu", account: "odzywianie" },
@@ -32,7 +32,7 @@ export const CHANGES: Record<ChangeModule, string> = {
   habits: "Dodaje, zmienia i usuwa nawyki, odhacza je, zapisuje sen",
   projects: "Dodaje, zmienia i usuwa projekty, kamienie i zadania",
   food: "Dodaje jadłospis, wpisuje posiłki, zmienia przepisy, produkty i cel, usuwa",
-  money: "Dodaje, zmienia i usuwa wpisy, kategorie, konta, limity i subskrypcje. Niczego nie płaci",
+  money: "Dodaje, zmienia i usuwa subskrypcje. Niczego nie płaci",
   learn: "Dodaje, zmienia i usuwa kursy, lekcje, książki i terminy",
   travel: "Dodaje, zmienia i usuwa wyjazdy, plan, pakowanie, rezerwacje i wydatki",
 };
@@ -63,7 +63,7 @@ export const NEWS_PARTS = [
   "Wcześniej doszło: asystent zapisuje Twoje cele z powodami, trudności i samopoczucie, także wpisane poza rozmową, i porównuje je z danymi, na które pozwalasz. Sam wysyła powiadomienie, gdy coś kilka razy nie wyjdzie albo plan kłóci się z celem. Wyłączysz to w Ustawieniach.",
   "Wcześniej doszło: w Rozmowach można nagrać głosówkę. Trafia przez firmę Vercel do firmy Microsoft, także na serwery poza Unią Europejską, i wraca jako tekst. Według ich zasad nagranie nie jest przechowywane.",
   "Wcześniej doszło: asystent zapisuje krótkie rzeczy, które sam o sobie powiesz, także o śnie i zdrowiu, gdy powiesz to wprost. Sam wraca do ustaleń i raz w miesiącu przegląda jeden słaby nawyk, czytając tylko dane, na które pozwalasz. Każde z tych trzech wyłączysz w Ustawieniach.",
-  "Wcześniej doszło: asystent może zrobić w module wszystko to, co Ty. Usunięcie zawsze czeka na Twoje kliknięcie, a zmiany można cofać, dopóki nic do nich nie dojdzie. W Pieniądzach widzi pojedyncze wpisy, a w Podróżach także wydatki i rezerwacje bez ich numerów.",
+  "Wcześniej doszło: asystent może zrobić w module wszystko to, co Ty. Usunięcie zawsze czeka na Twoje kliknięcie, a zmiany można cofać, dopóki nic do nich nie dojdzie. W Podróżach widzi także wydatki i rezerwacje bez ich numerów.",
   "Wcześniej doszło: zapytania do wyszukiwarki układa asystent, który widzi Twoje dane. Doszły też szukanie w internecie, waga, przepisy i produkty w Odżywianiu oraz cele wybrane na koncie.",
 ];
 export const CONSENT_NEWS = NEWS_PARTS.join(" ");
@@ -96,7 +96,7 @@ export const SOURCES = {
   sport: { module: "sport", short: "Sport", period: "month", description: "biegi, siłownia, plan tygodnia", color: "#c2410c" },
   sleep: { module: "habits", short: "Sen", period: "14 nocy", description: "godziny, pora zaśnięcia, notatki", color: "#6d4bb3" },
   habits: { module: "habits", short: "Nawyki", period: "30 dni", description: "odhaczenia i serie", color: "#0e7490" },
-  money: { module: "money", short: "Pieniądze", period: "month", description: "wydatki według kategorii, limity", color: "#a16207" },
+  money: { module: "money", short: "Subskrypcje", period: "month", description: "aktywne, koszt i odnowienia", color: "#a16207" },
   learn: { module: "learn", short: "Nauka", period: null, description: "kursy, książki, terminy", color: "#2643a8" },
   travel: { module: "travel", short: "Podróże", period: null, description: "wyjazdy i plan dni", color: "#be185d" },
   food: { module: "food", short: "Odżywianie", period: "tydzień", description: "posiłki, makro, cel kcal", color: "#4d7c0f" },

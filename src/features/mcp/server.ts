@@ -27,7 +27,7 @@ export function instructionsFor({ changeModules }: Pick<Connection, "changeModul
           "Usunięcie i duża zmiana najpierw tylko się przygotowują. Powiedz tej osobie, co się zmieni, i wywołaj confirm dopiero po jej wyraźnej zgodzie.",
           "O wyniku mów zgodnie z tym, co odpisało narzędzie. Gdy nic się nie zmieniło, powiedz to wprost.",
         ];
-  return `${APP_NAME} to plan dnia jednej osoby: kalendarz, treningi, sen, nawyki, projekty, pieniądze, nauka, podróże i jedzenie.
+  return `${APP_NAME} to plan dnia jednej osoby: kalendarz, treningi, sen, nawyki, projekty, subskrypcje, nauka, podróże i jedzenie.
 - Gdy ta osoba pyta o swój plan albo dane, przeczytaj je przez read. Gdy czegoś nie ma w jednym module, sprawdź inny: wizyta to zwykle blok w kalendarzu.
 - Dzisiejszy dzień i godzina stoją na początku każdego wyniku read, w strefie czasowej tej osoby. Od nich licz „jutro” i „w piątek”. „Na 14” to godzina 14:00, a nie czternasty dzień miesiąca.
 ${changes.map((line) => `- ${line}`).join("\n")}

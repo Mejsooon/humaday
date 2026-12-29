@@ -25,7 +25,7 @@ export const NAV_MODULES: {
   { key: "kalendarz", label: "Kalendarz", href: "/kalendarz", icon: Calendar },
   { key: "sport", label: "Sport", href: "/sport", icon: Activity },
   { key: "nawyki", label: "Nawyki i sen", href: "/nawyki", icon: SquareCheck },
-  { key: "pieniadze", label: "Pieniądze", href: "/pieniadze", icon: Wallet },
+  { key: "pieniadze", label: "Subskrypcje", href: "/subskrypcje", icon: Wallet },
   { key: "hasla", label: "Hasła", href: "/hasla", icon: Lock },
   { key: "nauka", label: "Nauka", href: "/nauka", icon: GraduationCap },
   { key: "projekty", label: "Projekty", href: "/projekty", icon: Folder },

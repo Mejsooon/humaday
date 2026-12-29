@@ -39,8 +39,8 @@ export function travelKpis(s: SplitTrips, currency: string): Kpi[] {
   // A tile cuts a long list, so its tooltip repeats the whole
   const whole = (list: string) => (list.length > 24 ? `${list}. ` : "");
   const due = sumOf(up, (t) => t.money.due);
-  const [budget, bookings, total] = [sumOf(thisYear, (t) => t.trip.budget), sumOf(thisYear, (t) => t.money.bookings), sumOf(thisYear, (t) => t.money.total)];
-  const left = budget - total;
+  const [budget, paid, planned] = [sumOf(thisYear, (t) => t.trip.budget), sumOf(thisYear, (t) => t.money.paid), sumOf(thisYear, (t) => t.money.planned)];
+  const left = budget - paid - planned;
   const noTrips = `Brak wyjazdów w ${year}`;
   return [
     {
@@ -53,9 +53,9 @@ export function travelKpis(s: SplitTrips, currency: string): Kpi[] {
       tip: { rows: [], note: whole(dueText) + "Loty, noclegi i bilety nadchodzących wyjazdów, za które jeszcze nie zapłacono." },
     },
     {
-      name: `${left < 0 ? "Ponad budżet" : "Zostało z budżetu"} na ${year}`, value: thisYear.length ? money(Math.abs(left)) : "—", bad: left < 0,
+      name: `${left < 0 ? "Ponad budżet" : "Wolne w budżecie"} na ${year}`, value: thisYear.length ? money(Math.abs(left)) : "—", bad: left < 0,
       text: thisYear.length ? `z ${money(budget)} na ${plPlural(thisYear.length, "wyjazd", "wyjazdy", "wyjazdów")}` : noTrips,
-      tip: { rows: thisYear.length ? [["Rezerwacje", money(bookings)], ["Plan dni i inne", money(total - bookings)]] : [], note: `Budżet wszystkich wyjazdów w ${year} minus rezerwacje, plan dni i inne wydatki.` },
+      tip: { rows: thisYear.length ? [["Wydane", money(paid)], ["Zaplanowane", money(planned)]] : [], note: `Budżet wszystkich wyjazdów w ${year} bez wydanego i zaplanowanego.` },
     },
     {
       name: `Noce poza domem w ${year}`, value: String(sumOf(thisYear, (t) => t.nights)), text: nightsText || noTrips,
@@ -127,22 +127,19 @@ export function nearestTodo(t: TripSummary, { timezone, currency }: Pick<TravelD
   ];
 }
 
-// Only trips counted in money
-export function moneyPanel(s: SplitTrips) {
+export function budgetSummary(s: SplitTrips) {
   const { year } = s;
-  const counted = (t: TripSummary) => t.trip.inMoney;
-  const thisYear = s.inYear(year).filter(counted);
+  const thisYear = s.inYear(year);
   const next = s.up
-    .filter(counted)
     .flatMap((t) => unpaid(t))
     .sort((a, b) => (a.booking.dueDate ?? "9999").localeCompare(b.booking.dueDate ?? "9999"))[0];
   return {
     budget: sumOf(thisYear, (t) => t.trip.budget),
     paid: sumOf(thisYear, (t) => t.money.paid),
-    due: sumOf(thisYear, (t) => t.money.due),
-    total: sumOf(thisYear, (t) => t.money.total),
-    before: sumOf(s.inYear(year - 1).filter(counted), (t) => t.money.paid),
-    rows: [...s.up.filter(counted), ...s.past.filter((t) => counted(t) && yearOf(t.trip.start) >= year - 1).reverse()],
+    planned: sumOf(thisYear, (t) => t.money.planned),
+    left: sumOf(thisYear, (t) => t.money.left),
+    before: sumOf(s.inYear(year - 1), (t) => t.money.paid),
+    rows: [...s.up, ...s.past.filter((t) => yearOf(t.trip.start) >= year - 1).reverse()],
     next: next ?? null,
   };
 }

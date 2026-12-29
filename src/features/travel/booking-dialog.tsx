@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { blockEnd, bookingMoney, dm, nextPayments, parseDay, parseTime, timeText, tripBudget, tripMoney, type BookingKind, type PayForm, type TripBooking, type TripPage } from "./model";
 import { stayEnd } from "./booking-check";
 import { bookingProblem, type BookingInput } from "./schemas";
-import { AccountChips, Field, PREVIEW, Segment } from "./trip-ui";
+import { Field, PREVIEW, Segment } from "./trip-ui";
 import { applyBooking, type useTripSave } from "./use-trip-save";
 
 export type BookingDialogProps = { page: TripPage; save: ReturnType<typeof useTripSave>; bookingId: string | null; preset?: "flight"; onClose: () => void };
@@ -59,7 +59,6 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
       deposit: soFar?.paidIn && soFar.left ? toFieldValue(soFar.paidIn) : "",
       // null = the suggestion below, until someone changes it
       payDate: null as string | null,
-      account: null as string | null,
       due: formatDatePl(b.dueDate ?? (trip.start > today ? trip.start : today)),
     };
   });
@@ -79,13 +78,10 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
   const gross = (badPrice ? 0 : price) * (f.per === "person" ? trip.people : 1);
   const depositAmount = parseAmount(f.deposit) ?? 0;
 
-  // Is a new payment added or an earlier one corrected: the suggested date and account depend on it
+  // Is a new payment added or an earlier one corrected: the suggested date depends on it
   const addsPayment = f.mode !== "due" && (f.mode === "paid" ? gross : depositAmount) > paidBefore;
   const lastPayment = soFar?.last ?? null;
   const paidOn = f.payDate ?? formatDatePl(lastPayment && !addsPayment ? lastPayment.date : today);
-  const isActive = (id: string) => page.accounts.some((a) => a.id === id);
-  const accountId = f.account ?? (lastPayment && (isActive(lastPayment.accountId) || !addsPayment) ? lastPayment.accountId : (page.defaultAccountId ?? page.accounts[0]?.id ?? ""));
-  const accountName = page.accounts.find((a) => a.id === accountId)?.name ?? "z archiwum";
 
   const startDate = parseDay(f.date, trip);
   const startMin = parseTime(f.start);
@@ -118,7 +114,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
     inCalendar: f.cal,
     dueDate: dueDate ?? null,
     // At price zero we do not ask about the payment, so earlier ones stay (an overpayment)
-    pay: gross === 0 ? { mode: "paid", date: today, accountId, deposit: 0 } : { mode: f.mode, date: f.mode === "due" ? today : (paymentDay ?? "9999-12-31"), accountId, deposit: f.mode === "deposit" ? depositAmount : 0 },
+    pay: gross === 0 ? { mode: "paid", date: today, deposit: 0 } : { mode: f.mode, date: f.mode === "due" ? today : (paymentDay ?? "9999-12-31"), deposit: f.mode === "deposit" ? depositAmount : 0 },
   };
   const problem = bookingProblem(input, trip, today, existing?.dueDate, soFar?.refunded);
   const errorFor = (field: "when" | "back" | "pay") => (tried && problem?.field === field ? problem.message : "");
@@ -145,20 +141,19 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
     .filter((p) => p.id === "new")
     .reduce((a, p) => a + p.amount, 0);
   const reminder = trip.inCalendar ? " Przypomnimy w Kalendarzu dzień przed terminem." : "";
-  const moneyNote = (cents: number) => (trip.inMoney ? `W Pieniądzach: −${money(cents)}, kategoria Podróże, konto ${accountName}.` : "");
   let paymentNote: string;
   if (f.mode === "due") {
-    const removal = paidBefore ? `Usunie ${payments.length > 1 ? plPlural(payments.length, "zapisaną płatność", "zapisane płatności", "zapisanych płatności") : "zapisaną zapłatę"} (${money(paidBefore)})${trip.inMoney ? ", także z Pieniędzy" : ""}. ` : "";
-    paymentNote = `${removal}${trip.inMoney ? "W Pieniądzach pojawi się po zapłacie." : ""}${reminder}`.trim();
+    const removal = paidBefore ? `Usunie ${payments.length > 1 ? plPlural(payments.length, "zapisaną płatność", "zapisane płatności", "zapisanych płatności") : "zapisaną zapłatę"} (${money(paidBefore)}). ` : "";
+    paymentNote = `${removal}Do zapłaty liczy się jako zaplanowane.${reminder}`;
   } else if (f.mode === "deposit") {
     paymentNote = depositAmount > 0 && depositAmount < gross ? `${depositAmount < paidBefore ? `Zapisane wpłaty (${money(paidBefore)}) zmienią się na ${money(depositAmount)}, zostanie` : `Teraz ${money(depositAmount)}, zostanie`} ${money(gross - depositAmount)}.${reminder}` : "Wpisz kwotę zaliczki.";
   } else if (paidBefore > gross) {
     paymentNote = `Wpłacone ${money(paidBefore)} zostaje, więc będzie nadpłata. Zwrot zapiszesz w menu rezerwacji.`;
   } else if (paidBefore && toBeAdded) {
-    paymentNote = `Wpłacone ${money(paidBefore)} zostaje, dojdzie reszta ${money(toBeAdded)}. ${moneyNote(toBeAdded)}`.trim();
+    paymentNote = `Wpłacone ${money(paidBefore)} zostaje, dojdzie reszta ${money(toBeAdded)}.`;
   } else if (payments.filter((p) => p.amount > 0).length > 1) {
-    paymentNote = `Opłacone w kilku wpłatach, razem ${money(paidBefore)}. Data i konto dotyczą ostatniej.`;
-  } else paymentNote = moneyNote(gross);
+    paymentNote = `Opłacone w kilku wpłatach, razem ${money(paidBefore)}. Data dotyczy ostatniej.`;
+  } else paymentNote = "Od razu liczy się jako wydane.";
 
   const hasTime = typeof startDate === "string" && typeof startMin === "number" && endMin !== undefined;
   const calendarNote = !hasTime
@@ -177,7 +172,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
       // The first invalid field, once the errors are drawn
       return requestAnimationFrame(() => document.querySelector<HTMLElement>("#nb-form [aria-invalid=true]")?.focus());
     }
-    const amountNote = gross === 0 ? "" : ` · ${f.mode === "paid" ? `${money(gross)}${trip.inMoney ? " w Pieniądzach" : " opłacone"}` : f.mode === "deposit" ? `zaliczka ${money(depositAmount)}` : `${money(gross)} do opłacenia`}`;
+    const amountNote = gross === 0 ? "" : ` · ${f.mode === "paid" ? `${money(gross)} opłacone` : f.mode === "deposit" ? `zaliczka ${money(depositAmount)}` : `${money(gross)} do opłacenia`}`;
     const message = `${existing ? "Zapisano" : "Dodano rezerwację"} „${input.title}”${amountNote}${f.cal && hasTime && trip.inCalendar ? " · w Kalendarzu" : ""}`;
     setPending(true);
     if (await save.saveBooking(input, message)) onClose();
@@ -264,7 +259,6 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
             )}
             {f.mode !== "paid" && <Field id="nb-du" label={f.mode === "deposit" ? "Reszta do" : "Termin płatności"} placeholder="dd.mm.rrrr" {...fieldProps("due")} {...errorProps("nb-du", "pay")} />}
           </div>
-          {f.mode !== "due" && <AccountChips label="Z konta" accounts={page.accounts} value={accountId} onChange={(account) => update({ account })} />}
           {paymentError && (
             <span id="nb-e-pay" role="alert" className={FERR}>
               {paymentError}
@@ -343,7 +337,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
     <SportDialog
       kk={`:: podróże · ${trip.title} · rezerwacja`}
       title="Edytuj rezerwację"
-      description={trip.inMoney ? "Do Pieniędzy trafi tylko to, co zapłacone, w dniu zapłaty." : "Ten wyjazd jest poza Pieniędzmi, płatności widać tylko tutaj."}
+      description="Zapłacone liczy się jako wydane, reszta jako zaplanowane."
       pending={pending}
       onClose={onClose}
       actions={submitButton("Zapisz zmiany")}

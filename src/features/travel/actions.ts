@@ -19,6 +19,7 @@ import { bookingMoney, bookingName, dayRoute, HOME, nextPayments, nights, otherE
 import { templateItems, type Template } from "./packing";
 import type { SavedRoute, Travel } from "./routes";
 import {
+  BAD_PAID_DAY,
   bookingProblem,
   bookingSchema,
   createUndoSchema,
@@ -30,6 +31,7 @@ import {
   nearSchema,
   newTripSchema,
   packTemplateSchema,
+  pointPaySchema,
   pointSchema,
   travelSchema,
   querySchema,
@@ -42,6 +44,7 @@ import {
   type MoveInput,
   type NewTripInput,
   type PointInput,
+  type PointPayInput,
   type RefundInput,
 } from "./schemas";
 
@@ -49,6 +52,7 @@ import {
 export type TripResult = ActionResult & { undo?: Json };
 type Db = SupabaseClient<Database>;
 type Failure = { ok: false; message: string; limit?: LimitKind };
+type Change = { supabase: Db; userId: string; state: TripData; getToday: () => Promise<IsoDate> };
 
 const NO_TRIP = "Nie ma już takiego wyjazdu.";
 const NO_POINT = "Nie ma już takiego punktu planu.";
@@ -56,6 +60,7 @@ const NO_BOOKING = "Nie ma już takiej rezerwacji.";
 const MESSAGES: Record<string, string> = {
   trip_not_found: NO_TRIP,
   booking_not_found: NO_BOOKING,
+  point_not_found: NO_POINT,
   payment_not_found: "Zapłata zmieniła się w międzyczasie. Odśwież stronę.",
   points_out_of_range: "Skrócenie wyjazdu usunie punkty planu. Zaznacz zgodę.",
   refund_too_big: "Zwroty nie mogą być większe niż zapłacona kwota.",
@@ -75,7 +80,6 @@ function refresh() {
   revalidatePath("/podroze", "layout");
   revalidatePath("/kalendarz");
   revalidatePath("/dzis");
-  revalidatePath("/pieniadze", "layout");
   revalidatePath("/ustawienia/kosz");
 }
 
@@ -84,7 +88,7 @@ async function changeTrip<S extends z.ZodType>(
   tripId: string,
   schema: S,
   input: unknown,
-  write: (c: { supabase: Db; userId: string; data: z.output<S>; state: TripData; getToday: () => Promise<IsoDate> }) => Promise<Failure | null>,
+  write: (c: Change & { data: z.output<S> }) => Promise<Failure | null>,
 ): Promise<TripResult> {
   const { supabase, userId } = await authenticate();
   const parsed = schema.safeParse(input);
@@ -119,7 +123,6 @@ const tripColumns = (t: Omit<NewTripInput, "oneOff" | "route" | "stay" | "stayAd
   template: t.template,
   color: t.color,
   in_calendar: t.inCalendar,
-  in_money: t.inMoney,
   keep: t.keep,
 });
 // "Tatry, Polska": the country tells places of one name apart; when it does not fit the destination, the name alone
@@ -235,11 +238,11 @@ export async function fillPackingList(tripId: string, template: Template): Promi
   return changeTrip(tripId, packTemplateSchema, template, ({ supabase, data, state }) => changeField(supabase, state.trip, { template: data }, templateItems(data)));
 }
 
-// payments: what to do with the payments in money, null when nothing was paid
-export async function deleteTrip(tripId: string, payments: "keep" | "remove" | null): Promise<ActionResult> {
+// To the trash together with the payments, which come back with the trip (restore_trip)
+export async function deleteTrip(tripId: string): Promise<ActionResult> {
   const { supabase } = await authenticate();
-  if (!idSchema.safeParse(tripId).success || !["keep", "remove", null].includes(payments)) return { ok: false, message: NO_TRIP };
-  const { error } = await supabase.rpc("delete_trip", { p_id: tripId, p_payments: payments });
+  if (!idSchema.safeParse(tripId).success) return { ok: false, message: NO_TRIP };
+  const { error } = await supabase.rpc("delete_trip", { p_id: tripId, p_payments: "remove" });
   if (error) return fromDbError(error);
   refresh();
   return { ok: true };
@@ -342,9 +345,40 @@ export async function restoreSkipped(tripId: string, key: string): Promise<TripR
 
 const OUTSIDE_TRIP = "Punkt planu musi zostać w dniach wyjazdu.";
 
-export async function savePoint(tripId: string, input: PointInput): Promise<TripResult> {
-  return changeTrip(tripId, pointSchema, input, async ({ supabase, data: p, state }) => {
+// Every payment of a point is one row, so paying again corrects it. null = not paid.
+async function writePointPayment({ supabase, userId, state, getToday }: Change, point: { id: string; title: string }, pay: PointPayInput | null): Promise<Failure | null> {
+  const own = state.payments.filter((p) => p.pointId === point.id);
+  if (pay) {
+    const today = await getToday();
+    if (pay.date > today) return { ok: false, message: BAD_PAID_DAY };
+    const { account, category } = await accountAndCategory(supabase, userId, today);
+    if (!account || !category) return { ok: false, message: SAVE_ERROR };
+    const amounts = { amount: pay.amount / 100, date: pay.date, description: point.title };
+    const { error } = own.length
+      ? await supabase.from("money_transactions").update(amounts).eq("id", own[0].id).eq("user_id", userId)
+      : await supabase.from("money_transactions").upsert({ ...amounts, id: pay.id, user_id: userId, kind: "expense", category_id: category, account_id: account, trip_id: state.trip.id, point_id: point.id, outside: !state.trip.inMoney });
+    if (error) return fromDbError(error);
+  }
+  const removed = pay ? own.slice(1) : own;
+  if (removed.length === 0) return null;
+  const { error } = await supabase.from("money_transactions").update({ deleted_at: new Date().toISOString() }).in("id", removed.map((p) => p.id)).eq("user_id", userId);
+  return error && fromDbError(error);
+}
+
+export async function payPoint(tripId: string, pointId: string, pay: PointPayInput | null): Promise<TripResult> {
+  return changeTrip(tripId, pointPaySchema.nullable(), pay, async (change) => {
+    const point = change.state.points.find((p) => p.id === pointId);
+    return point ? writePointPayment(change, point, change.data) : { ok: false, message: NO_POINT };
+  });
+}
+
+// pay: undefined leaves the payment as it is
+export async function savePoint(tripId: string, input: PointInput, pay?: PointPayInput | null): Promise<TripResult> {
+  return changeTrip(tripId, z.object({ point: pointSchema, pay: pointPaySchema.nullish() }), { point: input, pay }, async (change) => {
+    const { supabase, state } = change;
+    const { point: p } = change.data;
     if (p.day > nights(state.trip) + 1) return { ok: false, message: OUTSIDE_TRIP };
+    if (change.data.pay && change.data.pay.date > (await change.getToday())) return { ok: false, message: BAD_PAID_DAY };
     const columns = {
       day: p.day,
       start_min: p.startMin,
@@ -362,16 +396,20 @@ export async function savePoint(tripId: string, input: PointInput): Promise<Trip
     const table = supabase.from("trip_points");
     const previous = state.points.find((x) => x.id === p.id);
     // The chosen travel mode was for the old place
-    return previous
+    const failure = await (previous
       ? check(table.update({ ...columns, ...(!samePlace(previous, p) && { travel: null }) }).eq("id", p.id).eq("trip_id", tripId).select("id"), NO_POINT)
-      : check(table.insert({ ...columns, id: p.id, trip_id: tripId }).select("id"), NO_POINT);
+      : check(table.insert({ ...columns, id: p.id, trip_id: tripId }).select("id"), NO_POINT));
+    return failure ?? (change.data.pay === undefined ? null : writePointPayment(change, p, change.data.pay));
   });
 }
 
-export async function deletePoint(tripId: string, pointId: string): Promise<TripResult> {
-  return changeTrip(tripId, idSchema, pointId, ({ supabase, data }) =>
-    check(supabase.from("trip_points").update({ deleted_at: new Date().toISOString() }).eq("id", data).eq("trip_id", tripId).is("deleted_at", null).select("id"), NO_POINT),
-  );
+// keep: the payment stays among other expenses
+export async function deletePoint(tripId: string, pointId: string, keep: boolean): Promise<TripResult> {
+  return changeTrip(tripId, idSchema, pointId, async ({ supabase, data, state }) => {
+    if (!state.points.some((p) => p.id === data)) return { ok: false, message: NO_POINT };
+    const { error } = await supabase.rpc("delete_trip_point", { p_id: data, p_keep: keep === true });
+    return error && fromDbError(error);
+  });
 }
 
 export async function movePoint(tripId: string, pointId: string, to: MoveInput): Promise<TripResult> {
@@ -402,17 +440,10 @@ const toDbPayment = (p: TripPayment, existing: TripPayment[]) => ({
   ...(existing.some((s) => s.id === p.id) && { id: p.id }),
   amount: p.amount / 100,
   date: p.date,
-  account_id: p.accountId,
   description: p.description,
 });
 
-// Only an active account can pay; an old payment may stay on an archived one
-async function isActiveAccount(supabase: Db, userId: string, id: string): Promise<boolean> {
-  const { data, error } = await supabase.from("money_accounts").select("id").eq("user_id", userId).eq("id", id).is("deleted_at", null).is("archived_at", null).maybeSingle();
-  if (error) throw new Error(error.message);
-  return data !== null;
-}
-
+// The database needs both on every expense; nobody chooses an account any more, so it is always the default one
 async function accountAndCategory(supabase: Db, userId: string, today: IsoDate) {
   const start = await supabase.rpc("ensure_money", { p_month: `${today.slice(0, 7)}-01` });
   const [settings, category] = await Promise.all([
@@ -425,7 +456,7 @@ async function accountAndCategory(supabase: Db, userId: string, today: IsoDate) 
 }
 
 export async function saveBooking(tripId: string, input: BookingInput): Promise<TripResult> {
-  return changeTrip(tripId, bookingSchema, input, async ({ supabase, userId, data: b, state, getToday }) => {
+  return changeTrip(tripId, bookingSchema, input, async ({ supabase, data: b, state, getToday }) => {
     // Unknown id = a new booking; the database refuses one deleted in another tab
     const existing = state.bookings.find((x) => x.id === b.id);
     const payments = state.payments.filter((p) => p.bookingId === b.id);
@@ -433,8 +464,6 @@ export async function saveBooking(tripId: string, input: BookingInput): Promise<
     if (problem) return { ok: false, message: problem.message };
 
     const gross = b.price * (b.per === "person" ? state.trip.people : 1);
-    if (gross > 0 && b.pay.mode !== "due" && !payments.some((p) => p.accountId === b.pay.accountId) && !(await isActiveAccount(supabase, userId, b.pay.accountId)))
-      return { ok: false, message: "Wybierz aktywne konto." };
     const now = new Date().toISOString();
     const paymentsAfter = nextPayments(b, payments, gross, b.pay, () => "", now);
     const { error } = await supabase.rpc("save_trip_booking", {
@@ -473,20 +502,14 @@ export async function deleteBooking(tripId: string, bookingId: string, keep: boo
 }
 
 // It only adds, and the database counts the rest, so a payment from another tab stays and nothing is paid twice
-// Without an account: the default one
-export async function payBooking(tripId: string, bookingId: string, accountId?: string): Promise<TripResult> {
-  return changeTrip(tripId, idSchema, bookingId, async ({ supabase, userId, data, state, getToday }) => {
+export async function payBooking(tripId: string, bookingId: string): Promise<TripResult> {
+  return changeTrip(tripId, idSchema, bookingId, async ({ supabase, data, state, getToday }) => {
     const b = state.bookings.find((x) => x.id === data);
     if (!b) return { ok: false, message: NO_BOOKING };
     const { gross, left, paidIn } = bookingMoney(b, state.trip.people, state.payments);
     // Another tab has already paid it
     if (left === 0) return null;
-    const today = await getToday();
-    const { account: defaultAccount } = await accountAndCategory(supabase, userId, today);
-    if (accountId !== undefined && !(await isActiveAccount(supabase, userId, accountId))) return { ok: false, message: "Wybierz aktywne konto." };
-    const account = accountId ?? defaultAccount;
-    if (!account) return { ok: false, message: SAVE_ERROR };
-    const rest = { up_to: gross / 100, date: today, account_id: account, description: paidIn ? `${bookingName(b.title)}, reszta` : b.title };
+    const rest = { up_to: gross / 100, date: await getToday(), description: paidIn ? `${bookingName(b.title)}, reszta` : b.title };
     const { error } = await supabase.rpc("save_trip_booking", { p: { id: data, add: [rest] } });
     return error && fromDbError(error);
   });
@@ -494,11 +517,10 @@ export async function payBooking(tripId: string, bookingId: string, accountId?: 
 
 // The database checks that it does not exceed the payments
 export async function refundBooking(tripId: string, bookingId: string, input: RefundInput): Promise<TripResult> {
-  return changeTrip(tripId, refundSchema, input, async ({ supabase, userId, data: refund, state, getToday }) => {
+  return changeTrip(tripId, refundSchema, input, async ({ supabase, data: refund, state, getToday }) => {
     const b = state.bookings.find((x) => x.id === bookingId);
     if (!b) return { ok: false, message: NO_BOOKING };
-    if (!(await isActiveAccount(supabase, userId, refund.accountId))) return { ok: false, message: "Wybierz aktywne konto." };
-    const entry = { id: refund.id, amount: -refund.amount / 100, date: await getToday(), account_id: refund.accountId, description: `${bookingName(b.title)}, zwrot` };
+    const entry = { id: refund.id, amount: -refund.amount / 100, date: await getToday(), description: `${bookingName(b.title)}, zwrot` };
     const { error } = await supabase.rpc("save_trip_booking", { p: { id: b.id, add: [entry] } });
     return error && fromDbError(error);
   });
@@ -510,19 +532,15 @@ export async function setBookingCalendar(tripId: string, bookingId: string, on: 
   );
 }
 
-// Without an account: the default one, without a date: today. A repeated id updates the same entry.
+// Without a date: today. A repeated id updates the same entry.
 export async function addTripExpense(tripId: string, input: ExpenseInput): Promise<TripResult> {
   return changeTrip(tripId, expenseSchema, input, async ({ supabase, userId, data: expense, state, getToday }) => {
     const today = await getToday();
     if (expense.date !== undefined && expense.date > today) return { ok: false, message: "Data zapłaty: dd.mm.rrrr, najpóźniej dziś." };
     const { account, category } = await accountAndCategory(supabase, userId, today);
-    // An edited one may stay on an account that is archived by now
-    const isOwnAccount = state.payments.some((p) => p.id === expense.id && p.accountId === expense.accountId);
-    if (expense.accountId !== undefined && !isOwnAccount && !(await isActiveAccount(supabase, userId, expense.accountId))) return { ok: false, message: "Wybierz aktywne konto." };
-    const account_id = expense.accountId ?? account;
-    if (!account_id || !category) return { ok: false, message: SAVE_ERROR };
+    if (!account || !category) return { ok: false, message: SAVE_ERROR };
     const { error } = await supabase.from("money_transactions").upsert({
-      id: expense.id, user_id: userId, kind: "expense", date: expense.date ?? today, description: expense.description, amount: expense.amount / 100, category_id: category, account_id, trip_id: tripId, outside: !state.trip.inMoney,
+      id: expense.id, user_id: userId, kind: "expense", date: expense.date ?? today, description: expense.description, amount: expense.amount / 100, category_id: category, account_id: account, trip_id: tripId, outside: !state.trip.inMoney,
     });
     return error && fromDbError(error);
   });

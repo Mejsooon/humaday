@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { fakeTable } from "@/test-utils/fake-supabase";
-import { deleteTransactionForever, emptyTrash, noteRestore, restoreTrashItem } from "./trash-actions";
+import { deleteTransactionForever, emptyTrash, noteRestore, restoreTransaction, restoreTrashItem } from "./trash-actions";
 
 const ID = "7d3f2a4e-1b2c-4d5e-8f90-123456789abc";
 
@@ -38,6 +38,16 @@ describe("trash: actions", () => {
     expect(table.eq).toHaveBeenCalledWith("user_id", "u1");
     expect(table.not).toHaveBeenCalledWith("deleted_at", "is", null);
     expect(table.is).toHaveBeenCalledWith("renewal_date", null);
+  });
+
+  it.each([
+    { live: [], change: { deleted_at: null } },
+    { live: [{ id: "other" }], change: { deleted_at: null, point_id: null } },
+  ])("a restored payment of a point paid again ($live.length) is not a second payment of it", async ({ live, change }) => {
+    const saved = fakeTable({ data: null, error: null });
+    from.mockReturnValueOnce(fakeTable({ data: { point_id: "p1" }, error: null })).mockReturnValueOnce(fakeTable({ data: live, error: null })).mockReturnValueOnce(saved);
+    expect(await restoreTransaction(ID)).toEqual({ ok: true });
+    expect(saved.update).toHaveBeenCalledWith(change);
   });
 
   it("emptyTrash requires an ISO moment", async () => {

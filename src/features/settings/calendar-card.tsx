@@ -47,7 +47,7 @@ export function CalendarSettingsCard({ settings }: { settings: CalendarSettings 
             ]}
           />
         </Row>
-        <Row title="Odnowienia subskrypcji" description="Chipy z modułu Pieniądze nad dniem">
+        <Row title="Odnowienia subskrypcji" description="Chipy z modułu Subskrypcje nad dniem">
           <Toggle label="Odnowienia subskrypcji" checked={value.showRenewals} onChange={(showRenewals) => set({ showRenewals })} />
         </Row>
         <Row title="Daty ze Stron" description="Z kolumn z włączonym „Pokaż w Kalendarzu”">

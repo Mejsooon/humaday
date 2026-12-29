@@ -4,7 +4,7 @@ import type { IsoDate } from "@/components/controls/calendar-math";
 import { expandOccurrences, type BlockRow, type ExceptionRow } from "@/features/calendar/occurrences";
 import { WEEKDAYS_SHORT, MONTHS_GENITIVE } from "@/features/calendar/pl";
 import { addDays, weekdayOf } from "@/features/calendar/view-range";
-import { formatMoney, type Account } from "@/features/money/model";
+import { formatMoney } from "@/features/money/model";
 import { plPlural } from "@/features/sport/model";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cityCode, cityOfCode } from "./airports";
@@ -81,9 +81,9 @@ export type TripBooking = {
   createdAt: string;
 };
 export type TripItem = { id: string; grp: PackGroup; title: string; done: boolean; fromTemplate: boolean; position: number };
-// Negative = a refund, bookingId null = another expense. cancelled: a payment left by a booking that is in the trash;
-// it goes back to the booking when that is restored
-export type TripPayment = { id: string; bookingId: string | null; cancelled?: boolean; amount: number; date: IsoDate; accountId: string; description: string; createdAt: string };
+// Negative = a refund. Without a booking and a plan point it is another expense. cancelled: a payment left by a booking
+// that is in the trash; it goes back to the booking when that is restored
+export type TripPayment = { id: string; bookingId: string | null; pointId?: string | null; cancelled?: boolean; amount: number; date: IsoDate; description: string; createdAt: string };
 export type TripData = { trip: Trip; points: TripPoint[]; bookings: TripBooking[]; items: TripItem[]; payments: TripPayment[] };
 
 export type Schedule = {
@@ -103,9 +103,6 @@ export type TravelBase = TripContext & {
   today: IsoDate;
   nowMin: number;
   weekStart: "mon" | "sun";
-  // accounts that can pay; empty until money is set up
-  accounts: Pick<Account, "id" | "name" | "kind">[];
-  defaultAccountId: string | null;
   schedule: Schedule;
 };
 export type TripSummary = TripData & {
@@ -302,8 +299,8 @@ export function bookingMoney(b: TripBooking, people: number, payments: TripPayme
     paidIn,
     refunded,
     net: paidIn - refunded,
-    // Refunding an overpayment does not lower the cost, only what was refunded beyond it
-    cost: gross - Math.max(0, refunded - Math.max(0, paidIn - gross)),
+    // What was spent and what is still due; an overpayment is spent until it is refunded
+    cost: paidIn - refunded + Math.max(0, gross - paidIn),
     left: Math.max(0, gross - paidIn),
     over: Math.max(0, paidIn - refunded - gross),
     last: received.at(-1) ?? null,
@@ -311,25 +308,35 @@ export function bookingMoney(b: TripBooking, people: number, payments: TripPayme
 }
 export const bookingCost = (b: TripBooking, people: number, payments: TripPayment[]) => bookingMoney(b, people, payments).cost;
 export const bookingLeft = (b: TripBooking, people: number, payments: TripPayment[]) => bookingMoney(b, people, payments).left;
-export const otherExpenses = (payments: TripPayment[]) => payments.filter((p) => p.bookingId === null);
+export const otherExpenses = (payments: TripPayment[]) => payments.filter((p) => p.bookingId === null && !p.pointId);
+// null = not paid yet, so its estimate counts
+export function pointPaid(pointId: string, payments: TripPayment[]): { amount: number; date: IsoDate } | null {
+  const own = payments.filter((p) => p.pointId === pointId).sort(byDate);
+  return own.length ? { amount: own.reduce((a, p) => a + p.amount, 0), date: own[own.length - 1].date } : null;
+}
+// The real amount replaces the estimate, so a point counts once
+export const pointCost = (p: Pick<TripPoint, "id" | "cost">, payments: TripPayment[]) => pointPaid(p.id, payments)?.amount ?? p.cost;
 // A payment of a deleted booking counts as another expense, with a note
 export const paymentBooking = (bookingId: string | null, live: boolean): Pick<TripPayment, "bookingId" | "cancelled"> =>
   bookingId !== null && !live ? { bookingId: null, cancelled: true } : { bookingId };
 export const paymentText = (p: { description: string; cancelled?: boolean }) => (p.cancelled ? `${p.description} (odwołane)` : p.description);
 
-export type TripBudget = { bookings: number; plan: number; other: number; total: number; left: number; paidBookings: number; paid: number; due: number };
-// paid = all payments together with other expenses, a negative left = over budget
+// paid + planned = total, total + left = budget. due and duePlan: not paid yet for bookings and for the plan; a negative
+// left = over budget
+export type TripBudget = { bookings: number; plan: number; other: number; total: number; left: number; paidBookings: number; paid: number; due: number; duePlan: number; planned: number };
 export function tripBudget({ trip, points, bookings, payments }: TripData): TripBudget {
   const sums = bookings.map((b) => bookingMoney(b, trip.people, payments));
   const sumOf = (field: "cost" | "net" | "left") => sums.reduce((a, r) => a + r[field], 0);
-  const plan = points.reduce((a, p) => a + p.cost, 0);
+  const plan = points.reduce((a, p) => a + pointCost(p, payments), 0);
+  const duePlan = points.reduce((a, p) => a + (pointPaid(p.id, payments) ? 0 : p.cost), 0);
   const other = otherExpenses(payments).reduce((a, p) => a + p.amount, 0);
   const total = sumOf("cost") + plan + other;
-  return { bookings: sumOf("cost"), plan, other, total, left: trip.budget - total, paidBookings: sumOf("net"), paid: sumOf("net") + other, due: sumOf("left") };
+  const planned = sumOf("left") + duePlan;
+  return { bookings: sumOf("cost"), plan, other, total, left: trip.budget - total, paidBookings: sumOf("net"), paid: total - planned, due: sumOf("left"), duePlan, planned };
 }
 
 // deposit counts only in the deposit mode
-export type PayForm = { mode: "paid" | "deposit" | "due"; date: IsoDate; accountId: string; deposit: number };
+export type PayForm = { mode: "paid" | "deposit" | "due"; date: IsoDate; deposit: number };
 // Earlier payments stay, only the missing rest is added
 export function nextPayments(b: Pick<TripBooking, "id" | "title">, old: TripPayment[], gross: number, pay: PayForm, newId: () => string, now: string): TripPayment[] {
   if (pay.mode === "due") return [];
@@ -339,16 +346,16 @@ export function nextPayments(b: Pick<TripBooking, "id" | "title">, old: TripPaym
   // Payments cannot be below the refunds; the dialog guards it earlier with a message (bookingProblem)
   const target = pay.mode === "paid" ? gross : Math.max(pay.deposit, old.reduce((a, p) => a - Math.min(0, p.amount), 0));
   const newPayment = (amount: number, note: string): TripPayment => ({
-    id: newId(), bookingId: b.id, amount, date: pay.date, accountId: pay.accountId, description: note ? `${bookingName(b.title)}, ${note}` : b.title, createdAt: now,
+    id: newId(), bookingId: b.id, amount, date: pay.date, description: note ? `${bookingName(b.title)}, ${note}` : b.title, createdAt: now,
   });
   if (paidSum < target) return [...old, newPayment(target - paidSum, pay.mode === "deposit" ? "zaliczka" : paidSum ? "reszta" : "")];
-  // An overpayment stays; the same sum changes at most the date and account of the latest payment
+  // An overpayment stays; the same sum changes at most the date of the latest payment
   const last = received[received.length - 1];
-  if (paidSum === target) return old.map((p) => (p === last ? { ...p, date: pay.date, accountId: pay.accountId } : p));
+  if (paidSum === target) return old.map((p) => (p === last ? { ...p, date: pay.date } : p));
   if (pay.mode === "paid") return old;
   // A smaller deposit corrects the only payment or replaces several
   return received.length === 1
-    ? old.map((p) => (p === last ? { ...p, amount: target, date: pay.date, accountId: pay.accountId } : p))
+    ? old.map((p) => (p === last ? { ...p, amount: target, date: pay.date } : p))
     : [...old.filter((p) => p.amount < 0), newPayment(target, "zaliczka")];
 }
 
@@ -684,7 +691,7 @@ export function tripEvents(d: TripData, from: IsoDate, to: IsoDate, c: TripConte
         key: `point:${p.id}`, kind: "point", date, startMin, endMin, title: p.title, time: `${clockText(startMin)}–${clockText(endMin)}`, pointId: p.id, guessedEnd,
         rows: [
           { k: "Miejsce", v: (p.atStay ? trip.stay || "Nocleg" : p.place) || "bez adresu" },
-          { k: "Koszt", v: p.cost ? tripMoney(p.cost, c.currency) : p.atStay ? "w rezerwacji" : "bez kosztu" },
+          { k: "Koszt", v: pointCost(p, d.payments) ? tripMoney(pointCost(p, d.payments), c.currency) : p.atStay ? "w rezerwacji" : "bez kosztu" },
         ],
       });
     }
@@ -840,7 +847,6 @@ export type TripCard = {
   spentToday: number;
   money: TripBudget;
 };
-// Spent today: paid today and the costs of plan points that have already started
 export function tripCard(t: TodayTrip, timezone: string): TripCard {
   const { data: d, mode, today } = t;
   const day = mode === "on" ? daysBetween(d.trip.start, today) + 1 : null;
@@ -861,7 +867,7 @@ export function tripCard(t: TodayTrip, timezone: string): TripCard {
     next,
     nextIn: next ? minutesTo(next) : 0,
     todo: phase === "soon" ? tripTodo(d, timezone) : phase === "fly" ? [...dueToday, ...d.items.filter((i) => !i.done).map((item) => ({ kind: "item" as const, item }))] : [],
-    spentToday: d.payments.filter((p) => p.date === today).reduce((a, p) => a + p.amount, 0) + rows.filter((r) => r.past).reduce((a, r) => a + (r.point?.cost ?? 0), 0),
+    spentToday: d.payments.filter((p) => p.date === today).reduce((a, p) => a + p.amount, 0),
     money: tripBudget(d),
   };
 }

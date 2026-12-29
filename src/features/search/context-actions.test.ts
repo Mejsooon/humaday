@@ -104,8 +104,8 @@ describe("loadSearchContext", () => {
     const result = await loadSearchContext();
     if (!result.ok) throw new Error(result.message);
     expect(result.groups.find((g) => g.scope === "mod")?.items).toEqual([
-      { title: "Pieniądze", meta: "2 aktywne subskrypcje · 63,00 € / mies.", href: "/pieniadze" },
-      { title: "Netflix", meta: "Subskrypcje · 43,00 € · odnowienie jutro", href: "/pieniadze/subskrypcje" },
+      { title: "Subskrypcje", meta: "2 aktywne subskrypcje · 63,00 € / mies.", href: "/subskrypcje" },
+      { title: "Netflix", meta: "Subskrypcje · 43,00 € · odnowienie jutro", href: "/subskrypcje" },
       LEARN,
       PROJECTS,
       TRAVEL,
@@ -114,7 +114,7 @@ describe("loadSearchContext", () => {
   });
 
   it("money without active subscriptions and before the first visit: only the module, without a total", async () => {
-    const moduleGroup = [{ scope: "mod", title: "Moduły", items: [{ title: "Pieniądze", meta: "moduł", href: "/pieniadze" }, LEARN, PROJECTS, TRAVEL, FOOD] }];
+    const moduleGroup = [{ scope: "mod", title: "Moduły", items: [{ title: "Subskrypcje", meta: "moduł", href: "/subskrypcje" }, LEARN, PROJECTS, TRAVEL, FOOD] }];
     expect(await loadSearchContext()).toEqual({ ok: true, groups: moduleGroup });
     loadSubscriptions.mockResolvedValue({ hidden: false, subs: [{ name: "A", active: false, price: 100, cycle: "month", next: "2026-11-27", days: 1 }] });
     expect(await loadSearchContext()).toEqual({ ok: true, groups: moduleGroup });
@@ -146,7 +146,7 @@ describe("loadSearchContext", () => {
     loadLearnCount.mockRejectedValue(new Error("x"));
     tables.learn_books = fakeTable({ error: { message: "x" } });
     tables.learn_courses = fakeTable({ error: { message: "x" } });
-    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Pieniądze" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
+    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Subskrypcje" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
   });
 
   it("projects: the total next to the module, projects in progress and their nearest open tasks; an error does not break the rest", async () => {
@@ -172,7 +172,7 @@ describe("loadSearchContext", () => {
     loadProjectCount.mockRejectedValue(new Error("x"));
     tables.projects = fakeTable({ error: { message: "x" } });
     tables.project_tasks = fakeTable({ error: { message: "x" } });
-    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Pieniądze" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
+    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Subskrypcje" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
     expect(log).toHaveBeenCalledTimes(3);
     log.mockRestore();
   });
@@ -199,7 +199,7 @@ describe("loadSearchContext", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     loadTripCount.mockRejectedValue(new Error("x"));
     tables.trips = fakeTable({ error: { message: "x" } });
-    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Pieniądze" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
+    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Subskrypcje" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
     expect(log).toHaveBeenCalledTimes(2);
     log.mockRestore();
   });
@@ -218,7 +218,7 @@ describe("loadSearchContext", () => {
     if (!result.ok) throw new Error(result.message);
     expect(tables.pages.eq).toHaveBeenCalledWith("is_system", false);
     expect(result.groups.find((g) => g.scope === "mod")?.items).toEqual([
-      { title: "Pieniądze", meta: "moduł", href: "/pieniadze" },
+      { title: "Subskrypcje", meta: "moduł", href: "/subskrypcje" },
       LEARN,
       PROJECTS,
       TRAVEL,

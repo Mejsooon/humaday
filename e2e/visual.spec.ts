@@ -793,7 +793,7 @@ test.describe("screens with a session", () => {
     await screenshot(page, "projekt-lista", projectName);
   });
 
-  test("screenshots of /pieniadze and /pieniadze/subskrypcje", async ({ page }, info) => {
+  test("screenshots of /subskrypcje", async ({ page }, info) => {
     const projectName = info.project.name;
     const userId = await createPagesAccount(page, projectName);
     await openSubscriptions(page);
@@ -806,16 +806,12 @@ test.describe("screens with a session", () => {
       { Nazwa: "Disney+", "Kwota cykliczna": price(37.99, "month"), "Data odnowienia": shiftDate(today, 9), Kategoria: "Rozrywka", Aktywna: false },
     ]);
 
-    await page.goto("/pieniadze");
-    await expect(page.getByRole("row").filter({ hasText: "Spotify" })).toHaveCount(1);
-    await screenshot(page, "pieniadze", projectName);
-
-    await page.goto("/pieniadze/subskrypcje");
+    await page.goto("/subskrypcje");
     // The "Subskrypcje" table, not the split by kind above it
     await expect(page.getByRole("row").filter({ hasText: /Spotify|Netflix|Strava|Disney/ })).toHaveCount(4);
-    await screenshot(page, "pieniadze-subskrypcje", projectName);
+    await screenshot(page, "subskrypcje", projectName);
     await page.getByRole("radio", { name: "Karty" }).click();
     await expect(page.getByRole("article")).toHaveCount(4);
-    await screenshot(page, "pieniadze-subskrypcje-karty", projectName);
+    await screenshot(page, "subskrypcje-karty", projectName);
   });
 });

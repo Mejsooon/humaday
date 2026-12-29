@@ -22,7 +22,6 @@ import {
   type Schedule,
   type SkipItem,
   type TodayTrip,
-  type TravelBase,
   type TravelData,
   type Trip,
   type TripBooking,
@@ -114,12 +113,12 @@ const toBooking = (b: Row<"trip_bookings">): TripBooking => ({
   createdAt: b.created_at,
 });
 const toItem = (i: Row<"trip_items">): TripItem => ({ id: i.id, grp: i.grp as TripItem["grp"], title: i.title, done: i.done, fromTemplate: i.from_template, position: i.position });
-const toPayment = (m: Row<"money_transactions">, bookingLive: boolean): TripPayment => ({
+const toPayment = (m: Row<"money_transactions">, bookingLive: boolean, pointLive: boolean): TripPayment => ({
   id: m.id,
   ...paymentBooking(m.booking_id, bookingLive),
+  pointId: pointLive ? m.point_id : null,
   amount: toCents(m.amount),
   date: m.date,
-  accountId: m.account_id,
   description: m.description,
   createdAt: m.created_at,
 });
@@ -136,7 +135,7 @@ const toData = (rows: SnapshotRows): TripData => ({
   points: live(rows.points).map(toPoint),
   bookings: live(rows.bookings).map(toBooking),
   items: rows.items.map(toItem),
-  payments: live(rows.payments).filter((m) => m.kind === "expense").map((m) => toPayment(m, live(rows.bookings).some((b) => b.id === m.booking_id))),
+  payments: live(rows.payments).filter((m) => m.kind === "expense").map((m) => toPayment(m, live(rows.bookings).some((b) => b.id === m.booking_id), live(rows.points).some((p) => p.id === m.point_id))),
 });
 
 // null = the trip does not exist or is in the trash
@@ -190,16 +189,6 @@ export async function loadTripProfile(supabase: Db, userId: string, now: Date = 
     clock: data?.clock === "12" ? "12" : "24",
     currency: CURRENCY_SYMBOLS[data?.currency ?? "PLN"] ?? "zł",
   };
-}
-
-async function loadAccounts(supabase: Db, userId: string): Promise<Pick<TravelBase, "accounts" | "defaultAccountId">> {
-  const [accounts, settings] = await Promise.all([
-    supabase.from("money_accounts").select("id, name, kind").eq("user_id", userId).is("deleted_at", null).is("archived_at", null).order("position").order("created_at"),
-    supabase.from("money_settings").select("default_account_id").eq("user_id", userId).maybeSingle(),
-  ]);
-  if (accounts.error) throw new Error(accounts.error.message);
-  if (settings.error) throw new Error(settings.error.message);
-  return { accounts: (accounts.data ?? []) as TravelBase["accounts"], defaultAccountId: settings.data?.default_account_id ?? null };
 }
 
 const toTemplates = (templates: Row<"workout_templates">[], templateItems: { template_id: string; sets_count: number; rest_s: number }[]): Schedule["templates"] =>
@@ -275,9 +264,9 @@ export async function loadTripCount(supabase: Db, userId: string, today: IsoDate
 
 export async function loadTravel(supabase: Db, userId: string, now: Date = new Date(), withRoutes = false): Promise<TravelData> {
   const profile = await loadTripProfile(supabase, userId, now);
-  const [trips, accounts, schedule] = await Promise.all([loadTrips(supabase, userId, null, withRoutes), loadAccounts(supabase, userId), loadSchedule(supabase, userId, profile.today)]);
+  const [trips, schedule] = await Promise.all([loadTrips(supabase, userId, null, withRoutes), loadSchedule(supabase, userId, profile.today)]);
   const latest = [...trips].sort((a, b) => b.trip.createdAt.localeCompare(a.trip.createdAt))[0];
-  return { ...profile, ...accounts, schedule, home: HOME, trips: trips.map((trip) => tripSummary(trip, profile.today)), lastKeep: latest?.trip.keep ?? [] };
+  return { ...profile, schedule, home: HOME, trips: trips.map((trip) => tripSummary(trip, profile.today)), lastKeep: latest?.trip.keep ?? [] };
 }
 
 // null = the trip does not exist or is in the trash
@@ -285,8 +274,8 @@ export async function loadTrip(supabase: Db, userId: string, id: string, now: Da
   if (!idSchema.safeParse(id).success) return null;
   const [profile, snapshot] = await Promise.all([loadTripProfile(supabase, userId, now), loadSnapshot(supabase, id)]);
   if (!snapshot) return null;
-  const [accounts, schedule] = await Promise.all([loadAccounts(supabase, userId), loadSchedule(supabase, userId, profile.today)]);
-  return { ...profile, ...accounts, schedule, data: snapshot.data };
+  const schedule = await loadSchedule(supabase, userId, profile.today);
+  return { ...profile, schedule, data: snapshot.data };
 }
 
 export type TripCalendar = {
@@ -326,7 +315,7 @@ export async function loadTripEvents(supabase: Db, userId: string, range: { from
 }
 
 // trip.today and trip.nowMin are the date and clock of the today screen; during a trip in the destination timezone
-export type TodayTripData = Pick<TravelBase, "accounts" | "defaultAccountId"> & {
+export type TodayTripData = {
   trip: TodayTrip;
   card: TripCard;
   events: TripEvent[];
@@ -344,9 +333,8 @@ export async function loadTodayTrip(supabase: Db, userId: string, now: Date = ne
   if (!trip) return null;
   const { id } = trip.data.trip;
   const context = { timezone, currency, clock };
-  const [accounts, skips] = await Promise.all([loadAccounts(supabase, userId), loadSkips(supabase, userId, trip.mode === "on" ? [id] : [])]);
+  const skips = await loadSkips(supabase, userId, trip.mode === "on" ? [id] : []);
   return {
-    ...accounts,
     trip,
     card: tripCard(trip, timezone),
     events: tripEvents(trip.data, trip.today, trip.today, context).filter((e) => e.startMin !== null),
