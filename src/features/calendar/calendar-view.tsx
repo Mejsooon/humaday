@@ -78,6 +78,8 @@ import { TimeGrid } from "./time-grid";
 import { useCalendarStore, type CalendarChange } from "./use-calendar-store";
 import { useDeferredDelete } from "./use-deferred-delete";
 import { viewRange, weekdayOf, type CalendarView } from "./view-range";
+import { hoursText, weekHours } from "./week-hours";
+import { WeekTable } from "./week-table";
 
 const WEEKDAYS_SHORT = ["", "pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "niedz."];
 
@@ -737,8 +739,38 @@ export function CalendarView({
   const popoverAlign = (day: IsoDate) =>
     view === "miesiac" && range.days.indexOf(day) >= 28 ? "end" : "start";
 
+  const weekTableRef = useRef<HTMLElement>(null);
+  const week =
+    agenda || view !== "tydzien"
+      ? null
+      : weekHours({
+          blocks: [...todayBlockByKey.values()],
+          workouts,
+          categories: data.categories,
+          from: range.from,
+          today,
+          nowMin: nowMinutes,
+        });
+  const weekNotes = [
+    !layers.showSport && data.sport.length > 0 && "bez treningów",
+    occurrences.some((o) => o.categoryId && hiddenCategories.has(o.categoryId)) && "bez ukrytych kategorii",
+    tripEntryBlocks.length > 0 && "bez bloków wyjazdu",
+  ].filter((note) => note !== false);
+  const weekAhead = range.from > today;
+
   const timeGrid = (
     <TimeGrid
+      weekSum={
+        week && week.rows.length > 0
+          ? { label: weekAhead ? "plan" : "zrobione", hours: hoursText(week.total.sum[weekAhead ? "plan" : "done"]) }
+          : null
+      }
+      onWeekSum={() =>
+        weekTableRef.current?.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "end",
+        })
+      }
       days={range.days}
       occurrences={gridOccurrences}
       sport={workouts}
@@ -1000,8 +1032,9 @@ export function CalendarView({
           onTogglePages={() => void toggleLayer("showPages")}
           onNewBlock={newBlockToday}
         />
-        <div className="flex min-h-0 flex-1 flex-col gap-3.5 px-7 pb-8">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* In the week the grid keeps the height of the screen (30 px: the line below with its gap) and the table is under it */}
+        <div className={`flex min-h-0 flex-1 flex-col gap-3.5 px-7 pb-8 ${week ? "overflow-y-auto" : ""}`}>
+        <div className={`flex min-w-0 flex-col ${week ? "h-[calc(100%-30px)] min-h-[360px] flex-none" : "min-h-0 flex-1"}`}>
         {agenda && (
           <AgendaView
             days={range.days}
@@ -1115,6 +1148,7 @@ export function CalendarView({
             </p>
           )}
         </div>
+        {week && <WeekTable ref={weekTableRef} table={week} notes={weekNotes} />}
         </div>
       </div>
       {selectedKey && selectedOccurrence && (

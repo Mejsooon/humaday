@@ -57,8 +57,6 @@ import { TripDayCard } from "./trip-card";
 import { useTodayStore } from "./use-today-store";
 import { TodayHabits } from "./today-habits";
 import { TodayPanels } from "./today-panels";
-import { weekTable } from "./today-stats";
-import { WeekTable } from "./week-table";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const PARTIAL_UNAVAILABLE = "Zapisano jako zrobiony (częściowo będzie dostępne po aktualizacji)";
@@ -292,8 +290,6 @@ export function TodayView({
       .map((i) => ({ day: i.date, startMin: i.startMin, endMin: i.startMin + i.durationMin })),
     ...(trip?.events ?? []).flatMap((e) => (e.startMin === null || e.endMin === null ? [] : { day: e.date, startMin: e.startMin, endMin: e.endMin })),
   ];
-
-  const week = weekTable(blocks, data.categories, data.weekStartDate, today);
 
   // A day planned in onboarding: the plan goes before the first steps
   const planReady = newAccount && counts.total > 0;
@@ -889,13 +885,7 @@ export function TodayView({
             />
           </div>
 
-          <div className={cn("flex flex-col gap-4", planReady && "order-2")}>
-            <WeekTable
-              table={week}
-              empty={week.rows.length === 0}
-              range={`${Number(data.weekStartDate.slice(8))}–${Number(weekEnd.slice(8))}.${weekEnd.slice(5, 7)}`}
-              num={sectionNo(3)}
-            />
+          <div className={cn(planReady && "order-2")}>
             <TodayHabits
               habits={todayHabits({ today, weekStart: profile.weekStart, habits: data.habits, checks: data.checks })}
               allHabits={data.habits}
@@ -904,7 +894,7 @@ export function TodayView({
               onCreate={() => setNewHabit(true)}
               today={today}
               clock={profile.clock}
-              num={sectionNo(4)}
+              num={sectionNo(3)}
               progress={data.progress}
             />
           </div>

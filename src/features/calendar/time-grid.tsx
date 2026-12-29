@@ -105,6 +105,8 @@ export function TimeGrid({
   openSportKey = null,
   onSportClick,
   timeZone,
+  weekSum = null,
+  onWeekSum,
   blockMin = 60,
   tripBars = [],
   tripBlocks = [],
@@ -146,6 +148,9 @@ export function TimeGrid({
   openSportKey?: string | null;
   onSportClick?: (item: SportItem, e: React.MouseEvent) => void;
   timeZone?: string;
+  // The hours of the week in the corner, in place of the UTC offset (then in the tooltip): a shortcut to the table below
+  weekSum?: { label: string; hours: string } | null;
+  onWeekSum?: () => void;
   blockMin?: number;
   // The open popover is given by openRenewalKey
   tripBars?: TripBar[];
@@ -157,6 +162,7 @@ export function TimeGrid({
   onTripDrag?: (event: TripBlock, result: DragResult) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const offset = timeZone ? utcOffset(timeZone, days[0]) : "";
   const askOn = useAsk()?.on ?? false;
   const hourHeight = HOUR_HEIGHT[variant];
   const gridHeight = 24 * hourHeight;
@@ -244,9 +250,21 @@ export function TimeGrid({
       <div className={variant === "week" ? "min-w-[760px]" : ""}>
         <div className="sticky top-0 z-20 bg-card">
           <div className="grid" style={{ gridTemplateColumns: gridColumns }}>
-            <div className="flex items-end justify-end border-b border-black/[.07] px-2 pb-1.5 font-mono text-xs text-muted-foreground">
-              {timeZone && utcOffset(timeZone, days[0])}
-            </div>
+            {weekSum ? (
+              <button
+                type="button"
+                title={["Przejdź do tabeli „Tydzień” pod siatką", offset].filter(Boolean).join(" · ")}
+                onClick={onWeekSum}
+                className="flex cursor-pointer flex-col items-center justify-center gap-0.5 border-0 border-b border-black/[.07] bg-transparent p-0 font-mono text-[10.5px] leading-[14px] tracking-[-.02em] whitespace-nowrap text-[#6b6b73] outline-none hover:bg-black/[.03] focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              >
+                <span>{weekSum.label}</span>
+                <b className="font-medium text-foreground">{weekSum.hours} h ↓</b>
+              </button>
+            ) : (
+              <div className="flex items-end justify-end border-b border-black/[.07] px-2 pb-1.5 font-mono text-xs text-muted-foreground">
+                {offset}
+              </div>
+            )}
             {days.map((day) => {
               const isToday = day === today;
               return (

@@ -544,6 +544,23 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 .ak-tr{position:relative;flex:none;width:30px;height:18px;border-radius:999px;background:#d4d4d8;transition:background .2s}.ak-tr i{position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.16,1,.3,1)}
 .ak-sw[aria-checked="true"]{border-color:rgba(63,115,80,.45);background:#eef4ef;color:#1d3527}.ak-sw[aria-checked="true"] .ak-tr{background:#3f7350}.ak-sw[aria-checked="true"] .ak-tr i{transform:translateX(12px)}
 .ak-sw .ak-k{margin-left:2px}.ak-sw[aria-checked="true"] .ak-k{border-color:rgba(63,115,80,.3);background:#fff;color:#2f5239}
+/* tydzień: godziny w blokach pod siatką (29.12) */
+.kk{font-family:var(--mono);font-size:11px;line-height:14px;letter-spacing:.07em;text-transform:uppercase;color:#6b6b73;white-space:nowrap}.kk b{color:#18181b;font-weight:500}
+.wks{background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.05);scroll-margin:16px}
+.wks-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border-bottom:1px solid var(--bd)}
+.wks-e{margin:0;padding:24px;font-size:14px;color:#52525b}
+.wk{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.wk th{height:40px;padding:0 6px;font-size:14px;font-weight:500;text-align:center;border-bottom:1px solid var(--bd)}
+.wk th:first-child{width:200px;padding-left:24px;text-align:left}.wk th:last-child{width:150px;padding-right:24px;text-align:right}
+.wk td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--bd)}.wk tr:last-child td{border-bottom:0}
+.wk td:first-child{padding-left:24px;font-size:14px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk td:first-child i{display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:3px;background:var(--c)}
+.wk tbody tr:hover{background:rgba(0,0,0,.02)}
+.wk .cl{display:grid;place-items:center;height:36px;border-radius:4px;font-family:var(--mono);font-size:15px}
+.wk .cl.f{color:#6b6b73}.wk .cl.td{background:#f1f1ee;font-weight:600}.wk tr.sm .cl{font-weight:600}
+.wk .sg{padding-right:24px;font-family:var(--mono);font-size:15px;text-align:right;white-space:nowrap}.wk .sg em{font-style:normal;color:#6b6b73}
+/* skrót do tabeli w pustym rogu siatki */
+.cols .wk-go{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;border:0;background:none;font-family:var(--mono);font-size:10.5px;line-height:14px;letter-spacing:-.02em;color:#6b6b73;white-space:nowrap;cursor:pointer}.wk-go span,.wk-go b{font:inherit}.wk-go b{font-weight:500;color:#18181b}.cols .wk-go:hover{background:rgba(0,0,0,.03)}.wk-go:focus-visible{outline:2px solid #3f7350;outline-offset:-2px}
 /* wyższy blok: nazwa w dwóch wierszach zamiast wielokropka (22.12) */
 .ev.two b{align-items:flex-start;white-space:normal}.ev.two b>svg,.ev.two b>.dot,.ev.two b>.pulse{margin-top:4px;flex:none}.ev.two .tt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;hyphens:auto;overflow-wrap:anywhere}
 </style>
@@ -607,7 +624,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
       <sc-if value="{{isGrid}}" hint-placeholder-val="{{true}}">
         <div class="cal" style="position: relative">
           <div class="cols" style="grid-template-columns: 64px repeat({{nCols}}, minmax(0, 1fr))">
-            <span style="border-bottom: 1px solid #ececef"></span>
+            <span style="border-bottom: 1px solid #ececef; display: grid"><sc-if value="{{WK.link}}" hint-placeholder-val="{{true}}"><button type="button" class="wk-go" title="Przejdź do tabeli „Tydzień” pod siatką" onClick="{{WK.go}}"><span>{{WK.l1}}</span><b>{{WK.l2}} ↓</b></button></sc-if></span>
             <sc-for list="{{cols}}" as="c" hint-placeholder-count="7"><div class="{{c.hc}}"><span>{{c.wd}}</span><b class="dn num">{{c.dn}}</b></div></sc-for>
           </div>
           <sc-if value="{{barOn}}" hint-placeholder-val="{{false}}"><div class="cols trrow" style="grid-template-columns: 64px repeat({{nCols}}, minmax(0, 1fr))"><span class="adl" style="border-bottom: 0">wyjazd</span><button type="button" class="{{bar.c}}" style="{{bar.s}}" aria-haspopup="dialog" aria-expanded="{{bar.exp}}" aria-label="Wyjazd Lizbona, 12–16 lutego, cały dzień" onClick="{{bar.go}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg><b>Lizbona</b><span>{{bar.t}}</span></button></div></sc-if>
@@ -775,6 +792,17 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
       </sc-if>
       </div>
       <p class="xs mut" style="margin: 0">{{hintT}}</p>
+      <!-- tydzień: godziny w blokach, kategoria × dzień; liczone z bloków widocznych na siatce -->
+      <sc-if value="{{WK.on}}" hint-placeholder-val="{{true}}">
+        <section class="wks" id="wk-s" aria-labelledby="wk-t">
+          <div class="wks-h"><span class="kk" id="wk-t">:: <b>Tydzień</b> · godziny w blokach · {{WK.range}}{{WK.note}}</span><sc-if value="{{WK.has}}" hint-placeholder-val="{{true}}"><span class="kk"><sc-if value="{{WK.past}}" hint-placeholder-val="{{true}}">zrobione <b>{{WK.done}} h</b> / </sc-if>plan <b>{{WK.plan}} h</b></span></sc-if></div>
+          <sc-if value="{{WK.has}}" hint-placeholder-val="{{true}}"><table class="wk">
+            <thead><tr><th>Kategoria</th><sc-for list="{{WK.days}}" as="d" hint-placeholder-count="7"><th>{{d}}</th></sc-for><th>Σ</th></tr></thead>
+            <tbody><sc-for list="{{WK.rows}}" as="r" hint-placeholder-count="5"><tr class="{{r.c}}"><td><i style="{{r.dot}}"></i>{{r.n}}</td><sc-for list="{{r.cells}}" as="x" hint-placeholder-count="7"><td><span class="{{x.c}}">{{x.v}}</span></td></sc-for><td class="sg">{{r.sum}}<em>{{r.plan}}</em></td></tr></sc-for></tbody>
+          </table></sc-if>
+          <sc-if value="{{WK.none}}" hint-placeholder-val="{{false}}"><p class="wks-e">W tym tygodniu nie ma bloków.</p></sc-if>
+        </section>
+      </sc-if>
     </div>
   </main>
 
@@ -926,7 +954,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 <dc-import name="CMAsk" solo="{{solo}}" on="{{akOn}}" limit="{{akLim}}" demo="{{akDemo}}" act="{{akAct}}" on-act="{{akDo}}" on-toggle="{{akTog}}" hint-size="0,0"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"only":{"editor":"boolean","default":false},"onClose":{"editor":null,"default":null},"onDone":{"editor":null,"default":null},"anim":{"editor":"boolean","default":true},"view":{"editor":"select","options":["week","day","month","agenda"],"default":"week"},"open":{"editor":"select","options":["","entry","newblock","scope","category","renewal","delete","project","trip","tasks","block","workout","duplicate","move","clash","full"],"default":""},"nohealth":{"editor":"boolean","default":false},"solo":{"editor":"boolean","default":true},"ask":{"editor":"enum","options":["","on","act"],"default":""},"askAt":{"editor":"string","default":""},"demo":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1060}}'>
+<script type="text/x-dc" data-dc-script data-props='{"only":{"editor":"boolean","default":false},"onClose":{"editor":null,"default":null},"onDone":{"editor":null,"default":null},"anim":{"editor":"boolean","default":true},"view":{"editor":"select","options":["week","day","month","agenda"],"default":"week"},"open":{"editor":"select","options":["","past","entry","newblock","scope","category","renewal","delete","project","trip","tasks","block","workout","duplicate","move","clash","full"],"default":""},"empty":{"editor":"boolean","default":false},"nohealth":{"editor":"boolean","default":false},"solo":{"editor":"boolean","default":true},"ask":{"editor":"enum","options":["","on","act"],"default":""},"askAt":{"editor":"string","default":""},"demo":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1480}}'>
 class Component extends DCLogic {
   _cuRun() {
     if (typeof document === 'undefined') return;
@@ -990,7 +1018,7 @@ class Component extends DCLogic {
       scope: { sc: { mode: 'edit', id: 'b2', patch: { s: 11, e: 13.5 }, choice: 'one' } },
       category: { bd: NEWB, cd: { name: 'Angielski', color: '#be185d', fromBd: true } },
       renewal: { rn: { i: 0 } },
-      trip: { tw: 1 },
+      trip: { tw: 1 }, past: { tw: 10 },
       block: { open: 'b5' }, workout: { open: 'w3' }, duplicate: { sl: { mode: 'dup', id: 'b5' } }, move: { sl: { mode: 'move', id: 'b5' } }, clash: { sl: { mode: 'move', id: 'w2', clash: true } }, full: { sl: { mode: 'dup', id: 'b5', full: true } },
       tasks: { open: 'c2', pkt: { id: 'c2', sel: { t15: true, t16: true } } },
       delete: { del: { f3: true }, toast: 'Usunięto „Fryzjer”', last: { del: {} } }
@@ -1002,8 +1030,9 @@ class Component extends DCLogic {
 
     const view = st.view || P.view || 'week';
     const wo = st.wo !== false, re = st.re !== false, ps = st.ps !== false;
-    const TW = st.tw || 0; // 0 = bieżący tydzień; 1 i 2 = tygodnie wyjazdu, 8–14 i 15–21 lutego 2027
-    const H0 = TW ? 0 : 7, H1 = TW ? 24 : 23, RH = 48, NOW = 16 + 20 / 60, TODAY = TW ? -1 : 1, MG = TW ? 'lutego' : 'listopada', MS = TW ? 'lut' : 'lis', MM = TW ? '02' : '11', YY = TW ? 2027 : 2026;
+    const WKN = st.tw || 0, OFF = WKN === 10 ? -1 : WKN === 11 ? 1 : 0, TW = OFF ? 0 : WKN; // 0 = bieżący tydzień; 10 i 11 = poprzedni i następny; 1 i 2 = tygodnie wyjazdu, 8–14 i 15–21 lutego 2027
+    const EMP = P.empty === true || P.empty === 'true'; // tydzień bez bloków
+    const H0 = TW ? 0 : 7, H1 = TW ? 24 : 23, RH = 48, NOW = 16 + 20 / 60, TODAY = TW ? -1 : 1 - 7 * OFF, MG = TW ? 'lutego' : 'listopada', MS = TW ? 'lut' : 'lis', MM = TW ? '02' : '11', YY = TW ? 2027 : 2026;
     const mixW = (hex, w) => { const n = parseInt(hex.slice(1), 16); const f = (c) => Math.round(c + (255 - c) * w); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; };
     const mixK = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = (c) => Math.round(c * k); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; };
     const tint = (col) => ({ bg: mixW(col, 0.92), bd: mixW(col, 0.74), ink: mixK(col, 0.55), dot: col });
@@ -1050,7 +1079,10 @@ class Component extends DCLogic {
       { id: 'w3', d: 4, s: 17, e: 18.5, t: 'Siłownia — klatka', c: 'Sport', st: 'plan', wo: true, tasks: [] },
       { id: 'w4', d: 5, s: 9, e: 10.5, t: 'Długi bieg 14 km', c: 'Sport', st: 'plan', wo: true, km: 14, tasks: [] }
     ];
-    const WO = NH ? [] : TW ? WO0.map((b) => Object.assign({}, b, { st: 'plan' })) : WO0;
+    // dni przed bieżącym tygodniem: od 17:00 co trzeci–drugi blok niezrobiony, rano prawie wszystko zrobione (tak samo w miesiącu)
+    const missed = (b, dom) => b.s >= 17 ? (dom + Math.round(b.s)) % 5 < 2 : (dom * 3 + Math.round(b.s)) % 13 === 0;
+    const inOff = (a) => a.filter((b) => b.rec || b.wo).map((b) => { const s = OFF > 0 ? 'plan' : missed(b, 9 + b.d) ? 'no' : 'ok'; return Object.assign({}, b, { id: WKN + b.id, st: s, tasks: b.tasks.map((t) => Object.assign({}, t, { d: s === 'ok' })) }); });
+    const WO = NH || EMP ? [] : OFF ? inOff(WO0) : TW ? WO0.map((b) => Object.assign({}, b, { st: 'plan' })) : WO0;
     // terminy kursów z Nauki: na górze dnia, bez czasu w planie
     const TERMS = TW ? [] : [{ n: 'Test modułu 7', crs: 'Marketing internetowy', h: '17:00', d: 3, dom: 19 }];
     // daty ze Stron: tylko kolumny z włączonym „Pokaż w Kalendarzu”
@@ -1062,7 +1094,7 @@ class Component extends DCLogic {
       { n: 'Spotify', amt: '23,99 zł', cat: 'Muzyka', d: 5, dom: 21, next: '21 grudnia' }
     ];
 
-    const DN = [0, 1, 2, 3, 4, 5, 6].map((k) => k + (TW ? 1 + 7 * TW : 16));
+    const DN = [0, 1, 2, 3, 4, 5, 6].map((k) => k + (TW ? 1 + 7 * TW : 16 + 7 * OFF));
     const mv = st.mv || (P.ask === 'act' ? { w2: { s: 20, e: 21.5 } } : {}), del = st.del || {}, tk = st.tk || {}, added = st.added || [], ed = st.ed || {}, tkF = st.tkF || {};
     const back = st.back || {}; // pojedyncze pominięte bloki przywrócone z Kalendarza
     const snap = () => ({ pin: st.pin || {}, ptd: st.ptd || {}, adt: st.adt || {}, dt: st.dt || {}, back, mv, del, ed, added, re, ps, cats });
@@ -1099,7 +1131,7 @@ class Component extends DCLogic {
     // zadanie jest jedno, blok tylko na nie wskazuje: { zadanie: blok }; ptd = odhaczone (tu i w projekcie), adt = zwykłe zadania dopisane w bloku
     const pin = TW ? {} : Object.assign({ t7: 'c2', t8: 'e1', t15: 'b2', f1: 'c4', f2: 'c4' }, st.pin || {}), ptd = st.ptd || {}, adt = st.adt || {};
     if (NH && !TW) SRC.forEach((b) => { if (b.id === 'b4') { b.t = 'Spacer po mieście'; b.tasks = [{ id: 0, t: 'Oddać książki do biblioteki', d: true }, { id: 1, t: 'Kupić chleb', d: false }, { id: 2, t: 'Odebrać paczkę', d: false }]; } if (b.id === 'd1') b.t = 'Spacer'; });
-    const own = SRC.concat(added.filter((b) => (b.tw || 0) === TW)).filter((b) => !del[b.id]).map((b) => Object.assign({}, b, ed[b.id] || {}, mv[b.id] || {}))
+    const own = (EMP ? [] : OFF ? inOff(SRC) : SRC).concat(added.filter((b) => (b.tw || 0) === WKN)).filter((b) => !del[b.id]).map((b) => Object.assign({}, b, ed[b.id] || {}, mv[b.id] || {}))
       .map((b) => Object.assign({}, b, { tasks: b.tasks.concat(adt[b.id] || []).filter((t) => !(st.dt || {})[b.id + ':' + t.id]).concat( PTA.filter((x) => pin[x.id] === b.id && x.pr === b.pr).map((x) => ({ id: x.id, t: x.t, d: !!ptd[x.id], pt: true, m: x.m }))) }));
     // po bloku niezrobione zadanie jest znów do zaplanowania
     const gone = (b) => b.st === 'ok' || b.st === 'part' || b.st === 'no' || b.d < TODAY || (b.d === TODAY && b.e <= NOW), ptAt = (x) => own.find((b) => pin[x.id] === b.id && b.pr === x.pr) || null;
@@ -1171,7 +1203,7 @@ class Component extends DCLogic {
       ? set({ sc: { mode: 'del', id: b.id, dom, choice: 'one' }, open: null, mo: null })
       : set({ del: Object.assign({}, del, { [b.id]: true }), open: null, mo: null, pkt: null, toast: 'Usunięto „' + b.t + '”' + (b.tasks.some((t) => t.pt && !t.d) ? ', zadania projektu zostają w projekcie' : ''), last: snap() });
 
-    const selD = st.selD ?? (TW ? (TW === 1 ? 4 : 1) : TODAY);
+    const selD = st.selD ?? (OFF ? 0 : TW ? (TW === 1 ? 4 : 1) : TODAY);
     const dayIdx = view === 'day' ? [selD] : [0, 1, 2, 3, 4, 5, 6];
     const hours = []; for (let h = H0; h < H1; h++) hours.push(String(h).padStart(2, '0') + ':00');
     const over = st.over;
@@ -1277,7 +1309,7 @@ class Component extends DCLogic {
           hasSt: !b.tr && !b.skp, facts: factsOf(b), note: b.note || '', hasN: !!b.note && !b.tr && !b.skp, repT: repB(b), st: STX[b.st], stS: STS[b.st], rec: !!b.rec, one: !b.rec && !b.wo,
           tasks: b.skp ? [] : tasks, noTasks: tasks.length === 0 && !b.tr && !b.skp && !pkt,
           empty: b.wo ? 'Szczegóły treningu są w module Sport.' : 'Brak zadań. Dodaj pierwsze.',
-          dup: () => set({ sl: { mode: 'dup', id: b.id }, open: null, mo: null }), move: () => set({ sl: { mode: 'move', id: b.id }, open: null, mo: null }), canMv: b.st !== 'ok',
+          dup: () => set({ sl: { mode: 'dup', id: b.id }, open: null, mo: null }), move: () => set({ sl: { mode: 'move', id: b.id }, open: null, mo: null }), canMv: b.st !== 'ok' && !OFF,
           editable: !b.wo && !b.tr && !b.skp, ro: !!b.wo && !b.skp,
           pend: b.st === 'pend', ok: () => confirmSt(b, 'ok'), no: () => confirmSt(b, 'no'),
           pos: view === 'agenda' ? 'top:calc(100% + 4px);left:96px' : 'top:' + Math.max(8, Math.min((b.s - H0) * RH - 10, TW ? (H1 - H0) * RH - 400 : (H1 - H0) * RH - (pkt ? 560 : canT ? 280 + b.tasks.length * 36 + (b.note ? 30 : 0) : b.wo ? 330 : 0))) + 'px;left:' + left,
@@ -1322,8 +1354,7 @@ class Component extends DCLogic {
       const mo = st.mo;
       let MP = null;
       const list = src.slice().sort((a, b) => a.s - b.s).map((b, j) => {
-        // przeszłe dni (dane do makiety, zgodne z wnioskiem): od 17:00 co trzeci–drugi blok niezrobiony, rano prawie wszystko zrobione
-        const late = b.s >= 17, miss = late ? (dom + Math.round(b.s)) % 5 < 2 : (dom * 3 + Math.round(b.s)) % 13 === 0;
+        const miss = missed(b, dom);
         const stt = b.tr ? 'tr' : isSk(b, dom) ? 'skip' : isCur ? b.st : past ? (miss ? 'no' : 'ok') : 'plan';
         const C = catOf(b.c);
         const isOpen = !!(mo && mo.i === i && mo.id === b.id);
@@ -1461,7 +1492,7 @@ class Component extends DCLogic {
             if (bd.rep === 'weekdays') days = [0, 1, 2, 3, 4].filter((k) => k >= d);
             if (bd.rep === 'custom' && wdSel.length) days = wdSel.some((k) => k >= d) ? wdSel.filter((k) => k >= d) : wdSel;
             const ts = Date.now();
-            const nb = days.map((k, j) => ({ id: 'n' + ts + '_' + j, tw: TW, d: k, s: bd.s, e: bd.e, t: ttl, c: bd.c, pr, st: 'plan', tasks: [], rec: bd.rep !== 'none', note: bd.note, remind: bd.remind, rep: bd.rep, until: bd.until || 0, wd: bd.wd }));
+            const nb = days.map((k, j) => ({ id: 'n' + ts + '_' + j, tw: WKN, d: k, s: bd.s, e: bd.e, t: ttl, c: bd.c, pr, st: 'plan', tasks: [], rec: bd.rep !== 'none', note: bd.note, remind: bd.remind, rep: bd.rep, until: bd.until || 0, wd: bd.wd }));
             return set({ bd: null, pk: null, added: added.concat(nb), pin: ptPin(nb[0].id, pr), view: view === 'agenda' ? 'week' : view, toast: 'Dodano „' + ttl + '” · ' + WD[days[0]] + ' ' + fmt(bd.s) + (bd.rep !== 'none' ? ' · powtarza się' : '') + (prOf(pr) ? ' · ' + prOf(pr)[1] + (ptC.length ? ' · ' + zadW(ptC.length) : '') : ''), last: snap() });
           }
           const patch = { s: bd.s, e: bd.e, t: ttl, c: bd.c, pr, note: bd.note, remind: bd.remind };
@@ -1581,19 +1612,31 @@ class Component extends DCLogic {
       set({ bd: null, sc: null, nb: null });
     };
 
+    // ---------- „Tydzień · godziny w blokach” pod siatką: to, co widać na siatce, bez bloków wyjazdu i pominiętych ----------
+    const wkB = all.filter((b) => !b.tr && !b.skp), wkN = (v) => String(Math.round(v * 100) / 100).replace('.', ','), wkF = TODAY < 0;
+    const wkS = (a, dn) => a.reduce((x, b) => x + (!dn || b.st === 'ok' || b.st === 'part' ? b.e - b.s : 0), 0);
+    const wkRow = (n, c, col, a) => ({ n, c, dot: '--c:' + col, sum: wkF ? wkN(wkS(a)) : wkN(wkS(a, true)), plan: wkF ? '' : ' / ' + wkN(wkS(a)),
+      cells: DN.map((_, d) => { const x = a.filter((b) => b.d === d), p = wkS(x), g = wkS(x, true); return { v: !p ? '·' : d > TODAY || g === p ? wkN(p) : wkN(g) + '/' + wkN(p), c: 'cl' + (d > TODAY || !p ? ' f' : '') + (d === TODAY ? ' td' : '') }; }) });
+    const wkC = wkB.map((b) => b.c || '').filter((c, i, a) => a.indexOf(c) === i).map((c) => [c, wkB.filter((b) => (b.c || '') === c)]).sort((x, y) => wkS(y[1]) - wkS(x[1]));
+    const WK = { on: view === 'week' && !P.only, has: wkB.length > 0, none: !wkB.length, past: !wkF, range: DN[0] + '–' + DN[6] + '.' + MM,
+      note: (wo || NH ? '' : ' · bez treningów') + (TB.length ? ' · bez bloków wyjazdu' : ''), done: wkN(wkS(wkB, true)), plan: wkN(wkS(wkB)), days: DN.map((n, d) => ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'][d] + ' ' + n),
+      rows: wkC.map(([c, a]) => wkRow(c || 'Bez kategorii', '', catOf(c).dot, a)).concat(wkRow('Razem', 'sm', '#18181b', wkB)),
+      go: () => { const el = document.getElementById('wk-s'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'end' }); } };
+    Object.assign(WK, { link: WK.on && WK.has, l1: wkF ? 'plan' : 'zrobione', l2: (wkF ? WK.plan : WK.done) + ' h' });
+
     const last = st.last, akOn = st.ak !== undefined ? !!st.ak : !!P.ask;
     const undo = () => set(Object.assign({}, last || {}, { toast: null, last: null, open: null, mo: null }));
 
     return {
       animC: (anim ? '' : 'noanim') + (demo ? ' hasdemo' : '') + (P.only ? ' bare' : ''),
-      nCols: dayIdx.length, cols, hours, gridH: (H1 - H0) * RH,
+      WK, nCols: dayIdx.length, cols, hours, gridH: (H1 - H0) * RH,
       nowS: 'top:' + (NOW - H0) * RH + 'px',
       showAd: re || (ps && PGS.length > 0) || TERMS.length > 0 || TW === 1, barOn: bCols.length > 0, bar,
-      moT: TW ? 'Luty 2027' : 'Listopad 2026', wkT: 'tydz. ' + (TW ? 5 + TW : 47), hintT: TW ? 'Bloki z wyjazdu: przeciągnij, żeby zmienić godzinę, albo złap dolną krawędź, żeby zmienić długość. Plan wyjazdu zmieni się razem z nimi.' : 'Przeciągnij blok, żeby zmienić dzień lub godzinę (blok cykliczny zapyta o zakres). Kliknij puste pole, żeby dodać blok.',
-      prevW: () => { if (TW === 2) set({ tw: 1, open: null, rn: null, selD: null }); }, nextW: () => { if (TW === 1) set({ tw: 2, open: null, rn: null, selD: null }); }, goNow: () => { if (TW) set({ tw: 0, open: null, rn: null, mo: null, selD: null }); }, canUndo: !!st.last,
+      moT: TW ? 'Luty 2027' : 'Listopad 2026', wkT: 'tydz. ' + (TW ? 5 + TW : 47 + OFF), hintT: TW ? 'Bloki z wyjazdu: przeciągnij, żeby zmienić godzinę, albo złap dolną krawędź, żeby zmienić długość. Plan wyjazdu zmieni się razem z nimi.' : 'Przeciągnij blok, żeby zmienić dzień lub godzinę (blok cykliczny zapyta o zakres). Kliknij puste pole, żeby dodać blok.',
+      prevW: () => { const t = { 2: 1, 11: 0, 0: 10 }[WKN]; if (t !== undefined) set({ tw: t, open: null, rn: null, selD: null }); }, nextW: () => { const t = { 1: 2, 10: 0, 0: 11 }[WKN]; if (t !== undefined) set({ tw: t, open: null, rn: null, selD: null }); }, goNow: () => { if (WKN) set({ tw: 0, open: null, rn: null, mo: null, selD: null }); }, canUndo: !!st.last,
       isGrid: view === 'week' || view === 'day', noGrid: view !== 'week' && view !== 'day', isMonth: view === 'month', month, isAg: view === 'agenda', agenda,
       v1: view === 'day' ? 'true' : 'false', v2: view === 'week' ? 'true' : 'false', v3: view === 'agenda' ? 'true' : 'false', v4: view === 'month' ? 'true' : 'false',
-      vDay: () => set({ view: 'day', open: null, rn: null }), vMonth: () => set({ view: 'month', open: null, mo: null, rn: null }), vWeek: () => set({ view: 'week', open: null, rn: null }), vAg: () => set({ view: 'agenda', open: null, rn: null }),
+      vDay: () => set({ view: 'day', open: null, rn: null }), vMonth: () => set({ view: 'month', ...(OFF ? { tw: 0 } : {}), open: null, mo: null, rn: null }), vWeek: () => set({ view: 'week', open: null, rn: null }), vAg: () => set({ view: 'agenda', open: null, rn: null }),
       lw: wo ? 'true' : 'false', lr: re ? 'true' : 'false', lp: ps ? 'true' : 'false',
       togWo: () => set({ wo: !wo, open: null }), togRe: () => set({ re: !re, rn: null }), togPs: () => set({ ps: !ps, rn: null }),
       dragEnd: () => set({ drag: null, over: null }),
@@ -1602,7 +1645,7 @@ class Component extends DCLogic {
       newBlock: () => openNew(TW ? DN[0] : 17, 17, 18),
       slOn: !!slB, slMode: slB ? st.sl.mode : 'move', slClash: !!(st.sl && st.sl.clash), slFull: !!(st.sl && st.sl.full), slItem: slB ? { t: slB.t, d: 16 + slB.d, s: slB.s, e: slB.e, wo: !!slB.wo, rec: !!slB.rec && !slB.wo } : null, closeSl: () => set({ sl: null }),
       slPick: (r) => { const d = r.d - 16, o = { d, dom: r.d, s: r.s, e: r.e }; set(st.sl.mode === 'dup'
-        ? { sl: null, added: added.concat({ ...slB, ...o, id: 'dup' + Date.now(), st: 'plan', rec: false, one: true, tasks: slB.tasks.map((t) => ({ ...t, d: false })) }), toast: 'Skopiowano „' + slB.t + '” na ' + r.t, last: snap() }
+        ? { sl: null, ...(OFF ? { tw: 0 } : {}), added: added.concat({ ...slB, ...o, id: 'dup' + Date.now(), st: 'plan', rec: false, one: true, tasks: slB.tasks.map((t) => ({ ...t, d: false })) }), toast: 'Skopiowano „' + slB.t + '” na ' + r.t, last: snap() }
         : { sl: null, mv: Object.assign({}, mv, { [slB.id]: o }), toast: '„' + slB.t + '” przeniesiony na ' + r.t, last: snap() }); },
       bdOn: !!bd, BD, closeBd: () => set({ bd: null, pk: null }), escAll: (e) => { if (e && e.key === 'Escape') closeAll(); },
       pkOn: !!(bd && pk), pkCal, pkTime, pkDays, pkTimes, pkLbl, pkS, closePk: () => { if (pk) set({ pk: null }); }, pkIsD: !!pk && pk.k === 'day', pkIsU: !!pk && pk.k === 'until', pkUT: () => bd.dom <= 17 && set({ bd: Object.assign({}, bd, { until: 17 }), pk: null }), pkClr: () => set({ bd: Object.assign({}, bd, { until: 0 }), pk: null }), pkTk, pkGs, pkTo: !!pk && pk.k === 'to', pkLen: bd && bd.e > bd.s ? 'Długość: ' + durF(bd.e - bd.s) : '',
