@@ -17,7 +17,7 @@ Ostatnia aktualizacja: 2026-12-29 (Wydatki i Subskrypcje zamiast Pieniędzy, wyj
 ## W toku
 
 - `feat/subskrypcje-i-podroze`: moduł Pieniądze staje się Wydatkami z kategoriami (`/wydatki`) i Subskrypcjami (`/subskrypcje`), bez kont, przychodów i limitów. Claude zapisuje wydatki z podyktowanej wiadomości. Budżet wyjazdu liczy się jedną regułą i ma „Zapłacone” przy punkcie planu. Makiety zaakceptowane 29.12, kod gotowy, PR 308. Przed scaleniem migracja `20270127100000_point_payments`. Projekt: `specs/2026-12-29-subskrypcje-i-budzet-wyjazdu-design.md`.
-- `docs/makiety-ai-w-programie`: makiety „Zapytaj AI” w programie na komputer (ChatGPT albo Claude z konta użytkownika). Komplet 25 plansz jest na kanwie, na stronie „AI w programie”, i czeka na uwagi Mejsona. Stare plansze asystenta (30) usunięte. Bez kodu aplikacji. Gałąź odcięta od `feat/jasne-przyciski`.
+- `docs/makiety-ai-w-programie`: makiety „Zapytaj AI” w programie na komputer (ChatGPT albo Claude z konta użytkownika). Komplet 26 plansz jest na kanwie, na stronie „AI w programie”, i czeka na uwagi Mejsona. Stare plansze asystenta (30) usunięte. Bez kodu aplikacji. Gałąź odcięta od `feat/jasne-przyciski`.
 - `docs/strona-asystent-plany` (PR 144): dzienniki strony, filmów i rolek z innych rozmów. Nie zamykać ani nie usuwać, bo tych wpisów nie ma w `main`. Scalenie wymaga połączenia dzienników z 19 i 21–23.12.
 - `docs/makiety-dzis-2212`: makiety telefonu i ich dziennik, osobna rozmowa.
 

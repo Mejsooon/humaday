@@ -389,3 +389,7 @@ Reszta:
 - Kosz czyta po 500 pozycji z każdego modułu poza Wydatkami, a „Opróżnij kosz” usuwa wszystkie. Przy błędzie odczytu Projektów, Odżywiania, Podróży albo nawyków lista jest niepełna, a opróżnianie nadal działa.
 - Zapis punktu planu z zapłatą może się udać w połowie: punkt zmieniony, zapłata nie. Komunikat mówi o błędzie, ponowienie jest bezpieczne.
 - Zapłata za punkt planu usunięty na stałe pokazuje się osobno w Koszu.
+
+## AI w programie na komputer (29.12)
+
+- Rozmowy z AI zapisują się na koncie i są widoczne na innych urządzeniach (decyzja Mejsona). Przed wydaniem trzeba to dopisać do polityki prywatności.
