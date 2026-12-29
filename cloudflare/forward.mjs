@@ -10,6 +10,14 @@ function visitorAddress(ip) {
   return `${groups.slice(0, 4).join(":")}::`;
 }
 
+// Vercel does this by itself
+export function redirectToHttps(request) {
+  const url = new URL(request.url);
+  if (url.protocol === "https:") return null;
+  url.protocol = "https:";
+  return Response.redirect(url, 308);
+}
+
 export function forwardRequest(request) {
   const url = new URL(request.url);
   const headers = new Headers(request.headers);

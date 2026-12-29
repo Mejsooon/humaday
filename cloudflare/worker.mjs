@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-import { forwardRequest } from "./forward.mjs";
+import { forwardRequest, redirectToHttps } from "./forward.mjs";
 
 const PORT = 3000;
 const SLEEP_AFTER_MS = 10 * 60 * 1000;
@@ -77,7 +77,10 @@ export class WebApp extends DurableObject {
 const worker = {
   fetch(request, env) {
     // The container runs only in the EU. `wrangler dev` does not know jurisdictions, so it alone sets LOCAL.
-    const apps = env.LOCAL === "1" ? env.WEB_APP : env.WEB_APP.jurisdiction("eu");
+    const isLocal = env.LOCAL === "1";
+    const redirect = isLocal ? null : redirectToHttps(request);
+    if (redirect) return redirect;
+    const apps = isLocal ? env.WEB_APP : env.WEB_APP.jurisdiction("eu");
     // One container for everyone, because Next.js keeps its cache in memory
     return apps.getByName("web").fetch(forwardRequest(request));
   },

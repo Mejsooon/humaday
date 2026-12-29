@@ -22,7 +22,7 @@ Lokalnie nie ma Dockera, więc obraz buduje i wysyła GitHub Actions, uruchamian
 | `maxDuration` (`/api/mcp` 170 s, telefon 60 s) | poza Vercelem nie działa; sprawdzić, czy długie odpowiedzi nie są ucinane |
 | Zadania w tle: `pg_cron` woła adres z Vault (`rhytm_app_url`) | działają bez zmian; przy przeniesieniu zmienia się tylko adres |
 | `sharp` (zdjęcia i ikony) | w obrazie dla Linuksa; sprawdzić dodanie zdjęcia |
-
+| Vercel sam odsyła z `http` na `https` i dodaje `Strict-Transport-Security` | naprawione: robią to Worker i `next.config.ts` |
 | `/auth/confirm` i `/auth/callback` budowały pełny adres z adresu serwera | naprawione: odsyłają do samej ścieżki. Bez tego reset hasła i zmiana e-maila kończyły się na `http://0.0.0.0:3000` |
 
 ## Koszt
@@ -53,18 +53,31 @@ Pułapki: biblioteka `@cloudflare/containers` i domyślny tryb kontenerów są w
 
 ### 2. Konto (Mejson)
 
-- [ ] Płatny plan Workers, 5 USD.
-- [ ] Token API tylko do tego wdrożenia, wpisany w sekretach GitHuba, nie w czacie.
-- [ ] Zmienne projektu próbnego w sekretach. Projekt próbny Supabase musi być włączony.
+- [x] Płatny plan Workers, 5 USD.
+- [x] Token API `humaday-trial` tylko do tego wdrożenia, w sekretach GitHuba. Ważny do 28.01.2027, bez dostępu do domen i DNS.
+- [x] Sekrety projektu próbnego w GitHubie: `TRIAL_SUPABASE_SECRET_KEY` i `TRIAL_MCP_SECRET` (ten sam, co `humaday_mcp_secret` w Vault projektu próbnego).
+- [x] W Supabase projektu próbnego: Site URL na `https://humaday-trial.humaday.workers.dev`.
+
+Wdrożenie: `gh workflow run container.yml --ref <gałąź> -f deploy=true`. Pierwsze, jeszcze bez tych sekretów, przeszło 29.12.
 
 ### 3. Próba na adresie testowym
 
-- [ ] Logowanie, rejestracja, onboarding, reset hasła.
-- [ ] „Dziś”, Kalendarz, trening, sen, posiłek: dodanie, zmiana, „Cofnij”.
+- [x] Logowanie, dodanie bloku i treningu (Mejson, 29.12). W logach bazy próbnej bez błędów.
 - [ ] Zdjęcie profilowe, mapa, import CSV, eksport.
 - [ ] Połączenie z Claude: odczyt, zmiana, „Rozłącz”.
+- [ ] Rejestracja i reset hasła: próbna baza może nie wysłać e-maila na zwykły adres.
 - [ ] Limit prób z dwóch różnych adresów IP.
-- [ ] Pomiary: pierwsze wejście po uśpieniu, zwykłe wejście w porównaniu z Vercelem, pamięć po godzinie, wdrożenie nowej wersji w trakcie używania.
+- [ ] Pamięć po dłuższym działaniu na Cloudflare.
+
+| Pomiar na Cloudflare (29.12) | Wynik |
+|---|---|
+| Strona logowania z Polski | 0,16 s, tak jak na Vercelu |
+| Podmiana wersji | nowa przejmuje ruch ok. 5 minut po wdrożeniu |
+| Przerwa przy podmianie | jedno wejście z 301 czekało 8,4 s, żadne nie skończyło się błędem |
+| Uśpienie | po 11,5 minuty bez ruchu kontener jeszcze działał |
+
+- **Podmiana:** przez te 5 minut stary kod działa z nową bazą, więc migracje muszą pasować do obu wersji.
+- **Uśpienie:** 10 minut liczy się dopiero, gdy Durable Object opuści pamięć, a `monitor()` [może go trzymać do 15 minut](https://developers.cloudflare.com/containers/examples/status-hooks/). Kontener zasypia więc po ok. 25 minutach. Czasu startu na Cloudflare po uśpieniu nie zmierzono; podmiana wersji sugeruje kilka sekund.
 
 ## Kiedy uznajemy próbę za udaną
 
