@@ -62,12 +62,22 @@ Wdrożenie: `gh workflow run container.yml --ref <gałąź> -f deploy=true`. Pie
 
 ### 3. Próba na adresie testowym
 
-- [ ] Logowanie, rejestracja, onboarding, reset hasła.
-- [ ] „Dziś”, Kalendarz, trening, sen, posiłek: dodanie, zmiana, „Cofnij”.
+- [x] Logowanie, dodanie bloku i treningu (Mejson, 29.12). W logach bazy próbnej bez błędów.
 - [ ] Zdjęcie profilowe, mapa, import CSV, eksport.
 - [ ] Połączenie z Claude: odczyt, zmiana, „Rozłącz”.
+- [ ] Rejestracja i reset hasła: próbna baza może nie wysłać e-maila na zwykły adres.
 - [ ] Limit prób z dwóch różnych adresów IP.
-- [ ] Pomiary: pierwsze wejście po uśpieniu, zwykłe wejście w porównaniu z Vercelem, pamięć po godzinie, wdrożenie nowej wersji w trakcie używania. **Zmierzyć, po ilu minutach stary kontener ustępuje:** 29.12 strona bez nowego nagłówka przychodziła jeszcze po zakończonym wdrożeniu, choć Worker był już nowy.
+- [ ] Pamięć po dłuższym działaniu na Cloudflare.
+
+| Pomiar na Cloudflare (29.12) | Wynik |
+|---|---|
+| Strona logowania z Polski | 0,16 s, tak jak na Vercelu |
+| Podmiana wersji | nowa przejmuje ruch ok. 5 minut po wdrożeniu |
+| Przerwa przy podmianie | jedno wejście z 301 czekało 8,4 s, żadne nie skończyło się błędem |
+| Uśpienie | po 11,5 minuty bez ruchu kontener jeszcze działał |
+
+- **Podmiana:** przez te 5 minut stary kod działa z nową bazą, więc migracje muszą pasować do obu wersji.
+- **Uśpienie:** 10 minut liczy się dopiero, gdy Durable Object opuści pamięć, a `monitor()` [może go trzymać do 15 minut](https://developers.cloudflare.com/containers/examples/status-hooks/). Kontener zasypia więc po ok. 25 minutach. Czasu startu na Cloudflare po uśpieniu nie zmierzono; podmiana wersji sugeruje kilka sekund.
 
 ## Kiedy uznajemy próbę za udaną
 
