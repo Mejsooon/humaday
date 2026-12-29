@@ -1505,22 +1505,22 @@ class Component extends DCLogic {
     }
     const tcd = st.tcd || {}, zl = (v) => (v % 1 ? v.toFixed(2) : String(v)).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))(?<!,\d*)/g, ' ') + ' zł', tcSet = (o, msg) => act({ tcd: Object.assign({}, tcd, o) }, msg);
     // plan dnia z wyjazdu: wszystkie punkty, także te spoza Kalendarza
-    const PTS = TM === 'fly' ? [[6 + 35 / 60, 'Lot WAW → LIS', 'TP1245 · lądowanie 10:20 w Lizbonie'], [10 + 20 / 60, 'Przylot, transfer metrem do Baixa', ''], [15, 'Zameldowanie, spacer po Alfamie', ''], [20, 'Kolacja: Time Out Market', '']] : TM === 'on' ? [[10, 'Pociąg do Sintry', ''], [12, 'Pałac Pena', 'Sintra · bilety 190 zł w planie'], [19, 'Powrót do Lizbony', '']] : [];
+    const PTS = TM === 'fly' ? [[6 + 35 / 60, 'Lot WAW → LIS', 'TP1245 · lądowanie 10:20 w Lizbonie'], [10 + 20 / 60, 'Przylot, transfer metrem do Baixa', ''], [15, 'Zameldowanie, spacer po Alfamie', ''], [20, 'Kolacja: Time Out Market', '']] : TM === 'on' ? [[10, 'Pociąg do Sintry', ''], [12, 'Pałac Pena', 'Sintra · bilety opłacone'], [19, 'Powrót do Lizbony', '']] : [];
     const nxI = PTS.findIndex((x) => x[0] > NOW), nx = PTS[nxI] || [0, '', ''], inT = (h) => (h >= 1 ? Math.floor(h) + ' h ' : '') + Math.round(h % 1 * 60) + ' min';
     const tcX = tcd.ex || 0, tcAll = 2771 + tcX, tcB = 3000, tcI = st.tcI || { n: '', v: '' }, tcErr = st.tcErr || '';
     const TODO = (TM === 'soon' ? [['pay', 'Zapłać: Casa Alfama', '620 zł do pt. 12.02'], ['pack', 'Spakuj 6 rzeczy', 'gotowe 3 z 9', 'Lista'], ['plan', 'Dzień 4 bez planu', 'pn. 15.02', 'Zaplanuj']] : [['pay', 'Zapłać: Casa Alfama', '620 zł, dziś na miejscu'], ['k1', 'Spakuj: Ładowarka', ''], ['k2', 'Spakuj: Powerbank', '']])
-      .map(([k, n, s, go]) => { const on = !!tcd[k], pay = k === 'pay'; return { t: n, s: on && pay ? '620 zł opłacone, w Pieniądzach' : s, go: go || '', ck: !go, c: on ? 'dn' : '', p: on ? 'true' : 'false', lbl: pay ? (on ? 'Opłacone: Casa Alfama' : 'Oznacz jako opłacone: Casa Alfama') : (on ? 'Cofnij: ' : 'Odhacz: ') + n, tog: pay && on ? () => {} : () => tcSet({ [k]: !on }, on ? n + ' · cofnięte' : pay ? 'Opłacone: Casa Alfama, 620 zł · w Pieniądzach z konta Karta' : n.replace('Spakuj: ', '') + ' · spakowane') }; });
+      .map(([k, n, s, go]) => { const on = !!tcd[k], pay = k === 'pay'; return { t: n, s: on && pay ? '620 zł opłacone' : s, go: go || '', ck: !go, c: on ? 'dn' : '', p: on ? 'true' : 'false', lbl: pay ? (on ? 'Opłacone: Casa Alfama' : 'Oznacz jako opłacone: Casa Alfama') : (on ? 'Cofnij: ' : 'Odhacz: ') + n, tog: pay && on ? () => {} : () => tcSet({ [k]: !on }, on ? n + ' · cofnięte' : pay ? 'Opłacone: Casa Alfama, 620 zł' : n.replace('Spakuj: ', '') + ' · spakowane') }; });
     const tdL = TODO.filter((x) => !x.c).length;
     const addX = () => {
       const i = this.state.tcI || {}, n = (i.n || '').trim(), v = +String(i.v || '').replace(/\s/g, '').replace(',', '.');
       if (!n || !(v > 0)) return set({ tcErr: !n ? 'Wpisz, na co poszło.' : 'Wpisz kwotę w złotych, np. 24,50.' });
-      act({ tcd: Object.assign({}, tcd, { ex: tcX + v }), tcI: { n: '', v: '' }, tcErr: '' }, n + ' · ' + zl(v) + ' w Pieniądzach, kategoria Podróże');
+      act({ tcd: Object.assign({}, tcd, { ex: tcX + v }), tcI: { n: '', v: '' }, tcErr: '' }, n + ' · ' + zl(v) + ' w wydatkach wyjazdu');
     };
     const TC = {
       k: TM === 'fly' ? 'dziś wylot · dzień 1 z 5' : 'dzień 3 z 5', time: fmt(nx[0]), n: nx[1], s: nx[2], in: 'za ' + inT(nx[0] - NOW), fly: TM === 'fly', on: TM === 'on',
       pts: PTS.map((x, i) => ({ tm: fmt(x[0]), n: x[1], c: 'tc-p' + (i < nxI ? ' ps' : i === nxI ? ' nx' : '') })),
       copy: () => act({}, 'Skopiowano kod QX7R2M'), todo: TODO, left: tdL ? 'zostało ' + tdL : 'wszystko gotowe',
-      today: zl(18 + tcX), all: zl(tcAll), bud: zl(tcB), rest: tcAll > tcB ? 'ponad budżet o ' + zl(tcAll - tcB) : 'zostało ' + zl(tcB - tcAll), restC: tcAll > tcB ? 'ov' : '', pC: tcAll / tcB >= 0.9 ? 'pg w' : 'pg', pS: 'width:' + Math.min(100, tcAll / tcB * 100).toFixed(1) + '%' + (tcAll > tcB ? ';background:#d1453b' : ''), pN: String(Math.min(100, Math.round(tcAll / tcB * 100))),
+      today: zl(18 + tcX), all: zl(tcAll), bud: zl(tcB), rest: tcAll > tcB ? 'ponad budżet o ' + zl(tcAll - tcB) : 'wolne ' + zl(tcB - tcAll), restC: tcAll > tcB ? 'ov' : '', pC: tcAll / tcB >= 0.9 ? 'pg w' : 'pg', pS: 'width:' + Math.min(100, tcAll / tcB * 100).toFixed(1) + '%' + (tcAll > tcB ? ';background:#d1453b' : ''), pN: String(Math.min(100, Math.round(tcAll / tcB * 100))),
       iN: tcI.n, iV: tcI.v, onN: (e) => { this.state.tcI = Object.assign({}, this.state.tcI || {}, { n: e.target.value }); }, onV: (e) => { this.state.tcI = Object.assign({}, this.state.tcI || {}, { v: e.target.value }); }, key: (e) => { if (e.key === 'Enter') addX(); }, add: addX, err: tcErr, inv: tcErr ? 'true' : 'false'
     };
     if (NH) ro.pop();

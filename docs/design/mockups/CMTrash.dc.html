@@ -1363,7 +1363,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
         </sc-if>
         <sc-if value="{{noHit}}" hint-placeholder-val="{{false}}"><div class="tr-nh"><span>{{noHitT}}</span><button type="button" class="lnk" onClick="{{clearF}}">Wyczyść filtry</button></div></sc-if>
         <!-- Pusty kosz -->
-        <sc-if value="{{isEmpty}}" hint-placeholder-val="{{false}}"><div class="tr-e"><span class="sx-kk">:: kosz · pusty</span><b>Nic tu nie leży</b><span class="tr-et">Usunięte nawyki, transakcje, zadania i wiersze stron trafią tutaj na 30 dni. Do tego czasu przywrócisz je jednym kliknięciem.</span></div></sc-if>
+        <sc-if value="{{isEmpty}}" hint-placeholder-val="{{false}}"><div class="tr-e"><span class="sx-kk">:: kosz · pusty</span><b>Nic tu nie leży</b><span class="tr-et">Usunięte nawyki, subskrypcje, zadania i wiersze stron trafią tutaj na 30 dni. Do tego czasu przywrócisz je jednym kliknięciem.</span></div></sc-if>
         <sc-if value="{{hasRows}}" hint-placeholder-val="{{true}}"><div class="sx-ft tr-ft"><span>{{footT}}</span><span class="tr-fr">przywrócony element wraca na swoje miejsce w module</span></div></sc-if>
       </section>
     </div>
@@ -1407,7 +1407,7 @@ class Component extends DCLogic {
     const empty0 = P.empty === true || P.empty === 'true';
     const set = (o) => this.setState(Object.assign({ inited: true }, o));
     // moduły: nazwa, kolor, tło
-    const M = { habit: ['Nawyki', '#2f5239', '#e9f3ec'], cal: ['Kalendarz', '#3f3f46', '#f4f4f5'], money: ['Pieniądze', '#7a5a06', '#fdf6dc'], pass: ['Hasła', '#3f6212', '#f1f7e4'], proj: ['Projekty', '#0e7490', '#e6f4f7'], learn: ['Nauka', '#1d4ed8', '#eef2fd'], food: ['Odżywianie', '#9a3412', '#fff1e8'], travel: ['Podróże', '#be185d', '#fdf2f8'], page: ['Strony', '#5b3b8c', '#f4effb'] };
+    const M = { habit: ['Nawyki', '#2f5239', '#e9f3ec'], cal: ['Kalendarz', '#3f3f46', '#f4f4f5'], money: ['Subskrypcje', '#7a5a06', '#fdf6dc'], pass: ['Hasła', '#3f6212', '#f1f7e4'], proj: ['Projekty', '#0e7490', '#e6f4f7'], learn: ['Nauka', '#1d4ed8', '#eef2fd'], food: ['Odżywianie', '#9a3412', '#fff1e8'], travel: ['Podróże', '#be185d', '#fdf2f8'], page: ['Strony', '#5b3b8c', '#f4effb'] };
     // [id, nazwa, moduł, typ ikony, podpis, usunięto, dni do usunięcia, wpisy w środku]; „dziś” = 17.11.2026
     const BASE = [
       [1, 'Logo w kolorze', 'proj', 'task', 'Zadanie · Projekt · Blog o gotowaniu', '20.10.2026', 2, 0],
@@ -1416,7 +1416,7 @@ class Component extends DCLogic {
       [4, 'Naleśniki z serem', 'food', 'recipe', 'Przepis · 20 min · 2 porcje', '01.11.2026', 14, 0],
       [5, 'Rework', 'learn', 'book', 'Książka · Jason Fried · porzucona', '05.11.2026', 18, 0],
       [6, 'Muzeum techniki', 'page', 'row', 'Wiersz · Strona · Miejsca w okolicy', '10.11.2026', 23, 0],
-      [7, 'Kawa na mieście', 'money', 'tx', 'Transakcja · −17,00 zł · Rozrywka', '12.11.2026', 25, 0],
+      [7, 'Parasol', 'travel', 'tx', 'Wydatek · 39,00 zł · Podróż · Lizbona', '12.11.2026', 25, 0],
       [8, 'Basen · 14.11, 18:00–19:00', 'cal', 'cal', 'Blok w Kalendarzu · Sport', '14.11.2026', 27, 0],
       [9, 'HBO Max', 'money', 'subs', 'Subskrypcja', '15.11.2026', 28, 0],
       [10, 'Router w domu', 'pass', 'pass', 'Wpis w sejfie', '16.11.2026', 29, 0]
@@ -1435,7 +1435,7 @@ class Component extends DCLogic {
     // usuwanie na zawsze
     const ad = st.ad || null;
     // co znika razem z elementem (zależnie od rodzaju)
-    const EFF = { habit: 'razem z odhaczeniami i notatkami', cal: 'razem z zadaniami', subs: 'a zapisane płatności zostaną', pass: 'razem z hasłem i notatką', row: 'razem z podwierszami i treścią', recipe: 'a zjedzone posiłki zostaną' };
+    const EFF = { habit: 'razem z odhaczeniami i notatkami', cal: 'razem z zadaniami', pass: 'razem z hasłem i notatką', row: 'razem z podwierszami i treścią', recipe: 'a zjedzone posiłki zostaną' };
     const adB = ad ? BASE.find((b) => b[0] === ad) : null;
     const A = adB ? { t: 'Usunąć na zawsze?', d: '„' + adB[1] + '” zniknie ze wszystkich urządzeń' + (EFF[adB[3]] ? ', ' + EFF[adB[3]] : '') + '. Tego nie da się cofnąć.',
       yes: () => set({ ad: null, gone: Object.assign({}, gone, { [adB[0]]: 'del' }), toast: 'Usunięto na zawsze: „' + adB[1] + '”', canUndo: false }) } : {};

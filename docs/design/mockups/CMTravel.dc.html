@@ -1214,7 +1214,7 @@ button.sx-roc:focus-visible{outline:0}
 .tv-tda{font-size:12.5px;font-weight:500;color:#2f5239;text-decoration:none;white-space:nowrap}
 .tv-tda:hover{text-decoration:underline}
 .tv-tdv{font-family:var(--mono);font-size:12px;color:#6b6b73;white-space:nowrap}
-/* 05 budżet w Pieniądzach */
+/* 05 budżet wyjazdów */
 .tv-bm{display:flex;flex-direction:column;gap:6px;padding:16px 24px 4px}
 .tv-bmh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap}
 .tv-bmh>span{font-family:var(--mono);font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#6b6b73}
@@ -1226,7 +1226,7 @@ button.sx-roc:focus-visible{outline:0}
 .tv-bt th{height:32px;border-top:0;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:#6b6b73;text-align:left}
 .tv-bt th:first-child,.tv-bt td:first-child{padding-left:24px}
 .tv-bt th:last-child,.tv-bt td:last-child{padding-right:24px}
-.tv-bt .c-p{width:70px;text-align:right}.tv-bt .c-s{width:96px;text-align:right}
+.tv-bt .c-p{width:72px;text-align:right}.tv-bt .c-s{width:84px;text-align:right}.tv-bt td.c-s.ov{color:#b42318}
 .tv-bt td.c-p,.tv-bt td.c-s{font-family:var(--mono);font-size:12px}
 .tv-bt td.c-s.ok{color:#2f5239}
 .tv-sq{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:2px;background:var(--tc);vertical-align:1px}
@@ -1253,7 +1253,7 @@ button.sx-roc:focus-visible{outline:0}
 .dlg .tv-swt{display:flex;flex-direction:column;min-width:0}
 .dlg .tv-swt>b{font-weight:500;font-size:13px}
 .dlg .tv-swt>small{font-size:12px;color:#6b6b73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dlg .tv-sws{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.dlg .tv-sws{display:grid;gap:8px}
 .dlg .tv-hint{font-size:12px;color:#6b6b73}
 .dlg .tv-pv{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--bd);border-radius:8px;background:#fafaf8}
 .dlg .tv-pvh{font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#6b6b73}
@@ -1441,17 +1441,17 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
       <div class="sx-mh rise">
         <div><span class="sx-kk">:: 01 · Podróże · wyjazdy</span><h1>Podróże<span> / wyjazdy</span></h1><p class="sx-lead" aria-hidden="true"></p></div>
         <div class="mh-r"><span class="hp"><button type="button" class="btn" disabled="{{hpBOff}}" title="{{hpBTt}}" aria-haspopup="dialog" aria-expanded="{{hpB}}" onClick="{{hpBGo}}">Budżet<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{hpBOn}}" hint-placeholder-val="{{false}}"><span class="hp-x" aria-hidden="true" onClick="{{hpX}}"></span><div class="hp-p" role="dialog" aria-label="Budżet">
-          <div class="hp-h"><span class="sx-kk">:: <b>Budżet w Pieniądzach</b></span><a class="lnk" href="CMMoney.dc.html">Pieniądze →</a></div>
+          <div class="hp-h"><span class="sx-kk">:: <b>Budżet wyjazdów</b></span></div>
           <div class="hp-s"><div class="tv-bm">
-              <div class="tv-bmh"><span>Plan 2027</span><b class="num">{{bm.res}} <small>/ {{bm.plan}} zł</small></b></div>
+              <div class="tv-bmh"><span>Wydane 2027</span><b class="num">{{bm.res}} <small>/ {{bm.plan}} zł</small></b></div>
               <span class="sx-pg2" role="img" aria-label="{{bm.a}}"><i class="p" style="{{bm.pS}}"></i><i class="d" style="{{bm.dS}}"></i></span>
               <span class="tv-bms">{{bm.sub}}</span>
             </div>
             <table class="tv-bt">
-              <thead><tr><th>Wyjazd</th><th class="c-p">Plan</th><th class="c-s">Opłacone</th></tr></thead>
-              <tbody><sc-for list="{{bm.rows}}" as="b" hint-placeholder-count="3"><tr class="{{b.c}}" style="{{b.s}}"><td title="{{b.t}}"><i class="tv-sq"></i>{{b.t}}</td><td class="c-p">{{b.p}}</td><td class="{{b.vC}}">{{b.v}}</td></tr></sc-for></tbody>
+              <thead><tr><th>Wyjazd</th><th class="c-p">Budżet</th><th class="c-p">Wydane</th><th class="c-s">Wolne</th></tr></thead>
+              <tbody><sc-for list="{{bm.rows}}" as="b" hint-placeholder-count="3"><tr class="{{b.c}}" style="{{b.s}}"><td title="{{b.t}}"><i class="tv-sq"></i>{{b.t}}</td><td class="c-p">{{b.p}}</td><td class="c-p">{{b.w}}</td><td class="{{b.vC}}">{{b.v}}</td></tr></sc-for></tbody>
             </table>
-            <p class="tv-bn"><sc-if value="{{hasL}}" hint-placeholder-val="{{true}}">Najbliższa płatność: <b>Lisboa Card</b>, 200 zł do 10.12. </sc-if>Bez limitu miesiąca, liczy się budżet wyjazdu. {{bm.ft}}</p></div>
+            <p class="tv-bn"><sc-if value="{{hasL}}" hint-placeholder-val="{{true}}">Najbliższa płatność: <b>Lisboa Card</b>, 200 zł do 10.12. </sc-if>„Wolne” to budżet bez wydanego i zaplanowanego. {{bm.ft}}</p></div>
         </div></sc-if></span>
           <span class="hp"><button type="button" class="btn" aria-haspopup="dialog" aria-expanded="{{hpS}}" onClick="{{hpSGo}}">Szablony pakowania<span class="sx-kk">{{hpSN}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{hpSOn}}" hint-placeholder-val="{{false}}"><span class="hp-x" aria-hidden="true" onClick="{{hpX}}"></span><div class="hp-p" role="dialog" aria-label="Szablony pakowania">
           <div class="hp-h"><span class="sx-kk">:: <b>Szablony pakowania</b></span></div>
@@ -1538,7 +1538,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
                 <td><div class="tv-nm"><span class="tv-tile">{{w.code}}</span><span class="tv-nt"><a href="CMTrip.dc.html" title="Otwórz wyjazd: {{w.t}}">{{w.t}}</a><small>{{w.co}}</small></span></div></td>
                 <td class="c-term"><span class="tv-v">{{w.term}}</span><span class="tv-s">{{w.who}}</span></td>
                 <td class="c-d"><span class="{{w.dC}}">{{w.dd}}</span></td>
-                <td class="c-b"><span class="tv-bl"><span class="tv-v">{{w.bud}}</span><span class="{{w.leftC}}">{{w.left}}</span></span><span class="tv-pg" aria-hidden="true"><i style="{{w.bS}}"></i></span></td>
+                <td class="c-b"><span class="tv-bl"><span class="tv-v">{{w.bud}}</span><span class="{{w.leftC}}">{{w.left}}</span></span><span class="tv-pg" aria-hidden="true"><i class="lt" style="{{w.bS}}"></i><i style="{{w.pS}}"></i></span></td>
                 <td class="c-r r"><span class="{{w.dueC}}">{{w.due}}</span></td>
                 <td class="c-m"><span class="anc"><button type="button" class="btn g tv-mb" aria-haspopup="menu" aria-expanded="{{w.mE}}" aria-label="Więcej: {{w.t}}" onClick="{{w.menu}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
                   <sc-if value="{{w.mOn}}" hint-placeholder-val="{{false}}"><div class="menu" role="menu"><a role="menuitem" class="mit sm1" href="CMTrip.dc.html">Otwórz wyjazd</a><a role="menuitem" class="mit sm1" href="CMCalendarTrip.dc.html">Pokaż w Kalendarzu</a><button type="button" role="menuitem" class="mit sm1" style="color: #b42318" onClick="{{w.del}}">Usuń wyjazd</button></div></sc-if></span></td>
@@ -1551,17 +1551,12 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     </div>
   </main>
 
-  <!-- Usunięcie wyjazdu z zapłatami -->
-  <sc-if value="{{dqOn}}" hint-placeholder-val="{{false}}"><div class="scrim" onClick="{{DQ.x}}"></div>
-    <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dq-t" onKeyDown="{{dlgKey}}"><div class="dlg-h"><div><h2 id="dq-t">Usunąć wyjazd „{{DQ.t}}”?</h2><p class="sm mut">{{DQ.sub}}</p></div><button type="button" class="xbtn" aria-label="Zamknij" onClick="{{DQ.x}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
-      <div class="dlg-b"><button type="button" class="opt" onClick="{{DQ.keep}}"><span><b>Usuń wyjazd, zostaw zapłaty</b><span class="sub">Pieniądze nie wróciły. {{DQ.tx}}</span></span></button><button type="button" class="opt" onClick="{{DQ.all}}"><span><b>Usuń wyjazd razem z zapłatami</b><span class="sub">Wpisy były pomyłką albo pieniądze wróciły. Salda kont wzrosną o {{DQ.v}}.</span></span></button><p class="tv-dqr">{{DQ.rest}}</p></div>
-      <div class="dlg-f"><button type="button" class="btn" onClick="{{DQ.x}}">Anuluj</button></div></div></sc-if>
-  <!-- Nowy wyjazd: dokąd, daty, osoby, budżet, szablon pakowania, Kalendarz i Pieniądze, podgląd wiersza -->
+  <!-- Nowy wyjazd: dokąd, daty, osoby, budżet, szablon pakowania, Kalendarz, podgląd wiersza -->
   <sc-if value="{{dOn}}" hint-placeholder-val="{{false}}">
     <div class="scrim" onClick="{{closeDlg}}"></div>
     <div class="{{D.W.c}}" role="dialog" aria-modal="true" aria-labelledby="nw-t" onKeyDown="{{dlgKey}}">
       <sc-if value="{{D.W.on}}" hint-placeholder-val="{{true}}"><div class="wz-p" aria-hidden="true"><sc-for list="{{D.W.bars}}" as="b" hint-placeholder-count="3"><i class="{{b.c}}"></i></sc-for></div></sc-if>
-      <div class="dlg-h"><div><sc-if value="{{D.W.one}}" hint-placeholder-val="{{false}}"><span class="sx-kk">:: podróże · nowy wyjazd</span></sc-if><sc-if value="{{D.W.on}}" hint-placeholder-val="{{true}}"><span class="sx-kk">:: {{D.W.kick}} · {{D.W.stepT}}</span></sc-if><h2 id="nw-t" tabindex="-1">{{D.W.h}}</h2><sc-if value="{{D.W.one}}" hint-placeholder-val="{{false}}"><p class="sm mut">Daty trafią do Kalendarza, budżet do kategorii Podróże w Pieniądzach.</p></sc-if></div><button type="button" class="xbtn" aria-label="Zamknij" onClick="{{closeDlg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <div class="dlg-h"><div><sc-if value="{{D.W.one}}" hint-placeholder-val="{{false}}"><span class="sx-kk">:: podróże · nowy wyjazd</span></sc-if><sc-if value="{{D.W.on}}" hint-placeholder-val="{{true}}"><span class="sx-kk">:: {{D.W.kick}} · {{D.W.stepT}}</span></sc-if><h2 id="nw-t" tabindex="-1">{{D.W.h}}</h2><sc-if value="{{D.W.one}}" hint-placeholder-val="{{false}}"><p class="sm mut">Daty trafią do Kalendarza, a budżet policzy, ile jeszcze możesz wydać.</p></sc-if></div><button type="button" class="xbtn" aria-label="Zamknij" onClick="{{closeDlg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       <sc-if value="{{D.W.hasCr}}" hint-placeholder-val="{{false}}"><div class="wz-cr"><sc-for list="{{D.W.crumbs}}" as="c" hint-placeholder-count="1"><button type="button" aria-label="{{c.a}}" title="Zmień" onClick="{{c.go}}">{{c.t}}</button></sc-for></div></sc-if>
       <div class="dlg-b" onKeyDown="{{D.W.key}}" style="gap: 14px">
         <sc-if value="{{D.W.s1}}" hint-placeholder-val="{{true}}"><div class="tv-fr2">
@@ -1580,7 +1575,6 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
         <sc-if value="{{D.W.s2}}" hint-placeholder-val="{{false}}"><div class="fld"><span class="lbl">Lista do spakowania</span><div class="seg" role="radiogroup" aria-label="Szablon pakowania"><sc-for list="{{D.tpls}}" as="p" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{p.on}}" aria-pressed="{{p.on}}" onClick="{{p.pick}}">{{p.t}}</button></sc-for></div><span class="tv-hint">{{D.tplHint}}</span></div></sc-if>
         <sc-if value="{{D.W.s3}}" hint-placeholder-val="{{false}}"><div class="tv-sws">
           <button type="button" class="swrow tv-sw" role="switch" aria-checked="{{D.cal}}" onClick="{{D.togCal}}"><span class="sw2"></span><span class="tv-swt"><b>Dodaj do Kalendarza</b><small>{{D.calS}}</small></span></button>
-          <button type="button" class="swrow tv-sw" role="switch" aria-checked="{{D.mon}}" onClick="{{D.togMon}}"><span class="sw2"></span><span class="tv-swt"><b>Kategoria Podróże</b><small>{{D.monS}}</small></span></button>
         </div></sc-if>
         <sc-if value="{{D.W.s3}}" hint-placeholder-val="{{false}}"><div class="zb"><button type="button" class="zb-h" aria-expanded="{{D.Z.ex}}" onClick="{{D.Z.tog}}"><span><b>Zabierz na wyjazd</b><small>{{D.Z.s}}</small></span><svg class="zb-v" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <sc-if value="{{D.Z.open}}" hint-placeholder-val="{{false}}"><div class="zb-b"><div class="zb-l"><sc-for list="{{D.Z.list}}" as="z" hint-placeholder-count="6"><button type="button" class="ckr" role="checkbox" aria-checked="{{z.p}}" onClick="{{z.pick}}"><span class="cbx2"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="zb-t"><i style="{{z.d}}"></i><b>{{z.t}}</b><small>{{z.w}}</small><sc-if value="{{z.td}}" hint-placeholder-val="{{false}}"><small class="td">{{z.td}}</small></sc-if></span></button></sc-for></div>
@@ -1612,7 +1606,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"open":{"editor":"select","options":["","add","empty","past","delete"],"default":""},"$preview":{"width":1440,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"open":{"editor":"select","options":["","add","empty","past","limit"],"default":""},"$preview":{"width":1440,"height":1800}}'>
 class Component extends DCLogic {
   // okna dodawania w krótkich krokach: pasek postępu, zebrane wybory, Wstecz i Dalej. „Dalej” sprawdza tylko bieżący krok.
   // Edycja (one) zostaje jednym oknem. Bez parametrów: okno zamknięte, następnym razem zaczyna od pierwszego kroku.
@@ -1658,7 +1652,7 @@ class Component extends DCLogic {
     const P = this.props || {};
     const anim = P.anim !== false && P.anim !== 'false';
     // okno „Nowy wyjazd” startuje otwarte przy open="add"
-    const F0 = { t: 'Kopenhaga', co: '', from: '23.04.2027', to: '26.04.2027', ppl: 2, bud: '2500', tpl: 'miasto', cal: true, mon: true, tried: false };
+    const F0 = { t: 'Kopenhaga', co: '', from: '23.04.2027', to: '26.04.2027', ppl: 2, bud: '2500', tpl: 'miasto', cal: true, tried: false };
     const f0 = st.inited ? st.f : (P.open === 'add' || P.open === 'limit' ? F0 : null);
     // funkcyjny setState: kilka zmian przed przerysowaniem nie nadpisuje się nawzajem
     const set = (o) => this.setState((s) => Object.assign({ inited: true, f: s.inited ? s.f : f0 }, o));
@@ -1685,11 +1679,11 @@ class Component extends DCLogic {
     const TPL = { miasto: ['Miasto · zima', 9, 'building'], gory: ['Góry', 12, 'mountain'], plaza: ['Plaża', 10, 'umbrella'], brak: ['Bez listy', 0, ''] };
     // ---------- wyjazdy ----------
     const BASE = [
-      { id: 'lis', t: 'Lizbona', co: 'Portugalia', code: 'LIS', mode: 'lot', start: [2027, 1, 12], nights: 4, ppl: 2, budget: 3000, spent: 2973, res: 2500, pay: 1769, due: 820, bk: 3, pack: [3, 9], tpl: 'miasto', col: '#c2410c', ll: [38.7742, -9.1342], mon: true, tx: 4 },
-      { id: 'tat', t: 'Tatry', co: 'Polska', code: 'TAT', mode: 'pociąg', start: [2027, 2, 21], nights: 2, ppl: 3, budget: 1200, spent: 640, res: 640, pay: 0, due: 640, bk: 1, pack: [0, 12], tpl: 'gory', col: '#3f7350', ll: [49.2992, 19.9496], mon: true, lbl: 'l' },
-      { id: 'gdn', t: 'Gdańsk', co: 'Polska', code: 'GDN', mode: 'pociąg', start: [2026, 9, 10], nights: 2, ppl: 2, budget: 900, spent: 860, res: 860, pay: 860, due: 0, bk: 2, pack: [8, 8], tpl: 'miasto', col: '#2f5fd0', ll: [54.352, 18.6466], mon: true, lbl: 'l', tx: 2 }
+      { id: 'lis', t: 'Lizbona', co: 'Portugalia', code: 'LIS', mode: 'lot', start: [2027, 1, 12], nights: 4, ppl: 2, budget: 3000, spent: 2973, res: 2500, pay: 1959, due: 820, bk: 3, pack: [3, 9], tpl: 'miasto', col: '#c2410c', ll: [38.7742, -9.1342], tx: 4 },
+      { id: 'tat', t: 'Tatry', co: 'Polska', code: 'TAT', mode: 'pociąg', start: [2027, 2, 21], nights: 2, ppl: 3, budget: 1200, spent: 640, res: 640, pay: 0, due: 640, bk: 1, pack: [0, 12], tpl: 'gory', col: '#3f7350', ll: [49.2992, 19.9496], lbl: 'l' },
+      { id: 'gdn', t: 'Gdańsk', co: 'Polska', code: 'GDN', mode: 'pociąg', start: [2026, 9, 10], nights: 2, ppl: 2, budget: 900, spent: 860, res: 860, pay: 860, due: 0, bk: 2, pack: [8, 8], tpl: 'miasto', col: '#2f5fd0', ll: [54.352, 18.6466], lbl: 'l', tx: 2 }
     ].filter((t) => P.open === 'empty' ? false : P.open === 'past' ? t.id === 'gdn' : true);
-    const added = st.added || (P.open === 'limit' ? [{ id: 'u3', t: 'Praga', co: 'Czechy', code: 'PRG', mode: 'pociąg', start: [2027, 4, 14], nights: 3, ppl: 2, budget: 1800, spent: 0, res: 0, pay: 0, due: 0, bk: 0, pack: null, tpl: 'brak', col: '#7c5cbf', ll: [50.0755, 14.4378], mon: true }] : []), gone = st.gone || {};
+    const added = st.added || (P.open === 'limit' ? [{ id: 'u3', t: 'Praga', co: 'Czechy', code: 'PRG', mode: 'pociąg', start: [2027, 4, 14], nights: 3, ppl: 2, budget: 1800, spent: 0, res: 0, pay: 0, due: 0, bk: 0, pack: null, tpl: 'brak', col: '#7c5cbf', ll: [50.0755, 14.4378] }] : []), gone = st.gone || {};
     const TR = BASE.concat(added).filter((t) => !gone[t.id]).map((t) => {
       const a = new Date(t.start[0], t.start[1], t.start[2]), b = new Date(t.start[0], t.start[1], t.start[2] + t.nights);
       const days = Math.round((a - TODAY) / 864e5), back = Math.round((TODAY - b) / 864e5);
@@ -1706,13 +1700,13 @@ class Component extends DCLogic {
     const sum = (L, k) => L.reduce((s, t) => s + (t[k] || 0), 0);
     // ---------- odczyt ----------
     const y27 = TR.filter((t) => t.y === 2027), y26 = TR.filter((t) => t.y === 2026);
-    const n27 = sum(y27, 'nights'), b27 = sum(y27, 'budget'), r27 = sum(y27, 'res'), s27 = sum(y27, 'spent');
+    const n27 = sum(y27, 'nights'), b27 = sum(y27, 'budget'), p27 = sum(y27, 'pay'), s27 = sum(y27, 'spent');
     // cztery liczby, każda z jednym zdaniem; reszta jest w dymku
     const due = sum(up, 'due'), left27 = b27 - s27, li = (L) => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' i ' + L[L.length - 1];
     const ro = [
       { k: 'Nadchodzące wyjazdy', v: String(up.length), d: up.length ? li(up.map((t) => t.t)) : 'Nic jeszcze nie zaplanowane', rows: [], note: 'Wyjazdy, które jeszcze się nie skończyły. Minione są w zakładce „Minione”.' },
       { k: 'Do zapłaty za rezerwacje', v: zl(due), d: due ? up.filter((t) => t.due).map((t) => t.t + ' ' + zl(t.due)).join(', ') : up.some((t) => t.bk) ? 'Wszystko opłacone' : 'Brak rezerwacji', rows: [], note: 'Loty, noclegi i bilety nadchodzących wyjazdów, za które jeszcze nie zapłacono.' },
-      { k: left27 < 0 ? 'Ponad budżet na 2027' : 'Zostało z budżetu na 2027', v: b27 ? zl(Math.abs(left27)) : '—', bad: left27 < 0, d: b27 ? 'z ' + zl(b27) + ' na ' + y27.length + ' ' + plural(y27.length, ['wyjazd', 'wyjazdy', 'wyjazdów']) : 'Brak wyjazdów w 2027', rows: b27 ? [{ k: 'Rezerwacje', v: zl(r27) }, { k: 'Plan dni i inne', v: zl(s27 - r27) }] : [], note: 'Budżet wszystkich wyjazdów w 2027 minus rezerwacje, plan dni i inne wydatki.' },
+      { k: left27 < 0 ? 'Ponad budżet na 2027' : 'Wolne w budżecie na 2027', v: b27 ? zl(Math.abs(left27)) : '—', bad: left27 < 0, d: b27 ? 'z ' + zl(b27) + ' na ' + y27.length + ' ' + plural(y27.length, ['wyjazd', 'wyjazdy', 'wyjazdów']) : 'Brak wyjazdów w 2027', rows: b27 ? [{ k: 'Wydane', v: zl(p27) }, { k: 'Zaplanowane', v: zl(s27 - p27) }] : [], note: 'Budżet wszystkich wyjazdów w 2027 bez wydanego i zaplanowanego.' },
       { k: 'Noce poza domem w 2027', v: String(n27), d: y27.length ? y27.map((t) => t.t + ' ' + t.nights).join(', ') : 'Brak wyjazdów w 2027', rows: [{ k: 'W 2026', v: String(sum(y26, 'nights')) }], note: 'Suma nocy ze wszystkich wyjazdów w roku.' }
     ].map((r, i) => Object.assign(r, { id: 'ro-' + i, vC: 'ov-v' + (r.bad ? ' dn' : '') }));
     // ---------- mapa ----------
@@ -1730,22 +1724,18 @@ class Component extends DCLogic {
     const km27 = y27.filter((t) => t.dist).reduce((s, t) => s + 2 * t.dist, 0);
     // ---------- tabela ----------
     const inTab = tab === 'up' ? up : tab === 'past' ? past.slice().reverse() : TR;
-    // usuwanie: gdy są zapłaty, pytamy, co z nimi w Pieniądzach
-    const rmTrip = (t, how) => set({ gone: Object.assign({}, gone, { [t.id]: true }), menu: null, dq: null, sel: sel === t.id ? undefined : st.sel, tab: undefined, toast: 'Wyjazd „' + t.t + '” w Koszu' + (how === 'keep' ? ' · zapłaty zostają w Pieniądzach' : how === 'all' ? ' · zapłaty usunięte' : ''), canUndo: true, last: snap });
-    const dqT = TR.find((t) => t.id === (st.dq !== undefined ? st.dq : !st.inited && P.open === 'delete' ? 'lis' : null)) || null;
-    const DQ = !dqT ? {} : { t: dqT.t, sub: dqT.term + ' · zapłacone ' + zl(dqT.pay), tx: dqT.tx ? dqT.tx + ' ' + plural(dqT.tx, ['transakcja zostaje', 'transakcje zostają', 'transakcji zostaje']) + ' w kategorii Podróże.' : 'Transakcje zostają w kategorii Podróże.', v: zl(dqT.pay),
-      rest: 'Do Kosza na 30 dni trafią też plan dni, ' + dqT.bk + ' ' + plural(dqT.bk, ['rezerwacja', 'rezerwacje', 'rezerwacji']) + ' z kodami i lista do spakowania.' + (dqT.up ? ' Bloki wyjazdu znikną z Kalendarza, a pominięte stałe bloki wrócą.' : ''),
-      keep: () => rmTrip(dqT, 'keep'), all: () => rmTrip(dqT, 'all'), x: () => set({ dq: null, f: null }) };
+    // usuwanie: zapłaty idą do Kosza razem z wyjazdem i razem z nim wracają
+    const rmTrip = (t) => set({ gone: Object.assign({}, gone, { [t.id]: true }), menu: null, sel: sel === t.id ? undefined : st.sel, tab: undefined, toast: 'Wyjazd „' + t.t + '” w Koszu' + (t.pay ? ' razem z zapłatami' : ''), canUndo: true, last: snap });
     const MD = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
     const rows = inTab.map((t) => ({ c: (sel === t.id ? 'sel' : '') + (t.up ? '' : ' past'), s: '--tc:' + t.col, p: sel === t.id ? 'true' : 'false', code: t.code, t: t.t, co: t.co,
       term: t.a.getMonth() === t.b.getMonth() ? t.a.getDate() + '–' + t.b.getDate() + ' ' + MD[t.b.getMonth()] + ' ' + t.b.getFullYear() : t.a.getDate() + ' ' + MD[t.a.getMonth()] + ' – ' + t.b.getDate() + ' ' + MD[t.b.getMonth()] + ' ' + t.b.getFullYear(),
       who: t.nights + ' ' + plural(t.nights, ['noc', 'noce', 'nocy']) + ' · ' + t.ppl + ' ' + plural(t.ppl, ['osoba', 'osoby', 'osób']),
       dd: t.up ? dTxt(t) : t.back + ' ' + plural(t.back, ['dzień', 'dni', 'dni']) + ' temu', dC: t.up ? 'tv-v du' : 'tv-v mu',
-      bS: 'width:' + pct(t.spent, t.budget || 1), bud: t.budget ? fmt(t.spent) + ' z ' + zl(t.budget) : zl(t.spent), left: !t.budget ? 'Brak budżetu' : t.spent > t.budget ? 'ponad o ' + zl(t.spent - t.budget) : (t.up ? 'zostaje ' : 'zostało ') + zl(t.budget - t.spent), leftC: t.budget && t.spent > t.budget ? 'tv-s ov' : 'tv-s',
+      bS: 'width:' + pct(t.spent, t.budget || 1), pS: 'width:' + pct(t.pay, t.budget || 1), bud: t.budget ? fmt(t.spent) + ' z ' + zl(t.budget) : zl(t.spent), left: !t.budget ? 'Brak budżetu' : t.spent > t.budget ? 'ponad o ' + zl(t.spent - t.budget) : (t.up ? 'wolne ' : 'zostało ') + zl(t.budget - t.spent), leftC: t.budget && t.spent > t.budget ? 'tv-s ov' : 'tv-s',
       due: !t.bk ? 'Brak rezerwacji' : t.due ? zl(t.due) : 'Opłacone', dueC: t.bk && t.due ? 'tv-v du' : 'tv-v mu',
       pick: () => set({ sel: t.id, menu: null }),
       mOn: menu === t.id, mE: menu === t.id ? 'true' : 'false', menu: (e) => { if (e) e.stopPropagation(); set({ menu: menu === t.id ? null : t.id }); },
-      del: (e) => { if (e) e.stopPropagation(); if (t.pay > 0) return set({ dq: t.id, menu: null }); rmTrip(t, ''); } }));
+      del: (e) => { if (e) e.stopPropagation(); rmTrip(t); } }));
     const tabs = [['up', 'Nadchodzące', up.length], ['past', 'Minione', past.length], ['all', 'Wszystkie', TR.length]].map(([k, t, n]) => ({ t, n: String(n), on: tab === k ? 'true' : 'false', pick: () => set({ tab: k, menu: null }) }));
     const tN = sum(inTab, 'nights'), tB = sum(inTab, 'budget');
     // ---------- rok w miesiącach: X.2026 – IX.2027; wyjazd stoi w miesiącu, w którym się zaczyna ----------
@@ -1756,7 +1746,7 @@ class Component extends DCLogic {
     let NX = { when: '—', s: 'background:#71717a', route: '', t: 'Brak wyjazdów', sub: 'Dodaj nowy wyjazd', days: '—', daysU: '', bud: '', budA: '', parts: [], lg: [], todo: [], ft: '' };
     if (nx) {
       const isL = nx.id === 'lis';
-      const parts = isL ? [['rezerwacje', 2500, '#c2410c'], ['plan', 384, '#e8a27f'], ['inne', 89, '#a1a1aa']] : [['zarezerwowane', nx.res, nx.col]];
+      const parts = [['wydane', nx.pay, nx.col], ['zaplanowane', nx.spent - nx.pay, 'color-mix(in srgb,' + nx.col + ' 45%,#fff)']].filter((p) => p[1] > 0);
       NX = { when: nx.term, s: 'background:' + nx.col, route: 'WAW → ' + nx.code + ' · ' + nx.mode, t: nx.t, sub: nx.co + ' · ' + nx.nights + ' ' + plural(nx.nights, ['noc', 'noce', 'nocy']),
         days: String(Math.max(0, nx.days)), daysU: plural(nx.days, ['dzień', 'dni', 'dni']) + ' do wyjazdu',
         bud: fmt(nx.spent) + ' / ' + (nx.budget ? zl(nx.budget) : '—'), lg: [], budA: 'Budżet ' + nx.t + ': ' + parts.map((p) => p[0] + ' ' + p[1] + ' zł').join(', ') + ' z ' + nx.budget + ' zł',
@@ -1774,14 +1764,13 @@ class Component extends DCLogic {
         ft: isL ? '3 z 4 do zrobienia' : '' };
       NX.lg = NX.parts.filter((p) => p.t !== 'zostaje');
     }
-    // ---------- budżet w Pieniądzach ----------
-    const inMon = TR.filter((t) => t.mon);
-    const m27 = inMon.filter((t) => t.y === 2027), mb27 = sum(m27, 'budget'), mr27 = sum(m27, 'pay'), ms27 = sum(m27, 'spent'), md27 = sum(m27, 'due');
+    // ---------- budżet wyjazdów ----------
+    const m27 = TR.filter((t) => t.y === 2027), mb27 = sum(m27, 'budget'), mr27 = sum(m27, 'pay'), ms27 = sum(m27, 'spent');
     const bm = { res: fmt(mr27), plan: fmt(mb27), dS: 'width:' + pct(mr27, mb27), pS: 'width:' + pct(ms27, mb27),
-      a: 'Kategoria Podróże 2027: opłacone ' + mr27 + ' zł z planu ' + mb27 + ' zł', sub: 'do opłacenia ' + zl(md27) + ' · z planem dni ' + zl(ms27),
-      rows: inMon.filter((t) => t.up).concat(inMon.filter((t) => !t.up).reverse()).map((t) => ({ c: t.up ? '' : 'past', s: '--tc:' + t.col, t: t.t + ' · ' + MS[t.a.getMonth()] + ' ' + t.y, p: t.budget ? fmt(t.budget) : '—',
-        v: fmt(t.pay), vC: 'c-s' + (t.up && t.pay && t.pay <= t.budget ? ' ok' : '') })),
-      ft: 'W 2026 wydane ' + zl(sum(inMon.filter((t) => t.y === 2026), 'spent')) + '.' };
+      a: 'Wyjazdy 2027: wydane ' + mr27 + ' zł, zaplanowane ' + (ms27 - mr27) + ' zł z budżetu ' + mb27 + ' zł', sub: 'zaplanowane ' + zl(ms27 - mr27) + ' · wolne ' + zl(mb27 - ms27),
+      rows: TR.filter((t) => t.up).concat(TR.filter((t) => !t.up).reverse()).map((t) => ({ c: t.up ? '' : 'past', s: '--tc:' + t.col, t: t.t + ' · ' + MS[t.a.getMonth()] + ' ' + t.y, p: t.budget ? fmt(t.budget) : '—',
+        w: fmt(t.pay), v: t.budget ? fmt(t.budget - t.spent) : '—', vC: 'c-s' + (t.budget && t.spent > t.budget ? ' ov' : t.up && t.budget ? ' ok' : '') })),
+      ft: 'W 2026 wydane ' + zl(sum(TR.filter((t) => t.y === 2026), 'spent')) + '.' };
     // ---------- szablony pakowania (ikony Lucide jako maska) ----------
     const IC = { building: 'M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18ZM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4',
       mountain: 'm8 3 4 8 5-5 5 15H2L8 3z', umbrella: 'M22 12a10.06 10.06 1 0 0-20 0ZM12 12v8a2 2 0 0 0 4 0M12 2v1' };
@@ -1835,7 +1824,7 @@ class Component extends DCLogic {
         // jednorazowy blok w dniach wyjazdu: nie pomijamy sami, pytamy
         one: okD && a <= ONE && b >= ONE, oneC: !okD ? [] : [['keep', 'Zostaw'], ['move', 'Przenieś na ' + dd(new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1)) + ', 15:30'], ['del', 'Usuń']].map(([k, l]) => ({ t: l, p: (fx.one || 'keep') === k ? 'true' : 'false', pick: () => upF({ one: k }) })),
         cal: fx.cal ? 'true' : 'false', togCal: () => upF({ cal: !fx.cal }), calS: (okD ? 'pasek ' + dd(a) + '–' + dd(b) : 'pasek na cały dzień') + ', loty jako bloki',
-        mon: fx.mon ? 'true' : 'false', togMon: () => upF({ mon: !fx.mon }), monS: bOk ? 'plan ' + zl(bv) + ' w Pieniądzach' : 'plan budżetu w Pieniądzach',
+       
         pvS: '--tc:' + col, pvCode: code, pvT: t || 'Cel wyjazdu', pvCo: co || 'kraj',
         pvTerm: okD ? (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? a.getDate() + '–' + dd(b) + '.' + b.getFullYear() : dd(a) + '–' + dd(b) + '.' + b.getFullYear()) : 'dd.mm–dd.mm',
         pvN: okD ? String(nights) : '—', pvO: String(ppl), pvB: bOk ? zl(bv) : '—', pvD: okD ? (days > 0 ? 'za ' + days + ' dni' : days + nights >= 0 ? 'trwa' : 'minione') : '—',
@@ -1845,10 +1834,10 @@ class Component extends DCLogic {
           if (P.open === 'limit') return set({ limX: false });
           const id = 'u' + (st.nid || 1), zk = D.Z.sk;
           const rec = { id, t, co: co || '—', code, mode: dist && dist > 600 ? 'lot' : 'pociąg', start: [a.getFullYear(), a.getMonth(), a.getDate()], nights, ppl, budget: Math.round(bv), spent: 0, res: 0, pay: 0, due: 0, bk: 0,
-            pack: fx.tpl === 'brak' ? null : [0, TPL[fx.tpl][1]], tpl: fx.tpl, col, ll: g ? [g[0], g[1]] : null, mon: !!fx.mon };
+            pack: fx.tpl === 'brak' ? null : [0, TPL[fx.tpl][1]], tpl: fx.tpl, col, ll: g ? [g[0], g[1]] : null };
           const isUp = days + nights >= 0;
           set({ added: added.concat([rec]), nid: (st.nid || 1) + 1, f: null, sel: id, tab: tab === 'all' ? 'all' : isUp ? 'up' : 'past', menu: null,
-            toast: 'Utworzono wyjazd „' + t + '”' + (fx.cal ? ' · w Kalendarzu' : '') + (fx.mon ? ' · w Pieniądzach' : '') + (zk ? ' · pominięte bloki: ' + zk : ''), canUndo: true, last: snap });
+            toast: 'Utworzono wyjazd „' + t + '”' + (fx.cal ? ' · w Kalendarzu' : '') + (zk ? ' · pominięte bloki: ' + zk : ''), canUndo: true, last: snap });
           // po zapisie otwiera się strona nowego wyjazdu
           window.location.href = 'CMTripNew.dc.html';
         } };
@@ -1868,10 +1857,10 @@ class Component extends DCLogic {
       tabs, rows, rowsN: String(inTab.length), noRows: !rows.length,
       tblFt: inTab.length + ' ' + plural(inTab.length, ['wyjazd', 'wyjazdy', 'wyjazdów']) + ' · ' + tN + ' ' + plural(tN, ['noc', 'noce', 'nocy']) + ' · budżet ' + zl(tB),
       nx: NX, bm, tpls, year,
-      upN: up.length ? String(up.length) : '', some: TR.length > 0, zero: !TR.length, hasNx: !!nx, noNx: TR.length > 0 && !nx, hasL: up.some((t) => t.id === 'lis'), dqOn: !!dqT, DQ,
+      upN: up.length ? String(up.length) : '', some: TR.length > 0, zero: !TR.length, hasNx: !!nx, noNx: TR.length > 0 && !nx, hasL: up.some((t) => t.id === 'lis'), 
       dOn: !!fx, D,
-      openAdd: () => set({ f: { t: '', co: '', from: '', to: '', ppl: 2, bud: '', tpl: 'miasto', cal: true, mon: true, tried: false }, menu: null }),
-      closeDlg: () => set({ f: null }), dlgKey: (e) => { if (e && e.key === 'Escape') set(st.dp ? { dp: null } : { f: null, dq: null }); },
+      openAdd: () => set({ f: { t: '', co: '', from: '', to: '', ppl: 2, bud: '', tpl: 'miasto', cal: true, tried: false }, menu: null }),
+      closeDlg: () => set({ f: null }), dlgKey: (e) => { if (e && e.key === 'Escape') set(st.dp ? { dp: null } : { f: null }); },
       popOn: !!menu, closePop: () => set({ menu: null }),
       escKey: (e) => { if (e && e.key === 'Escape') set(st.dp ? { dp: null } : { menu: null, f: null }); },
       toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,

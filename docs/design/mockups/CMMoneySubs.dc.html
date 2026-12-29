@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<title>Pieniądze / subskrypcje — moduł (komponenty)</title>
+<title>Subskrypcje — moduł (komponenty)</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -960,7 +960,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     <a href="CMHabits.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>Nawyki i sen<span class="sb-c">{{habN}}/5</span></a>
     <!-- Przypięte nawyki: SidebarGroup + SidebarMenuSub (shadcn) -->
     <dc-import name="CMPins" on-count="{{onHab}}" hint-size="100%,120px"></dc-import>
-    <dc-import name="CMModules" active="CMMoney" hint-size="100%,242px"></dc-import>
+    <dc-import name="CMModules" active="CMMoneySubs" hint-size="100%,242px"></dc-import>
     <div class="sb-g"><button type="button" class="sb-t" aria-expanded="{{sbStr}}" aria-controls="sb-str" title="{{sbStrT}}" onClick="{{sbStrGo}}">Strony<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><a href="CMPageNew.dc.html" aria-label="Nowa strona" style="display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color:#6b6b73"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></a></div>
     <div class="sb-l" id="sb-str" data-open="{{sbStr}}"><div>
     <a href="CMPage.dc.html" class="sb-i"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212.5%22%20font-size%3D%2220%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22central%22%20font-family%3D%22Segoe%20UI%20Emoji%2C%20Apple%20Color%20Emoji%2C%20Noto%20Color%20Emoji%2C%20sans-serif%22%3E%F0%9F%93%8D%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" width="16" height="16" style="flex: none">Miejsca w okolicy</a>
@@ -978,13 +978,12 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </nav>
   <main class="main" id="tresc" onKeyDown="{{escKey}}">
     <header class="top">
-      <div class="crumb sm"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg><a href="CMTodayFlow.dc.html" class="cr">Humaday</a><span aria-hidden="true">/</span><a href="CMMoney.dc.html" class="cr">Pieniądze</a><span aria-hidden="true">/</span><b>Subskrypcje</b></div>
+      <div class="crumb sm"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg><a href="CMTodayFlow.dc.html" class="cr">Humaday</a><span aria-hidden="true">/</span><b>Subskrypcje</b></div>
       <div class="acts"><dc-import name="CMAskSwitch" hint-size="176px,34px"></dc-import><button type="button" class="btn ic g" aria-label="Powiadomienia" style="width: 34px; padding: 0; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></button><button type="button" class="btn" onClick="{{importCsv}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>Importuj z CSV</button><button type="button" class="btn p" onClick="{{openAdd}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Dodaj subskrypcję</button></div>
     </header>
     <div class="page">
       <div class="sx-mh rise">
-        <div><span class="sx-kk">:: 01 · Pieniądze · stałe płatności</span><h1>Pieniądze<span> / subskrypcje</span></h1><p class="sx-lead" aria-hidden="true"></p></div>
-        <!-- ToggleGroup jako zwykłe linki między planszami modułu -->
+        <div><span class="sx-kk">:: 01 · Subskrypcje · stałe płatności</span><h1>Subskrypcje<span> / stałe płatności</span></h1><p class="sx-lead" aria-hidden="true"></p></div>
         <div class="mh-r"><span class="hp"><button type="button" class="btn" disabled="{{hpUOff}}" title="{{hpUTt}}" aria-haspopup="dialog" aria-expanded="{{hpU}}" onClick="{{hpUGo}}">Najbliższe<span class="sx-kk">{{hpUN}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{hpUOn}}" hint-placeholder-val="{{false}}"><span class="hp-x" aria-hidden="true" onClick="{{hpX}}"></span><div class="hp-p" role="dialog" aria-label="Najbliższe">
           <div class="hp-h"><span class="sx-kk">:: <b>Najbliższe 30 dni</b></span><span class="sx-kk num">{{upSum}}</span></div>
           <div class="hp-s"><ol class="up"><sc-for list="{{upcoming}}" as="u" hint-placeholder-count="8"><li class="{{u.c}}"><span class="up-d"><em>{{u.m}}</em><b>{{u.d}}</b></span><span class="up-n"><b class="sm">{{u.name}}</b><span class="xs mut">{{u.when}}</span></span><b class="num sm">{{u.price}}</b></li></sc-for></ol></div>
@@ -1002,7 +1001,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
             <p class="wn2-t">{{wnTxt}}</p>
             <div class="wn2-b"><button type="button" class="btn s p" onClick="{{wnGo}}">{{wnBtn}}</button><button type="button" class="btn s g" onClick="{{wnShow}}">Pokaż w tabeli</button></div>
         </div></sc-if></span>
-        <div class="seg" role="group" aria-label="Widok modułu Pieniądze"><a href="CMMoney.dc.html" aria-pressed="false">Miesiąc</a><a href="CMMoneySubs.dc.html" aria-pressed="true">Subskrypcje</a></div></div>
+        </div>
       </div>
 
       <!-- Odczyt: 6 liczb z dymkami -->
@@ -1034,7 +1033,6 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
                 <td class="r pc">{{c.pc}}</td>
               </tr></sc-for></tbody>
             </table>
-            <p class="sx-ft">W budżecie miesiąca to kategoria <b>Stałe płatności</b><a href="CMMoney.dc.html" class="lnk">Pulpit miesiąca →</a></p>
           </section>
 
           <!-- Subskrypcje: Tabs + Input + Popover z Checkbox (filtr) + Data Table albo karty -->
@@ -1097,9 +1095,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           <sc-if value="{{D.dateErr}}" hint-placeholder-val="{{false}}"><span class="ferr">Podaj datę od jutra, np. 17.12.2026.</span></sc-if>
         </div></sc-if>
         <sc-if value="{{D.W.s3}}" hint-placeholder-val="{{false}}"><div class="fld"><span class="lbl">Rodzaj</span><div class="chips" role="radiogroup" aria-label="Rodzaj"><sc-for list="{{D.cats}}" as="c" hint-placeholder-count="6"><button type="button" class="chipb" role="radio" aria-checked="{{c.on}}" onClick="{{c.pick}}"><i class="dot8" style="{{c.d}}"></i>{{c.t}}</button></sc-for></div></div></sc-if>
-        <sc-if value="{{D.W.s3}}" hint-placeholder-val="{{false}}"><div class="fld"><span class="lbl">Konto</span><div class="chips" role="radiogroup" aria-label="Konto"><sc-for list="{{D.accs}}" as="a" hint-placeholder-count="3"><button type="button" class="chipb" role="radio" aria-checked="{{a.on}}" onClick="{{a.pick}}">{{a.t}}</button></sc-for></div></div></sc-if>
         <sc-if value="{{D.W.s2}}" hint-placeholder-val="{{false}}"><button type="button" class="swrow" role="switch" aria-checked="{{D.cal}}" onClick="{{D.togCal}}"><span class="sw2" aria-hidden="true"></span><span><b>Pokaż odnowienie w kalendarzu</b><span class="xs mut">{{D.calHint}}</span></span></button></sc-if>
-        <sc-if value="{{D.W.s3}}" hint-placeholder-val="{{false}}"><p class="pv-b"><i></i>W budżecie: kategoria Stałe płatności · każde odnowienie to transakcja z konta „{{D.acc}}”</p></sc-if>
         <sc-if value="{{D.W.s3}}" hint-placeholder-val="{{false}}"><div class="pvr2"><div><span class="xs mut">Miesięcznie</span><b class="num">{{D.mon}}</b></div><div><span class="xs mut">Rocznie</span><b class="num">{{D.year}}</b></div><div><span class="xs mut">Wszystkie miesięcznie</span><b class="num">{{D.total}}</b></div></div></sc-if>
       </div>
       <div class="dlg-f"><sc-if value="{{D.W.hasBack}}" hint-placeholder-val="{{false}}"><button type="button" class="btn g" style="margin-right: auto" onClick="{{D.W.back}}">← Wstecz</button></sc-if><button type="button" class="btn" onClick="{{closeDlg}}">Anuluj</button><sc-if value="{{D.W.more}}" hint-placeholder-val="{{true}}"><button type="button" class="btn p" onClick="{{D.W.next}}">Dalej</button></sc-if><sc-if value="{{D.W.last}}" hint-placeholder-val="{{false}}"><button type="button" class="btn p" onClick="{{D.W.next}}">{{D.saveT}}</button></sc-if></div>
@@ -1239,12 +1235,11 @@ class Component extends DCLogic {
       [11, 'Lightroom', 600.00, 'rok', '14.03.2027', 'Praca', true], [12, 'Duolingo Super', 239.99, 'rok', '20.04.2027', 'Nauka', true],
       [13, 'Domena .photo', 120.00, 'rok', '09.06.2027', 'Praca', true]
     ];
-    // Połączenie z budżetem (CMMoney): odnowienia zapłacone już w listopadzie, poprzedni cykl [id, dzień listopada].
+    // Odnowienia zapłacone już w listopadzie, poprzedni cykl [id, dzień listopada].
     // To historia, więc liczymy ją z cen bazowych: wstrzymanie albo edycja dziś nie zmienia tego, co już zeszło z konta.
     const NOV_PAID = [[4, 1], [5, 2], [6, 5], [7, 8], [8, 12], [3, 15]];
     // Wydatki listopada poza stałymi płatnościami, z pulpitu miesiąca: 1 078,89 (oryginał Budżetu)
     // − 129,00 (Siłownia 13.11, teraz subskrypcja) − 165,99 (dawna kategoria Subskrypcje) = 783,90 zł.
-    const NOV_OTHER = 783.90;
     const ed = st.ed || {}, del = st.gone || {}, paused = st.paused || {}, noCal = st.noCal || {};
     const L = BASE.concat(st.added || []).filter((x) => !del[x[0]]).map((x) => ed[x[0]] ? ed[x[0]] : x);
     const snap = { ed, gone: del, paused, noCal, added: st.added || [] };
@@ -1295,7 +1290,7 @@ class Component extends DCLogic {
         pause: () => set({ paused: Object.assign({}, paused, { [x[0]]: on }), menu: null, toast: (on ? 'Wstrzymano „' : 'Wznowiono „') + x[1] + '”' + (on ? ', nie liczy się do sum' : ''), canUndo: true, last: snap }),
         calTxt: cal ? 'Nie pokazuj w kalendarzu' : 'Pokazuj w kalendarzu',
         calT: () => set({ noCal: Object.assign({}, noCal, { [x[0]]: cal }), menu: null, toast: '„' + x[1] + '”: ' + (cal ? 'usunięto z kalendarza' : 'odnowienia w kalendarzu'), canUndo: true, last: snap }),
-        edit: () => set({ dlg: 'add', menu: null, f: { id: x[0], name: x[1], price: x[2].toFixed(2).replace('.', ','), cy: x[3], date: x[4], cat: x[5], acc: x[7], cal, tried: false } }),
+        edit: () => set({ dlg: 'add', menu: null, f: { id: x[0], name: x[1], price: x[2].toFixed(2).replace('.', ','), cy: x[3], date: x[4], cat: x[5], cal, tried: false } }),
         del: () => set({ askDel: x[0], menu: null })
       };
     };
@@ -1335,20 +1330,19 @@ class Component extends DCLogic {
       dt: this._df(fx.date && iso(fx.date), (d) => setF({ date: pl(d) }), { min: '2026-11-18' }), dateErr: fx.tried && !dOk, dateInv: fx.tried && !dOk ? 'true' : 'false',
       quick: [['Jutro', 1], ['Za tydzień', 7], ['Za miesiąc', 30]].map(([t, n]) => ({ t, on: fx.date === qd(n) ? 'true' : 'false', pick: () => setF({ date: qd(n) }) })),
       cats: Object.keys(CAT).map((k) => ({ t: k, d: 'background:' + CAT[k][0], on: fx.cat === k ? 'true' : 'false', pick: () => setF({ cat: k }) })),
-      // konta jak na planszy CMMoney
-      acc: fx.acc || 'Karta', accs: ['Konto osobiste', 'Karta', 'Oszczędności'].map((t) => ({ t, on: (fx.acc || 'Karta') === t ? 'true' : 'false', pick: () => setF({ acc: t }) })),
+      
       cal: fx.cal ? 'true' : 'false', togCal: () => setF({ cal: !fx.cal }), calHint: fx.cal ? (dOk ? 'przypomnienie ' + qd(Math.round((parse(fx.date) - TODAY) / 86400000) - 1).slice(0, 5) + ', dzień przed płatnością' : 'dzień przed płatnością') : 'tylko na tej liście',
       mon: prOk ? zl(fMon) : '—', year: prOk ? zl0(fMon * 12) : '—', total: zl(total - fOld + fMon),
       save: () => {
         if (!nOk || !prOk || !dOk) return setF({ tried: true });
-        const rec = [fx.id || 100 + (st.added || []).length, fx.name.trim(), pr, fx.cy, fx.date, fx.cat, true, fx.acc || 'Karta'];
+        const rec = [fx.id || 100 + (st.added || []).length, fx.name.trim(), pr, fx.cy, fx.date, fx.cat, true];
         const nc = Object.assign({}, noCal, { [rec[0]]: !fx.cal });
         if (fx.id) set({ ed: Object.assign({}, ed, { [fx.id]: rec }), noCal: nc, dlg: null, f: null, toast: 'Zapisano „' + rec[1] + '”', canUndo: true, last: snap });
         else set({ added: (st.added || []).concat([rec]), noCal: nc, dlg: null, f: null, tab: 'all', toast: 'Dodano „' + rec[1] + '” · ' + zl(fMon) + ' / mies.', canUndo: true, last: snap });
       }
     } : {};
     if (fx) D.W = this._wz('sub', { one: !!fx.id, c: 'dlg', title: D.title, kick: 'subskrypcja', set: setF, save: D.save, steps: [
-      { t: 'Co i za ile?', ok: () => nOk && prOk, sum: (fx.name || '').trim() + ' · ' + zl(prOk ? pr : 0) }, { t: 'Kiedy następna płatność?', ok: () => dOk, sum: (fx.date || '').trim() }, { t: 'Z czego płacisz?' }] });
+      { t: 'Co i za ile?', ok: () => nOk && prOk, sum: (fx.name || '').trim() + ' · ' + zl(prOk ? pr : 0) }, { t: 'Kiedy następna płatność?', ok: () => dOk, sum: (fx.date || '').trim() }, { t: 'Jaki to rodzaj?' }] });
     else this._wz('sub');
     // import z CSV: okno wspólne dla tabel (Dodaj wiersze do tabeli Subskrypcje)
     const ix = st.im || (!st.inited && P.open === 'import' ? { s: 2 } : null);
@@ -1378,7 +1372,6 @@ class Component extends DCLogic {
     const nov = act.filter((x) => days(x[4]) >= 0 && days(x[4]) <= MONTH_END);
     const leftMonth = nov.reduce((a, x) => a + x[2], 0);
     const paid = NOV_PAID.reduce((a, p) => a + BASE.find((x) => x[0] === p[0])[2], 0);
-    const novAll = NOV_OTHER + paid;
     const yearly = act.filter((x) => x[3] === 'rok');
     const monthlyOnly = act.filter((x) => x[3] !== 'rok').reduce((a, x) => a + x[2], 0);
     const off = L.filter((x) => !isOn(x));
@@ -1391,7 +1384,7 @@ class Component extends DCLogic {
     const ro = [
       { k: 'Koszt miesięczny', v: zl(total), d: act.length + ' ' + plural(act.length, 'aktywna subskrypcja', 'aktywne subskrypcje', 'aktywnych subskrypcji'), rows: [{ k: 'Aktywne miesięczne', v: zl(monthlyOnly) }, { k: 'Roczne rozłożone na 12', v: zl(yearly.reduce((a, x) => a + x[2], 0) / 12) }, { k: 'Od października', v: '+40 zł · Canva Pro' }].concat(off.length ? [{ k: 'Wstrzymane', v: off.map((x) => x[1]).join(', ') }] : []), note: 'Wstrzymane się nie liczą.' },
       { k: 'Koszt roczny', v: zl0(yearC / 100), d: 'przy obecnych cenach', rows: [{ k: 'W tym płatne raz w roku', v: zl(yearly.reduce((a, x) => a + x[2], 0)) }], note: 'Miesięczne razy 12 plus pełne ceny rocznych subskrypcji.' },
-      { k: 'Do zapłaty w listopadzie', v: zl(leftMonth), d: nov.length ? nov.length + ' ' + plural(nov.length, 'odnowienie', 'odnowienia', 'odnowień') + ' do 30.11' : 'nic więcej do 30.11', rows: nov.map((x) => ({ k: x[1], v: x[4].slice(0, 5) })).concat([{ k: 'Już zapłacone', v: zl(paid) }, { k: 'Razem w listopadzie', v: zl(paid + leftMonth) }, { k: 'Udział w wydatkach bez podróży', v: (paid / novAll * 100).toFixed(1).replace('.', ',') + '%' }]), note: 'Razem tyle, ile ma plan kategorii Stałe płatności w budżecie.' },
+      { k: 'Do zapłaty w listopadzie', v: zl(leftMonth), d: nov.length ? nov.length + ' ' + plural(nov.length, 'odnowienie', 'odnowienia', 'odnowień') + ' do 30.11' : 'nic więcej do 30.11', rows: nov.map((x) => ({ k: x[1], v: x[4].slice(0, 5) })).concat([{ k: 'Już zapłacone', v: zl(paid) }, { k: 'Razem w listopadzie', v: zl(paid + leftMonth) }]), note: 'Kwota z odnowień do końca miesiąca.' },
       { k: 'Następne odnowienie', v: nx ? nx[1] : '—', d: nx ? whenT(days(nx[4])) + ', ' + zl(nx[2]) : 'brak w 30 dniach', rows: nx ? [{ k: 'Subskrypcja', v: nx[1] }, { k: 'Termin', v: nx[4].slice(0, 5) }, { k: 'Kalendarz', v: remT(nx) }] : [], note: nx && noCal[nx[0]] ? 'Ta subskrypcja jest ukryta w Kalendarzu, więc nie ma też przypomnienia ani miejsca w „Odnowieniach” na Dziś.' : (st.calOff ? 'Odnowienia są ukryte w Kalendarzu.' : 'W Kalendarzu widać je w dniu płatności.') + ' Przypomnienie pojawia się dzień wcześniej.' + (st.todayOff ? '' : ' Na ekranie Dziś są w przycisku „Odnowienia” dzień przed płatnością i w jej dniu.') }
     ].map((r, i) => Object.assign({ rows: [], note: '' }, r, { id: 'ro-' + i, vC: 'kpi-v cu' + (r.bad ? ' dn' : '') }));
     return {
