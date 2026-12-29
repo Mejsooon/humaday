@@ -188,22 +188,6 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .flap i::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid rgba(0,0,0,.35)}
 .flap span{font-family:"Geist Mono",ui-monospace,monospace;font-size:20px;color:#1f3a2b}
 .tk{display:flex;flex-direction:column;gap:6px;min-width:120px}
-/* tydzień */
-.wk{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.wk th{padding:8px 6px;font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:#6b6b73;text-align:center}
-.wk th:first-child{text-align:left;padding-left:16px}
-.wk td{padding:3px;text-align:center}
-.wk td:first-child{text-align:left;padding-left:16px;font-size:12.5px;white-space:nowrap}
-.wk td:first-child i{display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:3px;background:var(--c)}
-.wk .cl{display:grid;place-items:center;height:28px;border-radius:4px;font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;color:#18181b}
-.wk .cl.z{color:#6b6b73}
-.wk .cl.f{color:#6b6b73}
-.wk .td{background:#f1f1ee;font-weight:600}
-.wk td{border-bottom:1px solid #f4f4f2}
-.wk tr.sm td{border-top:1px solid #e6e6e3;padding-top:6px}
-.wk tr.sm .cl{font-weight:600}
-.wk .sg{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;text-align:right;padding-right:16px;white-space:nowrap}
-.wk .sg em{font-style:normal;color:#6b6b73}
 /* nawyki */
 .hb{width:100%;border-collapse:collapse}
 .hb td{padding:7px 8px;border-top:1px solid #f0f0ee;vertical-align:middle;white-space:nowrap}
@@ -624,12 +608,12 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .pg.w{background:rgba(208,138,42,.2)}.pg.w i{background:var(--warn)}
 .wn-row{grid-template-columns:84px minmax(0,1fr) 40px}
 /* Table: th h-10 px-2 font-medium; td p-2; wiersz border-b + hover:bg-muted/50 */
-.wk th,.hb th{height:40px;padding:0 8px;font-family:inherit;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--fg);border-bottom:1px solid var(--bd);border-top:0}
-.wk th:first-child,.hb th:first-child,.wk td:first-child,.hb td:first-child{padding-left:24px}
-.wk th:last-child,.hb th:last-child,.wk td:last-child,.hb td:last-child{padding-right:24px}
-.wk td,.hb td{padding:8px;border-top:0;border-bottom:1px solid var(--bd)}
-.wk tbody tr:hover,.hb tbody tr:hover{background:rgba(0,0,0,.02)}
-.wk tr:last-child td,.hb tr:last-child td{border-bottom:0}
+.hb th{height:40px;padding:0 8px;font-family:inherit;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--fg);border-bottom:1px solid var(--bd);border-top:0}
+.hb th:first-child,.hb td:first-child{padding-left:24px}
+.hb th:last-child,.hb td:last-child{padding-right:24px}
+.hb td{padding:8px;border-top:0;border-bottom:1px solid var(--bd)}
+.hb tbody tr:hover{background:rgba(0,0,0,.02)}
+.hb tr:last-child td{border-bottom:0}
 /* Tooltip: bg-foreground text-background px-3 py-1.5 text-xs rounded-md + strzałka */
 .ro-tip,.blk .bh,.sg-tip{padding:6px 12px;border-radius:6px;background:var(--fg);color:#fafafa;font-size:12px;line-height:16px;box-shadow:none}
 .ro-tip::before,.sg-tip::before{content:"";position:absolute;left:20px;top:-4px;width:10px;height:10px;border-radius:2px;background:var(--fg);transform:rotate(45deg)}
@@ -680,7 +664,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .sb-c{color:#6b6b73}
 .mh h1 span{color:#8a8a86}
 .ro-v small{color:#6b6b73}
-.wk .cl.z,.wk .cl.f,.wk .sg em,.hb .r em{color:#6b6b73}
+.hb .r em{color:#6b6b73}
 .hb .nm small{font-size:12px;color:#6b6b73}
 .wd i{font-size:11px;color:#6b6b73}.wd i.t{color:#18181b}
 .lg-hr span{font-size:12px;color:#6b6b73}
@@ -754,13 +738,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 .hp-r .mono{font-size:16px;font-weight:600}
 .hp-p .tc-s{padding:16px 20px 10px}.hp-p .tc-sl{padding:0 20px 10px}
 @media (prefers-reduced-motion:reduce){.hp-p{animation:none}.hp .btn svg{transition:none}}
-/* tydzień i nawyki na całą szerokość */
-.dz .wk{table-layout:fixed}
-.dz .wk th,.dz .et-wk th{font-size:14px}
-.dz .wk th:first-child{width:200px}.dz .wk th:last-child{width:150px}
-.dz .wk td{padding:8px 6px}.dz .wk td:first-child,.dz .wk th:first-child{padding-left:24px;font-size:14px}
-.dz .wk .cl{height:36px;font-size:15px}.dz .wk .sg{font-size:15px;padding-right:24px}
-.dz .wk th:last-child{padding-right:24px !important}
+/* nawyki na całą szerokość */
 .dz .hb td{padding-top:10px;padding-bottom:10px}
 .dz .hb th,.dz .hb .nm,.dz .hb .r{font-size:14px}.dz .hb .nm small{font-size:13px}
 .dz .hb th:nth-child(3),.dz .hb td:nth-child(3){width:260px}
@@ -768,7 +746,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 .dz .hb th:nth-child(5),.dz .hb td:nth-child(5){width:260px}
 .dz .wd,.dz .d7{gap:8px}.dz .wd i,.dz .d7 i{width:20px}.dz .d7 i{height:20px;border-radius:5px}
 .dz .hb-f{font-size:13px}
-@media (max-width:760px){.hp-p{position:fixed;left:16px;right:16px;top:auto;bottom:16px;width:auto}.dz .pn:has(>table){overflow-x:auto}.dz .wk,.dz .hb{min-width:720px}}
+@media (max-width:760px){.hp-p{position:fixed;left:16px;right:16px;top:auto;bottom:16px;width:auto}.dz .pn:has(>table){overflow-x:auto}.dz .hb{min-width:720px}}
 /* pasek liczb: cztery kafelki, w każdym te same trzy wiersze (co to jest, ile, jedno zdanie), więc zawsze są równe */
 .kpi.kpi{grid-template-columns:repeat(4,minmax(0,1fr))}
 .kpi.kpi .sx-roc,.kpi.kpi .ro-c{gap:0;padding:20px 24px 22px}
@@ -965,21 +943,9 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
         </section>
 
         <div class="col">
-            <!-- 03 · tydzień: godziny w blokach, kategoria × dzień -->
-            <section class="pn rise" style="animation-delay: 120ms" aria-labelledby="wk-t">
-              <div class="pn-h"><span class="kk" id="wk-t">:: 03 · <b>Tydzień</b> · godziny w blokach · {{wkR}}</span><span class="kk">zrobione <b class="mono">{{wkDone}} h</b> / plan <b class="mono">{{wkPlan}} h</b></span></div>
-              <table class="wk">
-                <thead><tr><th>Kategoria</th><sc-for list="{{days}}" as="d" hint-placeholder-count="7"><th>{{d}}</th></sc-for><th style="text-align: right; padding-right: 16px">Σ</th></tr></thead>
-                <tbody>
-                  <sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr class="{{r.c}}"><td><i style="{{r.dot}}"></i>{{r.n}}</td><sc-for list="{{r.cells}}" as="x" hint-placeholder-count="7"><td><span class="{{x.c}}" style="{{x.s}}">{{x.v}}</span></td></sc-for><td class="sg">{{r.sum}}<em> / {{r.plan}}</em></td></tr></sc-for>
-                </tbody>
-              </table>
-              <div style="height: 10px"></div>
-            </section>
-
-            <!-- 04 · nawyki: zwykłym językiem, tydzień z literami dni, seria i skuteczność opisane słowami -->
-            <section class="pn rise" style="animation-delay: 160ms" aria-labelledby="hb-t">
-              <div class="pn-h"><span class="kk" id="hb-t">:: 04 · <b>Nawyki</b> · dziś {{habDone}}/5 · {{habLeftT}}</span><a href="CMHabits.dc.html" class="kk">Wszystkie →</a></div>
+            <!-- 03 · nawyki: zwykłym językiem, tydzień z literami dni, seria i skuteczność opisane słowami -->
+            <section class="pn rise" style="animation-delay: 120ms" aria-labelledby="hb-t">
+              <div class="pn-h"><span class="kk" id="hb-t">:: 03 · <b>Nawyki</b> · dziś {{habDone}}/5 · {{habLeftT}}</span><a href="CMHabits.dc.html" class="kk">Wszystkie →</a></div>
               <table class="hb">
                 <thead><tr><th></th><th>Nawyk</th><th class="c" aria-label="Ostatnie 7 dni"><span class="wd"><sc-for list="{{wdL}}" as="w" hint-placeholder-count="7"><i class="{{w.c}}">{{w.t}}</i></sc-for></span></th><th class="r">Seria</th><th class="r">Ostatnie 30 dni</th></tr></thead>
                 <tbody>
@@ -1067,7 +1033,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 <dc-import name="CMAsk" solo="{{solo}}" stage="{{akStage}}" on="{{akOn}}" limit="{{akLim}}" demo="{{akDemo}}" act="{{akAct}}" on-act="{{akDo}}" on-toggle="{{akTog}}" hint-size="0,0"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["day","ended","evening","free"],"default":"day"},"open":{"editor":"enum","options":["","summary","move","add","template"],"default":""},"pole":{"editor":"boolean","default":false},"trip":{"editor":"enum","options":["","soon","fly","on"],"default":""},"ov":{"editor":"enum","options":["","notif","help","quick","cmd"],"default":""},"notifNone":{"editor":null,"default":false},"quietBell":{"editor":null,"default":false},"nohealth":{"editor":"boolean","default":false},"ask":{"editor":"enum","options":["","on","limit","card","act","sent","link"],"default":""},"solo":{"editor":"boolean","default":true},"askAt":{"editor":"string","default":""},"$preview":{"width":1440,"height":2020}}'>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["day","ended","evening","free"],"default":"day"},"open":{"editor":"enum","options":["","summary","move","add","template"],"default":""},"pole":{"editor":"boolean","default":false},"trip":{"editor":"enum","options":["","soon","fly","on"],"default":""},"ov":{"editor":"enum","options":["","notif","help","quick","cmd"],"default":""},"notifNone":{"editor":null,"default":false},"quietBell":{"editor":null,"default":false},"nohealth":{"editor":"boolean","default":false},"ask":{"editor":"enum","options":["","on","limit","card","act","sent","link"],"default":""},"solo":{"editor":"boolean","default":true},"askAt":{"editor":"string","default":""},"$preview":{"width":1440,"height":1650}}'>
 
 class Component extends DCLogic {
   componentDidMount() { this.start(); }
@@ -1155,26 +1121,6 @@ class Component extends DCLogic {
     const HK = [[8, 'Supl.', 3], [20, 'Woda', 0], [21.5, 'Czyt.', 1], [22.75, 'Tel.', 2]];
     const hks = HK.map(([h, t, i]) => ({ t, m: fmt(h), c: 'hk' + (hb[i] ? ' on' : ''), s: at(h), tip: HB[i][0] + ' · ' + fmt(h) + (hb[i] ? ' · zrobione' : ' · do zrobienia'), p: hb[i] ? 'true' : 'false', lbl: (hb[i] ? 'Odznacz: ' : 'Odhacz: ') + HB[i][0], tog: () => set({ hb: Object.assign({}, hb, { [i]: !hb[i] }) }) }));
     const hrs = []; for (let h = 6; h <= 24; h += 2) hrs.push({ t: String(h).padStart(2, '0'), s: at(h) });
-    // tydzień: kategoria × dzień (godziny), wt = dziś, dalej plan
-    const DAYS = TD ? ['pn 8', 'wt 9', 'śr 10', 'cz 11', 'pt 12', 'sb 13', 'nd 14'] : ['pn 16', 'wt 17', 'śr 18', 'cz 19', 'pt 20', 'sb 21', 'nd 22'];
-    const W = { Studia: [4, 3, 1.5, 4, 0, 0, 0], Projekty: [1.5, 2.5, 4, 0, 5, 2, 0], Sport: [1.5, 1, 1.5, 0.5, 1.5, 1.5, 0], Dom: [0, 1, 0.5, 1, 0.5, 1, 1.5] };
-    const DONE = { Studia: [2, 0, 0, 0, 0, 0, 0], Projekty: [1.5, 2.5, 0, 0, 0, 0, 0], Sport: [1.5, 0, 0, 0, 0, 0, 0], Dom: [0, 0.5, 0, 0, 0, 0, 0] };
-    if (TD) { W.Projekty = [1.5, 2.5, 2, 0, 0, 0, 0]; W.Sport = [1.5, 1, 1.5, 0.5, 0, 0, 0]; W.Dom = [0, 1, 0.5, 1, 0, 0, 1]; } // od piątku wyjazd: stałe bloki pominięte, zostaje Czytanie
-    if (AWAY) { DONE.Studia = [4, 3, 1.5, 4, 0, 0, 0]; DONE.Projekty = [1.5, 2.5, 1.5, 0, 0, 0, 0]; DONE.Sport = [1.5, 1, 1.5, 0.5, 0, 0, 0]; DONE.Dom = [0, 1, 0.5, 0, 0, 0, 0]; }
-    if ((this.props || {}).mode === 'free') Object.keys(W).forEach((k) => { W[k][1] = 0; DONE[k][1] = 0; });
-    const sumA = (a) => a.reduce((x, y) => x + y, 0);
-    const rows = Object.keys(W).map((k) => ({
-      n: k, c: '', dot: '--c:' + C[k], sum: tf(sumA(DONE[k])), plan: tf(sumA(W[k])),
-      cells: W[k].map((v, i) => {
-        const past = i < TDI, td = i === TDI, dv = DONE[k][i];
-        if (!v) return { v: '·', c: 'cl z' + (td ? ' td' : ''), s: '' };
-        if (past || td) { const a = Math.min(1, dv / 4); return { v: tf(dv) + (dv < v ? '/' + tf(v) : ''), c: 'cl' + (td ? ' td' : ''), s: '' }; }
-        return { v: tf(v), c: 'cl f', s: '' };
-      })
-    }));
-    const tot = DAYS.map((d, i) => sumA(Object.keys(W).map((k) => W[k][i])));
-    const totD = DAYS.map((d, i) => sumA(Object.keys(W).map((k) => DONE[k][i])));
-    rows.push({ n: 'Razem', c: 'sm', dot: '--c:#18181b', sum: tf(sumA(totD)), plan: tf(sumA(tot)), cells: tot.map((v, i) => ({ v: !v ? "·" : i <= TDI ? tf(totD[i]) + '/' + tf(v) : tf(v), c: 'cl' + (i > TDI ? ' f' : '') + (i === TDI ? ' td' : ''), s: '' })) });
     // kolejka
     const queue = [
       ['16:00', 'Bieg 10 km', 'Sport', 'trwa · 40 min', 'lv'], ['18:30', 'Nauka do kolokwium', 'Studia', 'za 2:10', ''], ['21:30', 'Czytanie', 'Dom', 'za 5:10', ''], ['22:45', 'Bez telefonu', 'Dom', 'nawyk', '']
@@ -1537,7 +1483,7 @@ const akOn = st.ak !== undefined ? !!st.ak : ['on', 'limit', 'act', 'sent', 'lin
       pinR: pinD.map((h) => { const i = h[2], off = i === null, on = !off && !!hb[i]; return { t: h[0], s: off ? 'nie dziś' : habits[i].s, sC: 'sb-ps num' + (off ? ' no' : ''), off, fl: !off, on: on ? 'true' : 'false', a: off ? 'Dziś nie wypada' : on ? 'Zrobione dziś' : 'Do zrobienia dziś', tog: off ? () => {} : () => set({ hb: Object.assign({}, hb, { [i]: !on }), fl: 'h' + i, flAt: Date.now() }) }; }),
       nhOn: NH, nhOff: !NH, roS: 'animation-delay:40ms' + (NH ? ';grid-template-columns:repeat(3,minmax(0,1fr))' : ''),
       ...flowVals,
-      TC, tcSoon: TM === 'soon', tcAway: AWAY, skT: TM === 'fly' ? 'Klient — strona, Siłownia — klatka' : 'Planowanie tygodnia', noTrip: !TD, sgOn: !AWAY && MODE !== 'free' && BL[4][2] === 'Nauka do kolokwium' && mvd[4] === undefined && (bs[4] || BL[4][4]) !== 'done', h1T: TD ? TD.h1 : 'Wtorek 17.11', kT: TD ? 'tydz. 6 · ' + TD.d : 'tydz. 47 · dzień 2 z 7', wkR: TD ? '08–14.02' : '16–22.11', wkB: TD ? '8–14 lut' : '16–22 lis', calH: TD ? 'CMCalendarTrip.dc.html' : 'CMCalendar.dc.html', tzT: TM === 'on' ? 'Lizbona, −1 h' : 'Warszawa',
+      TC, tcSoon: TM === 'soon', tcAway: AWAY, skT: TM === 'fly' ? 'Klient — strona, Siłownia — klatka' : 'Planowanie tygodnia', noTrip: !TD, sgOn: !AWAY && MODE !== 'free' && BL[4][2] === 'Nauka do kolokwium' && mvd[4] === undefined && (bs[4] || BL[4][4]) !== 'done', h1T: TD ? TD.h1 : 'Wtorek 17.11', kT: TD ? 'tydz. 6 · ' + TD.d : 'tydz. 47 · dzień 2 z 7', wkB: TD ? '8–14 lut' : '16–22 lis', calH: TD ? 'CMCalendarTrip.dc.html' : 'CMCalendar.dc.html', tzT: TM === 'on' ? 'Lizbona, −1 h' : 'Warszawa',
       ...ovVals,
       ...modeVals,
       rootC: 'cm' + flowVals.rdy, clk: modeVals.CLK, habDone: String(habDone),
@@ -1547,7 +1493,6 @@ const akOn = st.ak !== undefined ? !!st.ak : ['on', 'limit', 'act', 'sent', 'lin
       popOn: sel !== null && sel !== undefined, P, closePop: () => set({ sel: null }),
       ro, hrs, blocks, hks, pastS: 'width:' + ((Math.max(NOW, H0) - H0) / SPAN * 100).toFixed(2) + '%', nowS: at(NOW), nowS2: at(NOW) + ';top:0',
       tkN: String(tkN), tkM: ['d', '', ''],
-      days: DAYS, rows, wkDone: tf(sumA(totD)), wkPlan: tf(sumA(tot)),
       habits, queue, pend, pendN: String(pend.length),
       cb1: cells(18, 'd'), cb2: cells(12, 'w'),
       whyOn: !!st.why, whyA: st.why ? 'true' : 'false', why: () => set({ why: !st.why }),
