@@ -329,6 +329,7 @@ a:hover{color:#1f3a28}
     <div class="rz">
       <section class="rz-m" aria-label="{{thT}}">
         <sc-if value="{{web}}" hint-placeholder-val="{{false}}"><div class="rz-e"><div class="ai-off"><h2>Asystent działa w programie na komputer</h2><p>Zapytasz tam o swój plan i zmienisz go w rozmowie, przez swoje ChatGPT albo Claude. Konto i dane są te same co tutaj.</p><div class="ai-dl"><a class="btn p" href="#">Pobierz na Windows</a><a class="btn" href="CMTodayFlow.dc.html">Wróć do Dziś</a></div><p class="ai-ft">W przeglądarce możesz pytać przez Claude: „Zapytaj AI” na ekranach modułów otworzy tam Twoje pytanie.</p></div></div></sc-if>
+        <sc-if value="{{mac}}" hint-placeholder-val="{{false}}"><div class="rz-e"><div class="ai-off"><h2>Programu na Maca jeszcze nie ma</h2><p>Asystent działa na razie tylko w programie na Windows. Reszta Humaday działa w przeglądarce, na tym samym koncie.</p><p>Już teraz możesz pytać o swój plan na stronie Claude albo ChatGPT. Wystarczy połączyć je z Humaday w Ustawieniach.</p><div class="ai-dl"><a class="btn p" href="CMNoAssistantConnectionsEmpty.dc.html">Zobacz, jak połączyć</a><a class="btn" href="CMTodayFlow.dc.html">Wróć do Dziś</a></div></div></div></sc-if>
         <sc-if value="{{off}}" hint-placeholder-val="{{false}}"><div class="rz-e"><div class="ai-off"><h2>Połącz AI, żeby tu rozmawiać</h2><p>Zapytasz o swój dzień i zmienisz go w rozmowie. Za AI płacisz w swoim planie ChatGPT albo Claude, Humaday nic za nie nie pobiera.</p><div class="ai-two"><sc-for list="{{ais}}" as="a" hint-placeholder-count="2"><a href="{{a.href}}"><i class="ai-i" style="{{a.st}}" aria-hidden="true">{{a.s}}</i><span><b>{{a.n}}</b><small>{{a.h}}</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></sc-for></div><p class="ai-ft">Reszta Humaday działa bez AI.</p></div></div></sc-if>
         <sc-if value="{{has}}" hint-placeholder-val="{{true}}">
 
@@ -366,7 +367,7 @@ a:hover{color:#1f3a28}
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="toast" role="status" style="bottom: auto; top: 72px; padding: 8px 16px"><span>{{toast}}</span></div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"thread":{"editor":"select","options":["new","first","typing","read","change","delete","limit","logout","offline","fail","off","web"],"default":"new"},"ai":{"editor":"select","options":["ChatGPT","Claude"],"default":"ChatGPT"},"list":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"thread":{"editor":"select","options":["new","first","typing","read","change","delete","limit","logout","offline","fail","off","web","mac"],"default":"new"},"ai":{"editor":"select","options":["ChatGPT","Claude"],"default":"ChatGPT"},"list":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
 const AI = { ChatGPT: { s: 'GP', st: 'color: #10694f; background: #e7f3ee', h: 'Logowanie kontem ChatGPT' }, Claude: { s: 'CL', st: 'color: #8a4b22; background: #f6ece4', h: 'Przez Claude Code na tym komputerze' } };
 // moduł: [kolor, ikona]
 const MD = {
@@ -387,12 +388,12 @@ const TALK = {
   delete: { t: 'Odwołany fryzjer', md: 'cal', u: 'Fryzjer w piątek odwołany, usuń go', step: 'Sprawdzam Kalendarz', ps: ['Mam ten blok. Usunę go dopiero, gdy potwierdzisz.'], z: { k: 'del', md: 'cal', t: 'Usunąć blok?', n: 'Fryzjer', x: 'pt. 15:30', y: 'w Koszu' }, sr: [['cal', 'Kalendarz', 'bloki z piątku']] }
 };
 // zaraz po połączeniu AI zaczyna pierwsze: jedno pytanie i gotowe odpowiedzi, niczego jeszcze nie czyta
-const FIRST = 'Cześć, Adam. Na co ostatnio brakuje Ci czasu?';
+const FIRST = 'Cześć, Adam. Co ostatnio najbardziej Cię męczy?';
 Object.assign(TALK, {
-  f1: { u: 'Na sen', ps: ['O której zwykle zasypiasz, a o której musisz wstać? Wystarczy w przybliżeniu.'] },
-  f2: { u: 'Na ruch', ps: ['Ile razy w tygodniu dasz radę się poruszać, choćby przez 20 minut? Zacznijmy od liczby, która wyjdzie też w gorszym tygodniu.'] },
-  f3: { u: 'Na naukę', ps: ['Czego się uczysz i na kiedy? Potem poszukamy na to miejsca w tygodniu.'] },
-  f4: { u: 'Nie wiem', ps: ['W porządku, od tego też można zacząć. Opisz w dwóch zdaniach, jak wyglądał Twój wczorajszy dzień.'] }
+  f1: { u: 'Brak czasu', ps: ['Na co najbardziej chcesz go znaleźć? Wystarczy jedna rzecz.'] },
+  f2: { u: 'Brak energii', ps: ['O jakiej porze dnia masz jej najwięcej? Tam wstawimy to, co najważniejsze.'] },
+  f3: { u: 'Nie wiem, co dalej', ps: ['Nie musisz tego teraz rozstrzygać. Co ostatnio Cię wciągnęło, choćby na chwilę?'] },
+  f4: { u: 'Nic, chcę tylko planować', ps: ['Dobrze. Co masz do zrobienia jutro? Wypisz wszystko po kolei, a ułożymy z tego dzień.'] }
 });
 const OPTS = ['f1', 'f2', 'f3', 'f4'];
 const OLD = [
@@ -416,7 +417,7 @@ class Component extends DCLogic {
   // element może pojawić się dopiero po przerysowaniu, stąd ponowienia
   focus(q, left = 10) { setTimeout(() => { const e = document.querySelector(q); if (e) e.focus({ preventScroll: true }); else if (left) this.focus(q, left - 1); }, 40); }
   seed() {
-    const P = this.props || {}, bad = BAD[P.thread], k = bad ? bad.of : P.thread || 'new', ai = AI[P.ai] ? P.ai : 'ChatGPT', T = TALK[k], ths = k === 'off' || k === 'web' ? [] : OLD.slice();
+    const P = this.props || {}, bad = BAD[P.thread], k = bad ? bad.of : P.thread || 'new', ai = AI[P.ai] ? P.ai : 'ChatGPT', T = TALK[k], ths = k === 'off' || k === 'web' || k === 'mac' ? [] : OLD.slice();
     // po łączeniu odzywa się to AI, które zostało wybrane
     const own = AI[location.hash.slice(1)] ? location.hash.slice(1) : ai;
     if (k === 'first') return { ths: [{ id: k, g: 'Dziś', tm: 'teraz', t: 'Pierwsza rozmowa', md: 'any', ai: own, m: [{ day: 'Dziś, 16:24' }, { a: own, ps: [FIRST], opts: true }] }], cur: k, ai: own };
@@ -449,7 +450,7 @@ class Component extends DCLogic {
   }
   busy() { const D = this.data(), t = D.ths.find((x) => x.m[x.m.length - 1].live); return t ? t.id : ''; }
   renderVals() {
-    const D = this.data(), S = this.state || {}, P = this.props || {}, set = (o) => this.setState(Object.assign({ ths: D.ths, cur: D.cur, ai: D.ai }, o)), web = P.thread === 'web', off = web || P.thread === 'off', net = this.net(), th = D.ths.find((t) => t.id === D.cur), busy = this.busy(), mine = !!busy && !!th && busy === th.id, ai = th ? th.ai : D.ai;
+    const D = this.data(), S = this.state || {}, P = this.props || {}, set = (o) => this.setState(Object.assign({ ths: D.ths, cur: D.cur, ai: D.ai }, o)), mac = P.thread === 'mac', web = P.thread === 'web', off = web || mac || P.thread === 'off', net = this.net(), th = D.ths.find((t) => t.id === D.cur), busy = this.busy(), mine = !!busy && !!th && busy === th.id, ai = th ? th.ai : D.ai;
     const say = (t) => { clearTimeout(this.tT); this.tT = setTimeout(() => this.setState({ toast: '' }), 2600); return { toast: t }; };
     const lq = (S.lq || '').trim().toLowerCase(), list = D.ths.filter((t) => !lq || (t.t + ' ' + last(t)).toLowerCase().includes(lq)), h = S.sbH || false, li = S.li === undefined ? P.list === true || P.list === 'true' : S.li, dth = D.ths.find((t) => t.id === S.del);
     const act = (i, s) => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((m, j) => j === i ? Object.assign({}, m, { z: Object.assign({}, m.z, { s }) }, m.ps === FAIL ? { ps: TALK.change.ps } : {}) : m) }), { say: { undone: 'Zmiana cofnięta', kept: 'Blok zostaje', done: 'Przeniesione do Kosza', back: 'Blok przywrócony' }[s] || '' });
@@ -461,10 +462,10 @@ class Component extends DCLogic {
       return { c: 'zm' + (['undone', 'kept', 'back', 'fail'].includes(s) ? ' off' : ''), t, st, stC: 'pill' + c, btns, icS: tint(z.md), ic: MD[z.md][1], n: z.n, x: z.x, y: z.y };
     };
     return {
-      on: !off, off: off && !web, web, net, netGo: () => { set(Object.assign({ net: true }, say('Internet wrócił'))); this.focus('#rz-q'); }, noTh: !th, liOn: li, liE: li ? 'true' : 'false', liX: () => set({ li: false, lq: '' }), liGo: () => { set({ li: !li, lq: '' }); if (!li) this.focus('#rz-lq'); }, liKey: (e) => { if (li && e.key === 'Escape') { set({ li: false, lq: '' }); this.focus('#rz-li'); } }, say: S.say || '', toastOn: !!S.toast, toast: S.toast || '', habN: S.habN === undefined ? 3 : S.habN, onHab: (n) => set({ habN: n }), sbStr: h ? 'false' : 'true', sbStrT: h ? 'Rozwiń' : 'Zwiń', sbStrGo: () => set({ sbH: !h }), mdPlan: 'Free', mdOwn: { CMMoneySubs: true, CMPasswords: true, CMLearnBooks: true, CMProjects: true }, mdCt: true, planT: 'Plan Free',
+      on: !off, off: off && !web && !mac, web, mac, net, netGo: () => { set(Object.assign({ net: true }, say('Internet wrócił'))); this.focus('#rz-q'); }, noTh: !th, liOn: li, liE: li ? 'true' : 'false', liX: () => set({ li: false, lq: '' }), liGo: () => { set({ li: !li, lq: '' }); if (!li) this.focus('#rz-lq'); }, liKey: (e) => { if (li && e.key === 'Escape') { set({ li: false, lq: '' }); this.focus('#rz-li'); } }, say: S.say || '', toastOn: !!S.toast, toast: S.toast || '', habN: S.habN === undefined ? 3 : S.habN, onHab: (n) => set({ habN: n }), sbStr: h ? 'false' : 'true', sbStrT: h ? 'Rozwiń' : 'Zwiń', sbStrGo: () => set({ sbH: !h }), mdPlan: 'Pro', mdOwn: null, mdCt: true, planT: 'Plan Pro',
       newT: () => { set({ cur: null, mo: false, li: false }); this.focus('#rz-q'); }, lq: S.lq || '', onLq: (e) => set({ lq: e.target.value }), lNone: !list.length, lNoneT: lq ? 'Brak rozmów z „' + (S.lq || '').trim() + '”.' : 'Tu pojawią się Twoje rozmowy.',
       groups: ['Dziś', 'Wcześniej'].map((g) => ({ t: g, its: list.filter((t) => t.g === g).map((t) => ({ t: t.t, tm: t.tm, ic: MD[t.md][1], icS: tint(t.md), cur: t.id === D.cur ? 'true' : 'false', dL: 'Usuń rozmowę: ' + t.t, del: () => { set({ del: t.id, li: false, lq: '' }); this.focus('#rz-no'); }, go: () => { set({ cur: t.id, mo: false, li: false, lq: '' }); this.down(60); this.focus('#rz-q'); } })) })).map((g) => Object.assign(g, { n: g.its.length })).filter((g) => g.n),
-      ais: Object.keys(AI).map((n) => ({ n, s: AI[n].s, st: AI[n].st, h: AI[n].h, href: n === 'Claude' ? 'CMDesktopAIMissing.dc.html' : 'CMDesktopAIConnecting.dc.html' })),
+      ais: Object.keys(AI).map((n) => ({ n, s: AI[n].s, st: AI[n].st, h: AI[n].h, href: n === 'Claude' ? 'CMDesktopAILinkMissing.dc.html#assistant' : 'CMDesktopAILinkWait.dc.html#assistant' })),
       has: !!th, thT: th ? th.t : 'Nowa rozmowa', fresh: !off && !th, ai, aiS: AI[ai].st, aiI: AI[ai].s,
       msgs: th ? th.m.map((m, i) => { const ps = m.ps || [], op = m.open; return m.a ? { a: true, ai: m.a, s: AI[m.a].s, st: AI[m.a].st, stepOn: !!m.live && !!m.step, step: m.step, ps: ps.map((t, j) => ({ t, car: !!m.live && j === ps.length - 1 })), opOn: !!m.opts && i === th.m.length - 1, opts: OPTS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })), erOn: !!m.er, er: m.er ? err(m, i) : null, zOn: !!m.z, z: m.z ? card(m.z, i) : null, srOn: !!m.sr, srA: op ? 'true' : 'false', srT: 'Odczytane dane: ' + (m.sr || []).map((x) => x[1]).join(', '), srGo: () => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((x, j) => j === i ? Object.assign({}, x, { open: !op }) : x) })), sr: (m.sr || []).map((x) => ({ d: 'background: ' + MD[x[0]][0], t: x[1], n: x[2] })) } : m; }) : [],
       sugs: SUGS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })),

@@ -87,8 +87,8 @@ html,body{margin:0;min-height:100%}
 </helmet>
 <div class="ob">
   <main class="ob-l" id="tresc">
-    <div class="ob-top"><img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none"><a href="CMLoginBoard.dc.html" class="btn s g">Wyloguj</a></div>
-    <ol class="stpr" aria-label="Postęp"><li><span class="stpr-bar"></span><span class="stpr-t">Cele</span></li><li><span class="stpr-bar"></span><span class="stpr-t">Twój dzień</span></li><li><span class="stpr-bar"></span><span class="stpr-t">Nawyk</span></li><li class="on" aria-current="step"><span class="stpr-bar"></span><span class="stpr-t">Twoje AI</span></li></ol>
+    <div class="ob-top"><img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none"><sc-if value="{{first}}" hint-placeholder-val="{{true}}"><a href="CMLoginBoard.dc.html" class="btn s g">Wyloguj</a></sc-if></div>
+    <sc-if value="{{first}}" hint-placeholder-val="{{true}}"><ol class="stpr" aria-label="Postęp"><li><span class="stpr-bar"></span><span class="stpr-t">Cele</span></li><li><span class="stpr-bar"></span><span class="stpr-t">Twój dzień</span></li><li><span class="stpr-bar"></span><span class="stpr-t">Nawyk</span></li><li class="on" aria-current="step"><span class="stpr-bar"></span><span class="stpr-t">Twoje AI</span></li></ol></sc-if>
     <div class="ob-body" role="region" aria-label="Połącz AI" aria-live="polite">
 
       <sc-if value="{{isPick}}" hint-placeholder-val="{{true}}"><div class="ob-in">
@@ -118,16 +118,16 @@ html,body{margin:0;min-height:100%}
       </div></sc-if>
 
       <sc-if value="{{isDone}}" hint-placeholder-val="{{false}}"><div class="ob-in">
-        <div class="ob-h"><h1>{{ai}} jest połączony</h1><p>Zacznie od jednego krótkiego pytania. Później znajdziesz go w pasku po lewej, pod „Asystent”.</p></div>
+        <div class="ob-h"><h1>{{ai}} jest połączony</h1><p>{{doneT}}</p></div>
         <ul class="rules"><li><b>Czyta</b><span>{{sumR}}</span></li><li><b>Zmienia</b><span>{{sumW}}</span></li><li><b>Zmienisz zdanie?</b><span>AI wymienisz albo rozłączysz w Ustawieniach, w zakładce Połączenia.</span></li></ul>
       </div></sc-if>
     </div>
-    <div class="ob-nav"><button type="button" class="btn g" onClick="{{back}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>Wstecz</button><span class="sp"></span><sc-if value="{{canSkip}}" hint-placeholder-val="{{true}}"><a href="CMOnboardingDone.dc.html" class="btn g">Pomiń na razie</a></sc-if><sc-if value="{{isDone}}" hint-placeholder-val="{{false}}"><a href="CMOnboardingDone.dc.html" class="btn">Zacznij dzień</a><a href="{{chatHref}}" class="btn p">Zacznij rozmowę</a></sc-if><sc-if value="{{canSkip}}" hint-placeholder-val="{{true}}"><button type="button" class="btn p" disabled="{{nextOff}}" onClick="{{next}}">{{nextT}}</button></sc-if></div>
+    <div class="ob-nav"><button type="button" class="btn g" onClick="{{back}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>{{backT}}</button><span class="sp"></span><sc-if value="{{canPass}}" hint-placeholder-val="{{true}}"><a href="CMOnboardingDone.dc.html" class="btn g">Pomiń na razie</a></sc-if><sc-if value="{{isDone}}" hint-placeholder-val="{{false}}"><sc-if value="{{first}}" hint-placeholder-val="{{true}}"><a href="CMOnboardingDone.dc.html" class="btn">Zacznij dzień</a></sc-if><a href="{{chatHref}}" class="btn p">{{chatT}}</a></sc-if><sc-if value="{{canSkip}}" hint-placeholder-val="{{true}}"><button type="button" class="btn p" disabled="{{nextOff}}" onClick="{{next}}">{{nextT}}</button></sc-if></div>
   </main>
   <aside class="pv" aria-hidden="true"><canvas id="ai-cv"></canvas></aside>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"select","options":["pick","missing","wait","access","done"],"default":"pick"},"ai":{"editor":"select","options":["ChatGPT","Claude"],"default":"ChatGPT"},"chosen":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"select","options":["pick","missing","wait","access","done"],"default":"pick"},"ai":{"editor":"select","options":["ChatGPT","Claude"],"default":"ChatGPT"},"chosen":{"editor":"boolean","default":false},"from":{"editor":"select","options":["","settings","assistant"],"default":""},"$preview":{"width":1440,"height":900}}'>
 const AI = {
   ChatGPT: { s: 'GP', st: 'color: #10694f; background: #e7f3ee', firm: 'OpenAI', h: 'Zalogujesz się swoim kontem ChatGPT w przeglądarce' },
   Claude: { s: 'CL', st: 'color: #8a4b22; background: #f6ece4', firm: 'Anthropic', h: 'Potrzebny jest Claude Code na tym komputerze' }
@@ -138,6 +138,9 @@ const WAIT = {
 };
 // te same moduły i opisy co w CMConnectBoard; 1 = dane o zdrowiu
 const MODS = [['cal', 'Kalendarz i Dziś', 'Bloki z notatkami, plan i wykonanie, powód niezrobienia, zadania'], ['pro', 'Projekty', 'Zadania, kamienie, terminy i czas'], ['spo', 'Sport', 'Biegi, siłownia z seriami, trudność i notatki, szablony, plan tygodnia', 1], ['hab', 'Nawyki i sen', 'Odhaczenia, serie i notatki, godziny snu, samopoczucie, pobudki i tagi', 1], ['mon', 'Wydatki', 'Pojedyncze wydatki z kwotą, datą i kategorią oraz subskrypcje'], ['lea', 'Nauka', 'Kursy z lekcjami, książki, terminy egzaminów'], ['tra', 'Podróże', 'Wyjazdy, plan dni, pakowanie, wydatki i rezerwacje bez numerów i plików'], ['foo', 'Odżywianie', 'Posiłki, kalorie, makro i cel, waga, przepisy i produkty', 1]];
+
+// skąd ktoś przyszedł, gdy łączy AI poza pierwszym uruchomieniem
+const FROM = { settings: { t: 'Wróć do Ustawień', h: 'CMDesktopAISettingsOne.dc.html' }, assistant: { t: 'Wróć do Asystenta', h: 'CMDesktopAILater.dc.html' } };
 
 class Component extends DCLogic {
   componentDidMount() { if (!this._live) { this._live = true; this.draw(); } }
@@ -165,6 +168,7 @@ class Component extends DCLogic {
   renderVals() {
     const S = this.state || {}, P = this.props || {}, set = (o) => this.setState(o), sc = S.sc || P.screen || 'pick', ai = AI[S.ai || P.ai] ? S.ai || P.ai : 'ChatGPT', A = AI[ai], W = WAIT[ai];
     this._sc = sc;
+    const from = P.from ? FROM[location.hash.slice(1)] ? location.hash.slice(1) : P.from : '', set2 = from === 'settings';
     if (this.__rerender && !this._live) setTimeout(() => this.componentDidMount(), 0);
     const go = (n, o) => { clearTimeout(this.t); set(Object.assign({ sc: n }, o)); };
     // w prototypie logowanie „udaje się” samo po chwili od kliknięcia
@@ -185,7 +189,9 @@ class Component extends DCLogic {
       nextT: { missing: 'Sprawdź ponownie', access: 'Połącz' }[sc] || 'Dalej', nextOff: sc === 'pick' ? !S.ai : sc === 'access' ? !R.length : sc === 'wait',
       next: () => sc === 'pick' ? (ai === 'Claude' ? go('missing') : wait({})) : sc === 'missing' ? wait({ ai: 'Claude' }) : hl.length && !hc ? set({ he: true }) : go('done', { R, C, hc }),
       sumR: names(R), sumW: names(C),
-      chatHref: 'CMDesktopAIChatFirst.dc.html#' + ai, canSkip: sc !== 'done', back: () => { if (sc === 'pick') location.href = 'CMOnboardingHabit.dc.html'; else go(sc === 'done' ? 'access' : 'pick', sc === 'done' ? { R, C, hc } : { ai }); }
+      first: !from, canPass: !from && sc !== 'done', backT: from && sc !== 'done' ? FROM[from].t : 'Wstecz', chatT: set2 ? 'Wróć do Ustawień' : 'Zacznij rozmowę',
+      doneT: set2 ? 'W Asystencie wybierzesz, kto odpowiada w nowej rozmowie.' : 'Zacznie od jednego krótkiego pytania. Później znajdziesz go w pasku po lewej, pod „Asystent”.',
+      chatHref: set2 ? 'CMDesktopAISettings.dc.html' : 'CMDesktopAIChatFirst.dc.html#' + ai, canSkip: sc !== 'done', back: () => { if (from && sc !== 'done') location.href = FROM[from].h; else if (sc === 'pick') location.href = 'CMOnboardingHabit.dc.html'; else go(sc === 'done' ? 'access' : 'pick', sc === 'done' ? { R, C, hc } : { ai }); }
     };
   }
 }
