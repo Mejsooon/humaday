@@ -169,7 +169,7 @@ class Component extends DCLogic {
     const go = (n, o) => { clearTimeout(this.t); set(Object.assign({ sc: n }, o)); };
     // w prototypie logowanie „udaje się” samo po chwili od kliknięcia
     const wait = (o) => { go('wait', o); this.t = setTimeout(() => this.setState({ sc: 'access' }), 2600); };
-    const pre = P.chosen === true || P.chosen === 'true' || (P.screen === 'done' && !S.sc), R = S.R || (pre ? ['cal', 'pro', 'hab', 'mon'] : []), C = S.C || (pre ? ['cal', 'pro'] : []), hc = S.hc === undefined ? pre : S.hc;
+    const pre = P.chosen === true || P.chosen === 'true' || (P.screen === 'done' && !S.sc), R = S.R || (pre ? ['cal', 'pro', 'hab', 'mon'] : []), C = S.C || (pre ? ['cal', 'pro', 'mon'] : []), hc = S.hc === undefined ? pre : S.hc;
     const flip = (l, k) => l.includes(k) ? l.filter((x) => x !== k) : l.concat([k]), full = MODS.every((m) => R.includes(m[0])), hl = MODS.filter((m) => m[3] && R.includes(m[0]));
     // nowy moduł ze zdrowiem zmienia treść zgody, więc trzeba ją zaznaczyć jeszcze raz
     const pick = (r, c) => set({ R: r, C: c, he: false, hc: hc && !MODS.some((m) => m[3] && r.includes(m[0]) && !R.includes(m[0])) }), names = (l) => MODS.filter((m) => l.includes(m[0])).map((m) => m[1]).join(', ') || 'nic';
