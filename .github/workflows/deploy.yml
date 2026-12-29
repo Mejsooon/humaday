@@ -1,0 +1,71 @@
+name: Deploy
+
+# Production on Cloudflare: every commit on main whose CI passed. Plan: docs/superpowers/plans/2026-12-29-przeniesienie-produkcji.md
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: cloudflare-production
+
+jobs:
+  deploy:
+    # Pull requests from forks also run CI, so only a push to main counts
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Its secrets are given only to runs from main
+    environment: cloudflare
+    env:
+      # Public values, the same as in the code that browsers download
+      NEXT_PUBLIC_SITE_URL: https://humaday.app
+      NEXT_PUBLIC_SUPABASE_URL: https://yazntcoocfxfxqqevxoh.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACO0yl-Qu_-C-s5HKTPX2Q_TUEVNIHK
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAGEGEyVxJo6KevmE
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Public key of the notifications
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: |
+          # Computed, so the pair always matches
+          key=$(node -e 'const e=require("crypto").createECDH("prime256v1");e.setPrivateKey(process.env.VAPID_PRIVATE_KEY.trim(),"base64url");console.log(e.getPublicKey("base64url"))')
+          echo "NEXT_PUBLIC_VAPID_PUBLIC_KEY=$key" >> "$GITHUB_ENV"
+          echo "Public key of the notifications: $key" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build the image
+        run: |
+          docker build -t humaday-web:latest \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            --build-arg NEXT_PUBLIC_SITE_URL --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY --build-arg NEXT_PUBLIC_VAPID_PUBLIC_KEY .
+      - name: Deploy
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          MCP_SECRET: ${{ secrets.MCP_SECRET }}
+          MCP_ENABLED: ${{ secrets.MCP_ENABLED }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: https://humaday.app
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          for name in SUPABASE_SECRET_KEY CRON_SECRET MCP_SECRET MCP_ENABLED VAPID_PRIVATE_KEY; do [ -n "${!name}" ] || { echo "Missing secret: $name"; exit 1; }; done
+          # Derived, so it stays the same between deploys without one more secret to keep
+          export RECOVERY_COOKIE_SECRET=$(printf 'recovery-cookie' | openssl dgst -sha256 -hmac "$SUPABASE_SECRET_KEY" -r | cut -d' ' -f1)
+          trap 'rm -f secrets.json' EXIT
+          jq -n '$ENV | {SUPABASE_SECRET_KEY, RECOVERY_COOKIE_SECRET, CRON_SECRET, MCP_SECRET, MCP_ENABLED, VAPID_PRIVATE_KEY, VAPID_SUBJECT} | map_values(gsub("^\\s+|\\s+$"; ""))' > secrets.json
+          # The routes are set in the dashboard, and a deploy leaves them alone. The schedule keeps the app awake.
+          npx --yes wrangler@4.177.0 deploy --name humaday --triggers "*/5 * * * *" --secrets-file secrets.json
+      - name: The app answers
+        run: |
+          for attempt in $(seq 60); do [ "$(curl -s -o /dev/null -w '%{http_code}' https://humaday.humaday.workers.dev/logowanie)" = 200 ] && exit 0; sleep 5; done
+          exit 1

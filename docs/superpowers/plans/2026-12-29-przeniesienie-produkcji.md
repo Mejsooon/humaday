@@ -1,6 +1,6 @@
 # Przeniesienie produkcji z Vercela na Cloudflare
 
-**Stan:** plan. O przeniesieniu decyduje Mejson osobno. Do tego czasu produkcja działa na Vercelu.
+**Stan:** decyzja Mejsona z 29.12: przenosimy, szybko. Do przełączenia (etap 4) produkcja działa na Vercelu.
 
 **Cel:** `humaday.app` działa z kontenera na Cloudflare, z tą samą bazą, bez utraty danych i z powrotem na Vercel w kilka minut.
 
@@ -14,7 +14,7 @@
 
 ## Warunki przed przełączeniem
 
-Bez nich nie przełączamy.
+Dla szybkości Claude, zdjęcie, mapę, import, eksport i e-maile sprawdzamy od razu w próbie generalnej (etap 3), na prawdziwej bazie. **Dokumenty i pamięć to warunek bety, nie przełączenia:** do bety w aplikacji jest tylko Mejson.
 
 - [ ] **Claude na próbie:** połączenie, odczyt, zmiana i „Rozłącz”.
 - [ ] **Reszta ekranów na próbie:** zdjęcie, mapa, import CSV, eksport.
@@ -24,30 +24,27 @@ Bez nich nie przełączamy.
 
 ## Etapy
 
-### 1. Kod (Claude, osobny PR)
+### 1. Kod (Claude)
 
-- [ ] Osobny Worker `humaday` obok `humaday-trial`. Próba zostaje do sprawdzania zmian.
-- [ ] Produkcyjny kontener nie zasypia. Zadanie `rhytm-powiadomienia` działa co minutę, ale woła aplikację tylko wtedy, gdy ma co wysłać, więc nie można na nim polegać. Baza czeka na odpowiedź najwyżej 10 s, a start kontenera może zająć ok. 8 s.
-- [ ] Wdrożenie z `main` dopiero po zielonym CI. Sekrety w środowisku `production` na GitHubie, dostępnym tylko dla `main`.
-- [ ] Stały `RECOVERY_COOKIE_SECRET`, nie losowany przy wdrożeniu.
-- [ ] Powiadomienie, gdy aplikacja przestaje odpowiadać. Dziś daje to Vercel.
-- [ ] Limit wydatków w Cloudflare.
+- [x] Osobny Worker `humaday` obok `humaday-trial`, wdrażany przez `.github/workflows/deploy.yml` z `main` po zielonym CI.
+- [x] Sekrety w środowisku `cloudflare` na GitHubie, dostępnym tylko dla `main`.
+- [x] Kontener nie zasypia: Worker zagląda do niego co 5 minut. To także podnosi go po awarii i przyspiesza wejście nowej wersji.
+- [x] `RECOVERY_COOKIE_SECRET` jest wyliczany z klucza Supabase, więc jest stały i nie trzeba go wpisywać. Wymiana klucza kończy tylko trwające resety hasła.
+- [x] Klucz publiczny powiadomień jest wyliczany z prywatnego. Musi być taki sam jak na Vercelu, inaczej urządzenia przestaną dostawać powiadomienia.
+- [ ] Przed betą: powiadomienie o niedziałającej aplikacji i limit wydatków w Cloudflare.
 
 ### 2. Sekrety (Mejson)
 
-Vercel nie pokaże zapisanych sekretów, więc trzeba je wziąć skądinąd. **Nic nie trafia do czatu.**
+Vercel nie pokaże zapisanych sekretów. **Nic nie trafia do czatu.** Polecenie: `gh secret set NAZWA --env cloudflare --repo Mejsooon/humaday`.
 
 | Sekret | Skąd |
 |---|---|
 | `SUPABASE_SECRET_KEY` | Supabase, najlepiej nowy klucz tylko dla Cloudflare |
 | `CRON_SECRET` | Vault, `rhytm_cron_secret` |
 | `MCP_SECRET` | Vault, `humaday_mcp_secret` |
-| `MCP_ENABLED` | Vercel (widoczny): identyfikator konta Mejsona |
-| `RECOVERY_COOKIE_SECRET` | nowy, losowy; kończy resety hasła będące w toku |
-| `VAPID_PRIVATE_KEY` | **tylko z własnej kopii.** Bez niej potrzebna jest nowa para kluczy i każde urządzenie musi włączyć powiadomienia od nowa |
-| `VAPID_SUBJECT`, klucze publiczne | Vercel (widoczne), Supabase i Turnstile |
+| `VAPID_PRIVATE_KEY` | własna kopia Mejsona |
 
-Klucze asystenta (`ANTHROPIC_API_KEY`, `AI_GATEWAY_API_KEY`) nie są potrzebne: używa ich już tylko stary telefon, który zostaje na Vercelu.
+`MCP_ENABLED` (identyfikator konta Mejsona) wpisuje Claude. Klucze asystenta nie są potrzebne: używa ich tylko stary telefon, który zostaje na Vercelu.
 
 ### 3. Próba generalna (Claude i Mejson)
 
@@ -87,14 +84,14 @@ Wracamy od razu, gdy nie działa logowanie, zapis albo co najmniej dwa wejścia 
 | Nowa wersja wchodzi po ok. 5 minutach, a jedno wejście czeka ok. 8 s | migracje muszą pasować do starego i nowego kodu; to samo dotyczy zmian w akcjach serwera |
 | Jeden kontener dla wszystkich: awaria dotyczy każdego | wstaje sam przy następnym wejściu; drugi kontener dopiero przy większej liczbie osób niż ok. 20 |
 | Tryb `durable_object` jest w publicznej becie | ten sam obraz działa na zwykłym serwerze, a powrót na Vercel trwa kilka minut |
+| Każde scalenie wdraża aplikację, także sama zmiana dokumentów | przed betą nie przeszkadza; potem pominąć wdrożenia bez zmian w kodzie |
 | Pośrednik przed domeną może zakłócić certyfikat Vercela, gdy trwa to długo | powrót ćwiczymy w etapie 3, a po dwóch tygodniach i tak usuwamy Vercel |
 
 ## Koszt
 
 Ok. 12 USD miesięcznie plus podatek i procesor. Przez czas pracy równoległej dochodzi Vercel. Supabase bez zmian.
 
-## Do decyzji Mejsona
+## Decyzje
 
-1. **Czy przenosimy?** Rekomendacja: tak, po spełnieniu warunków. Pomyłka kosztuje powrót na Vercel, czyli kilka minut.
-2. **Czy jest kopia klucza prywatnego VAPID?** Bez niej trzeba od nowa włączyć powiadomienia. Dziś to tylko urządzenia Mejsona, po starcie bety byłby to kłopot wszystkich.
-3. **Kiedy telefon przechodzi na `humaday.app`?** Rekomendacja: przed betą, w osobnym czacie telefonu.
+- **Przenosimy (Mejson, 29.12).** Klucz powiadomień jest zachowany.
+- **Telefon przechodzi na `humaday.app` przed betą,** w osobnym czacie telefonu (propozycja).
