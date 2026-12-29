@@ -1,7 +1,7 @@
 "use client";
 
 // The desktop app has no push, so once a minute it asks the page to look for new entries under the bell, and the page
-// has the system show them. The query goes straight to Supabase: through Vercel it would be a call every minute for
+// has the system show them. The query goes straight to Supabase: through our server it would be a call every minute for
 // every person.
 import { useEffect } from "react";
 

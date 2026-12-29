@@ -1,6 +1,6 @@
 import type { LanguageModel } from "ai";
 
-export const isMock = () => process.env.ASSISTANT_MOCK === "1" && process.env.VERCEL_ENV !== "production";
+export const isMock = () => process.env.ASSISTANT_MOCK === "1";
 
 // For e2e: a model that only does what the question says, one step for every mark. The tools, the rights and the
 // database behind them are the real ones.

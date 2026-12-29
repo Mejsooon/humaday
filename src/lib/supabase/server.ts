@@ -4,12 +4,10 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { closedAccountPath, readAccountState } from "@/lib/auth/account-state";
-import { bearerToken } from "@/lib/auth/bearer";
 import type { Database } from "@/types/database";
 import { currentAppClient } from "./app-client";
 import { cookieFetch } from "./cookie-fetch";
 import { SHORT_SESSION_COOKIE, sessionCookieOptions } from "./session-cookie";
-import { createTokenClient } from "./token-client";
 
 // Remembered for one request, because an action and the page drawn after it create many clients
 const closedPaths = new WeakMap<object, Promise<string | null>>();
@@ -31,7 +29,6 @@ async function readClosedPath(supabase: SupabaseClient<Database>): Promise<strin
 
 // The proxy checks the account by the address of a page, but a Server Action is chosen by a header or a form field, so
 // the account is checked here too. `anyState`: only for signing in and out and the screens of a closed account.
-// The phone app is checked by the name of the function (features/phone/handle.ts).
 export async function createClient({ anyState = false }: { anyState?: boolean } = {}) {
   const appClient = currentAppClient();
   if (appClient) return appClient;
@@ -40,9 +37,6 @@ export async function createClient({ anyState = false }: { anyState?: boolean } 
   // Signing in goes through the Next server, so without this GoTrue would save the server's user-agent (node) in
   // auth.sessions, and the settings would list every session as an unknown browser.
   const userAgent = requestHeaders.get("user-agent");
-  // The phone app: the token alone says who asks, cookies do not count
-  const token = bearerToken(requestHeaders.get("authorization"));
-  if (token) return createTokenClient(token, userAgent);
 
   const cookieStore = await cookies();
 

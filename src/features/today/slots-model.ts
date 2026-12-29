@@ -39,14 +39,6 @@ export function slotShort(date: IsoDate, startMin: number, today: IsoDate, clock
   return `${dayText}, ${timeText(startMin, clock)}`;
 }
 
-export function dayChoices(today: IsoDate): { date: IsoDate; label: string }[] {
-  return Array.from({ length: 6 }, (_, i) => {
-    const date = addDays(today, i);
-    const prefix = i === 0 ? "dziś, " : i === 1 ? "jutro, " : "";
-    return { date, label: `${prefix}${shortDay(date)}` };
-  });
-}
-
 export function freeStarts(input: {
   day: IsoDate;
   durationMin: number;

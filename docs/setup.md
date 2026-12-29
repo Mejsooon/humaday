@@ -1,11 +1,7 @@
 # Instrukcja uruchomienia Humaday (krok po kroku)
 
 Ta instrukcja jest dla Ciebie, Mejson. Każdy krok mówi, gdzie kliknąć, co skopiować i gdzie to wkleić.
-Zamień `<projekt>` na nazwę projektu w Vercel (np. `rhytm-v2`), czyli adres `https://<projekt>.vercel.app`.
-
-Produkcja działa od 27.12.2026 pod `https://humaday.app` (domena podpięta w Vercelu, wpisy w Cloudflare jako „DNS only”). Ten adres jest w Site URL, w `NEXT_PUBLIC_SITE_URL` i w `rhytm_app_url` w bazie. Adres `https://rhytm-v2.vercel.app` zostaje w Redirect URLs i w Turnstile obok nowego, bo używają go telefon i starsze wersje programu na komputer. Przy stawianiu projektu od zera zacznij od adresu z Vercela, a własną domenę podepnij na końcu.
-
-Region serwera: `vercel.json` ustawia funkcje Vercela na Frankfurt (`fra1`), obok bazy Supabase (`eu-central-1`). Gdyby baza kiedyś zmieniła region, zmień też ten wpis, inaczej każde zapytanie do bazy poleci na drugi koniec świata.
+Produkcja działa pod `https://humaday.app` na Cloudflare, od 29.12.2026. Ten adres jest w Site URL, w `NEXT_PUBLIC_SITE_URL` i w `rhytm_app_url` w bazie. Baza Supabase stoi we Frankfurcie (`eu-central-1`).
 
 Kolejność: 1 (lokalnie) możesz zrobić od razu. Kroki 2–6 to konta w zewnętrznych usługach, a 7–8 to przekazanie dostępu i sprawdzenie.
 
@@ -45,14 +41,14 @@ Logowanie przez Google nie działa lokalnie, dopóki nie zrobisz kroku 3 (to nor
    - **Project URL**: Project Settings (ikona zębatki, lewy dolny róg) → **Data API** (albo **API**) → pole _Project URL_,
    - **Publishable key**: Project Settings → **API Keys** → zakładka _Publishable and secret API keys_ → klucz `sb_publishable_...`.
 
-   Na tej samej stronie jest też **Secret key** (`sb_secret_...`). Aplikacja go nie potrzebuje, więc nie kopiuj go do Vercela; jest tajny, patrz krok 7.
+   Na tej samej stronie jest też **Secret key** (`sb_secret_...`). Aplikacja go nie potrzebuje, więc nie kopiuj go nigdzie poza sekretami GitHuba (krok 6); jest tajny, patrz krok 7.
 
 5. Adresy aplikacji: lewe menu **Authentication** → **URL Configuration**:
-   - **Site URL**: `https://<projekt>.vercel.app`
+   - **Site URL**: `https://humaday.app`
    - **Redirect URLs** → **Add URL**, po jednym adresie (każdy dodaj osobno):
-     - `https://<projekt>.vercel.app/auth/callback`
-     - `https://<projekt>.vercel.app/auth/confirm`
-     - `https://<projekt>.vercel.app/auth/desktop` (logowanie Google w aplikacji na komputer)
+     - `https://humaday.app/auth/callback`
+     - `https://humaday.app/auth/confirm`
+     - `https://humaday.app/auth/desktop` (logowanie Google w aplikacji na komputer)
      - `http://localhost:3000/**`
    - Kliknij **Save changes**.
    - Wpis `http://localhost:3000/**` przydaje się tylko wtedy, gdy lokalna aplikacja łączy się z produkcyjnym Supabase. Jeśli pracujesz wyłącznie na lokalnym Supabase (krok 1), możesz go usunąć: linki z produkcyjnych maili nie będą wtedy mogły prowadzić na localhost.
@@ -98,7 +94,7 @@ Logowanie przez Google nie działa lokalnie, dopóki nie zrobisz kroku 3 (to nor
 2. Lewe menu → **Turnstile** → **Add widget** (albo **Add site**).
 3. Wypełnij:
    - _Widget name_: `Humaday`,
-   - **Hostname**: dodaj `<projekt>.vercel.app` oraz `localhost` (każdy osobno). `localhost` jest potrzebny tylko, gdy lokalna aplikacja używa produkcyjnych kluczy Turnstile; jeśli lokalnie pracujesz wyłącznie z kluczami testowymi z `.env.example`, możesz go usunąć,
+   - **Hostname**: dodaj `humaday.app` oraz `localhost` (każdy osobno). `localhost` jest potrzebny tylko, gdy lokalna aplikacja używa produkcyjnych kluczy Turnstile; jeśli lokalnie pracujesz wyłącznie z kluczami testowymi z `.env.example`, możesz go usunąć,
    - **Widget Mode**: **Managed**.
 4. Kliknij **Create**.
 5. Skopiuj **Site Key** (publiczny) i **Secret Key** (tajny, patrz krok 7). Site Key wkleisz w kroku 6.
@@ -124,27 +120,14 @@ Wbudowana poczta Supabase ma bardzo niski limit wysyłki, dlatego podłączamy R
 
 ---
 
-## 6. Vercel (publikacja aplikacji)
+## 6. Cloudflare (publikacja aplikacji)
 
-1. Wejdź na https://vercel.com i zaloguj się przez GitHub.
-2. **Add New...** → **Project** → na liście repozytoriów znajdź `Mejsooon/humaday` → **Import**. (Jeśli go nie widać: **Adjust GitHub App Permissions** i daj Vercelowi dostęp do tego repozytorium.)
-3. _Framework Preset_: Next.js (wykryje się sam). Nie zmieniaj komend budowania.
-4. Rozwiń **Environment Variables** i dodaj po jednej zmiennej (Name, Value, **Add**):
-
-   | Name                                   | Value (skąd)                                                                                        |
-   | -------------------------------------- | --------------------------------------------------------------------------------------------------- |
-   | `NEXT_PUBLIC_SUPABASE_URL`             | Project URL z kroku 2                                                                               |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key z kroku 2                                                                           |
-   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`       | Site Key z kroku 4                                                                                  |
-   | `NEXT_PUBLIC_SITE_URL`                 | `https://<projekt>.vercel.app` (bez ukośnika na końcu)                                              |
-   | `RECOVERY_COOKIE_SECRET`               | nowy losowy sekret: `openssl rand -base64 32` (inny niż lokalny; podpisuje ciasteczko resetu hasła) |
-
-   `SUPABASE_SECRET_KEY` **nie dodawaj** do Vercela: aplikacja go nie używa (potrzebują go tylko lokalne testy e2e), a każdy tajny klucz mniej na serwerze to mniejsze ryzyko.
-
-   Uwaga: zmienne zaczynające się od `NEXT_PUBLIC_` są wbudowywane w aplikację **podczas budowania**. Jeśli zmienisz którąś później, musisz zrobić **Redeploy** (Deployments → trzy kropki przy ostatnim wdrożeniu → _Redeploy_), samo zapisanie nie wystarczy.
-
-5. Kliknij **Deploy** i poczekaj na zielony ekran. Adres projektu (np. `rhytm-xxxx.vercel.app`) widać na górze. Jeśli różni się od `<projekt>.vercel.app`, popraw go w Site URL / Redirect URLs (krok 2), w domenach Turnstile (krok 4) i w `NEXT_PUBLIC_SITE_URL`, a potem zrób Redeploy.
-6. Dopiero teraz (po pierwszym wdrożeniu) połącz bazę. W terminalu w folderze projektu:
+1. Konto na https://dash.cloudflare.com z planem **Workers Paid** (kontenery nie działają na darmowym) i domeną `humaday.app`.
+2. Na GitHubie, w ustawieniach repozytorium, w **Secrets and variables** → **Actions**: `CLOUDFLARE_API_TOKEN` i `CLOUDFLARE_ACCOUNT_ID`.
+3. Tam samo w **Environments** → `cloudflare` (tylko gałąź `main`): `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `MCP_SECRET`, `MCP_ENABLED`, `VAPID_PRIVATE_KEY`. Sekret ciasteczka resetu hasła i publiczny klucz powiadomień wyliczają się same.
+4. Publiczne wartości (adresy, Publishable key, Site Key) są w `.github/workflows/deploy.yml`. Są wbudowywane w aplikację podczas budowania, więc ich zmiana wymaga nowego wdrożenia.
+5. Wdrożenie rusza samo po zielonym CI na `main` (`deploy.yml`) i trwa około 5 minut. Ręcznie: **Actions** → **Deploy** → **Run workflow**. Ruch kieruje do aplikacji trasa `humaday.app/*` do Workera `humaday`.
+6. Połącz bazę. W terminalu w folderze projektu:
    - `supabase login` (otworzy przeglądarkę),
    - `supabase link --project-ref <ref>`: `<ref>` to ciąg liter z adresu projektu w Supabase (`https://supabase.com/dashboard/project/<ref>`); poprosi o Database password z kroku 2,
    - `supabase db push --remote` (nowsze CLI bez `--remote` celuje w lokalną bazę): wgrywa tabele i zabezpieczenia (migracje) do bazy produkcyjnej.
@@ -157,7 +140,7 @@ Wbudowana poczta Supabase ma bardzo niski limit wysyłki, dlatego podłączamy R
 pnpm exec supabase db push --remote
 ```
 
-Vercel wdraża nową wersję zaraz po scaleniu, a nowy kod potrzebuje nowych kolumn i tabel. Migracje `20261117000001` i `20261117000002` muszą więc trafić do bazy w chmurze **przed** merge'em. Inaczej onboarding i Ustawienia będą pisać do kolumn, których w produkcji jeszcze nie ma.
+Nowa wersja wdraża się sama po scaleniu, a nowy kod potrzebuje nowych kolumn i tabel. Migracje `20261117000001` i `20261117000002` muszą więc trafić do bazy w chmurze **przed** merge'em. Inaczej onboarding i Ustawienia będą pisać do kolumn, których w produkcji jeszcze nie ma.
 
 Uwaga: migracja cofa istniejące konta z Etapu 0 na początek onboardingu (`onboarded_at = null`, krok 1), bo nie mają kategorii ani ustawień powiadomień. Po wdrożeniu każde z nich przejdzie kreator jeszcze raz.
 
@@ -171,7 +154,7 @@ Uwaga: migracja cofa istniejące konta z Etapu 0 na początek onboardingu (`onbo
 pnpm exec supabase db push --remote
 ```
 
-Migracja `20261118000001_calendar.sql` dodaje tabele `blocks`, `block_exceptions` i `tasks` wraz z zabezpieczeniami oraz funkcje `move_category` i podziału serii. Vercel wdraża nową wersję zaraz po scaleniu, a kalendarz czyta te tabele, więc migracja musi trafić do bazy w chmurze **przed** merge'em. Inaczej `/kalendarz` zwróci błąd zapytania do nieistniejących tabel.
+Migracja `20261118000001_calendar.sql` dodaje tabele `blocks`, `block_exceptions` i `tasks` wraz z zabezpieczeniami oraz funkcje `move_category` i podziału serii. Nowa wersja wdraża się zaraz po scaleniu, a kalendarz czyta te tabele, więc migracja musi trafić do bazy w chmurze **przed** merge'em. Inaczej `/kalendarz` zwróci błąd zapytania do nieistniejących tabel.
 
 ### Nowa migracja (Etap 3: nawyki i sen)
 
@@ -181,7 +164,7 @@ Migracja `20261118000001_calendar.sql` dodaje tabele `blocks`, `block_exceptions
 pnpm exec supabase db push --remote
 ```
 
-Migracja `20261118120000_habits_sleep.sql` dodaje tabele `habits`, `habit_schedules`, `habit_checks`, `habit_notes` i `sleep_logs` wraz z zabezpieczeniami (RLS i uprawnienia). Vercel wdraża nową wersję zaraz po scaleniu, a `/nawyki` i licznik pierwszych kroków na `/dzis` czytają te tabele, więc migracja musi trafić do bazy w chmurze **przed** merge'em. Inaczej `/nawyki` zwróci błąd zapytania do nieistniejących tabel, a `/dzis` nie pokaże błędu, tylko po cichu wyświetli zera w licznikach nawyków i snu.
+Migracja `20261118120000_habits_sleep.sql` dodaje tabele `habits`, `habit_schedules`, `habit_checks`, `habit_notes` i `sleep_logs` wraz z zabezpieczeniami (RLS i uprawnienia). Nowa wersja wdraża się zaraz po scaleniu, a `/nawyki` i licznik pierwszych kroków na `/dzis` czytają te tabele, więc migracja musi trafić do bazy w chmurze **przed** merge'em. Inaczej `/nawyki` zwróci błąd zapytania do nieistniejących tabel, a `/dzis` nie pokaże błędu, tylko po cichu wyświetli zera w licznikach nawyków i snu.
 
 ### Nowa migracja (Etap 4: sport)
 
@@ -191,30 +174,17 @@ Migracja `20261118120000_habits_sleep.sql` dodaje tabele `habits`, `habit_schedu
 pnpm exec supabase db push --remote
 ```
 
-Migracja `20261119120000_sport.sql` dodaje tabele `sport_sessions`, `runs`, `exercises`, `gym_sets`, `workout_templates`, `workout_template_items` i `template_skips` wraz z zabezpieczeniami (RLS i uprawnienia) oraz usuwa nieużywaną kolumnę `profiles.weekly_goal_type`. Vercel wdraża nową wersję zaraz po scaleniu, a `/sport`, `/kalendarz` (podgląd treningów) i licznik pierwszych kroków na `/dzis` czytają te tabele, więc migracja musi trafić do bazy w chmurze **przed** merge'em. Inaczej `/sport` i `/kalendarz` zwrócą błąd zapytania do nieistniejących tabel, a `/dzis` po cichu pokaże zero treningów.
+Migracja `20261119120000_sport.sql` dodaje tabele `sport_sessions`, `runs`, `exercises`, `gym_sets`, `workout_templates`, `workout_template_items` i `template_skips` wraz z zabezpieczeniami (RLS i uprawnienia) oraz usuwa nieużywaną kolumnę `profiles.weekly_goal_type`. Nowa wersja wdraża się zaraz po scaleniu, a `/sport`, `/kalendarz` (podgląd treningów) i licznik pierwszych kroków na `/dzis` czytają te tabele, więc migracja musi trafić do bazy w chmurze **przed** merge'em. Inaczej `/sport` i `/kalendarz` zwrócą błąd zapytania do nieistniejących tabel, a `/dzis` po cichu pokaże zero treningów.
 
 ---
-
-### Aplikacja na telefon (Expo)
-
-Kod jest w `mobile/` i ma własne zależności. Potrzebne jest konto na expo.dev i zalogowanie na nie aplikacji Expo Go.
-
-```bash
-cd mobile
-pnpm install
-pnpm dlx eas-cli login      # raz, hasło wpisujesz sam
-pnpm start                  # iPhone: ta sama sieć Wi-Fi, kod QR otwiera aparat
-```
-
-Plik APK na Androida (też w folderze `mobile`, bo w głównym Expo próbuje budować web): `pnpm dlx eas-cli build -p android --profile preview`. Po budowie pokaże link do pobrania na telefonie.
 
 ## 7. Przekazanie dostępu Claude'owi: co wolno wkleić, czego nie
 
 **Możesz wkleić w czacie** (są publiczne albo bezpieczne):
 
-- Project URL Supabase, Publishable key (`sb_publishable_...`), Site Key Turnstile, adres `https://<projekt>.vercel.app`, Callback URL z Supabase.
+- Project URL Supabase, Publishable key (`sb_publishable_...`), Site Key Turnstile, adres `https://humaday.app`, Callback URL z Supabase.
 
-**Nigdy nie wklejaj w czacie** (wpisz je tylko sam w Vercel / Supabase / `.env.local`):
+**Nigdy nie wklejaj w czacie** (wpisz je tylko sam w GitHubie / Supabase / `.env.local`):
 
 - **Secret key Supabase** (`sb_secret_...`) i Database password,
 - **Secret Key Turnstile**,
@@ -222,7 +192,7 @@ Plik APK na Androida (też w folderze `mobile`, bo w głównym Expo próbuje bud
 - **API key Resend** (`re_...`) i **Client secret Google**,
 - zawartość `.env.local` w całości.
 
-Jeśli taki klucz przypadkiem trafi do czatu lub na GitHub, uznaj go za ujawniony: wygeneruj nowy w danej usłudze, wpisz go w Vercel i zrób Redeploy.
+Jeśli taki klucz przypadkiem trafi do czatu lub na GitHub, uznaj go za ujawniony: wygeneruj nowy w danej usłudze, wpisz go w sekretach GitHuba i uruchom wdrożenie jeszcze raz.
 
 Plik `.env.local` jest ignorowany przez git i nie trafia do repozytorium. Nie zmieniaj tego.
 
@@ -230,7 +200,7 @@ Plik `.env.local` jest ignorowany przez git i nie trafia do repozytorium. Nie zm
 
 ## 8. Sprawdzenie na produkcji: co powinieneś zobaczyć
 
-Otwórz `https://<projekt>.vercel.app` w oknie incognito.
+Otwórz `https://humaday.app` w oknie incognito.
 
 - [ ] Strona główna przenosi Cię na **/logowanie** (ekran „Zaloguj się do Humaday”).
 - [ ] **Rejestracja**: /rejestracja → imię, e-mail, hasło min. 10 znaków z literami i cyframi, zgoda na regulamin → „Utwórz konto” → ekran **„Sprawdź skrzynkę”**.

@@ -8,7 +8,6 @@ import { after } from "next/server";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { todayIso } from "@/components/controls/calendar-math";
-import { minutesNow } from "@/features/calendar/load-calendar";
 import { addDays } from "@/features/calendar/view-range";
 import { isFutureDay } from "@/features/today/away-clock";
 import type { ActionResult } from "@/lib/action-result";
@@ -39,7 +38,6 @@ import {
   exerciseNameSchema,
   gymPlanSchema,
   idSchema,
-  isoDateSchema,
   runInputSchema,
   setIdsSchema,
   setPatchSchema,
@@ -100,7 +98,6 @@ export type TemplateInput = {
   }[];
 };
 
-const pad = (n: number) => String(n).padStart(2, "0");
 
 // null on a query error: the action must then return an error instead of counting "today" in the server time zone
 async function profileFor(
@@ -710,76 +707,6 @@ export async function moveExercise(sessionId: string, exerciseId: string, before
   // Also after an error: some positions may have changed
   revalidatePath("/sport/trening/[id]", "page");
   return failed ? { ok: false, message: SAVE_ERROR } : { ok: true };
-}
-
-// A plan with the same exercises, set numbers and types, without values. Without a date: today, now; with a date: that
-// day at the original time.
-export async function copyWorkout(id: string, date?: string): Promise<ActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/logowanie");
-  if (
-    !idSchema.safeParse(id).success ||
-    (date !== undefined && !isoDateSchema.safeParse(date).success)
-  )
-    return { ok: false, message: SAVE_ERROR };
-
-  const profile = await profileFor(supabase, user.id);
-  if (!profile) return { ok: false, message: SAVE_ERROR };
-  const { data: session, error: sessionError } = await supabase
-    .from("sport_sessions")
-    .select("title, start_local, template_id")
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .eq("type", "gym")
-    .maybeSingle();
-  if (sessionError) return { ok: false, message: SAVE_ERROR };
-  if (!session) return { ok: false, message: NO_WORKOUT };
-  const { data: sets, error: setsError } = await supabase
-    .from("gym_sets")
-    .select("exercise_id, exercise_position, set_no, set_type")
-    .eq("session_id", id)
-    .eq("user_id", user.id);
-  if (setsError) return { ok: false, message: SAVE_ERROR };
-
-  const now = minutesNow(profile.timezone);
-  const start = date
-    ? `${date}T${session.start_local.slice(11, 19)}`
-    : `${todayIso(profile.timezone)}T${pad(Math.floor(now / 60))}:${pad(now % 60)}:00`;
-  const { data: inserted, error } = await supabase
-    .from("sport_sessions")
-    // The template stays (comparison with the previous "Push"); template_date is empty, so the copy does not take a
-    // plan day
-    .insert({ user_id: user.id, type: "gym", title: session.title, start_local: start, template_id: session.template_id })
-    .select("id")
-    .single();
-  if (error || !inserted) return { ok: false, message: SAVE_ERROR };
-  if (sets && sets.length > 0) {
-    const { error: copyError } = await supabase
-      .from("gym_sets")
-      .insert(
-        sets.map((s) => ({
-          ...s,
-          user_id: user.id,
-          session_id: inserted.id,
-          weight_kg: null,
-          reps: null,
-          duration_s: null,
-          distance_km: null,
-          done: false,
-        })),
-      );
-    if (copyError) {
-      await supabase.from("sport_sessions").delete().eq("id", inserted.id);
-      return { ok: false, message: SAVE_ERROR };
-    }
-  }
-
-  revalidateSport();
-  revalidatePath("/dzis");
-  return { ok: true, id: inserted.id };
 }
 
 // The note and rest of an exercise are shared by all workouts

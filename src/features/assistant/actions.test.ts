@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect }));
 
-import { deleteAllConversations, deleteConversation, dropReturn, editMemory, forgetMemories, forgetMemory, openConversation, rateAnswer, restoreMemories, saveAddressForm, saveChangeModules, saveConsent, saveGoal, saveOnboardingAnswers, saveTalkSwitch, saveWebSearch, setConversationSources, setReturn, stopAnswer, waitForData, withdrawConsent } from "./actions";
+import { deleteAllConversations, deleteConversation, dropReturn, editMemory, forgetMemories, forgetMemory, openConversation, rateAnswer, restoreMemories, saveAddressForm, saveChangeModules, saveConsent, saveGoal, saveTalkSwitch, saveWebSearch, setConversationSources, setReturn, stopAnswer, waitForData, withdrawConsent } from "./actions";
 import { loadAccess } from "./access";
 import type { ReadModule } from "./sources";
 
@@ -402,18 +402,6 @@ describe("returns and memory", () => {
     tables.assistant_memories.push({ id: "c0000000-0000-4000-8000-000000000003", user_id: "u2", kind: "goal", text: "Cudzy cel" });
     for (const id of [ID, "c0000000-0000-4000-8000-000000000003"]) expect(await saveGoal(id, GOAL)).toMatchObject({ ok: false });
     expect(tables.assistant_memories.map((m) => m.text)).toEqual(["Ma psa", "Cudze", "Cudzy cel"]);
-  });
-
-  it("the first answers of the phone are saved once, and only after the consent to health data", async () => {
-    const answers = { topic: "training", reason: 2, hardest: "evening" } as const;
-    tables.profiles[0].health_consent = null;
-    expect(await saveOnboardingAnswers(answers)).toMatchObject({ ok: false });
-    tables.profiles[0].health_consent = true;
-    for (let n = 0; n < 2; n++) expect(await saveOnboardingAnswers(answers)).toEqual({ ok: true });
-    expect(tables.assistant_memories.slice(2).map((m) => [m.kind, m.text, m.reason, m.origin])).toEqual([
-      ["goal", "Regularnie trenować", "dla spokojnej głowy", "onboarding"],
-      ["difficulty", "Wieczorem najtrudniej to zmieścić", null, "onboarding"],
-    ]);
   });
 
   it("a day is set by hand, from tomorrow on the clock of the person", async () => {

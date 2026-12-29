@@ -1,4 +1,4 @@
-# The web app as one container, for hosting outside Vercel. Vercel does not use this file.
+# The web app as one container. Production runs it on Cloudflare Containers.
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 RUN corepack enable

@@ -103,6 +103,4 @@ export const restoreSchema = occurrenceKeySchema.extend({
   status: prevStatusSchema.optional(),
 });
 
-export const undoMovedRestSchema = occurrenceKeySchema.extend({ newId: idSchema, dueDate: isoDateSchema, status: prevStatusSchema });
-
 export const templateSchema = z.object({ items: z.array(occurrenceKeySchema).min(1).max(50) });

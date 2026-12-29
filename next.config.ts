@@ -24,7 +24,7 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  // Only the Dockerfile sets it: a folder that runs without node_modules. Vercel builds as before.
+  // Only the Dockerfile sets it: a folder that runs without node_modules.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Content-Security-Policy", value: csp },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          // Vercel's own value; other hosts do not add it. Browsers ignore it on plain HTTP, so also locally.
+          // Browsers ignore it on plain HTTP, so also locally.
           { key: "Strict-Transport-Security", value: "max-age=63072000" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // The microphone is for voice notes

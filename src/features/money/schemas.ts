@@ -141,7 +141,6 @@ export const subInputSchema = z.object({
   accountId: idSchema.nullable(),
 });
 
-export const importUndoSchema = z.object({ rowIds: z.array(idSchema).min(1).max(5000), options: z.record(idSchema, z.array(z.string().max(64)).max(100)) });
 
 export const subUndoSchema = z.object({
   rowId: idSchema,

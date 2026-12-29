@@ -1,37 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { CONNECT_COOKIE, CONNECT_PATH, CONNECT_SECONDS, connectPath, isRequestId } from "@/features/mcp/connect-path";
-import { checkPhone, refuse } from "@/features/phone/check-phone";
-import { PHONE_ACCOUNT_PATH, PHONE_PATH, VERSION_HEADER } from "@/features/phone/contract";
 import { isMcpOn } from "@/features/mcp/switch";
-import { isTooOld } from "@/features/phone/version";
 import { readAccountState } from "@/lib/auth/account-state";
-import { bearerToken } from "@/lib/auth/bearer";
 import { resolveRoute } from "@/lib/auth/route-guard";
 import { updateSession } from "@/lib/supabase/proxy-session";
 
-// Existing routes that a token opens. Anything else would reach a page, also the one for a missing address, and pages
-// run Server Actions without a check of the function's name.
-const PHONE_ROUTES = /^\/api\/(eksport|powiadomienia|sejf|rozmowy(\/[^/]+)?)$/;
-
 // Apps connected through MCP. The routes check the token themselves and answer 401 instead of a redirect. Exact
-// addresses, for the reason above.
+// addresses, because anything else would reach a page.
 const MCP_ROUTES = ["/api/mcp", "/.well-known/oauth-protected-resource"];
-
-// Requests of the phone app, signed with a token: JSON instead of redirects
-async function phoneProxy(request: NextRequest): Promise<NextResponse> {
-  const { pathname } = request.nextUrl;
-  if (isTooOld(request.headers.get(VERSION_HEADER))) return refuse("version");
-  // It checks the account itself, by the name of the function
-  if (pathname === PHONE_PATH) return NextResponse.next();
-  if (!PHONE_ROUTES.test(pathname)) return refuse("missing");
-
-  const account = await checkPhone(request.headers);
-  if (typeof account === "string") return refuse(account);
-  const { stage, deletionRequestedAt } = account;
-  const isClosed = resolveRoute({ pathname, isLoggedIn: true, isOnboarded: stage !== "onboarding", deletionRequestedAt, needsStart: stage === "start" });
-  return isClosed ? refuse(stage === "active" ? "missing" : stage) : NextResponse.next();
-}
 
 export async function proxy(request: NextRequest) {
   // Without the Supabase configuration (for example a local build) there is nothing to refresh, so let it through
@@ -43,11 +20,6 @@ export async function proxy(request: NextRequest) {
   }
 
   if (MCP_ROUTES.includes(request.nextUrl.pathname)) return NextResponse.next();
-  if (bearerToken(request.headers.get("authorization"))) return phoneProxy(request);
-  // A cookie is not enough here, so no other site can call it from the user's browser
-  if (request.nextUrl.pathname === PHONE_PATH) return refuse("session");
-  // Signing in on the phone. The cookies of a browser have no meaning there, so they are not refreshed.
-  if (request.nextUrl.pathname === PHONE_ACCOUNT_PATH) return isTooOld(request.headers.get(VERSION_HEADER)) ? refuse("version") : NextResponse.next();
 
   const { response, user, supabase } = await updateSession(request);
 
@@ -98,7 +70,5 @@ export const config = {
     // Skips static files, image optimization, favicon, icons, the manifest, the service worker and cron routes
     // (/api/cron/* called without a session by pg_net; the route itself checks the secret)
     "/((?!_next/static|_next/image|favicon.ico|icons/|landscape/|manifest.webmanifest|sw.js|api/cron/).*)",
-    // With a token also the addresses skipped above, except the cron routes, which have their own secret
-    { source: "/((?!api/cron/(?:powiadomienia|zdjecia)$).*)", has: [{ type: "header", key: "authorization" }] },
   ],
 };

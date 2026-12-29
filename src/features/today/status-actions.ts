@@ -25,7 +25,6 @@ import {
   setBlockStatusSchema,
   templateSchema,
   undoFinishSchema,
-  undoMovedRestSchema,
   type FinishUndo,
 } from "./status-schemas";
 
@@ -288,34 +287,6 @@ export async function moveOccurrence(input: {
   revalidatePath("/projekty");
   revalidatePath("/projekty/[id]", "page");
   return { ok: true, id: newBlock.id };
-}
-
-// Undo of a move of the open tasks: they go back to the occurrence and the new block disappears. All of them, also ones
-// the client did not know about, because deleting the block deletes its tasks. Safe to send again.
-export async function undoMovedRest(input: { blockId: string; date: IsoDate; newId: string; dueDate: IsoDate; status: PrevStatus | null }): Promise<ActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/logowanie");
-
-  const parsed = undoMovedRestSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  const { blockId, date, newId, dueDate, status } = parsed.data;
-
-  const { data: tasks, error } = await supabase.from("tasks").select("id").eq("block_id", newId);
-  if (error || !tasks) return { ok: false, message: SAVE_ERROR };
-  const back = await undoFinishBlock({ blockId, date, undo: { status, movedIds: tasks.map((t) => t.id), dueDate, deleted: [] } });
-  if (!back.ok) return back;
-  const { error: blockError } = await supabase.from("blocks").delete().eq("id", newId);
-  if (blockError) return { ok: false, message: SAVE_ERROR };
-  // The counter is secondary, so its error is ignored
-  await supabase
-    .from("block_statuses")
-    .update({ moves: status?.moves ?? 0, moved_at: status?.movedAt ?? null })
-    .eq("block_id", blockId)
-    .eq("occurrence_date", date);
-  return { ok: true };
 }
 
 // Saves the day summary: statuses in one upsert, then the moves one by one. Safe to send again after an error halfway or

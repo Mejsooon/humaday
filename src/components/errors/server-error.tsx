@@ -1,6 +1,6 @@
 "use client";
 
-// The code is error.digest, the same as in the Vercel logs. Only the digest goes to the clipboard, never the error
+// The code is error.digest, the same as in the server logs. Only the digest goes to the clipboard, never the error
 // message or stack.
 import * as React from "react";
 import Link from "next/link";

@@ -12,7 +12,7 @@ import { normalizeValue } from "./fields";
 import type { CellValue, PageField } from "./fields";
 import { loadRowContent, type LoadedDatabase } from "./load-page";
 import { SAVE_ERROR, PAGE_CHANGED, PAGE_GONE, ROW_GONE } from "./messages";
-import { newView, type StoredSettings } from "./page-model";
+import { type StoredSettings } from "./page-model";
 import { databasePatchSchema, databaseStartSchema, idSchema, pageBodySchema, pageIconSchema, pagePatchSchema, refsSchema } from "./schemas";
 
 // conflict = the same content changed in another tab; stale = the page or row no longer exists
@@ -55,30 +55,6 @@ export async function createBlankPage(): Promise<{ ok: true; id: string } | Fail
   const result = await insertPage(null);
   if (result.ok) revalidatePath("/", "layout");
   return result;
-}
-
-const pageStartSchema = z.object({ title: pagePatchSchema.shape.title.unwrap().min(1), icon: pageIconSchema, kind: z.enum(["blank", "tasks", "database"]) });
-export type PageKind = z.infer<typeof pageStartSchema>["kind"];
-
-// The phone names a page and chooses what it starts with before there is one
-export async function createNamedPage(input: { title: string; icon: string; kind: PageKind }): Promise<{ ok: true; id: string } | Failure> {
-  const parsed = pageStartSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
-  const { title, icon, kind } = parsed.data;
-  const { supabase, user } = await signedIn();
-  const page = await insertPage(null, { title, icon, body: kind === "tasks" ? [{ id: crypto.randomUUID(), type: "checkListItem", props: { checked: false } }] : [] });
-  if (!page.ok) return page;
-  if (kind === "database") {
-    const view = newView("table");
-    const added = await createDatabase({ id: crypto.randomUUID(), pageId: page.id, rowId: null, fieldId: crypto.randomUUID(), settings: { version: 2, views: [view], active_view_id: view.id, column_widths: {} } });
-    if (!added.ok) {
-      // Over the limit of databases: without one it is not the page the user asked for
-      await supabase.from("pages").delete().eq("id", page.id).eq("user_id", user.id);
-      return added;
-    }
-  }
-  revalidatePath("/", "layout");
-  return page;
 }
 
 // The editor adds the block with its id. No refresh: the screen already knows it.

@@ -1,6 +1,6 @@
 import { hasConsent, loadAccess } from "@/features/assistant/access";
 import { errorText } from "@/features/assistant/error-text";
-import { isWebWithoutAssistant } from "@/features/assistant/in-app";
+import { isAssistantInApp } from "@/features/assistant/in-app";
 import { isVoiceOn, transcribe, voiceCost, VoiceRefused } from "@/features/assistant/voice/transcribe";
 import { finishVoice, reserveVoice } from "@/features/assistant/voice/voice-requests";
 import { MAX_WAV_BYTES, wavSeconds } from "@/features/assistant/voice/wav";
@@ -24,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 async function toText(request: Request): Promise<Response> {
-  if (isWebWithoutAssistant(request)) return refuse(404, "missing");
+  if (!isAssistantInApp()) return refuse(404, "missing");
   const supabase = await createClient();
   const {
     data: { user },

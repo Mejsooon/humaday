@@ -18,7 +18,6 @@ import type { AddressForm } from "./instructions";
 import { MESSAGE_COLUMNS, toMessage } from "./load-conversations";
 import { AREA_KEYS, goalSchema, LINK_KINDS, looksSecret, MAX_GOALS, MEMORY_KINDS, ORIGINS, type GoalInput } from "./memory/goals";
 import { goalColumns, MAX_MEMORIES, MAX_MEMORY_CHARS, restoreMemories as restoreStoredMemories, type MemoryView } from "./memory/memory-store";
-import { HARDEST, ONBOARDING_TOPICS, onboardingSchema, type OnboardingAnswers } from "./memory/onboarding-goals";
 import { dropReturn as dropStoredReturn, endReturn as endStoredReturn, isReturnDate, MAX_RETURN_CHARS, setReturnDate, storeReturn } from "./returns/return-store";
 import { changeableModules, CHANGES, healthModules, MODULES, offeredModules, SOURCES, type ChangeModule, type ReadModule, type SourceKey } from "./sources";
 
@@ -352,27 +351,6 @@ export async function saveGoal(id: string | null, input: GoalInput, origin: "set
   const { data, error } = await goals().insert({ ...values, user_id: userId, kind: "goal", origin }).select("id").single();
   const result = finish({ data: data && [data], error }, SAVE_ERROR);
   return result.ok ? { ...result, id: data!.id } : result;
-}
-
-// The answers from before the account, which the phone sends once there is one. A second call adds nothing.
-export async function saveOnboardingAnswers(answers: OnboardingAnswers): Promise<ActionResult> {
-  const { supabase, userId } = await session();
-  const parsed = onboardingSchema.safeParse(answers);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  const room = await roomLeft(supabase, userId);
-  if (!room) return { ok: false, message: SAVE_ERROR };
-  // Asked and agreed: here a missing answer is not enough
-  if (room.health !== true) return { ok: false, message: "Najpierw odpowiedz na pytanie o dane o zdrowiu." };
-  const { text, area, reasons } = ONBOARDING_TOPICS[parsed.data.topic];
-  const hardest = HARDEST[parsed.data.hardest];
-  const row = { user_id: userId, origin: "onboarding", confirmed_at: new Date().toISOString() };
-  const rows = [
-    { ...row, kind: "goal", text, area, reason: reasons[parsed.data.reason] as string },
-    ...(hardest ? [{ ...row, kind: "difficulty", text: hardest, area: null, reason: null }] : []),
-  ].filter((r) => !room.memories.some((m) => m.text === r.text));
-  if (rows.length === 0) return { ok: true };
-  if (room.memories.length + rows.length > MAX_MEMORIES || (rows[0].kind === "goal" && room.goals.length >= MAX_GOALS)) return { ok: false, message: FULL };
-  return finish(await supabase.from("assistant_memories").insert(rows), SAVE_ERROR);
 }
 
 export async function forgetMemory(id: string): Promise<ActionResult> {

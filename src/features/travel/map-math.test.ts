@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { boundsOf, fitView, flightArc, mapGrid, mapScale, project, spreadMarks, unproject, type MapBounds } from "./map-math";
+import { boundsOf, fitView, flightArc, mapGrid, mapScale, project, unproject, type MapBounds } from "./map-math";
 
 const EUROPE: MapBounds = [[-13, 34], [24.4, 58]];
 const SIZE = { w: 520, h: 480 };
@@ -21,12 +21,6 @@ describe("map frame", () => {
     expect(warsaw.y).toBeGreaterThanOrEqual(199.9);
     expect(lisbon.y).toBeLessThanOrEqual(440.1);
     expect((warsaw.y + lisbon.y) / 2).toBeCloseTo(320, 5);
-  });
-
-  it("moves apart only the marks that cover each other", () => {
-    const [a, b, far] = spreadMarks([{ x: 100, y: 100 }, { x: 100, y: 100 }, { x: 300, y: 100 }], 32);
-    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(31);
-    expect(far).toEqual({ x: 300, y: 100 });
   });
 
   it("a single place gets its surroundings instead of an endless zoom", () => {

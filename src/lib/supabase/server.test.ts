@@ -6,8 +6,6 @@ let userAgent: string | null = null;
 let authorization: string | null = null;
 let requestHeaders: { get: (name: string) => string | null };
 const redirect = vi.hoisted(() => vi.fn((path: string): never => { throw new Error(`redirect ${path}`); }));
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const createTokenClient = vi.fn((..._args: unknown[]) => "token client");
 
 vi.mock("@supabase/ssr", () => ({
   createServerClient: (...args: unknown[]) =>
@@ -19,7 +17,6 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/navigation", () => ({ redirect }));
 
-vi.mock("./token-client", () => ({ createTokenClient: (...args: unknown[]) => createTokenClient(...args) }));
 
 import { createClient } from "./server";
 
@@ -56,14 +53,11 @@ describe("createClient (server)", () => {
     expect(options.global?.headers).toBeUndefined();
   });
 
-  it("with a token from the phone it leaves cookies aside", async () => {
-    userAgent = "rhytm";
-    setHeaders();
+  it("a token in the header is not a way in", async () => {
     authorization = "Bearer abc";
     setHeaders();
-    expect(await createClient()).toBe("token client");
-    expect(createTokenClient).toHaveBeenCalledWith("abc", "rhytm");
-    expect(createServerClient).not.toHaveBeenCalled();
+    await createClient();
+    expect(createServerClient).toHaveBeenCalled();
   });
 
   describe("account state", () => {
