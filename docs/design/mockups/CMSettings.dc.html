@@ -904,7 +904,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     <a href="CMCalendar.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>Kalendarz<span class="sb-c">4</span></a>
     <a href="CMSport.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>Sport<sc-if value="{{hlOn}}" hint-placeholder-val="{{true}}"><span class="sb-c">2</span></sc-if></a>
     <a href="CMHabits.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>Nawyki i sen<span class="sb-c">{{habN}}/5</span></a>
-    <sc-if value="{{chatOn}}" hint-placeholder-val="{{true}}"><a href="CMChat.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Rozmowy</a></sc-if>
+    <sc-if value="{{chatOn}}" hint-placeholder-val="{{true}}"><a href="CMDesktopAIChat.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Rozmowy</a></sc-if>
     <!-- Przypięte nawyki: SidebarGroup + SidebarMenuSub (shadcn) -->
     <dc-import name="CMPins" on-count="{{onHab}}" hint-size="100%,120px"></dc-import>
     <dc-import name="CMModules" active="" plan="{{mdPlan}}" mods="{{mdOwn}}" counts="{{mdCt}}" hint-size="100%,242px"></dc-import>
@@ -985,9 +985,10 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           <div class="srw"><div class="srw-l"><b class="srw-t">Hasło</b><span class="srw-d">{{pwWhen}}</span></div><div class="srw-c"><button type="button" class="btn s" onClick="{{pwOpen}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>Zmień hasło…</button></div></div>
           <div class="st-ft"><span class="sx-kk">min. 10 znaków · po zmianie wylogujemy inne urządzenia</span></div>
           </div></section>
-          <section class="st-ss"><div class="st-sh"><h2>Sesje</h2><p>Urządzenia i przeglądarki z dostępem do Twojego konta.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 04 · <b>Sesje</b></span><span class="sx-kk">{{sessK}}</span></div>
-          <sc-for list="{{sess}}" as="x" hint-placeholder-count="3"><div class="srw"><span class="sp-ic" style="background: #f4f4f5; color: #3f3f46">{{x.ic}}</span><div class="srw-l"><b class="srw-t">{{x.t}}</b><span class="srw-d">{{x.m}}</span></div><div class="srw-c"><sc-if value="{{x.cur}}" hint-placeholder-val="{{false}}"><span class="pill ok"><i></i>Ta sesja</span></sc-if><sc-if value="{{x.other}}" hint-placeholder-val="{{true}}"><button type="button" class="btn s" onClick="{{x.out}}">Wyloguj</button></sc-if></div></div></sc-for>
-          <div class="st-ft"><span class="sx-kk">{{sessN}}</span><button type="button" class="{{sessAllC}}" aria-disabled="{{sessNone}}" onClick="{{sessAll}}">Wyloguj wszystkie inne</button></div>
+          <section class="st-ss"><div class="st-sh"><h2>Urządzenia</h2><p>{{dvP}}</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 04 · <b>Urządzenia</b></span><span class="sx-kk">{{sessK}}</span></div>
+          <sc-for list="{{sess}}" as="x" hint-placeholder-count="3"><div class="srw"><span class="sp-ic" style="background: #f4f4f5; color: #3f3f46">{{x.ic}}</span><div class="srw-l"><b class="srw-t">{{x.t}}</b><span class="srw-d">{{x.m}}</span></div><div class="srw-c"><sc-if value="{{x.cur}}" hint-placeholder-val="{{false}}"><span class="pill ok"><i></i>To urządzenie</span></sc-if><sc-if value="{{x.other}}" hint-placeholder-val="{{true}}"><button type="button" class="btn s" onClick="{{x.out}}">Wyloguj</button></sc-if></div></div></sc-for>
+          <sc-if value="{{dvFree}}" hint-placeholder-val="{{false}}"><div class="srw"><div class="srw-l"><b class="srw-t">Przejście na inne urządzenie</b><span class="srw-d">Zaloguj się na nim i wybierz „Używaj tutaj”. To się wtedy wyloguje, a dane zostaną te same.</span></div></div><sc-if value="{{dvWeb}}" hint-placeholder-val="{{true}}"><div class="srw"><div class="srw-l"><b class="srw-t">Program na Windows</b><span class="srw-d">Połączysz w nim ChatGPT albo Claude, z którego już korzystasz.</span></div><div class="srw-c"><button type="button" class="btn s" onClick="{{dvGet}}">Pobierz na Windows</button></div></div></sc-if>
+          <div class="st-ft"><span class="sx-kk">Pro: wszystkie urządzenia naraz</span><a class="btn s" href="CMSettingsPlan.dc.html">Zobacz Pro</a></div></sc-if><sc-if value="{{dvAll}}" hint-placeholder-val="{{true}}"><div class="st-ft"><span class="sx-kk">{{sessN}}</span><button type="button" class="{{sessAllC}}" aria-disabled="{{sessNone}}" onClick="{{sessAll}}">Wyloguj wszystkie inne</button></div></sc-if>
           </div></section>
           <section class="st-ss"><div class="st-sh"><h2>Eksport danych</h2><p>Wszystkie moduły i strony jako JSON. Hasła z sejfu zostają zaszyfrowane.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 05 · <b>Eksport danych</b></span></div>
           <div class="srw"><div class="srw-l"><b class="srw-t">Pełna kopia konta</b><span class="srw-d">{{expSub}}</span></div><div class="srw-c"><button type="button" class="{{expBtnC}}" onClick="{{expGo}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>{{expBtn}}</button></div></div>
@@ -1375,7 +1376,9 @@ class Component extends DCLogic {
     // e-mail
     const mailOk = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test((f.mail || '').trim());
     // sesje
-    const SESS = [['cur', 'Chrome · macOS', 'teraz', 'PC'], ['ph', 'Aplikacja · iPhone', 'dziś 14:20', 'TEL'], ['win', 'Edge · Windows 11', '14.11 19:05', 'PC']];
+    // urządzenia zależnie od planu: Free działa na jednym naraz, Pro na wszystkich (zaakceptowane 29.12)
+    const dvPc = P.desktop === true || P.desktop === 'true', DV = [['Chrome · Windows', 'WEB'], ['Program · Windows', 'PC']], [dvA, dvB] = dvPc ? [DV[1], DV[0]] : DV;
+    const SESS = v.pro ? [['cur', dvA[0], 'teraz', dvA[1]], ['two', dvB[0], 'dziś o 14:20', dvB[1]], ['win', 'Edge · Windows', '14.11 o 19:05', 'WEB']] : [['cur', dvA[0], 'działa teraz', dvA[1]], ['was', 'Edge · Windows', 'wylogowano wczoraj o 19:05', 'WEB']];
     const out = st.out || {};
     const sessL = SESS.filter((x) => !out[x[0]]);
     // kategorie kalendarza
@@ -1401,8 +1404,8 @@ class Component extends DCLogic {
     const kAll = KG.reduce((n, g) => n + g[1].length, 0), kN = KG.reduce((n, g) => n + g[1].filter((x) => kOn[x[0]]).length, 0);
     const HAB = [['Woda 2 l', 'WD', '#e6f4f7', '#0e7490', 'codziennie'], ['Czytanie 20 min', 'CZ', '#f4effb', '#5b3b8c', 'codziennie'], ['Rozciąganie', 'RO', '#e9f3ec', '#2f5239', 'pn, śr, pt'], ['Bez telefonu po 23:00', 'BT', '#fff1e8', '#9a3412', 'codziennie'], ['Suplementy', 'SU', '#f7fee7', '#3f6212', 'codziennie']];
     const hOn = st.hOn || { 0: true, 1: true, 2: true, 3: true, 4: true };
-    const DEVS = [['cur', 'Chrome · macOS', 'PC', 'teraz'], ['ph', 'Aplikacja · iPhone', 'TEL', 'dziś 14:20'], ['win', 'Edge · Windows 11', 'PC', '14.11 19:05']];
-    const dvOn = st.dvOn || { cur: true, ph: true, win: false };
+    const DEVS = [['cur', 'Chrome · Windows', 'WEB', 'teraz'], ['win', 'Edge · Windows', 'WEB', '14.11 19:05']];
+    const dvOn = st.dvOn || { cur: true, win: false };
     // plan: limity Free w modułach [moduł, co liczymy, ile jest, limit Free]
     const LIM = [['Moduły', 'moduły do wyboru na koncie', 5, 3], ['Subskrypcje', 'subskrypcje', 12, 15], ['Nauka', 'nieukończone książki i kursy', 5, 10], ['Projekty', 'aktywne projekty', 8, 8], ['Hasła', 'wpisy w sejfie', 10, 25], ['Odżywianie', 'przepisy', 8, 20], ['Podróże', 'zaplanowane podróże', 2, 3], ['Strony', 'bazy danych', 2, 3], ['Nawyki', 'aktywne nawyki', 5, 10], ['Sport', 'szablony treningów', 2, 3]];
     // plan Free: 3 z 5 modułów; w Podróżach i Odżywianiu (tu wyłączonych) nie ma jeszcze nic
@@ -1525,9 +1528,10 @@ class Component extends DCLogic {
       pwWhen: v.pwAt ? 'Ostatnia zmiana: ' + v.pwAt : 'Po zmianie wylogujemy inne urządzenia', mWhen: v.mAt ? 'Ostatnia zmiana: ' + v.mAt : 'Stare kopie zapasowe nadal otwiera stare hasło',
       pwOpen: () => set({ pw: 'pw', dd: null, tried: Object.assign({}, tried, { pw: false }) }), mOpen: () => set({ pw: 'm', dd: null, tried: Object.assign({}, tried, { pw: false }) }),
       pwOn: !!pwM, W, pwClose,
-      sess: sessL.map((x) => ({ t: x[1], m: x[2], ic: x[3], cur: x[0] === 'cur', other: x[0] !== 'cur', out: () => set({ out: Object.assign({}, out, { [x[0]]: true }), toast: 'Wylogowano: ' + x[1] }) })),
-      sessK: sessL.length === 1 ? '1 aktywna sesja' : sessL.length + ' aktywne sesje', sessN: sessL.length > 1 ? (sessL.length - 1) + ' ' + (sessL.length - 1 === 1 ? 'inna sesja' : 'inne sesje') : 'brak innych sesji', sessNone: sessL.length > 1 ? 'false' : 'true', sessAllC: 'btn s' + (sessL.length > 1 ? '' : ' off'),
-      sessAll: () => sessL.length > 1 && set({ out: { ph: true, win: true }, toast: 'Wylogowano wszystkie inne sesje' }),
+      sess: sessL.map((x) => ({ t: x[1], m: x[2], ic: x[3], cur: x[0] === 'cur', other: x[0] !== 'cur' && x[0] !== 'was', out: () => set({ out: Object.assign({}, out, { [x[0]]: true }), toast: 'Wylogowano: ' + x[1] }) })),
+      dvP: v.pro ? 'Pro działa na wszystkich Twoich urządzeniach naraz.' : 'Plan Free działa na jednym urządzeniu naraz.', dvFree: !v.pro, dvWeb: !dvPc, dvAll: v.pro, dvGet: () => set({ toast: 'Pobieranie programu się zaczęło' }),
+      sessK: v.pro ? sessL.length + (sessL.length === 1 ? ' urządzenie' : ' urządzenia') : '1 działa teraz', sessN: sessL.length > 1 ? 'pozostałe: ' + (sessL.length - 1) : 'brak innych urządzeń', sessNone: sessL.length > 1 ? 'false' : 'true', sessAllC: 'btn s' + (sessL.length > 1 ? '' : ' off'),
+      sessAll: () => sessL.length > 1 && set({ out: { two: true, win: true }, toast: 'Wylogowano wszystkie inne urządzenia' }),
       expSub: v.exp === 'ready' ? 'Pobrano humaday-export-2026-11-17.json · 2,4 MB' : 'Ostatni eksport: nigdy', expBtn: v.exp === 'ready' ? 'Pobierz ponownie' : 'Pobierz .json', expBtnC: 'btn s' + (v.exp === 'ready' ? ' done' : ''),
       expGo: () => save({ exp: 'ready' }),
       hlPf: 'Imię i zdjęcie widać w pasku bocznym.' + (hlY ? ' Z wagi liczymy kcal treningów i cele makro.' : ''), hlGo: hlY ? 'Pokazywane na ekranie Dziś, w Sporcie, Nauce, Odżywianiu i przy śnie.' : 'Pokazywane w Nauce.',
@@ -1553,7 +1557,7 @@ class Component extends DCLogic {
       pushT: dk ? 'Powiadomienia na tym komputerze' : 'Push na tym urządzeniu',
       kindsD: dk ? 'Wybrane powiadomienia znajdziesz też pod dzwonkiem.' : 'Bez pusha wybrane powiadomienia i tak znajdziesz pod dzwonkiem.',
       devsD: dk ? 'Push w przeglądarkach. Wyłącz go w przeglądarce na tym komputerze, żeby nie dostawać powiadomień podwójnie.' : 'Push trafia na urządzenia, na których zezwolisz w przeglądarce albo aplikacji.',
-      pushSub: v.push && dk ? 'Przychodzą także przy schowanym oknie, dopóki Humaday działa przy zegarze' : v.push ? 'Chrome · macOS · włączone 17.11.2026' : 'Wyłączone. Przypomnienia zobaczysz tylko pod dzwonkiem',
+      pushSub: v.push && dk ? 'Przychodzą także przy schowanym oknie, dopóki Humaday działa przy zegarze' : v.push ? 'Chrome · Windows · włączone 17.11.2026' : 'Wyłączone. Przypomnienia zobaczysz tylko pod dzwonkiem',
       quietSub: v.quiet ? 'Od ' + v.qf + ' do ' + v.qt + ' bez ' + (dk ? 'powiadomień' : 'pusha') + '. Nawyki z godziną, wylot i pora snu przychodzą zawsze' + (dk ? '' : ', a reszta rano w jednym powiadomieniu') : 'Wyłączona. Powiadomienia przychodzą o każdej porze',
       testMsg: st.tested && dk ? 'wysłano. Nie widać go? Zezwól na powiadomienia Humaday w ustawieniach systemu' : st.tested ? 'wysłano na 2 urządzenia' : 'sprawdź, czy powiadomienia docierają', testSend: () => set({ tested: true, toast: 'Humaday: to jest powiadomienie testowe' }),
       kindsK: kN + ' z ' + kAll + ' wł.',
