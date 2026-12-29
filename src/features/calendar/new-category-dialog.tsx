@@ -15,7 +15,7 @@ import { CATEGORY_COLORS } from "@/features/categories/colors";
 
 const LABEL = "block font-mono text-xs font-normal tracking-[.07em] text-muted-foreground uppercase";
 const BTN = "h-9 rounded-[6px] border-black/10 bg-white px-4 shadow-xs hover:bg-[#f4f4f5] hover:text-foreground";
-const BTN_P = "h-9 rounded-[6px] px-4 hover:bg-[#27272a]";
+const BTN_P = "h-9 rounded-[6px] px-4";
 
 export function NewCategoryDialog({
   usedColors,

@@ -13,7 +13,7 @@ describe("Chip", () => {
     expect(chip).not.toHaveClass("bg-white");
   });
 
-  it("variant solid: selected is filled black with white text", () => {
+  it("variant solid: selected has the light fill of a chosen option", () => {
     render(
       <Chip selected variant="solid">
         Pn
@@ -21,9 +21,9 @@ describe("Chip", () => {
     );
     const chip = screen.getByRole("button", { name: "Pn" });
     expect(chip).toHaveClass(
-      "bg-primary",
-      "border-primary",
-      "text-primary-foreground",
+      "bg-selected",
+      "border-selected",
+      "text-selected-foreground",
     );
     expect(chip).not.toHaveClass("bg-white");
     expect(chip).not.toHaveClass("text-foreground");
@@ -58,7 +58,7 @@ describe("Chip", () => {
     }
     expect(selected).toHaveClass("enabled:hover:bg-brand-soft");
     expect(plain).toHaveClass("enabled:hover:bg-panel");
-    expect(solid).toHaveClass("enabled:hover:bg-primary-hover");
+    expect(solid).toHaveClass("enabled:hover:bg-selected");
   });
 
   it("dashed as in the mockup: dashed border, gray text, no shadow", () => {

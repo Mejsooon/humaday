@@ -154,7 +154,7 @@ export function PointDialog({
           </span>
         }
         actions={
-          <Button aria-disabled={!placeStep.value} className="h-9 px-4 shadow-none aria-disabled:opacity-50" onClick={() => confirm(placeStep.value)}>
+          <Button aria-disabled={!placeStep.value} className="h-9 px-4 shadow-none" onClick={() => confirm(placeStep.value)}>
             Wybierz miejsce
           </Button>
         }

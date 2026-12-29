@@ -359,9 +359,9 @@ export function ChatComposer({
                         chat.stop();
                         focusField();
                       }}
-                      className="grid size-8 flex-none cursor-pointer place-items-center rounded-full border-0 bg-primary p-0 outline-none focus-visible:shadow-focus"
+                      className="grid size-8 flex-none cursor-pointer place-items-center rounded-full border border-primary-border bg-primary p-0 outline-none focus-visible:shadow-focus"
                     >
-                      <i aria-hidden="true" className="size-[11px] rounded-[2px] bg-white" />
+                      <i aria-hidden="true" className="size-[11px] rounded-[2px] bg-primary-foreground" />
                     </button>
                   ) : (
                     <button
@@ -369,7 +369,7 @@ export function ChatComposer({
                       aria-label="Wyślij"
                       disabled={!canSend}
                       onClick={() => send()}
-                      className="grid size-8 flex-none cursor-pointer place-items-center rounded-full border-0 bg-primary p-0 text-white outline-none focus-visible:shadow-focus disabled:cursor-default disabled:bg-[#d4d4d8]"
+                      className="grid size-8 flex-none cursor-pointer place-items-center rounded-full border border-primary-border bg-primary p-0 text-primary-foreground outline-none focus-visible:shadow-focus disabled:cursor-default disabled:border-transparent disabled:bg-[#d4d4d8] disabled:text-white"
                     >
                       <ArrowUp size={16} aria-hidden="true" />
                     </button>

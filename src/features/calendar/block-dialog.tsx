@@ -82,7 +82,7 @@ const PICKER =
   "h-9 rounded-[6px] border-black/10 px-2.5 text-[13px] font-semibold shadow-none hover:border-[#c4c4cc] aria-expanded:border-[#3f7350] aria-expanded:shadow-[0_0_0_3px_rgba(63,115,80,.15)]";
 const INVALID = "border-[#d92d20] shadow-[0_0_0_3px_rgba(217,45,32,.12)]";
 const BTN = "h-9 rounded-[6px] border-black/10 bg-white px-4 shadow-xs hover:bg-[#f4f4f5] hover:text-foreground";
-const BTN_P = "h-9 rounded-[6px] px-4 hover:bg-[#27272a]";
+const BTN_P = "h-9 rounded-[6px] px-4";
 
 function toTime(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;

@@ -300,7 +300,7 @@ export function AddMealDialog({
                           key={v}
                           variant="outline"
                           aria-pressed={parseNumber(amount.text) === v}
-                          className="h-[30px] rounded-[6px] border-black/10 bg-white px-2 text-[13px] text-[#3f3f46] aria-pressed:border-[#18181b] aria-pressed:bg-[#18181b] aria-pressed:text-white"
+                          className="h-[30px] rounded-[6px] border-black/10 bg-white px-2 text-[13px] text-[#3f3f46] aria-pressed:border-selected aria-pressed:bg-selected aria-pressed:text-selected-foreground"
                           onClick={() => setAmount({ ...amount, text: dec(v) })}
                         >
                           {amount.inMeasure && product.measure ? measureText(v, product.measure) : `${v} ${product.unit}`}

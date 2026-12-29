@@ -84,7 +84,7 @@ export function VoiceBar({ voice, bars = 48 }: { voice: Voice; bars?: number }) 
         </Button>
         {/* Stays after the click: otherwise a second one would hit "Anuluj" */}
         {state !== "asking" && (
-          <Button ref={doneRef} type="button" aria-disabled={!recording || undefined} className={cn(BUTTON, "aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-primary")} onClick={recording ? voice.finish : undefined}>
+          <Button ref={doneRef} type="button" aria-disabled={!recording || undefined} className={cn(BUTTON, "aria-disabled:cursor-default")} onClick={recording ? voice.finish : undefined}>
             Gotowe
           </Button>
         )}

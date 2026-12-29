@@ -277,11 +277,11 @@ function SearchPanel({ modules, initialScope, close }: { modules: AccountModule[
               }}
               className={cn(
                 "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium",
-                pressed ? "border-[#18181b] bg-[#18181b] text-white" : "border-black/10 bg-white text-[#3f3f46]",
+                pressed ? "border-selected bg-selected text-selected-foreground" : "border-black/10 bg-white text-[#3f3f46]",
               )}
             >
               {name}
-              <span className={cn("tabular-nums", pressed ? "text-[#d4d4d8]" : "text-muted-foreground")}>{count}</span>
+              <span className={cn("tabular-nums", pressed ? "text-[#6b5a52]" : "text-muted-foreground")}>{count}</span>
             </button>
           );
         })}

@@ -113,7 +113,7 @@ function FieldValue({ store, row, field: f }: { store: DatabaseStore; row: PageR
           <ToggleGroupItem
             key={o.id}
             value={o.id}
-            className={cn(CHIP, "min-w-0 shrink data-[state=on]:border-[#18181b] data-[state=on]:bg-[#18181b] data-[state=on]:text-white data-[state=on]:hover:bg-[#18181b] data-[state=on]:hover:text-white")}
+            className={cn(CHIP, "min-w-0 shrink data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground data-[state=on]:hover:bg-selected data-[state=on]:hover:text-selected-foreground")}
           >
             <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: optionTone(o.color).dot }} />
             <span className="truncate">{o.label}</span>

@@ -285,7 +285,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
                 key={i.key}
                 value={i.key}
                 aria-label={i.label}
-                className="size-[34px] min-w-0 rounded-[9px] border border-[#e4e4e7] bg-white p-0 text-[#3f3f46] hover:bg-[#f4f4f5] hover:text-[#3f3f46] data-[state=on]:border-[#18181b] data-[state=on]:bg-[#18181b] data-[state=on]:text-white"
+                className="size-[34px] min-w-0 rounded-[9px] border border-[#e4e4e7] bg-white p-0 text-[#3f3f46] hover:bg-[#f4f4f5] hover:text-[#3f3f46] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d={i.d} />
@@ -397,7 +397,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
                 key={n}
                 value={String(n)}
                 aria-label={WEEKDAY_NAMES[n - 1]}
-                className="h-9 w-full rounded-[8px] px-0 text-[13px] text-[#52525b] hover:bg-white/60 hover:text-[#52525b] data-[state=on]:bg-[#18181b] data-[state=on]:text-white data-[state=on]:shadow-[0_1px_2px_rgba(0,0,0,.12)]"
+                className="h-9 w-full rounded-[8px] px-0 text-[13px] text-[#52525b] hover:bg-white/60 hover:text-[#52525b] data-[state=on]:bg-selected data-[state=on]:text-selected-foreground data-[state=on]:shadow-[0_1px_2px_rgba(0,0,0,.12)]"
               >
                 {WEEKDAYS_SHORT[n - 1]}
               </ToggleGroupItem>

@@ -636,7 +636,7 @@ export function AppSidebar({
                     data-testid="favorites-drop"
                     className={cn(
                       "mx-1 rounded-md border border-dashed bg-muted px-2 py-2 text-center text-xs text-muted-foreground",
-                      endActive(true) ? "border-primary bg-muted" : "border-border-strong",
+                      endActive(true) ? "border-foreground bg-muted" : "border-border-strong",
                     )}
                   >
                     Upuść tutaj, aby dodać do ulubionych

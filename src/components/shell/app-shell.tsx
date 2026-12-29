@@ -121,7 +121,7 @@ async function Shell({
           {/* WCAG 2.4.1: skips the sidebar, visible only with keyboard focus */}
           <a
             href="#tresc"
-            className="sr-only rounded-md bg-primary text-sm font-medium text-primary-foreground no-underline focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-3 focus:py-2"
+            className="sr-only rounded-md bg-foreground text-sm font-medium text-background no-underline focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-3 focus:py-2"
           >
             Przejdź do treści
           </a>

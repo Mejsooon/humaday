@@ -102,7 +102,7 @@ export function SportFilters({
             <ToggleGroupItem
               key={s}
               value={s}
-              className="h-[30px] gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-xs hover:bg-black/[.04] data-[state=on]:border-[#18181b] data-[state=on]:bg-[#18181b] data-[state=on]:text-white"
+              className="h-[30px] gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-xs hover:bg-black/[.04] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
             >
               {SPORT_STATUS_LABEL[s]}
               <span className="font-mono text-[12.5px] tabular-nums opacity-70">{count(s)}</span>

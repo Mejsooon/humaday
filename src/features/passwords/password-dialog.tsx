@@ -567,7 +567,7 @@ export function PasswordDialog({
           pending={false}
           onClose={() => setConfirming(false)}
           actions={
-            <Button className="bg-[#b42318] px-4 text-white hover:bg-[#9b1c13]" onClick={close}>
+            <Button variant="destructive" className="bg-[#b42318] px-4 text-white hover:bg-[#9b1c13]" onClick={close}>
               Odrzuć
             </Button>
           }

@@ -29,7 +29,7 @@ export const BUTTON = "h-8 rounded-[6px] px-3 text-[13.5px]";
 // The buttons stick to the bottom: in a low window the content scrolls and they stay visible
 export const FOOTER = "sticky z-[1] flex justify-end gap-2 border-t border-black/[.07] bg-white";
 const CHIP =
-  "inline-flex h-[30px] cursor-pointer items-center rounded-[6px] border border-black/10 bg-white px-[9px] text-[13px] font-medium text-[#3f3f46] shadow-xs outline-none hover:bg-black/[.04] focus-visible:shadow-focus aria-checked:border-[#18181b] aria-checked:bg-[#18181b] aria-checked:text-white";
+  "inline-flex h-[30px] cursor-pointer items-center rounded-[6px] border border-black/10 bg-white px-[9px] text-[13px] font-medium text-[#3f3f46] shadow-xs outline-none hover:bg-black/[.04] focus-visible:shadow-focus aria-checked:border-selected aria-checked:bg-selected aria-checked:text-selected-foreground";
 
 export const typeHint = (type: ColumnDraft["type"]): string => COLUMN_TYPES.find((t) => t.type === type)?.hint ?? "";
 
@@ -129,7 +129,7 @@ export function ColumnNew({ store, onAdd, onClose }: { store: DatabaseStore; onA
             onClick={() => changeType(t.type)}
             className="group flex min-h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-[6px] border border-transparent bg-transparent px-2 py-1.5 text-left outline-none hover:bg-black/[.03] focus-visible:shadow-focus aria-checked:border-[#18181b] aria-checked:bg-white"
           >
-            <span className="grid size-7 flex-none place-items-center rounded-[6px] bg-black/[.05] text-[#3f3f46] group-aria-checked:bg-[#18181b] group-aria-checked:text-white">
+            <span className="grid size-7 flex-none place-items-center rounded-[6px] bg-black/[.05] text-[#3f3f46] group-aria-checked:bg-primary group-aria-checked:text-primary-foreground">
               <TypeIcon type={t.type} className="size-3.5" />
             </span>
             <span className="flex min-w-0 flex-col">

@@ -51,7 +51,7 @@ function ImportForm({ store, onClose }: { store: DatabaseStore; onClose: () => v
       actions={
         preview && (
           <Button
-            className="px-4 aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-primary"
+            className="px-4 aria-disabled:cursor-not-allowed"
             aria-disabled={!preview.count}
             aria-describedby={preview.error ? "import-error" : undefined}
             onClick={add}

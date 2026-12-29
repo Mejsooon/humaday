@@ -24,7 +24,7 @@ import type { TodayData } from "./load-today";
 
 export type AddWindow = "bieg" | "aktywnosc" | "sen" | null;
 
-const BTN_P = "h-9 rounded-md px-4 shadow-none hover:bg-primary/90 has-[>svg]:px-3.5";
+const BTN_P = "h-9 rounded-md px-4 shadow-none has-[>svg]:px-3.5";
 
 export function AddButton({
   onBlock,

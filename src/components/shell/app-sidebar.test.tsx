@@ -635,7 +635,7 @@ describe("AppSidebar", () => {
     fireEvent.dragStart(screen.getByRole("link", { name: "Beta" }));
     const timeZone = screen.getByText("Upuść tutaj, aby dodać do ulubionych");
     fireEvent.dragOver(timeZone);
-    expect(timeZone.className).toContain("border-primary");
+    expect(timeZone.className).toContain("border-foreground");
     fireEvent.drop(timeZone);
     expect(movePage).toHaveBeenCalledWith(["a", "b"], "b", true);
     inOrder(screen.getByText("Ulubione"), screen.getByRole("link", { name: "Beta" }), screen.getByText("Moduły"));

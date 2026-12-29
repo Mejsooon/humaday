@@ -46,7 +46,7 @@ export function Chip({
           "border-brand-border bg-brand-soft text-brand-foreground shadow-none enabled:hover:bg-brand-soft",
         selected &&
           variant === "solid" &&
-          "border-primary bg-primary text-primary-foreground shadow-none enabled:hover:bg-primary-hover",
+          "border-selected bg-selected text-selected-foreground shadow-none enabled:hover:bg-selected",
         className,
       )}
     >

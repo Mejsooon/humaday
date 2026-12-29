@@ -161,7 +161,7 @@ function Conditions({ store, onClose }: { store: DatabaseStore; onClose: () => v
                           onClick={() => updateCondition(i, { ...c, value: isSelected ? selected.filter((x) => x !== o.id) : [...selected, o.id] })}
                           className={cn(
                             "inline-flex h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-[6px] border px-2 text-[12.5px] font-medium shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                            isSelected ? "border-[#18181b] bg-[#18181b] text-white" : "border-black/10 bg-white text-[#3f3f46] hover:bg-black/[.04]",
+                            isSelected ? "border-selected bg-selected text-selected-foreground" : "border-black/10 bg-white text-[#3f3f46] hover:bg-black/[.04]",
                           )}
                         >
                           <i aria-hidden="true" className="size-[7px] flex-none rounded-[2px]" style={{ background: optionTone(o.color).dot }} />

@@ -8,8 +8,7 @@ describe("Button", () => {
     expect(screen.getByRole("button")).toHaveClass(
       "bg-primary",
       "text-primary-foreground",
-      "border-primary",
-      "shadow-[0_1px_2px_rgba(0,0,0,.18)]",
+      "border-primary-border",
     );
   });
 
@@ -40,7 +39,7 @@ describe("Button", () => {
     );
   });
 
-  it("primary as a link keeps its light text", () => {
+  it("primary as a link keeps its text color", () => {
     render(
       <Button asChild variant="primary">
         <a href="/x">X</a>

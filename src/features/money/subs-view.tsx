@@ -321,7 +321,7 @@ function DeleteDialog({ sub, onClose }: { sub: Subscription; onClose: () => void
               Wstrzymaj
             </Button>
           )}
-          <Button className="bg-[#b42318] px-4 text-white hover:bg-[#9a1c12]" disabled={pending} onClick={() => void remove()}>
+          <Button variant="destructive" className="bg-[#b42318] px-4 text-white hover:bg-[#9a1c12]" disabled={pending} onClick={() => void remove()}>
             Usuń
           </Button>
         </>

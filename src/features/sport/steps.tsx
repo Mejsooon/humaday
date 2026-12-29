@@ -57,7 +57,7 @@ export function DayPicker({
               title={dayLabel}
               className={cn(
                 "relative h-auto w-full flex-col gap-0 rounded-[8px] border border-black/10 bg-white px-0 pt-2 pb-3 font-normal text-[#18181b] hover:border-[#a1a1aa] hover:bg-white hover:text-[#18181b]",
-                "data-[state=on]:border-[#18181b] data-[state=on]:bg-[#18181b] data-[state=on]:text-white data-[state=on]:[&_small]:text-[#d4d4d8]",
+                "data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground data-[state=on]:[&_small]:text-[#6b5a52]",
                 FOCUS,
               )}
             >
@@ -84,7 +84,7 @@ export function DayPicker({
           ]}
           className={cn(
             "ml-auto h-7 flex-none gap-1.5 border-0 bg-transparent px-2 text-[13px] font-medium text-[#2f5239] shadow-none hover:bg-black/[.04] hover:text-[#2f5239] has-[>svg]:px-2",
-            isFar && "bg-[#18181b] text-white hover:bg-[#18181b] hover:text-white",
+            isFar && "bg-selected text-selected-foreground hover:bg-selected hover:text-selected-foreground",
           )}
         />
       </div>

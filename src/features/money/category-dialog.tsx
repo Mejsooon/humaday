@@ -93,7 +93,7 @@ export function CategoryDialog({
           setMoving(false);
         }}
         actions={
-          <Button className="bg-[#b42318] px-4 hover:bg-[#912018]" disabled={pending} onClick={() => void remove(category)}>
+          <Button variant="destructive" className="bg-[#b42318] px-4 hover:bg-[#912018]" disabled={pending} onClick={() => void remove(category)}>
             Przenieś i usuń
           </Button>
         }

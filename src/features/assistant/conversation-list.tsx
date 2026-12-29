@@ -109,7 +109,7 @@ export function ConversationList({
                     {(isNew || returns) && (
                       <span className="mt-1 flex flex-wrap gap-1.5 text-xs leading-none font-medium">
                         {isNew && (
-                          <span className="inline-flex h-5 items-center gap-1.5 rounded-[5px] bg-primary px-[7px] text-white">
+                          <span className="inline-flex h-5 items-center gap-1.5 rounded-[5px] bg-foreground px-[7px] text-white">
                             <i aria-hidden="true" className="size-1.5 rounded-full bg-[#7fbf94]" />
                             Nowa odpowiedź
                           </span>

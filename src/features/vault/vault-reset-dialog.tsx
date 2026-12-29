@@ -68,6 +68,7 @@ function ResetDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       actions={
         <Button
+          variant="destructive"
           className="bg-[#b42318] px-4 text-white hover:bg-[#9b1d14] aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-[#b42318]"
           aria-disabled={!matches}
           disabled={pending}
