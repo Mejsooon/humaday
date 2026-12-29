@@ -73,7 +73,7 @@ export function LeaveDialog({
       pending={false}
       onClose={onCancel}
       actions={
-        <Button className={cn("px-4", mode === "delete" && "bg-[#b42318] text-white hover:bg-[#9b1c13]")} onClick={() => onConfirm(choice)}>
+        <Button variant={mode === "delete" ? "destructive" : "default"} className={cn("px-4", mode === "delete" && "bg-[#b42318] text-white hover:bg-[#9b1c13]")} onClick={() => onConfirm(choice)}>
           {t.button}
         </Button>
       }

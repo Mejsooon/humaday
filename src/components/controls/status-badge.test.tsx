@@ -20,8 +20,8 @@ describe("StatusBadge", () => {
   it("tone dark: dark background", () => {
     render(<StatusBadge tone="dark">Dark</StatusBadge>);
     expect(screen.getByText("Dark")).toHaveClass(
-      "bg-primary",
-      "text-primary-foreground",
+      "bg-foreground",
+      "text-background",
     );
   });
 

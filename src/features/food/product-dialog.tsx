@@ -166,7 +166,7 @@ export function ProductDialog({
             <ToggleGroupItem
               key={m}
               value={m}
-              className="h-[30px] rounded-[6px] border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-xs hover:bg-black/[.04] hover:text-[#3f3f46] data-[state=on]:border-[#18181b] data-[state=on]:bg-[#18181b] data-[state=on]:text-white"
+              className="h-[30px] rounded-[6px] border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-xs hover:bg-black/[.04] hover:text-[#3f3f46] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
             >
               {m}
             </ToggleGroupItem>

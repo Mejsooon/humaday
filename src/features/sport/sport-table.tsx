@@ -24,7 +24,7 @@ const MAX_WIDTH = 600;
 const TD = "truncate border-b border-[#f4f4f5] px-3 py-2.5 align-middle";
 const NUMBERS = "font-mono text-[12.5px] tabular-nums";
 const CHECKBOX =
-  "block border-[1.5px] bg-white shadow-none data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground";
+  "block border-[1.5px] bg-white shadow-none data-[state=indeterminate]:border-foreground data-[state=indeterminate]:bg-foreground data-[state=indeterminate]:text-background";
 const ICON = "size-8 p-0 text-[#52525b]";
 
 export function SportTable({

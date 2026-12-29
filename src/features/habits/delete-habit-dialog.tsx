@@ -76,6 +76,7 @@ export function DeleteHabitDialog({
             </Button>
           )}
           <Button
+            variant="destructive"
             className="bg-[#b42318] px-4 text-white hover:bg-[#9a1c12] aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-[#b42318]"
             aria-disabled={blocked || undefined}
             disabled={pending}

@@ -16,9 +16,14 @@
   --card-foreground: #18181b;
   --popover: #ffffff;
   --popover-foreground: #18181b;
-  --primary: #18181b;
-  --primary-hover: #27272a;
-  --primary-foreground: #fafafa;
+  /* Warm light grey with a hint of the orange from the logo; the border keeps the button visible on white */
+  --primary: #f1e2db;
+  --primary-hover: #ead6cc;
+  --primary-foreground: #2a1a14;
+  --primary-border: #dcbfb2;
+  /* A chosen option, paler than the main button */
+  --selected: #f8f1ed;
+  --selected-foreground: #2a1a14;
   --soft-foreground: rgba(24, 24, 27, .8);
   --muted-foreground: #6b6b73;
   --meta: #6b6b73;
@@ -99,6 +104,9 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-border: var(--primary-border);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
   --color-soft-foreground: var(--soft-foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-meta: var(--meta);

@@ -418,7 +418,7 @@ function History({ count, oldest }: HistorySummary) {
               >
                 Anuluj
               </Button>
-              <Button className="h-8 bg-[#b42318] px-3 text-[13.5px] text-white hover:bg-[#9a1d14]" disabled={pending} onClick={remove}>
+              <Button variant="destructive" className="h-8 bg-[#b42318] px-3 text-[13.5px] text-white hover:bg-[#9a1d14]" disabled={pending} onClick={remove}>
                 {`Usuń ${plPlural(count, "rozmowę", "rozmowy", "rozmów")}`}
               </Button>
             </>

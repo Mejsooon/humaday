@@ -23,7 +23,7 @@ export const RGI =
 const RGI_B = "block text-sm font-medium whitespace-nowrap";
 const RGI_S = "mt-0.5 block text-[12.5px] whitespace-nowrap text-muted-foreground";
 export const CHIP =
-  "h-[30px] rounded-md border border-black/10 bg-white px-2.5 text-[13px] text-[#3f3f46] shadow-xs hover:bg-black/[.03] hover:text-[#3f3f46] focus-visible:ring-0 focus-visible:shadow-focus data-[state=on]:border-[#18181b] data-[state=on]:bg-[#18181b] data-[state=on]:text-white";
+  "h-[30px] rounded-md border border-black/10 bg-white px-2.5 text-[13px] text-[#3f3f46] shadow-xs hover:bg-black/[.03] hover:text-[#3f3f46] focus-visible:ring-0 focus-visible:shadow-focus data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground";
 // The buttons stay in view while the content of the dialog scrolls (its padding is 24 px)
 export const STICKY_FOOTER = "sticky -bottom-6 -mx-6 mt-2 -mb-6 flex gap-2 border-t border-black/[.07] bg-white px-6 py-3.5";
 

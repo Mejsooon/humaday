@@ -377,6 +377,7 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
           onClose={() => setLostCount(0)}
           actions={
             <Button
+              variant="destructive"
               className="bg-[#b42318] px-4 text-white hover:bg-[#9b1c13]"
               onClick={() => {
                 setLostCount(0);

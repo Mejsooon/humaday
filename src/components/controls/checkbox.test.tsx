@@ -8,7 +8,7 @@ describe("Checkbox", () => {
     const { rerender } = render(<Checkbox checked={false} onChange={() => {}} ariaLabel="X" />);
     expect(screen.getByRole("checkbox")).toHaveClass("border-[#8a8a86]");
     rerender(<Checkbox checked onChange={() => {}} ariaLabel="X" />);
-    expect(screen.getByRole("checkbox")).toHaveClass("border-primary", "bg-primary");
+    expect(screen.getByRole("checkbox")).toHaveClass("border-foreground", "bg-foreground");
   });
 
   it("a click calls onChange(!checked); aria-checked reflects the state", async () => {

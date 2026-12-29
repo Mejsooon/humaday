@@ -13,7 +13,7 @@ const TONES: Record<BadgeTone, string> = {
   red: `bg-destructive-soft text-destructive-foreground ${DOT}`,
   gray: "bg-subtle text-foreground",
   outline: "border-input bg-white text-foreground",
-  dark: "bg-primary text-primary-foreground",
+  dark: "bg-foreground text-background",
 };
 
 const SIZES = {

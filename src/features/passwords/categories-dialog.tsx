@@ -103,6 +103,7 @@ export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClo
       actions={
         move ? (
           <Button
+            variant="destructive"
             className="bg-[#b42318] px-4 text-white hover:bg-[#9b1c13]"
             disabled={pending}
             onClick={() => void remove(move.category, others.find((c) => c.id === move.to) ?? null)}

@@ -300,7 +300,7 @@ export function AskSession({ data, opened, onClose, onChange }: { data: AskData;
                   aria-label="Wyślij"
                   disabled={!canSend}
                   onClick={() => send()}
-                  className="grid size-[30px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-primary p-0 text-white outline-none focus-visible:shadow-focus disabled:cursor-default disabled:bg-[#d4d4d8]"
+                  className="grid size-[30px] flex-none cursor-pointer place-items-center rounded-full border border-primary-border bg-primary p-0 text-primary-foreground outline-none focus-visible:shadow-focus disabled:cursor-default disabled:border-transparent disabled:bg-[#d4d4d8] disabled:text-white"
                 >
                   <ArrowUp size={16} aria-hidden="true" />
                 </button>

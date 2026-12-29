@@ -13,9 +13,9 @@ type Variant =
 type Size = "xs" | "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
-  // hover keeps the light text, also when the button is an <a>
+  // hover keeps the text color, also when the button is an <a>
   primary:
-    "bg-primary text-primary-foreground border-primary shadow-[0_1px_2px_rgba(0,0,0,.18)] hover:bg-primary-hover hover:text-primary-foreground",
+    "bg-primary text-primary-foreground border-primary-border hover:bg-primary-hover hover:text-primary-foreground disabled:border-[#ececef] disabled:bg-[#fafafa] disabled:text-[#8a8a86] disabled:opacity-100 aria-disabled:border-[#ececef] aria-disabled:bg-[#fafafa] aria-disabled:text-[#8a8a86] aria-disabled:opacity-100 aria-disabled:hover:bg-[#fafafa]",
   secondary:
     "bg-white text-foreground border-input bg-clip-padding shadow-btn hover:bg-panel hover:text-foreground",
   soft: "bg-muted text-foreground border-transparent hover:bg-black/[.07] hover:text-foreground",

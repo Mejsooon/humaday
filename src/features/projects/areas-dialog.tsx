@@ -91,6 +91,7 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
       actions={
         moving ? (
           <Button
+            variant="destructive"
             className="bg-[#b42318] px-4 text-white hover:bg-[#9b1c13]"
             disabled={pending}
             onClick={() => void remove(moving.area, others.find((a) => a.id === moving.to) ?? null)}

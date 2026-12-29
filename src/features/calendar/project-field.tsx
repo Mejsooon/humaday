@@ -16,7 +16,7 @@ export const SELECT_FIELD =
 export const LIST =
   "max-h-[min(270px,var(--radix-select-content-available-height))] w-[340px] rounded-[8px] border-black/[.07] shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)] [&>[data-radix-select-viewport]]:min-w-0";
 export const OPTION =
-  "h-[30px] cursor-pointer rounded-[6px] px-2.5 py-0 text-[13px] focus:bg-[#f4f4f5] data-[state=checked]:bg-[#18181b] data-[state=checked]:font-semibold data-[state=checked]:text-white [&>[data-slot=select-item-indicator]]:hidden *:[span]:last:min-w-0 *:[span]:last:flex-1 *:[span]:last:justify-between";
+  "h-[30px] cursor-pointer rounded-[6px] px-2.5 py-0 text-[13px] focus:bg-[#f4f4f5] data-[state=checked]:bg-selected data-[state=checked]:font-semibold data-[state=checked]:text-selected-foreground [&>[data-slot=select-item-indicator]]:hidden *:[span]:last:min-w-0 *:[span]:last:flex-1 *:[span]:last:justify-between";
 
 export function ProjectField({
   options,

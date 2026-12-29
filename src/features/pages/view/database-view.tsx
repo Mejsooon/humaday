@@ -223,7 +223,7 @@ function DatabaseContent({ full }: { full: DatabaseStore }) {
             }}
             onImport={() => setOpenPopover("import")}
           />
-          <button type="button" onClick={() => newRow()} className="ml-1.5 h-[30px] flex-none cursor-pointer rounded-[6px] border-0 bg-[#18181b] px-3 text-[14px] leading-5 text-white outline-none hover:bg-[#333338] focus-visible:shadow-focus">
+          <button type="button" onClick={() => newRow()} className="ml-1.5 h-[30px] flex-none cursor-pointer rounded-[6px] border border-primary-border bg-primary px-3 text-[14px] leading-5 text-primary-foreground outline-none hover:bg-primary-hover focus-visible:shadow-focus">
             Nowy
           </button>
         </div>

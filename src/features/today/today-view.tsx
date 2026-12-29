@@ -62,7 +62,7 @@ import { WeekTable } from "./week-table";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const PARTIAL_UNAVAILABLE = "Zapisano jako zrobiony (częściowo będzie dostępne po aktualizacji)";
-const BTN_P = "h-9 rounded-md px-4 shadow-none hover:bg-primary/90 has-[>svg]:px-3.5";
+const BTN_P = "h-9 rounded-md px-4 shadow-none has-[>svg]:px-3.5";
 const SHORT_MONTHS = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
 
 export function TodayView({

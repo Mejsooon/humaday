@@ -49,7 +49,7 @@ function MilestonePicker({ options, value, onChange }: { options: { id: string; 
             key={o.id}
             value={o.id}
             title={o.label}
-            className="h-[30px] max-w-full min-w-0 shrink rounded-[6px] border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-[0_1px_2px_rgba(0,0,0,.05)] hover:bg-black/[.04] hover:text-[#3f3f46] data-[state=on]:border-[#18181b] data-[state=on]:bg-[#18181b] data-[state=on]:text-white"
+            className="h-[30px] max-w-full min-w-0 shrink rounded-[6px] border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-[0_1px_2px_rgba(0,0,0,.05)] hover:bg-black/[.04] hover:text-[#3f3f46] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
           >
             <span className="truncate">{o.label}</span>
           </ToggleGroupItem>

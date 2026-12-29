@@ -632,7 +632,7 @@ export function GymLog({
           pending={waiting}
           onClose={() => setDialog(null)}
           actions={
-            <Button className={BTN_RED} disabled={waiting} onClick={() => void cancel()}>
+            <Button variant="destructive" className={BTN_RED} disabled={waiting} onClick={() => void cancel()}>
               Odrzuć trening
             </Button>
           }
@@ -649,7 +649,7 @@ export function GymLog({
           pending={waiting}
           onClose={() => setPendingTemplate(null)}
           actions={
-            <Button className={BTN_RED} disabled={waiting} onClick={() => void changeTemplate(pendingTemplate.templateId)}>
+            <Button variant="destructive" className={BTN_RED} disabled={waiting} onClick={() => void changeTemplate(pendingTemplate.templateId)}>
               Zmień szablon
             </Button>
           }

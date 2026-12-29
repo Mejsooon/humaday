@@ -168,7 +168,7 @@ export function ScopeDialog({
             onClick={() => onPick(selected)}
             className={cn(
               "h-9 rounded-[6px] px-4",
-              intent === "delete" ? "bg-[#b42318] hover:bg-[#9b1c13]" : "hover:bg-[#27272a]",
+              intent === "delete" && "bg-[#b42318] hover:bg-[#9b1c13]",
             )}
           >
             {intent === "delete" ? "Usuń" : intent === "move" ? "Przenieś" : "Zapisz"}

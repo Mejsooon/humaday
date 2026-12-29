@@ -168,7 +168,7 @@ export function PlanCard({
                     <ToggleGroupItem
                       key={s}
                       value={s}
-                      className="h-[30px] rounded-[6px]! border border-black/10 bg-white text-[13px] font-normal text-[#18181b] hover:bg-black/[.04] hover:text-[#18181b] data-[state=on]:border-[#18181b] data-[state=on]:bg-[#18181b] data-[state=on]:text-white"
+                      className="h-[30px] rounded-[6px]! border border-black/10 bg-white text-[13px] font-normal text-[#18181b] hover:bg-black/[.04] hover:text-[#18181b] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
                     >
                       {s === "eaten" ? "Zjedzone" : "Pominięte"}
                     </ToggleGroupItem>

@@ -157,7 +157,7 @@ export function VaultSetup({ onCancel }: { onCancel?: () => void }) {
           {error}
         </p>
       )}
-      <Button type="submit" aria-disabled={!canSubmit} className="w-full rounded-[6px] aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-primary">
+      <Button type="submit" aria-disabled={!canSubmit} className="w-full rounded-[6px] aria-disabled:cursor-not-allowed">
         Utwórz sejf
       </Button>
       <div className={CARD_FOOTER}>
