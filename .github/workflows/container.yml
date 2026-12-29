@@ -1,8 +1,14 @@
 name: Container
 
-# The web app outside Vercel: runs the e2e tests on the image with 1 GB of memory, and the Cloudflare Worker with it
+# The web app outside Vercel: runs the e2e tests on the image with 1 GB of memory, and the Cloudflare Worker with it.
+# Started by hand with "deploy", it puts the trial on Cloudflare instead.
 on:
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the trial to Cloudflare instead of testing
+        type: boolean
+        default: false
   push:
     branches: ["feat/**"]
     paths: ["Dockerfile", ".dockerignore", "cloudflare/**", "next.config.ts", ".github/workflows/container.yml"]
@@ -12,6 +18,7 @@ permissions:
 
 jobs:
   image:
+    if: ${{ !inputs.deploy }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -114,3 +121,44 @@ jobs:
           name: container-results-${{ matrix.shard }}
           path: test-results/
           if-no-files-found: ignore
+
+  # The trial database only, never the production one. Everything written here is public; the secrets are in GitHub.
+  deploy:
+    if: ${{ inputs.deploy }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency: cloudflare-trial
+    env:
+      NEXT_PUBLIC_SITE_URL: https://humaday-trial.humaday.workers.dev
+      NEXT_PUBLIC_SUPABASE_URL: https://azoxnccgnvsyhkexaaox.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_GRgzKClQQH3uYwLxcebJqA_A_RUqw2v
+      # Cloudflare's test key, always passes
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: |
+          docker build -t humaday-web:latest \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            --build-arg NEXT_PUBLIC_SITE_URL --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY .
+      - name: Deploy
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUPABASE_SECRET_KEY: ${{ secrets.TRIAL_SUPABASE_SECRET_KEY }}
+          MCP_SECRET: ${{ secrets.TRIAL_MCP_SECRET }}
+          MCP_ENABLED: "1"
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          # shortcut: a new secret with every deploy ends password resets in progress; keep one in GitHub for real users
+          export RECOVERY_COOKIE_SECRET=$(openssl rand -base64 32)
+          trap 'rm -f secrets.json' EXIT
+          jq -n '$ENV | {SUPABASE_SECRET_KEY, RECOVERY_COOKIE_SECRET, MCP_SECRET, MCP_ENABLED} | with_entries(select(.value != ""))' > secrets.json
+          npx --yes wrangler@4.177.0 deploy --secrets-file secrets.json
+      - name: The deployed app answers
+        run: |
+          for attempt in $(seq 60); do [ "$(curl -s -o /dev/null -w '%{http_code}' "$NEXT_PUBLIC_SITE_URL/logowanie")" = 200 ] && break; sleep 5; done
+          for visit in 1 2 3; do curl -s -o /dev/null -w "Sign-in page, visit $visit: %{http_code}, %{time_total} s\n" "$NEXT_PUBLIC_SITE_URL/logowanie" | tee -a "$GITHUB_STEP_SUMMARY"; done
+          curl -s -o /dev/null -w "Redirect: %{http_code} %{redirect_url}\n" -H "x-forwarded-host: evil.example" "$NEXT_PUBLIC_SITE_URL/dzis" | tee redirect.txt
+          grep -q "307 $NEXT_PUBLIC_SITE_URL/logowanie" redirect.txt
