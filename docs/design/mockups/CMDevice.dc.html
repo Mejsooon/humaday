@@ -23,6 +23,7 @@ html,body{margin:0;height:100%}
 .dv-url{flex:1;max-width:560px;height:26px;padding:5px 14px;border-radius:13px;background:#fff;color:#3b3b3b}
 .dv-win{display:flex;margin-left:auto}
 .dv-win i{display:grid;place-items:center;width:44px;height:40px}
+.dv-mac{display:flex;gap:8px;margin-right:8px}.dv-mac i{width:12px;height:12px;border-radius:50%;background:#c9c9c9}
 .dv-file{position:absolute;right:16px;top:46px;z-index:60;width:320px;padding:14px 16px;border:1px solid #d3d3d3;border-radius:8px;background:#fff;box-shadow:0 8px 16px rgba(0,0,0,.14)}
 .dv-file b{display:block;font-weight:600}
 .dv-file>div{display:flex;align-items:center;gap:12px;margin-top:10px}
@@ -75,6 +76,13 @@ html,body{margin:0;height:100%}
 .dr-h b{font-weight:500}.dr-h small{display:block;font-size:13px;line-height:18px;color:#52525b}
 .dr blockquote{margin:10px 0 0;padding:10px 12px;border:1px solid var(--bd);border-radius:6px;background:#fff;max-height:104px;overflow:auto}
 .dr p{margin:8px 0 0;font-size:13px;line-height:18px;color:#52525b}
+.dr.w{border-color:#e5c79b;background:#fdf6ec}.dr.w p{color:#7a3e0a;font-weight:500}
+/* powrót z Pro: wybór urządzenia, które zostaje */
+.ch{margin:0;padding:0;border:1px solid var(--bd);border-radius:8px}
+.ch label{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:56px;padding:8px 14px;cursor:pointer}
+.ch label+label{border-top:1px solid var(--bd)}.ch label:hover{background:#fafaf9}
+.ch input{width:16px;height:16px;margin:0;accent-color:#3f7350}
+.ch b{display:block;font-weight:500}.ch small{font-size:13px;line-height:18px;color:#52525b}
 .dx .fld{display:grid;gap:6px}
 .dx .inp{width:100%;height:36px;padding:0 12px;border:1px solid var(--inp);border-radius:6px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);font:inherit;color:var(--fg)}
 .dx .sep2{display:flex;align-items:center;gap:12px}.dx .sep2::before,.dx .sep2::after{content:"";flex:1;height:1px;background:var(--bd)}
@@ -87,14 +95,16 @@ html,body{margin:0;height:100%}
 .dv-nt>div{width:480px;padding:24px;border-radius:10px;background:#fff;box-shadow:0 10px 15px -3px rgba(0,0,0,.1)}
 .dv-nt h2{margin:0;font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em}
 .dv-nt p{margin:4px 0 14px;color:#52525b}
-.dv-nt textarea{display:block;width:100%;height:112px;padding:10px 12px;border:1px solid var(--inp);border-radius:6px;font:inherit;color:var(--fg);resize:none}
+.dv-nt textarea{display:block;width:100%;height:176px;line-height:20px;padding:10px 12px;border:1px solid var(--inp);border-radius:6px;font:inherit;color:var(--fg);resize:none}
 .dv-nt footer{display:flex;justify-content:flex-end;margin-top:16px}
 .dv-toast{position:absolute;left:50%;bottom:24px;z-index:80;transform:translateX(-50%);padding:10px 16px;border-radius:8px;background:#18181b;color:#fff;font-size:13.5px;white-space:nowrap;box-shadow:0 10px 15px -3px rgba(0,0,0,.2)}
+.dv-toast button{margin-left:14px;padding:0;border:0;background:none;color:#fff;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.dv .dv-toast button:focus-visible{outline-color:#fff}
 @media (prefers-reduced-motion:reduce){.af-in{animation:none}}
 </style>
 </helmet>
 <div class="dv">
-  <sc-if value="{{isWeb}}" hint-placeholder-val="{{true}}"><div class="dv-bar dv-os" aria-hidden="true"><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt=""><span>Humaday</span><span class="dv-url">humaday.app</span><span class="dv-win"><i>–</i><i>□</i><i>✕</i></span></div></sc-if>
+  <sc-if value="{{isWeb}}" hint-placeholder-val="{{true}}"><div class="dv-bar dv-os" aria-hidden="true"><sc-if value="{{mac}}" hint-placeholder-val="{{false}}"><span class="dv-mac"><i></i><i></i><i></i></span></sc-if><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt=""><span>Humaday</span><span class="dv-url">humaday.app</span><sc-if value="{{win}}" hint-placeholder-val="{{true}}"><span class="dv-win"><i>–</i><i>□</i><i>✕</i></span></sc-if></div></sc-if>
   <sc-if value="{{isApp}}" hint-placeholder-val="{{false}}"><div class="dv-bar dv-os" aria-hidden="true"><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt=""><span>Humaday · program na komputer</span><span class="dv-win"><i>–</i><i>□</i><i>✕</i></span></div></sc-if>
   <sc-if value="{{fileOn}}" hint-placeholder-val="{{false}}"><div class="dv-file dv-os" role="status"><b>Pobrane pliki</b><div><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt=""><span>Humaday-Setup.exe<br>Pobrano</span><button type="button" onClick="{{openFile}}">Otwórz plik</button></div></div></sc-if>
 
@@ -115,7 +125,7 @@ html,body{margin:0;height:100%}
 
           <sc-if value="{{isChoice}}" hint-placeholder-val="{{true}}"><div class="af-in">
             <div class="af-h"><span class="kk">:: <b>{{c.k}}</b> · plan free</span><h1>{{c.h}}</h1><p>{{c.p}}</p></div>
-            <sc-if value="{{draft}}" hint-placeholder-val="{{false}}"><section class="dr" aria-label="Niezapisany tekst"><div class="dr-h"><div><b>Ten tekst nie zdążył się zapisać</b><small>Notatka w bloku „Nauka do kolokwium”</small></div><button type="button" class="btn s" onClick="{{copy}}">{{copyT}}</button></div><blockquote>{{text}}</blockquote><p>Czeka w tej karcie. Gdy wrócisz tutaj, znajdziesz go w notatce.</p></section></sc-if>
+            <sc-if value="{{draft}}" hint-placeholder-val="{{false}}"><section class="{{d.cls}}" aria-label="Tekst w trakcie pisania"><div class="dr-h"><div><b>{{d.t}}</b><small>{{d.s}}</small></div><sc-if value="{{d.copy}}" hint-placeholder-val="{{false}}"><button type="button" class="btn s" onClick="{{copy}}">{{copyT}}</button></sc-if></div><sc-if value="{{d.show}}" hint-placeholder-val="{{true}}"><blockquote>{{text}}</blockquote></sc-if><p>{{d.p}}</p></section></sc-if>
             <dl class="wh"><div><dt class="kk">Działa teraz</dt><dd>{{c.on}}</dd><small>{{c.onT}}</small></div><div><dt class="kk">Tutaj</dt><dd>{{c.here}}</dd><small>{{c.hereT}}</small></div></dl>
             <div class="op">
               <div><button type="button" class="btn p w" onClick="{{use}}">Używaj tutaj</button><p>{{c.use}}</p></div>
@@ -123,30 +133,50 @@ html,body{margin:0;height:100%}
             </div>
             <sc-if value="{{toApp}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-size: 13px; color: #52525b">Masz program na tym komputerze? <button type="button" class="lnk" onClick="{{openApp}}">Otwórz program</button></p></sc-if>
           </div></sc-if>
+
+          <sc-if value="{{isBack}}" hint-placeholder-val="{{false}}"><div class="af-in">
+            <div class="af-h"><span class="kk">:: <b>urządzenie</b> · plan free</span><h1>Gdzie chcesz dalej używać Humaday?</h1><p>Plan Pro się skończył, a Free działa na jednym urządzeniu naraz. Wszystkie dane zostają na Twoim koncie.</p></div>
+            <fieldset class="ch" aria-label="Urządzenie, które zostaje"><sc-for list="{{back}}" as="x" hint-placeholder-count="3"><label><input type="radio" name="dv-back" checked="{{x.on}}" onChange="{{x.pick}}"><span><b>{{x.t}}</b><small>{{x.s}}</small></span><small>{{x.w}}</small></label></sc-for></fieldset>
+            <div class="op">
+              <div><button type="button" class="btn p w" onClick="{{backGo}}">{{backT}}</button><p>{{backS}}</p></div>
+              <div><a class="btn w" href="CMSettingsPlan.dc.html">Wróć do Pro</a><p>Humaday na wszystkich Twoich urządzeniach naraz.</p></div>
+            </div>
+          </div></sc-if>
         </div>
         <p class="af-legal kk"><span>© 2026 Humaday Labs</span><span>·</span><a href="#">Prywatność</a><span>·</span><a href="#">Regulamin</a></p>
       </main>
       <aside class="pa" aria-hidden="true"><canvas id="dv-cv"></canvas><div class="pa-copy" id="dv-pl"><h2>{{side.t}}</h2><p>{{side.s}}</p></div></aside>
     </div></sc-if>
-    <sc-if value="{{noteOn}}" hint-placeholder-val="{{false}}"><div class="dv-nt dx"><div role="dialog" aria-modal="true" aria-labelledby="dv-nh"><h2 id="dv-nh">Nauka do kolokwium</h2><p>Niezapisany tekst jest z powrotem w notatce.</p><textarea aria-label="Notatka" value="{{text}}" onInput="{{typing}}"></textarea><footer><button type="button" class="btn p" onClick="{{saveNote}}">Zapisz</button></footer></div></div></sc-if>
-    <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="dv-toast" role="status">{{toast}}</div></sc-if>
+    <sc-if value="{{noteOn}}" hint-placeholder-val="{{false}}"><div class="dv-nt dx"><div role="dialog" aria-modal="true" aria-labelledby="dv-nh"><h2 id="dv-nh">Nauka do kolokwium</h2><p>{{noteS}}</p><textarea aria-label="Notatka" value="{{text}}" onInput="{{typing}}"></textarea><footer><button type="button" class="btn p" onClick="{{saveNote}}">Zapisz</button></footer></div></div></sc-if>
+    <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="dv-toast" role="status">{{toast}}<sc-if value="{{got}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{openNote}}">Pokaż</button></sc-if></div></sc-if>
   </div>
 
-  <sc-if value="{{task}}" hint-placeholder-val="{{true}}"><div class="dv-task dv-os"><button type="button" aria-pressed="{{webP}}" onClick="{{goWeb}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Przeglądarka</button><sc-if value="{{installed}}" hint-placeholder-val="{{false}}"><button type="button" aria-pressed="{{appP}}" onClick="{{goApp}}"><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt="">Program Humaday</button></sc-if><p><b>Makieta:</b> {{tip}}</p><button type="button" onClick="{{reset}}">Od początku</button></div></sc-if>
+  <sc-if value="{{task}}" hint-placeholder-val="{{true}}"><div class="dv-task dv-os"><button type="button" aria-pressed="{{webP}}" onClick="{{goWeb}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Przeglądarka</button><sc-if value="{{installed}}" hint-placeholder-val="{{false}}"><button type="button" aria-pressed="{{appP}}" onClick="{{goApp}}"><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt="">Program Humaday</button></sc-if><p><b>Makieta:</b> {{tip}}</p><sc-if value="{{canNote}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{openNote}}">Otwórz notatkę</button></sc-if><button type="button" onClick="{{reset}}">Od początku</button></div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"select","options":["flow","app","web","webOut","webDraft","appOut"],"default":"flow"},"soon":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"select","options":["flow","app","web","webOut","appOut","webDraft","webFailed","webVault","appGot","appBoth","get","getDone","getMac","back"],"default":"flow"},"soon":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
 const TEXT = 'Zadania 4–7 z listy, potem powtórka wzorów na wariancję. Zapytać Olę, czy na kolokwium można mieć';
-// stan obu urządzeń: day = „Dziś”, login, pick = wybór po zalogowaniu, out = właśnie przestało być aktywne
+// ta sama notatka zmieniona na obu urządzeniach: druga wersja dochodzi na końcu, z podpisem
+const BOTH = 'Zadania 4–7 z listy. Zacząć od zadania 6, jest najtrudniejsze.\n\n— Dopisane w Chrome, 16:22 —\n' + TEXT;
+// stan obu urządzeń: day = „Dziś”, login, pick = wybór po zalogowaniu, out = właśnie przestało być aktywne, back = koniec Pro
+// draft = co się stało z tekstem pisanym na urządzeniu, które straciło dostęp: saved, failed, vault
 const START = {
   flow: { view: 'web', web: 'day', app: 'login', get: 'on', installed: false, on: '16:20' },
   app: { view: 'app', web: 'day', app: 'pick', installed: true, on: '16:20' },
   web: { view: 'web', web: 'pick', app: 'day', installed: true, on: '16:48' },
   webOut: { view: 'web', web: 'out', app: 'day', installed: true, on: '16:22' },
-  webDraft: { view: 'web', web: 'out', app: 'day', installed: true, on: '16:22', draft: true },
+  webDraft: { view: 'web', web: 'out', app: 'day', installed: true, on: '16:22', draft: 'saved' },
+  webFailed: { view: 'web', web: 'out', app: 'day', installed: true, on: '16:22', draft: 'failed' },
+  webVault: { view: 'web', web: 'out', app: 'day', installed: true, on: '16:22', draft: 'vault' },
+  appGot: { view: 'app', web: 'out', app: 'day', installed: true, on: '16:22', draft: 'saved', got: true, toast: 'Notatka z przeglądarki jest zapisana' },
+  appBoth: { view: 'app', web: 'out', app: 'day', installed: true, on: '16:22', noteAt: 'app', both: true, text: BOTH },
+  get: { view: 'web', web: 'day', app: 'login', get: 'on', installed: false, on: '16:20' },
+  getDone: { view: 'web', web: 'day', app: 'login', get: 'done', installed: false, on: '16:20' },
+  getMac: { view: 'web', web: 'day', app: 'login', installed: false, on: '16:20', mac: true },
+  back: { view: 'app', web: 'day', app: 'back', installed: true, on: '16:20', stay: 'app' },
   appOut: { view: 'app', web: 'day', app: 'out', installed: true, on: '16:50' }
 };
-const NAME = { web: 'Chrome, Windows', app: 'Program, Windows' };
+const NAME = { web: 'Chrome, Windows', app: 'Program, Windows', edge: 'Edge, Windows' };
 const other = (d) => d === 'web' ? 'app' : 'web';
 
 class Component extends DCLogic {
@@ -172,31 +202,44 @@ class Component extends DCLogic {
   renderVals() {
     const P = this.props || {}, key = START[P.start] ? P.start : 'flow', S = Object.assign({ soon: P.soon === true || P.soon === 'true', text: TEXT }, START[key], this.state), flow = key === 'flow' || !!S.moved, me = S.view, you = other(me), scr = S[me], app = me === 'app';
     if (this.__rerender && !this._live) setTimeout(() => this.componentDidMount(), 0);  // lokalny podgląd nie zawsze wywołuje componentDidMount
-    const set = (o) => { clearTimeout(this.t); this.setState(Object.assign({ toast: '', soon: false, moved: true }, o)); if (o.toast) this.t = setTimeout(() => this.setState({ toast: '' }), 4000); };
+    const set = (o) => { clearTimeout(this.t); this.setState(Object.assign({ toast: '', got: false, soon: false, moved: true }, o)); if (o.toast) this.t = setTimeout(() => this.setState({ toast: '', got: false }), o.got ? 9000 : 4000); };
     // jedno aktywne urządzenie: wybór tutaj wylogowuje drugie
-    const activate = () => set({ [me]: 'day', [you]: S[you] === 'day' ? 'out' : S[you], ask: false, get: '', on: app ? '16:22' : '16:50', noteOn: !app && !!S.draft, toast: S.draft && !app ? '' : 'Humaday działa teraz ' + (app ? 'w programie' : 'w tej przeglądarce') });
-    const out = scr === 'out', where = app ? 'w przeglądarce' : 'w programie', draft = out && !app && !!S.draft;
-    this._mood = scr === 'login' ? { p: .7, up: 29 } : draft ? { p: .45, up: 29 } : out ? { p: .34, up: 26, sleep: true } : { p: .84, up: 34, wave: true };
-    const tip = scr === 'login' ? 'zaloguj się dowolnym przyciskiem' : scr === 'pick' || out ? (out && !S.back ? '„Używaj tutaj” przeniesie Humaday z powrotem' : 'wybierz „Używaj tutaj”') : !S.installed ? (S.get === 'done' ? 'otwórz pobrany plik' : S.get ? 'kliknij „Pobierz na Windows”' : 'zachęta zamknięta, zacznij od początku') : 'przełącz okno, żeby zobaczyć drugie urządzenie';
+    // tekst pisany na urządzeniu, które traci dostęp, najpierw zapisuje się na koncie (draft: saved), dopiero potem ono się wylogowuje
+    const activate = () => {
+      const kept = S[you] === 'day' && S.noteAt === you && !!S.text.trim(), restored = S.draft === 'failed';
+      set({ [me]: 'day', [you]: S[you] === 'day' ? 'out' : S[you], at: '', ask: false, get: '', on: app ? '16:22' : '16:50', copied: false, both: false, restored, draft: kept ? 'saved' : '', noteAt: restored ? me : '', got: kept, toast: restored ? '' : kept ? 'Notatka z ' + (app ? 'przeglądarki' : 'programu') + ' jest zapisana' : 'Humaday działa teraz ' + (app ? 'w programie' : 'w tej przeglądarce') });
+    };
+    const out = scr === 'out', edge = S.at === 'edge', where = edge ? 'w innej przeglądarce' : app ? 'w przeglądarce' : 'w programie', draft = out && S.draft || '', stay = S.stay || me;
+    const D = {
+      saved: { cls: 'dr', show: true, t: 'Twoja notatka jest zapisana', s: 'Blok „Nauka do kolokwium”, dziś o 18:30', p: 'Znajdziesz ją ' + where + ', w tym samym bloku.' },
+      failed: { cls: 'dr w', show: true, copy: true, t: 'Tego tekstu nie udało się zapisać', s: 'Notatka w bloku „Nauka do kolokwium”', p: 'Nie zamykaj tej karty, zanim skopiujesz tekst albo wrócisz tutaj.' },
+      vault: { cls: 'dr w', t: 'Zmiana w Hasłach się nie zapisała', s: 'Dla bezpieczeństwa nie pokazujemy jej tutaj.', p: 'Otwórz Hasła ' + where + ' i wpisz ją jeszcze raz.' }
+    };
+    this._mood = scr === 'login' ? { p: .7, up: 29 } : draft === 'failed' || draft === 'vault' ? { p: .45, up: 29 } : out ? { p: .34, up: 26, sleep: true } : { p: .84, up: 34, wave: true };
+    const tip = scr === 'login' ? 'zaloguj się dowolnym przyciskiem' : scr === 'back' ? 'wybierz urządzenie, które zostaje' : scr === 'pick' ? 'wybierz „Używaj tutaj”' : out ? '„Używaj tutaj” przeniesie Humaday z powrotem' : S.noteAt === me ? (S.installed ? 'dopisz coś i bez zapisywania przejdź na drugie urządzenie' : 'dopisz coś i bez zapisywania otwórz pobrany plik') : !S.installed ? (S.get === 'done' ? 'otwórz notatkę, żeby przerwać pisanie, albo od razu pobrany plik' : S.get ? 'kliknij „Pobierz na Windows”' : 'zachęta zamknięta, zacznij od początku') : 'przełącz okno, żeby zobaczyć drugie urządzenie';
     return {
-      isWeb: !app, isApp: app, isDay: scr === 'day', isAuth: scr !== 'day', isLogin: scr === 'login', isPick: scr === 'pick', isChoice: scr === 'pick' || out,
+      isWeb: !app, isApp: app, isDay: scr === 'day', isAuth: scr !== 'day', isBack: scr === 'back', mac: !!S.mac, win: !S.mac, isLogin: scr === 'login', isPick: scr === 'pick', isChoice: scr === 'pick' || out,
       get: app ? '' : S.get || '', onGet: (v) => set({ get: v }), fileOn: !app && S.get === 'done' && !S.installed, openFile: () => set({ installed: true, view: 'app', app: 'login' }),
       c: {
         k: out ? 'wylogowano' : 'urządzenie', h: out ? 'Humaday działa teraz ' + where : 'Chcesz używać Humaday tutaj?',
         p: out ? 'Plan Free działa na jednym urządzeniu naraz, więc ' + (app ? 'program się wylogował.' : 'ta karta się wylogowała.') + ' Twoje dane są bezpieczne na koncie.' : 'Plan Free działa na jednym urządzeniu naraz. Dane masz na koncie, więc wszędzie są te same.',
-        on: NAME[you], onT: (out ? 'od ' : 'ostatnio dziś o ') + S.on, here: NAME[me], hereT: out ? 'wylogowano' : 'to urządzenie',
-        use: (out ? 'Zalogujesz się ponownie, a ' : '') + (app ? (out ? 'przeglądarka się wyloguje.' : 'Przeglądarka się wyloguje. W programie połączysz też swoje AI.') : (out ? 'program się wyloguje.' : 'Program się wyloguje. Rozmowa z AI działa tylko w nim.'))
+        on: NAME[edge ? 'edge' : you], onT: (out ? 'od ' : 'ostatnio dziś o ') + S.on, here: NAME[me], hereT: out ? 'wylogowano' : 'to urządzenie',
+        use: (out ? 'Zalogujesz się ponownie, a ' : '') + (app ? (out ? (edge ? 'tamta przeglądarka' : 'przeglądarka') + ' się wyloguje.' : 'Przeglądarka się wyloguje. W programie połączysz też swoje AI.') : (out ? (edge ? 'tamta przeglądarka' : 'program') + ' się wyloguje.' : 'Program się wyloguje. Rozmowa z AI działa tylko w nim.'))
       },
-      side: scr === 'login' ? { t: 'Twój dzień już czeka', s: 'Plan, trening, sen i wydatki są tam, gdzie były.' } : draft ? { t: 'Nic nie zginęło', s: 'Możesz skopiować tekst albo wrócić i dokończyć.' } : out ? { t: 'Tu na razie odpoczywamy', s: 'Twój dzień jest ' + where + '.' } : { t: 'Twój plan idzie z Tobą', s: 'Wybierasz tylko, gdzie go dziś otwierasz.' },
+      side: scr === 'login' ? { t: 'Twój dzień już czeka', s: 'Plan, trening, sen i wydatki są tam, gdzie były.' } : scr === 'back' ? { t: 'Nic nie znika', s: 'Zmienia się tylko to, gdzie otwierasz swój plan.' } : draft === 'saved' ? { t: 'Nic nie zginęło', s: 'Dokończysz ' + where + '.' } : draft === 'failed' ? { t: 'Twój tekst jest tutaj', s: 'Skopiuj go albo wróć i dokończ.' } : draft === 'vault' ? { t: 'Twoje hasła są zamknięte', s: 'To, co było zapisane wcześniej, jest w sejfie.' } : out ? { t: 'Tu na razie odpoczywamy', s: 'Twój dzień jest ' + where + '.' } : { t: 'Twój plan idzie z Tobą', s: 'Wybierasz tylko, gdzie go dziś otwierasz.' },
       // po „Używaj tutaj” na wylogowanym urządzeniu wybór jest już zrobiony, więc po logowaniu nie pytamy drugi raz
-      use: () => out ? set({ [me]: 'login', ask: true }) : activate(), login: () => S.ask || S[you] !== 'day' ? activate() : set({ [me]: 'pick' }), logout: () => set({ [me]: 'login', ask: false }),
+      use: () => out ? set({ [me]: 'login', ask: true }) : activate(), login: () => S.ask || S[you] !== 'day' && !edge ? activate() : set({ [me]: 'pick' }), logout: () => set({ [me]: 'login', ask: false }),
       pro: () => this.setState({ soon: !S.soon }), soon: S.soon, soonNo: !S.soon, soonA: String(S.soon),
-      toApp: !app, openApp: () => set({ view: 'app' }),
-      draft, text: S.text, copyT: S.copied ? 'Skopiowano' : 'Kopiuj tekst', copy: () => { const ok = () => this.setState({ copied: true }); try { navigator.clipboard.writeText(S.text).then(ok, ok); } catch (e) { ok(); } },
-      noteOn: !!S.noteOn && !app, typing: (e) => this.setState({ text: e.target.value }), saveNote: () => set({ noteOn: false, draft: false, toast: 'Notatka zapisana' }),
+      toApp: !app && !edge, openApp: () => set({ view: 'app' }),
+      draft: !!draft, d: D[draft] || {}, text: S.text, copyT: S.copied ? 'Skopiowano' : 'Kopiuj tekst', copy: () => { const ok = () => this.setState({ copied: true }); try { navigator.clipboard.writeText(S.text).then(ok, ok); } catch (e) { ok(); } },
+      noteOn: scr === 'day' && S.noteAt === me, noteS: S.both ? 'Notatka zmieniła się też w przeglądarce. Zostawiliśmy obie wersje.' : S.restored ? 'Niezapisany tekst jest z powrotem.' : 'Notatka w bloku, dziś o 18:30', typing: (e) => this.setState({ text: e.target.value }), saveNote: () => set({ noteAt: '', both: false, restored: false, toast: 'Notatka zapisana' }),
+      openNote: () => set({ noteAt: me, both: false, restored: false }), canNote: scr === 'day' && S.noteAt !== me, got: !!S.got,
+      back: [['app', 'Tu rozmawiasz z AI', 'teraz'], ['web', 'Bez rozmowy z AI', 'dziś o 14:20'], ['edge', 'Bez rozmowy z AI', '14 listopada']].map((x) => ({ t: NAME[x[0]], s: x[0] === me ? 'To urządzenie. ' + x[1] : x[1], w: x[2], on: stay === x[0], pick: () => this.setState({ stay: x[0] }) })),
+      backT: stay === me ? 'Używaj tutaj' : 'Używaj: ' + NAME[stay], backS: (stay === me ? 'Pozostałe urządzenia się wylogują.' : 'To i pozostałe urządzenia się wylogują.') + ' Zmienisz to, kiedy chcesz.',
+      backGo: () => stay === me ? activate() : set({ [me]: 'out', [you]: stay === you ? 'day' : 'out', at: stay === 'edge' ? 'edge' : '', on: '16:22' }),
       toastOn: !!S.toast, toast: S.toast || '',
       task: flow, installed: S.installed, webP: String(!app), appP: String(app), goWeb: () => set({ view: 'web' }), goApp: () => set({ view: 'app' }), tip,
-      reset: () => set(Object.assign({ draft: false, copied: false, noteOn: false, ask: false, get: '', text: TEXT }, START.flow))
+      reset: () => set(Object.assign({ draft: '', copied: false, noteAt: '', both: false, restored: false, at: '', ask: false, mac: false, text: TEXT }, START.flow))
     };
   }
 }

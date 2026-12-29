@@ -16,7 +16,7 @@ Ostatnia aktualizacja: 2026-12-29 (Wydatki i Subskrypcje zamiast Pieniędzy, wyj
 
 ## W toku
 
-- Jedno urządzenie we Free (`docs/limit-urzadzen`, same makiety): pierwsze plansze na kanwie czekają na uwagi Mejsona. Bez kodu aplikacji.
+- Jedno urządzenie we Free (`docs/limit-urzadzen`, same makiety): 17 plansz na kanwie czeka na akceptację Mejsona. Bez kodu aplikacji.
 - Tabela tygodnia (scalona, PR 311): godziny w blokach są pod siatką tygodnia w Kalendarzu, a nie na „Dziś”. Bez migracji.
 - Wydatki (scalone): moduł Pieniądze staje się Wydatkami z kategoriami (`/wydatki`) i Subskrypcjami (`/subskrypcje`), bez kont, przychodów i limitów. Claude zapisuje wydatki z podyktowanej wiadomości. Budżet wyjazdu liczy się jedną regułą i ma „Zapłacone” przy punkcie planu. Na `main` i na stronie od 29.12 (PR 308), migracja `20270127100000_point_payments` na produkcji. Tego samego dnia jasne przyciski zamiast czarnych (PR 309). Do sprawdzenia: głosówka z wydatkami w prawdziwej rozmowie z Claude; przycisk w mailach jest jeszcze czarny. Projekt: `specs/2026-12-29-subskrypcje-i-budzet-wyjazdu-design.md`.
 - `docs/strona-asystent-plany` (PR 144): dzienniki strony, filmów i rolek z innych rozmów. Nie zamykać ani nie usuwać, bo tych wpisów nie ma w `main`. Scalenie wymaga połączenia dzienników z 19 i 21–23.12.
