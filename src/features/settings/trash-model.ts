@@ -9,7 +9,7 @@ export const DAYS_IN_TRASH = 30;
 export const TRASH_MODULES = {
   nawyki: { name: "Nawyki", color: "#2f5239", background: "#e9f3ec" },
   kalendarz: { name: "Kalendarz", color: "#3f3f46", background: "#f4f4f5" },
-  pieniadze: { name: "Subskrypcje", color: "#7a5a06", background: "#fdf6dc" },
+  pieniadze: { name: "Wydatki", color: "#7a5a06", background: "#fdf6dc" },
   hasla: { name: "Hasła", color: "#3f6212", background: "#f1f7e4" },
   projekty: { name: "Projekty", color: "#0e7490", background: "#e6f4f7" },
   nauka: { name: "Nauka", color: "#1d4ed8", background: "#eef2fd" },
@@ -101,8 +101,8 @@ export function trashItems(d: TrashData, o: { symbol: string; clock: "24" | "12"
       detail: ["Blok w Kalendarzu", b.category, b.inside > 0 && plPlural(b.inside, "zadanie", "zadania", "zadań")].filter(Boolean).join(" · "),
     })),
     ...d.transactions.map((t) => ({
-      id: t.id, kind: "transaction" as const, module: "podroze" as const, title: t.title, inside: 0, deletedAt: t.deletedAt,
-      detail: `Wydatek · ${amount(t.amount)} · Podróż · ${t.trip}`,
+      id: t.id, kind: "transaction" as const, module: t.trip === null ? ("pieniadze" as const) : ("podroze" as const), title: t.title, inside: 0, deletedAt: t.deletedAt,
+      detail: [t.label, amount(t.amount), t.trip === null ? t.category : `Podróż · ${t.trip}`].filter(Boolean).join(" · "),
     })),
   ];
   // The soonest to disappear on top, that is, the longest deleted first

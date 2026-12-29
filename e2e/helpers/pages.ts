@@ -82,6 +82,12 @@ export async function openBooksPage(page: Page, userId: string): Promise<void> {
   await openPage(page, id, "Książki");
 }
 
+// The first visit to money creates the default categories
+export async function openMonth(page: Page): Promise<void> {
+  await page.goto("/wydatki");
+  await expect(page.getByRole("heading", { name: /^Wydatki/, level: 1 })).toBeVisible();
+}
+
 // The first visit to /subskrypcje creates the system page from a template
 export async function openSubscriptions(page: Page): Promise<void> {
   await page.goto("/subskrypcje");

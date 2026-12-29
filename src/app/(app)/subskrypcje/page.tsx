@@ -24,7 +24,7 @@ async function Subscriptions({ searchParams }: { searchParams: Query }) {
 
 export default function SubscriptionsPage({ searchParams }: { searchParams: Query }) {
   return (
-    <Suspense fallback={<ModuleHeader title="Subskrypcje" />}>
+    <Suspense fallback={<ModuleHeader title="Subskrypcje" webParent="Wydatki" webParentHref="/wydatki" />}>
       <Subscriptions searchParams={searchParams} />
     </Suspense>
   );

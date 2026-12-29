@@ -61,6 +61,7 @@ beforeEach(() => {
     project_tasks: fakeTable({ data: [] }),
     food_recipes: fakeTable({ data: [] }),
     trips: fakeTable({ data: [] }),
+    money_transactions: fakeTable({ data: [] }),
   };
   from.mockImplementation((name: string) => tables[name]);
 });
@@ -92,7 +93,8 @@ describe("loadSearchContext", () => {
     expect(tables.habit_checks.eq).toHaveBeenCalledWith("user_id", "u1");
   });
 
-  it("money: the monthly total and the nearest renewal", async () => {
+  it("money: the sum of the month and the nearest renewal", async () => {
+    tables.money_transactions = fakeTable({ data: [{ amount: 1083.99 }, { amount: 43 }].map((e, i) => ({ id: `t${i}`, date: "2026-11-05", description: "", category_id: null, booking_id: null, renewal_date: null, trips: null, trip_bookings: null, ...e })) });
     loadSubscriptions.mockResolvedValue({
       hidden: false,
       subs: [
@@ -104,7 +106,7 @@ describe("loadSearchContext", () => {
     const result = await loadSearchContext();
     if (!result.ok) throw new Error(result.message);
     expect(result.groups.find((g) => g.scope === "mod")?.items).toEqual([
-      { title: "Subskrypcje", meta: "2 aktywne subskrypcje · 63,00 € / mies.", href: "/subskrypcje" },
+      { title: "Wydatki", meta: "1\u00a0126,99 € w listopadzie", href: "/wydatki" },
       { title: "Netflix", meta: "Subskrypcje · 43,00 € · odnowienie jutro", href: "/subskrypcje" },
       LEARN,
       PROJECTS,
@@ -114,7 +116,7 @@ describe("loadSearchContext", () => {
   });
 
   it("money without active subscriptions and before the first visit: only the module, without a total", async () => {
-    const moduleGroup = [{ scope: "mod", title: "Moduły", items: [{ title: "Subskrypcje", meta: "moduł", href: "/subskrypcje" }, LEARN, PROJECTS, TRAVEL, FOOD] }];
+    const moduleGroup = [{ scope: "mod", title: "Moduły", items: [{ title: "Wydatki", meta: "moduł", href: "/wydatki" }, LEARN, PROJECTS, TRAVEL, FOOD] }];
     expect(await loadSearchContext()).toEqual({ ok: true, groups: moduleGroup });
     loadSubscriptions.mockResolvedValue({ hidden: false, subs: [{ name: "A", active: false, price: 100, cycle: "month", next: "2026-11-27", days: 1 }] });
     expect(await loadSearchContext()).toEqual({ ok: true, groups: moduleGroup });
@@ -146,7 +148,7 @@ describe("loadSearchContext", () => {
     loadLearnCount.mockRejectedValue(new Error("x"));
     tables.learn_books = fakeTable({ error: { message: "x" } });
     tables.learn_courses = fakeTable({ error: { message: "x" } });
-    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Subskrypcje" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
+    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Wydatki" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
   });
 
   it("projects: the total next to the module, projects in progress and their nearest open tasks; an error does not break the rest", async () => {
@@ -172,7 +174,7 @@ describe("loadSearchContext", () => {
     loadProjectCount.mockRejectedValue(new Error("x"));
     tables.projects = fakeTable({ error: { message: "x" } });
     tables.project_tasks = fakeTable({ error: { message: "x" } });
-    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Subskrypcje" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
+    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Wydatki" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
     expect(log).toHaveBeenCalledTimes(3);
     log.mockRestore();
   });
@@ -199,7 +201,7 @@ describe("loadSearchContext", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     loadTripCount.mockRejectedValue(new Error("x"));
     tables.trips = fakeTable({ error: { message: "x" } });
-    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Subskrypcje" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
+    expect(await loadSearchContext()).toMatchObject({ ok: true, groups: [{ items: [{ title: "Wydatki" }, LEARN, PROJECTS, TRAVEL, FOOD] }] });
     expect(log).toHaveBeenCalledTimes(2);
     log.mockRestore();
   });
@@ -218,7 +220,7 @@ describe("loadSearchContext", () => {
     if (!result.ok) throw new Error(result.message);
     expect(tables.pages.eq).toHaveBeenCalledWith("is_system", false);
     expect(result.groups.find((g) => g.scope === "mod")?.items).toEqual([
-      { title: "Subskrypcje", meta: "moduł", href: "/subskrypcje" },
+      { title: "Wydatki", meta: "moduł", href: "/wydatki" },
       LEARN,
       PROJECTS,
       TRAVEL,

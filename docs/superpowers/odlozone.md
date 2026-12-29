@@ -383,3 +383,9 @@ Reszta:
 
 - `STALE_MS` w `change-store.ts` zakłada, że Vercel przerywa funkcję najpóźniej po 300 s. Kontener tego nie robi, więc zawieszona zmiana mogłaby się zapisać po uznaniu jej za porzuconą. Do rozstrzygnięcia przed przeniesieniem produkcji.
 - W próbie na Cloudflare sprawdzić własną ikonę dodaną przez API telefonu: błąd wczytania `sharp` wygląda tam jak „zły plik”.
+
+## Wydatki (29.12)
+
+- Kosz czyta po 500 pozycji z każdego modułu poza Wydatkami, a „Opróżnij kosz” usuwa wszystkie. Przy błędzie odczytu Projektów, Odżywiania, Podróży albo nawyków lista jest niepełna, a opróżnianie nadal działa.
+- Zapis punktu planu z zapłatą może się udać w połowie: punkt zmieniony, zapłata nie. Komunikat mówi o błędzie, ponowienie jest bezpieczne.
+- Zapłata za punkt planu usunięty na stałe pokazuje się osobno w Koszu.

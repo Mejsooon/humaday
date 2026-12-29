@@ -10,7 +10,7 @@ const { loadSubscriptions, ensureSubscriptionsPage, syncRenewals } = vi.hoisted(
 vi.mock("./subscriptions", async (original) => ({ ...(await original<object>()), loadSubscriptions, ensureSubscriptionsPage }));
 vi.mock("./renewals-sync", () => ({ syncRenewals }));
 
-import { loadMoney } from "./load-money";
+import { loadMoney, loadMonth } from "./load-money";
 
 const SUBS = { pageId: "s", blockId: "b", hidden: false, fields: [], rows: [], subs: [] };
 
@@ -69,4 +69,25 @@ it("without the system page it creates it first, then saves renewals", async () 
 it("a read error throws instead of showing zeros", async () => {
   tables.money_transactions = fakeTable({ error: { message: "x" } });
   await expect(load()).rejects.toThrow("x");
+});
+
+it("the month: renewals, trips and own expenses in cents, a future or bad month gives the current one", async () => {
+  const expense = (o: object) => ({ id: "x", date: "2026-11-05", description: "Kino", amount: 19.99, category_id: "fun", booking_id: null, renewal_date: null, trips: null, trip_bookings: null, ...o });
+  const rows = [
+    expense({}),
+    expense({ id: "sub", renewal_date: "2026-11-05", category_id: "fixed" }),
+    expense({ id: "trip", trips: { id: "lis", title: "Lizbona", deleted_at: null } }),
+    // Of a trip in the trash: nothing leads to it
+    expense({ id: "gone", trips: { id: "gda", title: "Gdańsk", deleted_at: "2026-11-01" } }),
+    expense({ id: "october", date: "2026-10-31" }),
+  ];
+  tables.money_transactions = fakeTable({ data: rows });
+  tables.money_categories = fakeTable({ data: [{ id: "fixed", name: "Stałe płatności", color: "#a16207", system_key: "fixed" }] });
+  const totals = fakeTable({ data: [{ month: "2026-11-01", kind: "expense", category_id: "fun", total: 1, n: 3 }, { month: "2026-10-01", kind: "expense", category_id: "fun", total: 1, n: 1 }] });
+  const read = (month?: string) => loadMonth({ from: (t: string) => tables[t], rpc: () => totals } as never, "u1", month);
+  const d = await read();
+  expect(d.expenses.map((e) => [e.id, e.source, e.amount])).toEqual([["x", "own", 1999], ["sub", "renewal", 1999], ["trip", "trip", 1999], ["gone", "own", 1999]]);
+  expect(d.previous.map((e) => e.id)).toEqual(["october"]);
+  expect([d.categories[0].name, d.counts]).toEqual(["Subskrypcje", { fun: 4 }]);
+  for (const bad of ["2027-01", "x", "2026-13"]) expect((await read(bad)).month).toBe("2026-11");
 });

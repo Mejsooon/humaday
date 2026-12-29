@@ -23,6 +23,8 @@ export const ACTION_COMMANDS: Record<string, string[]> = {
     "Oznacz projekt Fanaberia jako zakończony",
   ],
   money: [
+    "Zapisz: Biedronka 84,50, kawa 16, a wczoraj taksówka 32",
+    "Wydałem 120 zł na karmę dla psa",
     "Dodaj subskrypcję Spotify 23,99 zł co miesiąc, płatna 5 dnia",
     "Wstrzymaj Netflixa",
   ],

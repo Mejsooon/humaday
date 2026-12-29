@@ -433,7 +433,7 @@ describe("sources", () => {
     tables.assistant_conversations[0].sources = ["money"];
     tables.assistant_messages = [message(1, "user", "Pierwsze"), message(2, "assistant", "Odpowiedź 1")];
     await answered(body);
-    expect([read(), stored()]).toEqual(["Subskrypcje", ["money"]]);
+    expect([read(), stored()]).toEqual(["Wydatki", ["money"]]);
   });
 
   it("a change of the sources made during the request is not undone", async () => {
@@ -458,7 +458,7 @@ describe("sources", () => {
     tables.assistant_conversations[0].sources = ["calendar", "money"];
     tables.assistant_messages[1].sources = ["money"];
     await answered(ASK);
-    expect(read()).toBe("Kalendarz, Subskrypcje");
+    expect(read()).toBe("Kalendarz, Wydatki");
     expect(sentHistory()).toContain("Odpowiedź 1");
     tables.assistant_settings[0].read_modules = ["calendar"];
     await answered(ASK);

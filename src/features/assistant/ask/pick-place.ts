@@ -18,6 +18,7 @@ const MODULE_OF_PATH: Record<string, SourceKey> = {
   projekty: "projects",
   sport: "sport",
   nawyki: "habits",
+  wydatki: "money",
   subskrypcje: "money",
   nauka: "learn",
   odzywianie: "food",

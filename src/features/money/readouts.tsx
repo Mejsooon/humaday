@@ -5,6 +5,15 @@ import Link from "next/link";
 import { SEG } from "@/features/sport/sport-filters";
 import { cn } from "@/lib/utils";
 
+const VIEWS = [
+  ["expenses", "Wydatki", "/wydatki"],
+  ["subscriptions", "Subskrypcje", "/subskrypcje"],
+] as const;
+
+export function MoneySwitch({ active }: { active: "expenses" | "subscriptions" }) {
+  return <ModuleSwitch label="Widok modułu Wydatki" items={VIEWS} active={active} className="[&>a]:h-[34px]" />;
+}
+
 export function ModuleSwitch({
   label,
   items,

@@ -10,7 +10,7 @@ const MODULES: Record<ReadModule, Module> = {
   projects: { label: "Projekty", text: "Zadania, kamienie, terminy i czas" },
   sport: { label: "Sport", text: "Biegi, siłownia z seriami, trudność i notatki, szablony, plan tygodnia", health: true },
   habits: { label: "Nawyki i sen", text: "Odhaczenia, serie i notatki, godziny snu, samopoczucie, pobudki i tagi", health: true },
-  money: { label: "Subskrypcje", text: "Nazwy, ceny i terminy odnowień" },
+  money: { label: "Wydatki", text: "Pojedyncze wydatki z kwotą, datą i kategorią oraz subskrypcje" },
   learn: { label: "Nauka", text: "Kursy z lekcjami, książki, terminy egzaminów" },
   travel: { label: "Podróże", text: "Wyjazdy, plan dni, pakowanie, wydatki i rezerwacje bez numerów i plików" },
   food: { label: "Odżywianie", text: "Posiłki, kalorie, makro i cel, waga, przepisy i produkty", health: true },

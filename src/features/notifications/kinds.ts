@@ -32,7 +32,7 @@ export const KIND_GROUPS = [
     ],
   },
   {
-    module: "Subskrypcje",
+    module: "Wydatki",
     kinds: [
       { key: "renewals", title: "Odnowienia subskrypcji", description: "Dzień przed pobraniem płatności, o 9:00" },
       { key: "renewed", title: "Odnowione subskrypcje", description: "W dniu odnowienia, o 9:00" },

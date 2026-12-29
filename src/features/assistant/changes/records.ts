@@ -1,8 +1,9 @@
-// Entries of Learning and Travel that the assistant can add, and the progress of a book: carried out, compared
+// Entries of Expenses, Learning and Travel that the assistant can add, and the progress of a book: carried out, compared
 // and undone with the actions of their screens.
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { addBook, deleteBook, patchBook } from "@/features/learn/book-actions";
 import { deleteTerm, saveTerm } from "@/features/learn/course-actions";
+import { addExpense } from "@/features/money/expense-actions";
 import { trashTransaction } from "@/features/settings/trash-actions";
 import { deletePoint, savePoint } from "@/features/travel/actions";
 import type { Db } from "./change-store";
@@ -12,7 +13,7 @@ import type { ResolvedOp } from "./operations";
 export type BookProgress = { status: "now" | "want" | "drop"; page: number };
 // amount: in hundredths. name: of the entry itself, as it was typed
 export type RecordOp =
-  // Only in changes saved before the Money module went away: it can be undone, but not carried out
+  // An income comes only from old changes: it can be undone, but not carried out
   | { kind: "add_transaction"; name: string; type: "expense" | "income"; amount: number; date: IsoDate; categoryId: string | null; accountId: string }
   | { kind: "add_book"; name: string; author: string; status: "now" | "want"; pages: number | null }
   | { kind: "update_book"; name: string; bookId: string; before: BookProgress; after: BookProgress }
@@ -80,7 +81,8 @@ export const isRecordDone = (op: RecordOp, now: unknown[]): boolean => op.kind !
 export async function applyRecord(op: RecordOp): Promise<Result> {
   switch (op.kind) {
     case "add_transaction":
-      return { ok: false, message: "Wydatków poza wyjazdami nie ma już w aplikacji." };
+      if (op.type === "income") return { ok: false, message: "Przychodów nie ma już w aplikacji." };
+      return addExpense({ amount: op.amount, date: op.date, description: op.name, categoryId: op.categoryId ?? "" });
     case "add_book":
       return addBook({ title: op.name, author: op.author, status: op.status, pages: op.pages, page: 0, genreId: null, rating: 0, finishedOn: null, note: "" });
     case "update_book":

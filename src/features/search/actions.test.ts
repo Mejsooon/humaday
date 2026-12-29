@@ -143,11 +143,11 @@ describe("searchAll", () => {
     expect(tables.page_rows.select).toHaveBeenCalledWith(`id,block_id,t0:values->>${FIELD}`);
   });
 
-  it("money module: found by its name and by the former subscriptions page, always as one entry", async () => {
-    const moduleGroup = { title: "Moduły", items: [{ title: "Subskrypcje", meta: "moduł", href: "/subskrypcje" }] };
-    for (const query of ["Pieni", "pieniadze", "PIENIĄDZE"]) expect([query, await searchAll(query)]).toEqual([query, { ok: true, groups: [moduleGroup] }]);
+  it("money module: found by its names, and subscriptions by the name of their page", async () => {
+    const moduleGroup = { title: "Moduły", items: [{ title: "Wydatki", meta: "moduł", href: "/wydatki" }] };
+    for (const query of ["Wydat", "Pieni", "pieniadze", "PIENIĄDZE"]) expect([query, await searchAll(query)]).toEqual([query, { ok: true, groups: [moduleGroup] }]);
     tables.pages = fakeTable({ data: [{ id: SYSTEM_PAGE, title: "Subskrypcje", is_system: true, hidden: false, template_key: "subscriptions", page_blocks: [] }] });
-    expect(await searchAll("subskr")).toEqual({ ok: true, groups: [moduleGroup] });
+    expect(await searchAll("subskr")).toEqual({ ok: true, groups: [{ title: "Moduły", items: [{ title: "Subskrypcje", meta: "Wydatki", href: "/subskrypcje" }] }] });
   });
 
   it("a hidden money module is not found by name", async () => {

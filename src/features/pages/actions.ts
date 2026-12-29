@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import type { Json } from "@/types/database";
 import { todayIso } from "@/components/controls/calendar-math";
+import { readAllPages } from "@/features/money/load-money";
 import { syncRenewals } from "@/features/money/renewals-sync";
 import { plPlural } from "@/features/sport/model";
 import { rangeText } from "@/features/travel/model";
@@ -623,6 +624,7 @@ async function saveRenewals(supabase: Awaited<ReturnType<typeof createClient>>, 
   // Saved renewals and the changed list affect the Subscriptions screen and the sidebar counter
   revalidatePath("/", "layout");
   revalidatePath("/subskrypcje");
+  revalidatePath("/wydatki");
   return (await syncRenewals(supabase, userId, todayIso(safeTimezone(profile?.timezone)))).ok;
 }
 
@@ -1319,8 +1321,8 @@ export type TrashData = {
   habits: { id: string; title: string; inside: number; deletedAt: string }[];
   // start "YYYY-MM-DDTHH:MM:SS"; series: a recurring block
   blocks: { id: string; title: string; category: string; inside: number; start: string; durationMin: number; series: boolean; deletedAt: string }[];
-  // amount is signed, in zloty; category: the expense category or the kind
-  transactions: { id: string; title: string; amount: number; trip: string; deletedAt: string }[];
+  // amount in zloty; label: "Wydatek", or the kind of an old entry; trip: its title for an expense of a trip
+  transactions: { id: string; title: string; label: string; amount: number; category: string | null; trip: string | null; deletedAt: string }[];
 };
 
 // Newest first. Without the old Books and Projects pages and their rows: the new modules have the same data.
@@ -1331,7 +1333,7 @@ export async function loadTrash(): Promise<({ ok: true } & TrashData) | Failure>
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
-  const [pagesRes, databasesRes, rowsRes, booksRes, coursesRes, projectsRes, tasksRes, recipesRes, productsRes, tripsRes, pointsRes, bookingsRes, snapshotsRes, transactionsRes] = await Promise.all([
+  const [pagesRes, databasesRes, rowsRes, booksRes, coursesRes, projectsRes, tasksRes, recipesRes, productsRes, tripsRes, pointsRes, bookingsRes, snapshotsRes, transactions] = await Promise.all([
     supabase
       .from("pages")
       .select("id, title, deleted_at, template_key, parent_id, row_id")
@@ -1412,22 +1414,25 @@ export async function loadTrash(): Promise<({ ok: true } & TrashData) | Failure>
       .eq("user_id", user.id)
       .order("deleted_at", { ascending: false })
       .limit(500),
-    // Only of trips: the other entries come from the old Money module and have no screen to return to
-    supabase
-      .from("money_transactions")
-      .select("id, description, amount, deleted_at, trips!inner(title, deleted_at), trip_bookings(deleted_at), trip_points(deleted_at)")
-      .eq("user_id", user.id)
-      .not("deleted_at", "is", null)
-      .order("deleted_at", { ascending: false })
-      .limit(500),
+    // "Opróżnij kosz" erases exactly these, however many: without renewals, which the subscription would save again
+    readAllPages((first, last) =>
+      supabase
+        .from("money_transactions")
+        .select("id, kind, description, amount, deleted_at, money_categories(name), trips(title, deleted_at), trip_bookings(deleted_at), trip_points(deleted_at)")
+        .eq("user_id", user.id)
+        .not("deleted_at", "is", null)
+        .is("renewal_date", null)
+        .order("deleted_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(first, last),
+    ).catch(() => null),
   ]);
-  if (pagesRes.error || databasesRes.error || rowsRes.error || booksRes.error || coursesRes.error) return { ok: false, message: SAVE_ERROR };
+  if (pagesRes.error || databasesRes.error || rowsRes.error || booksRes.error || coursesRes.error || !transactions) return { ok: false, message: SAVE_ERROR };
   // An error in the other modules hides only their entries
   for (const res of [projectsRes, tasksRes]) if (res.error) console.error("Kosz: nie udało się wczytać Projektów", res.error);
   for (const res of [recipesRes, productsRes]) if (res.error) console.error("Kosz: nie udało się wczytać Odżywiania", res.error);
   for (const res of [tripsRes, pointsRes, bookingsRes]) if (res.error) console.error("Kosz: nie udało się wczytać Podróży", res.error);
   if (snapshotsRes.error) console.error("Kosz: nie udało się wczytać nawyków i bloków", snapshotsRes.error);
-  if (transactionsRes.error) console.error("Kosz: nie udało się wczytać wydatków wyjazdów", transactionsRes.error);
   const snapshots = (snapshotsRes.data ?? []) as unknown as {
     id: string; kind: string; title: string; detail: string; inside: number; deleted_at: string; start: string | null; duration: string | null; recurrence: unknown;
   }[];
@@ -1545,14 +1550,19 @@ export async function loadTrash(): Promise<({ ok: true } & TrashData) | Failure>
         deletedAt: m.deleted_at,
       })),
     // A payment deleted with a trip, booking or point returns with it, so it has no entry of its own
-    transactions: (transactionsRes.data ?? [])
+    transactions: transactions
       .filter((t) => [t.trips, t.trip_bookings, t.trip_points].every((parent) => parent?.deleted_at !== t.deleted_at))
-      .map((t) => ({
-        id: t.id,
-        title: t.description.trim() || "Wydatek",
-        amount: t.amount,
-        trip: t.trips.title,
-        deletedAt: t.deleted_at ?? "",
-      })),
+      .map((t) => {
+        const label = { expense: "Wydatek", income: "Przychód", transfer: "Przelew", correction: "Korekta salda" }[t.kind as "expense"] ?? "Transakcja";
+        return {
+          id: t.id,
+          title: t.description.trim() || label,
+          label,
+          amount: t.amount,
+          category: t.money_categories?.name ?? null,
+          trip: t.trips?.title ?? null,
+          deletedAt: t.deleted_at ?? "",
+        };
+      }),
   };
 }

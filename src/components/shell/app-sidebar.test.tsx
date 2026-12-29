@@ -127,7 +127,7 @@ describe("AppSidebar", () => {
       within(nav).getByText("Ulubione"),
       within(nav).getByRole("link", { name: "Ulubiona" }),
       within(nav).getByText("Moduły"),
-      within(nav).getByRole("link", { name: "Subskrypcje" }),
+      within(nav).getByRole("link", { name: "Wydatki" }),
       within(nav).getByRole("link", { name: "Hasła" }),
       within(nav).getByRole("link", { name: "Nauka" }),
       within(nav).getByRole("link", { name: "Projekty" }),
@@ -148,7 +148,7 @@ describe("AppSidebar", () => {
     expect(within(nav).getByRole("link", { name: "Dziś" })).toHaveAttribute("data-sidebar", "menu-button");
     expect(within(nav).getByRole("button", { name: /Szukaj/ })).toHaveClass("h-[34px]", "border", "border-[#ececef]");
     expect(within(nav).getByRole("link", { name: "Dziś" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Subskrypcje" })).toHaveAttribute("href", "/subskrypcje");
+    expect(within(nav).getByRole("link", { name: "Wydatki" })).toHaveAttribute("href", "/wydatki");
     expect(within(nav).getByRole("link", { name: "Hasła" })).toHaveAttribute("href", "/hasla");
     expect(within(nav).getByRole("link", { name: "Nauka" })).toHaveAttribute("href", "/nauka");
     expect(within(nav).getByRole("link", { name: "Projekty" })).toHaveAttribute("href", "/projekty");
@@ -230,7 +230,7 @@ describe("AppSidebar", () => {
     expect(screen.getByRole("link", { name: "Podróże 2" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Odżywianie 6" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sport" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Subskrypcje" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Wydatki" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Filmy" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Pusta" })).toBeInTheDocument();
   });
@@ -762,7 +762,7 @@ describe("AppSidebar", () => {
       ["Projekty", "/projekty"],
       ["Podróże", "/podroze"],
       ["Odżywianie", "/odzywianie"],
-      ["Subskrypcje", "/subskrypcje"],
+      ["Wydatki", "/wydatki"],
     ]) {
       const link = within(rail).getByRole("link", { name });
       expect(link).toHaveAttribute("href", href);
@@ -770,7 +770,7 @@ describe("AppSidebar", () => {
     act(() => within(rail).getByRole("link", { name: "Kalendarz" }).focus());
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Kalendarz");
     inOrder(
-      within(rail).getByRole("link", { name: "Subskrypcje" }),
+      within(rail).getByRole("link", { name: "Wydatki" }),
       within(rail).getByRole("link", { name: "Hasła" }),
       within(rail).getByRole("link", { name: "Nauka" }),
       within(rail).getByRole("link", { name: "Projekty" }),

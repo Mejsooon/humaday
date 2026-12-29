@@ -249,7 +249,7 @@ export function TrashView({
               <span className="kk-12">:: kosz · pusty</span>
               <b className="font-[family-name:var(--font-dm-sans)] text-lg font-medium">Nic tu nie leży</b>
               <span className="max-w-[430px] text-[13.5px] leading-5 text-[#52525b]">
-                Usunięte nawyki, subskrypcje, zadania i wiersze stron trafią tutaj na 30 dni. Do tego czasu przywrócisz je jednym kliknięciem.
+                Usunięte nawyki, wydatki, zadania i wiersze stron trafią tutaj na 30 dni. Do tego czasu przywrócisz je jednym kliknięciem.
               </span>
             </div>
           ) : (

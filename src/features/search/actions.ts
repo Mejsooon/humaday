@@ -307,11 +307,10 @@ export async function searchAll(q: string): Promise<SearchResult> {
   const rowItems: SearchItem[] = [];
   const moduleItems: SearchItem[] = [];
   const pageItems: SearchItem[] = [];
-  // Found also by "pieniądze", the name of this module until 2026-12-29
   const moneyHidden = fields.some(({ page_blocks: { pages: p } }) => p.is_system && p.template_key === "subscriptions" && p.hidden);
-  if ((!moneyHidden && "pieniadze".includes(foldText(query))) || (pagesResult.data ?? []).some((p) => p.is_system && p.template_key === "subscriptions")) {
-    moduleItems.push({ title: "Subskrypcje", meta: "moduł", href: "/subskrypcje" });
-  }
+  // "pieniądze" is the former name of the module
+  if (!moneyHidden && ["wydatki", "pieniadze"].some((name) => name.includes(foldText(query)))) moduleItems.push({ title: "Wydatki", meta: "moduł", href: "/wydatki" });
+  if ((pagesResult.data ?? []).some((p) => p.is_system && p.template_key === "subscriptions")) moduleItems.push({ title: "Subskrypcje", meta: "Wydatki", href: "/subskrypcje" });
   if (matchesLearn) moduleItems.push({ title: "Nauka", meta: learnCount > 0 ? `${learnCount} w toku` : "moduł", href: "/nauka" });
   if (matchesProjects)
     moduleItems.push({

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { Kpi } from "@/components/kpi-row";
-import { formatMoney, parseAmount, subsKpis, type MoneyData } from "./model";
+import { formatMoney, monthKpis, monthStats, parseAmount, subsKpis, type MoneyData } from "./model";
 import { readSubscriptions } from "./subscriptions";
-import { FIELDS, moneyData, SUB_ROWS, TIME_ZONE } from "./test-data";
+import { FIELDS, moneyData, monthData, octoberData, SUB_ROWS, TIME_ZONE } from "./test-data";
 
 const t = (s: string) => s.replace(/ /g, " ");
 const cards = (r: Kpi[]) => r.map((x) => t(`${x.name}: ${x.value} | ${x.text}`));
@@ -19,6 +19,24 @@ describe("amounts", () => {
   it("parseAmount", () => {
     expect(["1 234,5", "1 234,56", "-12.50", "−3", "0", "19,99"].map(parseAmount)).toEqual([123450, 123456, -1250, -300, 0, 1999]);
     expect(["1e3", "", "1,234", "abc", "-", "1.234,56"].map(parseAmount)).toEqual([null, null, null, null, null, null]);
+  });
+});
+
+describe("month", () => {
+  it("the sum counts every expense once, renewals and trips included", () => {
+    const s = monthStats(monthData());
+    expect([s.spent, s.ordinary, s.fixed, s.trips]).toEqual([289687, 78390, 34397, 176900]);
+    expect(s.ordinary + s.fixed + s.trips).toBe(s.spent);
+    expect(s.byCategory.reduce((sum, c) => sum + c.spent, 0)).toBe(s.spent);
+    expect(monthStats(octoberData()).spent).toBe(260406);
+  });
+
+  it("compares ordinary expenses with the same days of the month before, and a past month with the whole one", () => {
+    const s = monthStats(monthData());
+    expect(s.comparedTo).toBe("2026-10-17");
+    // On the 31st a shorter month is compared whole
+    expect(monthStats(monthData({ today: "2026-12-31", month: "2026-12" })).comparedTo).toBe("2026-11-30");
+    expect(monthKpis(monthData(), s)).toHaveLength(4);
   });
 });
 

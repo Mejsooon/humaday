@@ -50,6 +50,13 @@ describe("trash: actions", () => {
     expect(saved.update).toHaveBeenCalledWith(change);
   });
 
+  it("an expense of a deleted trip comes back as one of the month, so erasing the trip does not take it", async () => {
+    const saved = fakeTable({ data: null, error: null });
+    from.mockReturnValueOnce(fakeTable({ data: { point_id: null, trips: { deleted_at: "2026-11-01" } }, error: null })).mockReturnValueOnce(saved);
+    expect(await restoreTransaction(ID)).toEqual({ ok: true });
+    expect(saved.update).toHaveBeenCalledWith({ deleted_at: null, outside: false });
+  });
+
   it("emptyTrash requires an ISO moment", async () => {
     expect((await emptyTrash("wczoraj")).ok).toBe(false);
     expect(rpc).not.toHaveBeenCalled();

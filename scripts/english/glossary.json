@@ -43,7 +43,11 @@
     "vitest.setup.ts"
   ],
   "keep": {
+    "src/app/(app)/wydatki/page.tsx": [
+      "miesiac"
+    ],
     "src/features/assistant/ask/pick-place.ts": [
+      "wydatki",
       "subskrypcje",
       "dzis",
       "kalendarz",

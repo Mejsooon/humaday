@@ -60,6 +60,7 @@ async function loadAndSyncRenewals(supabase: SupabaseClient<Database>, userId: s
 
 function refresh() {
   revalidatePath("/subskrypcje");
+  revalidatePath("/wydatki");
   revalidatePath("/dzis");
   revalidatePath("/kalendarz");
   // the counter in the sidebar

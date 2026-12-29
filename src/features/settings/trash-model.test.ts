@@ -19,7 +19,11 @@ const data: TrashData = {
     { id: "k1", title: "Basen", category: "Sport", inside: 0, start: "2026-11-14T18:00:00", durationMin: 60, series: false, deletedAt: "2026-12-05T10:00:00Z" },
     { id: "k2", title: "Rutyna", category: "", inside: 3, start: "2026-11-14T07:00:00", durationMin: 30, series: true, deletedAt: "2026-12-04T10:00:00Z" },
   ],
-  transactions: [{ id: "t", title: "Hotel", amount: 1038, trip: "Lizbona", deletedAt: "2026-12-03T10:00:00Z" }],
+  transactions: [
+    { id: "t", title: "Hotel", label: "Wydatek", amount: 1038, category: "Podróże", trip: "Lizbona", deletedAt: "2026-12-03T10:00:00Z" },
+    { id: "t2", title: "Kawa", label: "Wydatek", amount: 17, category: "Rozrywka", trip: null, deletedAt: "2026-12-11T10:00:00Z" },
+    { id: "t3", title: "Stypendium", label: "Przychód", amount: 900, category: null, trip: null, deletedAt: "2026-12-12T10:00:00Z" },
+  ],
 };
 
 describe("trash: model", () => {
@@ -27,7 +31,7 @@ describe("trash: model", () => {
   const note = (id: string) => items.find((i) => i.id === id);
 
   it("orders from the soonest to disappear and assigns module rows to their modules", () => {
-    expect(items.map((i) => i.id)).toEqual(["n", "t", "k2", "k1", "w3", "w2", "w1", "b", "s"]);
+    expect(items.map((i) => i.id)).toEqual(["n", "t", "k2", "k1", "w3", "w2", "w1", "b", "s", "t2", "t3"]);
     expect(note("w2")?.module).toBe("hasla");
     expect(note("w3")?.module).toBe("pieniadze");
     expect(note("w1")).toMatchObject({ module: "strony", detail: "Wiersz · Strona · Pluginy" });
@@ -39,12 +43,14 @@ describe("trash: model", () => {
     expect(note("k1")).toMatchObject({ title: "Basen · 14.11, 18:00–19:00", detail: "Blok w Kalendarzu · Sport" });
     expect(note("k2")).toMatchObject({ title: "Rutyna · cykliczny, 07:00–07:30", detail: "Blok w Kalendarzu · 3 zadania" });
     expect(note("t")?.detail).toBe("Wydatek · 1 038,00 zł · Podróż · Lizbona");
+    expect(note("t2")).toMatchObject({ module: "pieniadze", detail: "Wydatek · 17,00 zł · Rozrywka" });
+    expect(note("t3")).toMatchObject({ module: "pieniadze", detail: "Przychód · 900,00 zł" });
   });
 
   it("filters by module and text, and the tabs have only modules with items", () => {
     expect(filterTrash(items, { module: "kalendarz", logEntry: "" })).toHaveLength(2);
     expect(filterTrash(items, { module: "all", logEntry: " lizBONA " }).map((i) => i.id)).toEqual(["t"]);
-    expect(trashTabs(items).map((tab) => `${tab.module}:${tab.count}`)).toEqual(["nawyki:1", "kalendarz:2", "pieniadze:1", "hasla:1", "podroze:1", "strony:3"]);
+    expect(trashTabs(items).map((tab) => `${tab.module}:${tab.count}`)).toEqual(["nawyki:1", "kalendarz:2", "pieniadze:3", "hasla:1", "podroze:1", "strony:3"]);
   });
 
   it("counts the days until an item disappears", () => {

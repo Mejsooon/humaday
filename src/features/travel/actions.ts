@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
+import { defaultAccount } from "@/features/money/default-account";
 import { SAVE_ERROR } from "@/features/pages/messages";
 import { limitResult, type LimitKind } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
@@ -81,6 +82,8 @@ function refresh() {
   revalidatePath("/kalendarz");
   revalidatePath("/dzis");
   revalidatePath("/ustawienia/kosz");
+  // Payments of trips are among the expenses of the month
+  revalidatePath("/wydatki");
 }
 
 // `write` returns an error, or null on success. The state read before it becomes the undo.
@@ -443,16 +446,12 @@ const toDbPayment = (p: TripPayment, existing: TripPayment[]) => ({
   description: p.description,
 });
 
-// The database needs both on every expense; nobody chooses an account any more, so it is always the default one
+// The database needs both on every expense
 async function accountAndCategory(supabase: Db, userId: string, today: IsoDate) {
-  const start = await supabase.rpc("ensure_money", { p_month: `${today.slice(0, 7)}-01` });
-  const [settings, category] = await Promise.all([
-    supabase.from("money_settings").select("default_account_id").eq("user_id", userId).maybeSingle(),
-    supabase.from("money_categories").select("id").eq("user_id", userId).eq("system_key", "trip").is("deleted_at", null).maybeSingle(),
-  ]);
-  const error = start.error ?? settings.error ?? category.error;
+  const account = await defaultAccount(supabase, userId, today);
+  const { data, error } = await supabase.from("money_categories").select("id").eq("user_id", userId).eq("system_key", "trip").is("deleted_at", null).maybeSingle();
   if (error) throw new Error(error.message);
-  return { account: settings.data?.default_account_id ?? null, category: category.data?.id ?? null };
+  return { account, category: data?.id ?? null };
 }
 
 export async function saveBooking(tripId: string, input: BookingInput): Promise<TripResult> {

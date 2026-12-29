@@ -35,7 +35,7 @@ import { applyRecord, isRecordDone, isRecordOp, readRecord, similarRecords, undo
 import type { Schedule, Slot } from "./targets";
 
 // Undoing an action of the app writes rows, so it has to refresh the screens by itself
-const REFRESHED = ["/dzis", "/kalendarz", "/sport", "/nawyki", "/projekty", "/subskrypcje", "/nauka", "/podroze", "/odzywianie", "/ustawienia/kosz"];
+const REFRESHED = ["/dzis", "/kalendarz", "/sport", "/nawyki", "/projekty", "/wydatki", "/subskrypcje", "/nauka", "/podroze", "/odzywianie", "/ustawienia/kosz"];
 
 // projects: only for a set of reads without a write in between, so that ten tasks of one project read it once
 export type Env = { supabase: Db; userId: string; clock: SportClock; projects?: Map<string, Promise<Project | null>> };

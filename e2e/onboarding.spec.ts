@@ -37,7 +37,7 @@ test.describe("onboarding", () => {
     // Playwright does not click a button with aria-disabled, so press Enter in the field
     await visible(page.getByLabel("Mów mi")).press("Enter");
     await expect(page.getByText("Wybierz co najmniej jedną rzecz.")).toBeVisible();
-    for (const goal of ["Regularnie trenować", "Uczyć się i więcej czytać", "Kończyć swoje projekty", "Pilnować subskrypcji"])
+    for (const goal of ["Regularnie trenować", "Uczyć się i więcej czytać", "Kończyć swoje projekty", "Wiedzieć, na co idą pieniądze"])
       await page.getByRole("checkbox", { name: goal }).click();
     await page.getByRole("checkbox", { name: "Jeść lepiej" }).click();
     await expect(page.getByRole("checkbox", { name: "Jeść lepiej" })).toHaveAttribute("aria-checked", "false");

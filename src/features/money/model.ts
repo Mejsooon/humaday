@@ -4,7 +4,7 @@ import { formatDatePl, type IsoDate } from "@/components/controls/calendar-math"
 import { MONTHS_GENITIVE } from "@/features/calendar/pl";
 import { addDays } from "@/features/calendar/view-range";
 import { plPlural } from "@/features/sport/model";
-import { locative } from "@/features/sport/stats-model";
+import { locative, monthNameOf } from "@/features/sport/stats-model";
 import { monthBounds } from "@/features/today/model";
 import { renewalsBetween, subscriptionFields, subsTotals, type Subscription, type SubscriptionsData } from "./subscriptions";
 
@@ -19,6 +19,58 @@ export type MoneyData = {
   paidThisMonth: number;
   subs: SubscriptionsData;
 };
+
+export type Category = { id: string; name: string; color: string; system: "fixed" | "trip" | "other" | null };
+// An expense. Renewals and payments of trips are among them, once each: their own screens write them, so here they can
+// only be looked at (a renewal can also be deleted).
+export type Expense = {
+  id: string;
+  date: IsoDate;
+  description: string;
+  // negative only for a refund of a trip
+  amount: number;
+  categoryId: string | null;
+  source: "own" | "renewal" | "trip";
+  trip: { id: string; title: string } | null;
+};
+export type MonthData = MoneyData & {
+  // "RRRR-MM"
+  month: string;
+  firstMonth: string;
+  categories: Category[];
+  // newest first
+  expenses: Expense[];
+  // of the whole month before
+  previous: Expense[];
+  // the number of expenses of a category in all months
+  counts: Record<string, number>;
+};
+
+// The database keeps this category under its former name, "Stałe płatności"
+export const FIXED_NAME = "Subskrypcje";
+
+// In the order of the category dialog. The database keeps the older colors as keys (a check in money_categories), so a
+// category is shown in the pastel that stands for its key.
+export const CATEGORY_COLORS: { key: string; color: string; name: string }[] = [
+  { key: "#3f7350", color: "#9dbfa6", name: "zielony" },
+  { key: "#6366f1", color: "#9fb1cb", name: "niebieski" },
+  { key: "#0e7490", color: "#7fb4c2", name: "morski" },
+  { key: "#2643a8", color: "#b2aad3", name: "liliowy" },
+  { key: "#7c3aed", color: "#cbb0dd", name: "fioletowy" },
+  { key: "#be185d", color: "#dfa9c0", name: "różowy" },
+  { key: "#c2410c", color: "#e5a57f", name: "ceglany" },
+  { key: "#b45309", color: "#edc39a", name: "pomarańczowy" },
+  { key: "#a16207", color: "#dcc68a", name: "złoty" },
+  { key: "#4d7c0f", color: "#bccb95", name: "oliwkowy" },
+  { key: "#475569", color: "#a3adba", name: "grafitowy" },
+  { key: "#71717a", color: "#c4c4c8", name: "szary" },
+];
+const colorOf = (key: string) => CATEGORY_COLORS.find((c) => c.key === key);
+export const categoryColor = (key: string) => colorOf(key)?.color ?? key;
+// Colors not used yet come first
+export const freeColor = (categories: Category[]) => CATEGORY_COLORS.find(({ key }) => !categories.some((c) => c.color === key))?.key ?? "#475569";
+// "Subskrypcje" and "Podróże" are filled by their own screens, so nobody picks them for an expense
+export const isPickable = (c: Pick<Category, "system">) => c.system !== "fixed" && c.system !== "trip";
 
 export const CURRENCY_SYMBOLS: Record<string, string> = { PLN: "zł", EUR: "€", USD: "$", GBP: "£" };
 
@@ -131,3 +183,106 @@ export function subsKpis(d: MoneyData): Kpi[] {
     },
   ];
 }
+
+export const previousMonth = (month: string) => addDays(`${month}-01`, -1).slice(0, 7);
+export const nextMonth = (month: string) => addDays(monthBounds(month).to, 1).slice(0, 7);
+export const expensesText = (n: number) => plPlural(n, "wydatek", "wydatki", "wydatków");
+export const renewalsText = (n: number) => plPlural(n, "odnowienie", "odnowienia", "odnowień");
+
+const sumOf = (list: { amount: number }[]) => list.reduce((a, x) => a + x.amount, 0);
+
+export type MonthStats = {
+  past: boolean;
+  // of the month until which the days count; in a past month its last day
+  day: number;
+  days: number;
+  spent: number;
+  // the three parts of spent
+  ordinary: number;
+  ordinaryCount: number;
+  fixed: number;
+  trips: number;
+  tripList: { title: string; amount: number }[];
+  // ordinary expenses of the month before, until the same day; the whole month when a past one is viewed
+  ordinaryBefore: number;
+  // the last day of that comparison
+  comparedTo: IsoDate;
+  // from the highest amount
+  byCategory: { category: Category; spent: number; n: number; before: number }[];
+};
+
+export function monthStats(d: MonthData): MonthStats {
+  const past = d.month < d.today.slice(0, 7);
+  const days = Number(monthBounds(d.month).to.slice(8));
+  const day = past ? days : Number(d.today.slice(8));
+  const special = new Map(d.categories.filter((c) => !isPickable(c)).map((c) => [c.id, c.system]));
+  const partOf = (list: Expense[], part: "fixed" | "trip" | undefined) => list.filter((e) => special.get(e.categoryId ?? "") === part);
+  const trips = partOf(d.expenses, "trip");
+  const ordinary = partOf(d.expenses, undefined);
+  const before = monthBounds(previousMonth(d.month));
+  // On the 31st a shorter month is compared whole
+  const sameDay = `${before.to.slice(0, 8)}${String(Math.min(day, Number(before.to.slice(8)))).padStart(2, "0")}`;
+  const comparedTo = past ? before.to : sameDay;
+  return {
+    past,
+    day,
+    days,
+    spent: sumOf(d.expenses),
+    ordinary: sumOf(ordinary),
+    ordinaryCount: ordinary.length,
+    fixed: sumOf(partOf(d.expenses, "fixed")),
+    trips: sumOf(trips),
+    tripList: [...new Set(trips.map((e) => e.trip?.title ?? "Bez wyjazdu"))].map((title) => ({ title, amount: sumOf(trips.filter((e) => (e.trip?.title ?? "Bez wyjazdu") === title)) })),
+    ordinaryBefore: sumOf(partOf(d.previous, undefined).filter((e) => e.date <= comparedTo)),
+    comparedTo,
+    byCategory: d.categories
+      .map((category) => {
+        const own = d.expenses.filter((e) => e.categoryId === category.id);
+        return { category, spent: sumOf(own), n: own.length, before: sumOf(d.previous.filter((e) => e.categoryId === category.id)) };
+      })
+      .sort((a, b) => b.spent - a.spent),
+  };
+}
+
+// From tomorrow, because today's renewal is already among the expenses
+export const renewalsLeft = (d: MonthData) => (d.month < d.today.slice(0, 7) ? [] : renewalsBetween(d.subs.subs, addDays(d.today, 1), monthBounds(d.month).to));
+
+export function monthKpis(d: MonthData, s: MonthStats): Kpi[] {
+  const money = (cents: number, dec?: 0 | 2) => formatMoney(cents, d.currency, dec);
+  const perDay = money(s.ordinary / s.day, 0);
+  const left = renewalsLeft(d);
+  const renewals = s.byCategory.find((c) => c.category.system === "fixed")?.n ?? 0;
+  const change = s.ordinaryBefore > 0 ? Math.round((s.ordinary / s.ordinaryBefore - 1) * 100) : 0;
+  const compared = s.past ? inMonth(s.comparedTo.slice(0, 7)) : `do ${Number(s.comparedTo.slice(8))} ${MONTHS_GENITIVE[Number(s.comparedTo.slice(5, 7)) - 1]}`;
+  return [
+    {
+      name: `Wydane ${inMonth(d.month)}`,
+      value: money(s.spent),
+      text: s.past ? expensesText(d.expenses.length) : `przez ${plPlural(s.day, "dzień", "dni", "dni")}`,
+      tip: { rows: [["Zwykłe wydatki", money(s.ordinary)], ["Subskrypcje", money(s.fixed)], ["Podróże", money(s.trips)]], note: "Każda kwota liczy się raz." },
+    },
+    {
+      name: "Zwykłe wydatki",
+      value: money(s.ordinary),
+      text: s.ordinaryBefore <= 0 ? `ok. ${perDay} dziennie` : change === 0 ? `tyle samo co ${compared}` : `${Math.abs(change)}% ${change > 0 ? "więcej" : "mniej"} niż ${compared}`,
+      tip: {
+        rows: [...(s.ordinaryBefore > 0 ? [["Wcześniej", money(s.ordinaryBefore)] as [string, string]] : []), ["Dziennie, około", perDay], ["Wydatków", String(s.ordinaryCount)]],
+        note: "Wszystko poza subskrypcjami i podróżami.",
+      },
+    },
+    {
+      name: "Subskrypcje",
+      value: money(s.fixed),
+      text: left.length > 0 ? `jeszcze ${money(left.reduce((a, o) => a + (o.sub.price ?? 0), 0))} do ${dayMonth(monthBounds(d.month).to)}` : renewalsText(renewals),
+      tip: { rows: left.map((o): [string, string] => [`${o.sub.name}, ${dayMonth(o.date)}`, money(o.sub.price ?? 0)]), note: "Odnowienie dopisuje się samo w dniu płatności." },
+    },
+    {
+      name: "Podróże",
+      value: money(s.trips),
+      text: s.tripList.length > 0 ? s.tripList.map((t) => t.title).join(", ") : "bez wydatków z wyjazdów",
+      tip: { rows: s.tripList.map((t): [string, string] => [t.title, money(t.amount)]), note: "Zapłacone rezerwacje, punkty planu i wydatki wyjazdu, w dniu zapłaty." },
+    },
+  ];
+}
+
+export const monthTitle = (month: string) => monthNameOf(`${month}-01`);

@@ -1,6 +1,6 @@
-// Test data from the CMMoneySubs mockup (today = 17.11.2026)
+// Test data from the CMMoneySubs and CMMoney mockups (today = 17.11.2026)
 import type { PageField } from "@/features/pages/fields";
-import type { MoneyData } from "./model";
+import { CATEGORY_COLORS, type Category, type Expense, type MoneyData, type MonthData } from "./model";
 import { readSubscriptions, type SubscriptionRow } from "./subscriptions";
 
 export const TODAY = "2026-11-17";
@@ -63,3 +63,51 @@ export function moneyData(o: Partial<MoneyData> = {}): MoneyData {
     ...o,
   };
 }
+
+const system = { fixed: "fixed", trip: "trip", other: "other" } as Record<string, Category["system"]>;
+export const CATEGORIES: Category[] = (
+  [
+    ["food", "Jedzenie i zakupy", "#9dbfa6"],
+    ["home", "Dom i kosmetyki", "#bccb95"],
+    ["transport", "Transport", "#b2aad3"],
+    ["fun", "Rozrywka", "#edc39a"],
+    ["sport", "Sport i zdrowie", "#e5a57f"],
+    ["study", "Studia", "#9fb1cb"],
+    ["fixed", "Subskrypcje", "#dcc68a"],
+    ["trip", "Podróże", "#7fb4c2"],
+    ["other", "Inne", "#c4c4c8"],
+  ] as const
+).map(([id, name, shown]) => ({ id, name, color: CATEGORY_COLORS.find((c) => c.color === shown)!.key, system: system[id] ?? null }));
+
+// SEED and FIX from the CMMoney mockup: day, description, category, amount, trip
+type Seed = [day: number, description: string, categoryId: string, amount: number, trip?: string];
+const RENEWALS: Seed[] = [[1, "Siłownia — karnet", "fixed", 129], [2, "Spotify", "fixed", 23.99], [5, "Microsoft 365", "fixed", 99], [8, "Canva Pro", "fixed", 40], [12, "Google One 2 TB", "fixed", 46.99], [15, "iCloud+", "fixed", 4.99]];
+const NOVEMBER: Seed[] = [
+  [17, "Biedronka", "food", 86.4], [16, "Kino, Diuna", "fun", 38], [14, "Lidl", "food", 142.7], [12, "Pizza ze znajomymi", "fun", 58], [11, "Bilet miesięczny MPK", "transport", 99], [8, "Książka do matematyki", "study", 64], [6, "Orlen", "transport", 83],
+  [5, "Żabka", "food", 24.5], [3, "Biedronka", "food", 118.3], [2, "Escape room", "fun", 70], [16, "Karta SIM", "trip", 39, "Lizbona"], [14, "Lot WAW ⇄ LIS · TAP", "trip", 1380, "Lizbona"], [14, "Casa Alfama, zaliczka", "trip", 300, "Lizbona"], [14, "Ubezpieczenie podróżne", "trip", 50, "Lizbona"],
+];
+const OCTOBER: Seed[] = [
+  [30, "Biedronka", "food", 112.3], [31, "Halloween, przebranie", "fun", 65], [24, "Koncert", "fun", 120], [23, "Lidl", "food", 143.5], [20, "Orlen", "transport", 91], [17, "Biedronka", "food", 98.9], [14, "Buty do biegania, dopłata", "sport", 139], [13, "Żabka", "food", 31.4],
+  [12, "Środki czystości", "home", 46.2], [10, "Kino", "fun", 42], [9, "Lidl", "food", 156.2], [11, "Gdańsk, jedzenie i wstępy", "trip", 240, "Gdańsk"], [5, "Pociąg i hostel, Gdańsk", "trip", 620, "Gdańsk"], [6, "Bilet miesięczny MPK", "transport", 99], [5, "Skrypty na studia", "study", 58], [3, "Biedronka", "food", 124.6],
+];
+const expenses = (month: string, seeds: Seed[]): Expense[] =>
+  seeds
+    .map(([day, description, categoryId, amount, trip], i): Expense => ({
+      id: `${month}-${i}`,
+      date: `${month}-${String(day).padStart(2, "0")}`,
+      description,
+      amount: Math.round(amount * 100),
+      categoryId,
+      source: categoryId === "fixed" ? "renewal" : trip ? "trip" : "own",
+      trip: trip ? { id: trip, title: trip } : null,
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+const PREVIOUS = expenses("2026-10", [...OCTOBER, ...RENEWALS, [18, "Netflix", "fixed", 43], [24, "YouTube Premium", "fixed", 29.99]]);
+
+export function monthData(o: Partial<MonthData> = {}): MonthData {
+  const current = expenses("2026-11", [...NOVEMBER, ...RENEWALS]);
+  const counts: Record<string, number> = {};
+  for (const e of [...current, ...PREVIOUS]) counts[e.categoryId!] = (counts[e.categoryId!] ?? 0) + 1;
+  return { ...moneyData(), month: "2026-11", firstMonth: "2026-10", categories: CATEGORIES, expenses: current, previous: PREVIOUS, counts, ...o };
+}
+export const octoberData = () => monthData({ month: "2026-10", expenses: PREVIOUS, previous: [] });

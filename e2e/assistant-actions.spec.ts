@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { askAssistant, openAssistantAccount } from "./helpers/assistant";
 import { shiftDate } from "./helpers/habits";
+import { openMonth } from "./helpers/pages";
 import { weekdayOf } from "./helpers/sport";
 import { expect, test } from "./helpers/test";
 
@@ -100,11 +101,23 @@ test.describe("assistant: actions of the app", () => {
     await act([["delete_project", { id: project, loseTasks: true }]]);
   });
 
+  test("expenses and categories", async ({ page }, info) => {
+    const { act, ref, today } = await openAccount(page, info);
+    await openMonth(page);
+    await act([["save_category", { name: "Zwierzęta", color: "różowy" }]], { keep: true });
+    // One dictated message
+    await act([["save_transaction", { amount: 120, name: "Karma", category: "Zwierzęta" }], ["save_transaction", { amount: 32.5, name: "Taksówka", category: "Inne", date: shiftDate(today, -1) }]], { keep: true });
+    const food = await ref("money_transactions", "description", "Karma");
+    await act([["save_transaction", { id: food, amount: 99.99, category: "Inne" }]]);
+    await act([["delete_transaction", { ids: [food] }]]);
+    const pets = await ref("money_categories", "name", "Zwierzęta");
+    await act([["save_category", { id: pets, name: "Pies" }]]);
+    await act([["delete_category", { id: pets, to: "Inne" }]]);
+  });
+
   test("subscriptions and learning", async ({ page }, info) => {
     const { act, ref, nextWeek } = await openAccount(page, info);
-    await page.goto("/subskrypcje");
-    // The bar and the page heading both have a level 1 heading
-    await expect(page.getByRole("heading", { level: 1, name: /^Subskrypcje/ })).toBeVisible();
+    await openMonth(page);
     await act([["save_subscription", { name: "Spotify", price: 23.99, next: nextWeek }]]);
 
     await act([["save_course", { title: "Statystyka", status: "active", lessons: ["Średnia", "Rozkłady", "Testy"], terms: [{ name: "Egzamin", date: nextWeek, start: "10:00" }] }]], { keep: true });
@@ -119,6 +132,8 @@ test.describe("assistant: actions of the app", () => {
 
   test("travel and food", async ({ page }, info) => {
     const { act, ref, today, tomorrow } = await openAccount(page, info);
+    // The first payment would add the default categories, which "Cofnij" does not take back
+    await openMonth(page);
     // A series that the trip takes out of the plan, also on a day that has passed
     await act([["new_block", { title: "Trening języka", date: shiftDate(today, -3), start: "19:00", minutes: 60, repeat: "daily" }]], { keep: true });
     await act([["save_trip", { title: "Praga", country: "Czechy", start: today, end: shiftDate(today, 3), budget: 2000, template: "city", points: [{ title: "Zamek", date: tomorrow, start: "10:00", cost: 50 }], packing: [] }]], { keep: true });

@@ -1,7 +1,7 @@
 // Modules the user adds to the account (profiles.modules). Every account has Today, Calendar, Sport, Habits and
 // Passwords.
 export const ACCOUNT_MODULES = [
-  { key: "pieniadze", label: "Subskrypcje", href: "/subskrypcje", about: "Stałe płatności i przypomnienia" },
+  { key: "pieniadze", label: "Wydatki", href: "/wydatki", about: "Na co idą pieniądze i subskrypcje" },
   { key: "nauka", label: "Nauka", href: "/nauka", about: "Książki i kursy" },
   { key: "projekty", label: "Projekty", href: "/projekty", about: "Kamienie, zadania i terminy" },
   { key: "podroze", label: "Podróże", href: "/podroze", about: "Plan, rezerwacje i budżet wyjazdu" },
@@ -13,7 +13,9 @@ export const MODULE_KEYS: AccountModule[] = ACCOUNT_MODULES.map((m) => m.key);
 
 // null = the address is outside these modules
 export function moduleOfHref(href: string): AccountModule | null {
-  return ACCOUNT_MODULES.find((m) => href === m.href || href.startsWith(`${m.href}/`) || href.startsWith(`${m.href}?`))?.key ?? null;
+  const at = (base: string) => href === base || href.startsWith(`${base}/`) || href.startsWith(`${base}?`);
+  // The second view of this module has an address of its own
+  return ACCOUNT_MODULES.find((m) => at(m.href) || (m.key === "pieniadze" && at("/subskrypcje")))?.key ?? null;
 }
 
 export function hrefAllowed(href: string, modules: readonly AccountModule[]): boolean {

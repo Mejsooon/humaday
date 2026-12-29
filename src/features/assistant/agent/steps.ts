@@ -16,7 +16,7 @@ const READS: Record<SourceKey, string> = {
   sport: "Sprawdzam Twoje treningi",
   sleep: "Sprawdzam Twój sen",
   habits: "Patrzę na Twoje nawyki",
-  money: "Sprawdzam Twoje subskrypcje",
+  money: "Sprawdzam Twoje wydatki",
   learn: "Przeglądam Twoje kursy i książki",
   travel: "Sprawdzam Twoje wyjazdy",
   food: "Sprawdzam Twoje jedzenie i cel kalorii",

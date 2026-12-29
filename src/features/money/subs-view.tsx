@@ -23,6 +23,7 @@ import { plPlural } from "@/features/sport/model";
 import { SAVE_ERROR, BTN, FERR, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
 import { formatMoney, subsKpis, type MoneyData } from "./model";
+import { MoneySwitch } from "./readouts";
 import { NO_FILTER, SubsList, type SubsViewMode } from "./subs-list";
 import { SubsPanels } from "./subs-panels";
 import { SubscriptionDialog } from "./subscription-dialog";
@@ -134,6 +135,8 @@ export function SubsView({
       <ModuleHeader
         ask
         title="Subskrypcje"
+        webParent="Wydatki"
+        webParentHref="/wydatki"
         webAction={
           <>
             <Button variant="outline" className="gap-1.5 border-black/10 bg-white has-[>svg]:px-4" onClick={() => setImportCsv(true)}>
@@ -149,7 +152,7 @@ export function SubsView({
       />
 
       <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
-        <PageHeading label="01 · Subskrypcje · stałe płatności" title="Subskrypcje" after="stałe płatności" spaceBelow>
+        <PageHeading label="01 · Wydatki · stałe płatności" title="Wydatki" after="subskrypcje" spaceBelow>
           <SubsPanels
             data={data}
             onPause={(x) => void change(x, () => setSubscriptionActive(x.rowId, false), `Wstrzymano „${x.name}”`)}
@@ -158,6 +161,7 @@ export function SubsView({
               changeView("table");
             }}
           />
+          <MoneySwitch active="subscriptions" />
         </PageHeading>
 
         <div className={cn("[animation-delay:40ms]", ENTRANCE)}>

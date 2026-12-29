@@ -18,7 +18,7 @@ export const GOALS = [
   { key: "sleep", title: "Lepiej spać", area: "Nawyki i sen", module: null },
   { key: "learn", title: "Uczyć się i więcej czytać", area: "Nauka", module: "nauka" },
   { key: "proj", title: "Kończyć swoje projekty", area: "Projekty", module: "projekty" },
-  { key: "money", title: "Pilnować subskrypcji", area: "Subskrypcje", module: "pieniadze" },
+  { key: "money", title: "Wiedzieć, na co idą pieniądze", area: "Wydatki", module: "pieniadze" },
   { key: "food", title: "Jeść lepiej", area: "Odżywianie", module: "odzywianie" },
   { key: "travel", title: "Planować wyjazdy", area: "Podróże", module: "podroze" },
   { key: "pass", title: "Uporządkować hasła", area: "Hasła", module: null },
@@ -76,7 +76,7 @@ export function suggestions(goals: readonly GoalKey[], sports: readonly Sport[],
   if (has("learn")) list.push({ title: "Czytanie", category: "Nauka", duration: 30, at: 20 * 60 + 30 });
   if (has("proj")) list.push({ title: "Mój projekt", category: "Projekty", duration: 90, at: 16 * 60 });
   if (has("food")) list.push({ title: "Obiad", category: "Zdrowie", duration: 45, at: 13 * 60 + 15 });
-  if (has("money")) list.push({ title: "Przejrzeć subskrypcje", category: "Dom", duration: 15, at: 19 * 60 + 30 });
+  if (has("money")) list.push({ title: "Przejrzeć wydatki", category: "Dom", duration: 15, at: 19 * 60 + 30 });
   if (has("travel")) list.push({ title: "Plan wyjazdu", category: "Dom", duration: 30, at: 19 * 60 });
   if (has("sleep")) list.push({ title: "Wyciszenie przed snem", category: "Zdrowie", duration: 30, at: 22 * 60 });
   list.push({ title: "Spacer", category: "Zdrowie", duration: 30, at: 17 * 60 });

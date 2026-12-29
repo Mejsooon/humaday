@@ -4,7 +4,7 @@ import { workout } from "@/features/calendar/fixtures";
 import { foodData } from "@/features/food/test-data";
 import type { Entry, Meal } from "@/features/food/model";
 import { learnData } from "@/features/learn/test-data";
-import { moneyData } from "@/features/money/test-data";
+import { monthData } from "@/features/money/test-data";
 import { makeProject, makeTask, projectsData } from "@/features/projects/test-data";
 import { run, sportData } from "@/features/sport/sport-test-data";
 import { travelData } from "@/features/travel/test-data";
@@ -272,8 +272,16 @@ describe("habitsContext with little or too much data", () => {
 });
 
 describe("moneyContext", () => {
-  it("gives the sums of the module, without names", () => {
-    expect(texts(moneyContext(moneyData()))).toEqual([
+  it("gives the sums of the module, without names of expenses", () => {
+    expect(texts(moneyContext(monthData()))).toEqual([
+      "Wydane w listopadzie (1.11–17.11), razem z subskrypcjami i wyjazdami: 2 896,87 zł.",
+      "Wydane w październiku (cały miesiąc): 2 604,06 zł.",
+      "Kategoria „Podróże”: 1 769 zł (61% wydatków).",
+      "Kategoria „Jedzenie i zakupy”: 371,90 zł (13% wydatków).",
+      "Kategoria „Subskrypcje”: 343,97 zł (12% wydatków).",
+      "Kategoria „Transport”: 182 zł (6% wydatków).",
+      "Kategoria „Rozrywka”: 166 zł (6% wydatków).",
+      "Kategoria „Studia”: 64 zł (2% wydatków).",
       "Subskrypcje: 12 aktywnych, razem 517,79 zł miesięcznie (roczne rozłożone na 12 miesięcy) i 6 213,50 zł rocznie.",
       "Odnowienia w listopadzie: zapłacone 343,97 zł, do końca miesiąca jeszcze 72,99 zł.",
     ]);

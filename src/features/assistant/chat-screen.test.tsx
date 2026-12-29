@@ -56,11 +56,11 @@ describe("first run", () => {
     saveConsent.mockResolvedValue({ ok: true });
     const { rerender } = render(<ChatScreen data={first}>{null}</ChatScreen>);
     const switches = readSwitches();
-    expect(switches.map((s) => s.getAttribute("aria-label"))).toEqual(["Kalendarz i Dziś", "Projekty", "Sport", "Nawyki i sen", "Subskrypcje"].map((name) => `Może czytać: ${name}`));
+    expect(switches.map((s) => s.getAttribute("aria-label"))).toEqual(["Kalendarz i Dziś", "Projekty", "Sport", "Nawyki i sen", "Wydatki"].map((name) => `Może czytać: ${name}`));
     for (const s of switches) expect(s).not.toBeChecked();
     expect(screen.queryByRole("textbox", { name: "Wiadomość" })).toBeNull();
 
-    await user.click(screen.getByRole("switch", { name: /Subskrypcje/ }));
+    await user.click(screen.getByRole("switch", { name: /Wydatki/ }));
     await user.click(screen.getByRole("switch", { name: /Nawyki/ }));
     expect(screen.getByText("Co może czytać · 2 z 5")).toBeInTheDocument();
     await start(user, "Zacznij");
@@ -98,7 +98,7 @@ describe("first run", () => {
     await user.click(calendar);
     expect(changes).not.toBeChecked();
     await user.click(changes);
-    await user.click(screen.getByRole("switch", { name: /Subskrypcje/ }));
+    await user.click(screen.getByRole("switch", { name: /Wydatki/ }));
     await start(user, "Zacznij");
     expect(saveConsent).toHaveBeenCalledExactlyOnceWith(["calendar", "money"], null, 10, true, false, { data: true, health: false });
   });
