@@ -22,7 +22,7 @@ Lokalnie nie ma Dockera, więc obraz buduje i wysyła GitHub Actions, uruchamian
 | `maxDuration` (`/api/mcp` 170 s, telefon 60 s) | poza Vercelem nie działa; sprawdzić, czy długie odpowiedzi nie są ucinane |
 | Zadania w tle: `pg_cron` woła adres z Vault (`rhytm_app_url`) | działają bez zmian; przy przeniesieniu zmienia się tylko adres |
 | `sharp` (zdjęcia i ikony) | w obrazie dla Linuksa; sprawdzić dodanie zdjęcia |
-
+| Vercel sam odsyła z `http` na `https` i dodaje `Strict-Transport-Security` | naprawione: robią to Worker i `next.config.ts` |
 | `/auth/confirm` i `/auth/callback` budowały pełny adres z adresu serwera | naprawione: odsyłają do samej ścieżki. Bez tego reset hasła i zmiana e-maila kończyły się na `http://0.0.0.0:3000` |
 
 ## Koszt
@@ -55,8 +55,8 @@ Pułapki: biblioteka `@cloudflare/containers` i domyślny tryb kontenerów są w
 
 - [x] Płatny plan Workers, 5 USD.
 - [x] Token API `humaday-trial` tylko do tego wdrożenia, w sekretach GitHuba. Ważny do 28.01.2027, bez dostępu do domen i DNS.
-- [ ] Sekrety projektu próbnego w GitHubie: `TRIAL_SUPABASE_SECRET_KEY` i `TRIAL_MCP_SECRET` (ten sam, co `humaday_mcp_secret` w Vault projektu próbnego).
-- [ ] W Supabase projektu próbnego: Site URL i adres powrotu na `https://humaday-trial.humaday.workers.dev`.
+- [x] Sekrety projektu próbnego w GitHubie: `TRIAL_SUPABASE_SECRET_KEY` i `TRIAL_MCP_SECRET` (ten sam, co `humaday_mcp_secret` w Vault projektu próbnego).
+- [x] W Supabase projektu próbnego: Site URL na `https://humaday-trial.humaday.workers.dev`.
 
 Wdrożenie: `gh workflow run container.yml --ref <gałąź> -f deploy=true`. Pierwsze, jeszcze bez tych sekretów, przeszło 29.12.
 
