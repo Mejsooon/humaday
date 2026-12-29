@@ -63,8 +63,11 @@ jobs:
           export RECOVERY_COOKIE_SECRET=$(printf 'recovery-cookie' | openssl dgst -sha256 -hmac "$SUPABASE_SECRET_KEY" -r | cut -d' ' -f1)
           trap 'rm -f secrets.json' EXIT
           jq -n '$ENV | {SUPABASE_SECRET_KEY, RECOVERY_COOKIE_SECRET, CRON_SECRET, MCP_SECRET, MCP_ENABLED, VAPID_PRIVATE_KEY, VAPID_SUBJECT} | map_values(gsub("^\\s+|\\s+$"; ""))' > secrets.json
+          # Not with --name: the container is named after the file, and the trial already has that one
+          sed -i 's/"name": "humaday-trial"/"name": "humaday"/' wrangler.jsonc
+          grep -q '"name": "humaday"' wrangler.jsonc
           # The routes are set in the dashboard, and a deploy leaves them alone. The schedule keeps the app awake.
-          npx --yes wrangler@4.177.0 deploy --name humaday --triggers "*/5 * * * *" --secrets-file secrets.json
+          npx --yes wrangler@4.177.0 deploy --triggers "*/5 * * * *" --secrets-file secrets.json
       - name: The app answers
         run: |
           for attempt in $(seq 60); do [ "$(curl -s -o /dev/null -w '%{http_code}' https://humaday.humaday.workers.dev/logowanie)" = 200 ] && exit 0; sleep 5; done
