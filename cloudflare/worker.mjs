@@ -84,6 +84,13 @@ const worker = {
     // One container for everyone, because Next.js keeps its cache in memory
     return apps.getByName("web").fetch(forwardRequest(request));
   },
+
+  // Only production has a schedule. It keeps the container awake, starts it again after a failure and brings in a new version.
+  async scheduled(_event, env) {
+    const response = await env.WEB_APP.jurisdiction("eu").getByName("web").fetch("http://container/sw.js");
+    await response.body?.cancel();
+    if (!response.ok) throw new Error(`The app answered ${response.status}`);
+  },
 };
 
 export default worker;
