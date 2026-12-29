@@ -109,7 +109,7 @@ html,body{margin:0;height:100%}
   <sc-if value="{{fileOn}}" hint-placeholder-val="{{false}}"><div class="dv-file dv-os" role="status"><b>Pobrane pliki</b><div><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt=""><span>Humaday-Setup.exe<br>Pobrano</span><button type="button" onClick="{{openFile}}">Otwórz plik</button></div></div></sc-if>
 
   <div class="dv-page">
-    <sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><div class="dv-sc"><dc-import name="CMTodayFlow" plan="Free" get="{{get}}" on-get="{{onGet}}" askapp="{{askapp}}" has="{{installed}}" hint-size="100%,1469px"></dc-import></div></sc-if>
+    <sc-if value="{{isDay}}" hint-placeholder-val="{{false}}"><div class="dv-sc"><dc-import name="CMTodayFlow" plan="Free" get="{{get}}" on-get="{{onGet}}" askapp="{{askapp}}" mac="{{mac}}" ask="{{askM}}" ask-at="{{askAt}}" has="{{installed}}" hint-size="100%,1469px"></dc-import></div></sc-if>
     <sc-if value="{{isAuth}}" hint-placeholder-val="{{true}}"><div class="au dx">
       <main class="af">
         <div class="af-top"><img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 30px; width: auto; display: block"><sc-if value="{{isPick}}" hint-placeholder-val="{{true}}"><button type="button" class="btn s g" onClick="{{logout}}">Wyloguj się</button></sc-if></div>
@@ -154,7 +154,7 @@ html,body{margin:0;height:100%}
   <sc-if value="{{task}}" hint-placeholder-val="{{true}}"><div class="dv-task dv-os"><button type="button" aria-pressed="{{webP}}" onClick="{{goWeb}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Przeglądarka</button><sc-if value="{{installed}}" hint-placeholder-val="{{false}}"><button type="button" aria-pressed="{{appP}}" onClick="{{goApp}}"><img src="/_blob/765b2e09f72b0ef20610d578885d78eb" alt="">Program Humaday</button></sc-if><p><b>Makieta:</b> {{tip}}</p><sc-if value="{{canNote}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{openNote}}">Otwórz notatkę</button></sc-if><button type="button" onClick="{{reset}}">Od początku</button></div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"select","options":["flow","app","web","webOut","appOut","webDraft","webFailed","webVault","appGot","appBoth","get","getDone","getMac","ask","back"],"default":"flow"},"soon":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"select","options":["flow","app","web","webOut","appOut","webDraft","webFailed","webVault","appGot","appBoth","get","getDone","getMac","ask","askMac","back"],"default":"flow"},"soon":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
 const TEXT = 'Zadania 4–7 z listy, potem powtórka wzorów na wariancję. Zapytać Olę, czy na kolokwium można mieć';
 // ta sama notatka zmieniona na obu urządzeniach: druga wersja dochodzi na końcu, z podpisem
 const BOTH = 'Zadania 4–7 z listy. Zacząć od zadania 6, jest najtrudniejsze.\n\n— Dopisane w Chrome, 16:22 —\n' + TEXT;
@@ -173,6 +173,7 @@ const START = {
   get: { view: 'web', web: 'day', app: 'login', get: 'on', installed: false, on: '16:20' },
   getDone: { view: 'web', web: 'day', app: 'login', get: 'done', installed: false, on: '16:20' },
   getMac: { view: 'web', web: 'day', app: 'login', installed: false, on: '16:20', mac: true },
+  askMac: { view: 'web', web: 'day', app: 'login', installed: false, on: '16:20', mac: true, ask0: true },
   ask: { view: 'web', web: 'day', app: 'login', installed: false, on: '16:20', ask0: true },
   back: { view: 'app', web: 'day', app: 'back', installed: true, on: '16:20', stay: 'app' },
   appOut: { view: 'app', web: 'day', app: 'out', installed: true, on: '16:50' }
@@ -221,7 +222,8 @@ class Component extends DCLogic {
     return {
       isWeb: !app, isApp: app, isDay: scr === 'day', isAuth: scr !== 'day', isBack: scr === 'back', mac: !!S.mac, win: !S.mac, isLogin: scr === 'login', isPick: scr === 'pick', isChoice: scr === 'pick' || out,
       get: app ? '' : S.get || '', onGet: (v) => S.installed && v ? set({ view: 'app' }) : set({ get: v }),
-      // na Macu jeszcze nieustalone, więc „Zapytaj” działa tam jak dotąd
+      // na Macu we Free „Zapytaj” prowadzi do połączenia z Claude albo ChatGPT, bo programu jeszcze nie ma
+      askM: S.mac && S.ask0 ? 'link' : '', askAt: S.mac && S.ask0 ? 'Nauka do kolokwium' : '',
       askapp: app || S.mac ? '' : S.ask0 ? 'open' : 'on', fileOn: !app && S.get === 'done' && !S.installed, openFile: () => set({ installed: true, view: 'app', app: 'login' }),
       c: {
         k: out ? 'wylogowano' : 'urządzenie', h: out ? 'Humaday działa teraz ' + where : 'Chcesz używać Humaday tutaj?',
