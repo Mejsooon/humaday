@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describeUserAgent } from "./user-agent";
+import { describeUserAgent, isAiApp } from "./user-agent";
 
 const CHROME_LINUX =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
@@ -14,6 +14,11 @@ const EDGE_WINDOWS =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0";
 const SAFARI_MAC =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+
+it("isAiApp: only the desktop app on Windows since 0.8.0", () => {
+  for (const version of ["0.8.0", "0.10.1", "1.0.0"]) expect(isAiApp(`${CHROME_WINDOWS} RhytmDesktop/${version}`)).toBe(true);
+  for (const ua of [null, CHROME_WINDOWS, `${CHROME_WINDOWS} RhytmDesktop/0.7.9`, `${SAFARI_MAC} RhytmDesktop/0.8.0`]) expect(isAiApp(ua)).toBe(false);
+});
 
 describe("describeUserAgent", () => {
   it("Chrome on Linux", () => {

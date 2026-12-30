@@ -21,8 +21,9 @@ import { SOURCES, type SourceKey } from "./sources";
 import type { AssistantChat } from "./use-assistant-chat";
 
 // above: the sentence over the card, which must not be repeated on it. isOld: a newer plan of this kind is further down,
-// so this one has to be opened again before it can be saved
-export type CardProps = { change: ChangeView; above: string; chat: AssistantChat; clock: ChatClock; isOld?: boolean };
+// so this one has to be opened again before it can be saved. inProgram: in the conversation of the desktop app, where a card
+// that was turned down or undone is closed
+export type CardProps = { change: ChangeView; above: string; chat: AssistantChat; clock: ChatClock; isOld?: boolean; inProgram?: boolean };
 
 export const CARD_BOX = "mt-1 overflow-hidden rounded-[10px] border border-input bg-white shadow-[0_1px_2px_rgba(0,0,0,.05)] outline-none focus-visible:shadow-focus";
 export const CARD_FOOT = "flex min-h-12 flex-wrap items-center justify-end gap-2 border-t border-border bg-[#fafaf9] py-2 pr-2.5 pl-3.5";

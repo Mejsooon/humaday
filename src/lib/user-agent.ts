@@ -5,6 +5,12 @@ export function isDesktopApp(ua: string | null): boolean {
   return ua?.includes("RhytmDesktop/") ?? false;
 }
 
+// The desktop app that can ask the AI programs of the person: on Windows since 0.8.0
+export function isAiApp(ua: string | null): boolean {
+  const [major, minor] = (ua?.split("RhytmDesktop/")[1] ?? "").split(".").map(Number);
+  return ua !== null && ua.includes("Windows") && (major > 0 || minor >= 8);
+}
+
 export function describeUserAgent(ua: string | null): {
   label: string;
   mobile: boolean;

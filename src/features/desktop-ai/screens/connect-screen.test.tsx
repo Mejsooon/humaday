@@ -1,0 +1,83 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const { connectProgram, router } = vi.hoisted(() => ({ connectProgram: vi.fn(), router: { replace: vi.fn(), refresh: vi.fn() } }));
+vi.mock("../connect-action", () => ({ connectProgram }));
+vi.mock("@/features/assistant/actions", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => router, unstable_rethrow: () => {} }));
+
+import type { AiState } from "@/lib/desktop";
+import { ConnectScreen, type ConnectData } from "./connect-screen";
+
+const moduleRow = (key: string, label: string, health: boolean) => ({ key, label, health, text: "Opis", closed: false });
+const data = { connected: false, isAdult: true, read: [], change: [], modules: [moduleRow("calendar", "Kalendarz i Dziś", false), moduleRow("sport", "Sport", true)] } as unknown as ConnectData;
+const check = vi.fn<() => Promise<AiState>>();
+const signIn = vi.fn<() => Promise<AiState>>();
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  check.mockResolvedValue("ready");
+  connectProgram.mockResolvedValue({ ok: true });
+  vi.stubGlobal("rhytmDesktop", { ai: { check, signIn } });
+});
+afterEach(() => void vi.unstubAllGlobals());
+
+const button = (name: string) => screen.getByRole("button", { name });
+const heading = (name: string) => screen.findByRole("heading", { name });
+
+it("under 18 stops before the AI is looked for and saves nothing", async () => {
+  const user = userEvent.setup();
+  render(<ConnectScreen data={{ ...data, isAdult: false }} />);
+  expect(button("Dalej")).toBeDisabled();
+  await user.click(screen.getByRole("radio", { name: "16 albo 17 lat" }));
+  await user.click(button("Dalej"));
+  await heading("Claude połączysz po 18. urodzinach");
+  expect(check).not.toHaveBeenCalled();
+  expect(connectProgram).not.toHaveBeenCalled();
+});
+
+it("does not connect without the consent to health data", async () => {
+  const user = userEvent.setup();
+  render(<ConnectScreen data={data} />);
+  await heading("Co AI może zobaczyć?");
+  expect(button("Połącz")).toBeDisabled();
+  await user.click(screen.getByRole("checkbox", { name: "Sport: zmienia" }));
+  await user.click(button("Połącz"));
+  expect(screen.getByText(/Zaznacz zgodę albo odznacz moduły/)).toBeInTheDocument();
+  expect(connectProgram).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("checkbox", { name: /Zgadzam się/ }));
+  await user.click(button("Połącz"));
+  await heading("Claude jest połączony");
+  expect(connectProgram).toHaveBeenCalledExactlyOnceWith({ read: ["sport"], change: ["sport"], health: true, adult: true });
+  expect(screen.getByRole("link", { name: "Zacznij rozmowę" })).toHaveAttribute("href", "/asystent");
+});
+
+it("logged out signs in, and an earlier connection needs no second choice", async () => {
+  check.mockResolvedValue("signed-out");
+  let signedIn!: (state: AiState) => void;
+  signIn.mockReturnValue(new Promise((resolve) => (signedIn = resolve)));
+  render(<ConnectScreen data={{ ...data, connected: true }} />);
+  await screen.findByText("Claude Code znaleziony");
+  await act(async () => signedIn("ready"));
+  await heading("Claude jest połączony");
+  expect(connectProgram).not.toHaveBeenCalled();
+});
+
+it("an answer of an earlier try does not overwrite the newer one", async () => {
+  const answers: ((state: AiState) => void)[] = [];
+  check.mockImplementation(() => new Promise((resolve) => void answers.push(resolve)));
+  const user = userEvent.setup();
+  render(<ConnectScreen data={data} />);
+  await user.click(await screen.findByRole("button", { name: "Sprawdź ponownie" }));
+  await act(async () => answers[1]("missing"));
+  await act(async () => answers[0]("ready"));
+  await heading("Nie widzę Claude Code na tym komputerze");
+});
+
+it("in a browser leaves for today", () => {
+  vi.stubGlobal("rhytmDesktop", undefined);
+  render(<ConnectScreen data={data} />);
+  expect(router.replace).toHaveBeenCalledWith("/dzis");
+});
