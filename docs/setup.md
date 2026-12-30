@@ -124,7 +124,7 @@ Wbudowana poczta Supabase ma bardzo niski limit wysyłki, dlatego podłączamy R
 
 1. Konto na https://dash.cloudflare.com z planem **Workers Paid** (kontenery nie działają na darmowym) i domeną `humaday.app`.
 2. Na GitHubie, w ustawieniach repozytorium, w **Secrets and variables** → **Actions**: `CLOUDFLARE_API_TOKEN` i `CLOUDFLARE_ACCOUNT_ID`.
-3. Tam samo w **Environments** → `cloudflare` (tylko gałąź `main`): `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `MCP_SECRET`, `MCP_ENABLED`, `VAPID_PRIVATE_KEY`. Sekret ciasteczka resetu hasła i publiczny klucz powiadomień wyliczają się same.
+3. Tam samo w **Environments** → `cloudflare` (tylko gałąź `main`): `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `MCP_SECRET`, `MCP_ENABLED`, `VAPID_PRIVATE_KEY`. Nieobowiązkowo `DESKTOP_AI_ENABLED`: identyfikatory kont po przecinku, które mają AI w programie na Windows, `1` = wszystkie, `0` = wyłączone. Usunięcie sekretu z GitHuba nie wyłącza, bo Cloudflare pamięta ostatnią wartość. Sekret ciasteczka resetu hasła i publiczny klucz powiadomień wyliczają się same.
 4. Publiczne wartości (adresy, Publishable key, Site Key) są w `.github/workflows/deploy.yml`. Są wbudowywane w aplikację podczas budowania, więc ich zmiana wymaga nowego wdrożenia.
 5. Wdrożenie rusza samo po zielonym CI na `main` (`deploy.yml`) i trwa około 5 minut. Ręcznie: **Actions** → **Deploy** → **Run workflow**. Ruch kieruje do aplikacji trasa `humaday.app/*` do Workera `humaday`.
 6. Połącz bazę. W terminalu w folderze projektu:
