@@ -134,14 +134,14 @@ body.ak-on main [role="tooltip"]{display:none!important}
     <sc-if value="{{web}}" hint-placeholder-val="{{false}}"><div class="ak-b">
       <div class="ak-in" style="margin: 0"><textarea id="ak-q" rows="2" placeholder="O co zapytać albo co zmienić?" aria-label="Pytanie albo prośba" value="{{q}}" onInput="{{onQ}}" onKeyDown="{{qKey}}" style="height: 60px; padding-bottom: 10px"></textarea></div>
       <div class="ak-sg"><sc-for list="{{sugs}}" as="s" hint-placeholder-count="3"><button type="button" onClick="{{s.go}}">{{s.t}}</button></sc-for></div>
-      <p class="ak-nt">W przeglądarce pytanie otworzy się w Claude. W programie na Windows odpowiedź pojawi się od razu tutaj, z Twojego ChatGPT albo Claude. <a href="CMDesktopAIWeb.dc.html">O programie</a></p>
+      <p class="ak-nt">W przeglądarce pytanie otworzy się w Claude. W programie na Windows odpowiedź pojawi się od razu tutaj, z Twojego ChatGPT, Claude albo Gemini. <a href="CMDesktopAIWeb.dc.html">O programie</a></p>
     </div>
     <div class="ak-ft"><button type="button" class="ak-bt p" disabled="{{no}}">Otwórz w Claude<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button></div></sc-if>
   </div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"select","options":["","ask","answer","change","web"],"default":""},"ai":{"editor":"select","options":["ChatGPT","Claude"],"default":"ChatGPT"},"onAct":{"editor":null},"$preview":{"width":220,"height":60}}'>
-const AI = { ChatGPT: { s: 'GP', st: 'color: #10694f; background: #e7f3ee' }, Claude: { s: 'CL', st: 'color: #8a4b22; background: #f6ece4' } };
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"select","options":["","ask","answer","change","web"],"default":""},"ai":{"editor":"select","options":["ChatGPT","Claude","Gemini"],"default":"ChatGPT"},"onAct":{"editor":null},"$preview":{"width":220,"height":60}}'>
+const AI = { ChatGPT: { s: 'GP', st: 'color: #10694f; background: #e7f3ee' }, Claude: { s: 'CL', st: 'color: #8a4b22; background: #f6ece4' }, Gemini: { s: 'GE', st: 'color: #2b4a9b; background: #e8edf9' } };
 // odpowiedzi na makiecie są zapisane; liczby te same co na ekranie Wydatków (listopad, dzień 17)
 const SAY = {
   'Na co poszło najwięcej?': { ps: ['Na podróże: 1 769,00 zł, czyli 61% listopada. To 4 wydatki, wszystkie na Lizbonę.', 'Bez nich listopad to na razie 1 127,87 zł.'], src: '20 wydatków z listopada' },

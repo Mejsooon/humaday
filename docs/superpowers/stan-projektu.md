@@ -1,6 +1,6 @@
 # Stan projektu rhytm (aktualizuj na koniec każdego etapu)
 
-Ostatnia aktualizacja: 2026-12-29 (Wydatki i Subskrypcje zamiast Pieniędzy, wyjście z Vercela, telefon wstrzymany). Skrócony 23.12: pełna historia etapów jest w dziennikach i w gicie (`git show 8658ab86:docs/superpowers/stan-projektu.md`).
+Ostatnia aktualizacja: 2026-12-30 (makiety trzech AI w programie; wcześniej Wydatki i Subskrypcje zamiast Pieniędzy, wyjście z Vercela, telefon wstrzymany). Skrócony 23.12: pełna historia etapów jest w dziennikach i w gicie (`git show 8658ab86:docs/superpowers/stan-projektu.md`).
 
 ## Gdzie jesteśmy
 
@@ -20,7 +20,7 @@ Ostatnia aktualizacja: 2026-12-29 (Wydatki i Subskrypcje zamiast Pieniędzy, wyj
 - Jedno urządzenie we Free: makiety zaakceptowane 29.12 (18 plansz na kanwie i w `docs/design/mockups`). Kod nie jest zaczęty. Mac we Free: zob. makiety nowego cennika.
 - Tabela tygodnia (scalona, PR 311): godziny w blokach są pod siatką tygodnia w Kalendarzu, a nie na „Dziś”. Bez migracji.
 - Wydatki (scalone): moduł Pieniądze staje się Wydatkami z kategoriami (`/wydatki`) i Subskrypcjami (`/subskrypcje`), bez kont, przychodów i limitów. Claude zapisuje wydatki z podyktowanej wiadomości. Budżet wyjazdu liczy się jedną regułą i ma „Zapłacone” przy punkcie planu. Na `main` i na stronie od 29.12 (PR 308), migracja `20270127100000_point_payments` na produkcji. Tego samego dnia jasne przyciski zamiast czarnych (PR 309). Do sprawdzenia: głosówka z wydatkami w prawdziwej rozmowie z Claude; przycisk w mailach jest jeszcze czarny. Projekt: `specs/2026-12-29-subskrypcje-i-budzet-wyjazdu-design.md`.
-- Makiety AI w programie (scalone, zaakceptowane 29.12): „Zapytaj AI” w programie na komputer, przez ChatGPT albo Claude z konta użytkownika. 31 plansz na kanwie, na stronie „AI w programie”, i w `docs/design/mockups`. Stare plansze asystenta (30) usunięte. Kodu jeszcze nie ma. Następny krok to próba techniczna, dopiero na znak Mejsona: logowanie do ChatGPT i wykrywanie Claude Code są założeniami.
+- Makiety AI w programie: „Zapytaj AI” w programie na komputer, przez ChatGPT, Claude albo Gemini z konta użytkownika. Wersja z dwoma AI scalona i zaakceptowana 29.12, Gemini dodane 30.12 na gałęzi `docs/makiety-trzy-ai` i czeka na akceptację Mejsona. 38 plansz na kanwie, na stronie „AI w programie”, i w `docs/design/mockups`. Stare plansze asystenta (30) usunięte. Zgoda na dane jest jedna dla wszystkich AI w programie. Kodu jeszcze nie ma. Próba techniczna udała się 30.12; niesprawdzone zostało pierwsze logowanie na czystym komputerze. ChatGPT czeka na zgodę OpenAI.
 - `docs/strona-asystent-plany` (PR 144): dzienniki strony, filmów i rolek z innych rozmów. Nie zamykać ani nie usuwać, bo tych wpisów nie ma w `main`. Scalenie wymaga połączenia dzienników z 19 i 21–23.12.
 - `docs/makiety-dzis-2212`: makiety telefonu i ich dziennik, osobna rozmowa.
 
