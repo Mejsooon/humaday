@@ -330,7 +330,7 @@ export default async function SettingsTabPage({
   return (
     <AutosaveProvider>
       <ModuleHeader title={tab.label} webParent="Ustawienia" webBefore={<AutosaveBadge />} />
-      <div className="box-border flex w-full flex-col gap-6 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading
           label={
             <>

@@ -394,8 +394,8 @@ describe("CalendarView", () => {
 
   it("a click on the empty 10:00 slot shows \"Nowy wpis\" with 10:00; \"Blok\" opens the dialog with 10:00–11:00", async () => {
     renderUi();
-    // The 20th half-hour (24 px each) = 10:00
-    fireEvent.click(screen.getByTestId("column-2026-11-19"), { clientY: 480 });
+    // The 20th half-hour (32 px each) = 10:00
+    fireEvent.click(screen.getByTestId("column-2026-11-19"), { clientY: 640 });
     const popover = await screen.findByRole("dialog", { name: "Nowy wpis" });
     expect(within(popover).getByText("cz 19.11 · 10:00")).toBeInTheDocument();
     await userEvent.click(within(popover).getByRole("button", { name: /Blok/ }));
@@ -416,9 +416,9 @@ describe("CalendarView", () => {
 
   it("a second click on the same slot closes \"Nowy wpis\"", async () => {
     renderUi();
-    fireEvent.click(screen.getByTestId("column-2026-11-19"), { clientY: 480 });
+    fireEvent.click(screen.getByTestId("column-2026-11-19"), { clientY: 640 });
     await screen.findByRole("dialog", { name: "Nowy wpis" });
-    fireEvent.click(screen.getByTestId("column-2026-11-19"), { clientY: 480 });
+    fireEvent.click(screen.getByTestId("column-2026-11-19"), { clientY: 640 });
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
@@ -556,7 +556,7 @@ describe("CalendarView", () => {
 });
 
 describe("CalendarView — dragging", () => {
-  // jsdom has no layout: the columns of the week from 2026-11-16 are 100 px wide from x=60, an hour is 48 px, and the
+  // jsdom has no layout: the columns of the week from 2026-11-16 are 100 px wide from x=60, an hour is 64 px, and the
   // scrolled grid takes 0–800 × 0–2000
   const WEEK_START = "2026-11-16";
   beforeEach(() => {
@@ -570,7 +570,7 @@ describe("CalendarView — dragging", () => {
           const dayOffset = Math.round(
             (Date.parse(day) - Date.parse(WEEK_START)) / 86_400_000,
           );
-          return new DOMRect(60 + dayOffset * 100, 0, 100, 1152);
+          return new DOMRect(60 + dayOffset * 100, 0, 100, 1536);
         }
         return new DOMRect(0, 0, 0, 0);
       },
@@ -620,7 +620,7 @@ describe("CalendarView — dragging", () => {
   it("a 2 px move is a click: it opens the popover and saves nothing", async () => {
     renderUi();
     const block = screen.getByRole("button", { name: /^Algebra/ });
-    dragTo(block, { x: WEDNESDAY_X, y: 394 }, { x: WEDNESDAY_X + 1, y: 396 });
+    dragTo(block, { x: WEDNESDAY_X, y: 522 }, { x: WEDNESDAY_X + 1, y: 524 });
     fireEvent.click(block);
     expect(
       await screen.findByRole("dialog", { name: "Szczegóły bloku" }),
@@ -632,14 +632,14 @@ describe("CalendarView — dragging", () => {
     changeOccurrence.mockResolvedValue({ ok: true });
     renderUi();
     const block = screen.getByRole("button", { name: /^Algebra/ });
-    dragTo(block, { x: WEDNESDAY_X, y: 394 }, { x: WEDNESDAY_X, y: 394 + 48 });
+    dragTo(block, { x: WEDNESDAY_X, y: 522 }, { x: WEDNESDAY_X, y: 522 + 64 });
     expect(changeOccurrence).toHaveBeenCalledWith({
       blockId: "b1",
       date: "2026-11-18",
       scope: "all",
       patch: { startMin: 540 },
     });
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("432px");
+    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("576px");
     // The click after releasing does not open a popover
     fireEvent.click(block);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -650,8 +650,8 @@ describe("CalendarView — dragging", () => {
     renderUi();
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X + 100, y: 394 + 48 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X + 100, y: 522 + 64 },
     );
     expect(changeOccurrence).toHaveBeenCalledWith({
       blockId: "b1",
@@ -674,7 +674,7 @@ describe("CalendarView — dragging", () => {
       patch: { date: "2026-11-18", startMin: 480 },
       undo: true,
     });
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("384px");
+    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("512px");
   });
 
   it("Undo after refreshed server data still restores the original time", async () => {
@@ -682,8 +682,8 @@ describe("CalendarView — dragging", () => {
     const { rerender } = renderUi();
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X + 100, y: 394 + 48 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X + 100, y: 522 + 64 },
     );
     await waitFor(() => expect(toastShow).toHaveBeenCalled());
     // router.refresh() brings new data: the block is already on Thursday 09:00
@@ -712,8 +712,8 @@ describe("CalendarView — dragging", () => {
     renderUi(d);
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X + 100, y: 394 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X + 100, y: 522 },
     );
     await waitFor(() => expect(toastShow).toHaveBeenCalled());
     await userEvent.click(within(screen.getByTestId("block-b1:2026-11-19")).getAllByRole("button")[0]);
@@ -727,8 +727,8 @@ describe("CalendarView — dragging", () => {
     renderUi();
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X + 100, y: 394 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X + 100, y: 522 },
     );
     expect(changeOccurrence).toHaveBeenCalledWith({
       blockId: "b1",
@@ -743,11 +743,11 @@ describe("CalendarView — dragging", () => {
     renderUi();
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X, y: 394 + 48 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X, y: 522 + 64 },
     );
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("Blok już nie istnieje."));
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("384px");
+    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("512px");
   });
 
   it("the bottom resize handle changes durationMin", async () => {
@@ -755,8 +755,8 @@ describe("CalendarView — dragging", () => {
     renderUi();
     dragTo(
       screen.getByTestId("resize-handle-b1:2026-11-18"),
-      { x: WEDNESDAY_X, y: 440 },
-      { x: WEDNESDAY_X, y: 440 + 48 },
+      { x: WEDNESDAY_X, y: 584 },
+      { x: WEDNESDAY_X, y: 584 + 64 },
     );
     expect(changeOccurrence).toHaveBeenCalledWith({
       blockId: "b1",
@@ -771,8 +771,8 @@ describe("CalendarView — dragging", () => {
     renderUi();
     dragTo(
       screen.getByTestId("resize-handle-b1:2026-11-18"),
-      { x: WEDNESDAY_X, y: 440 },
-      { x: WEDNESDAY_X, y: 440 + 48 },
+      { x: WEDNESDAY_X, y: 584 },
+      { x: WEDNESDAY_X, y: 584 + 64 },
     );
     await waitFor(() =>
       expect(toastShow).toHaveBeenCalledWith(
@@ -795,16 +795,16 @@ describe("CalendarView — dragging", () => {
     renderUi(recurringData("2026-11-11"));
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X, y: 394 + 48 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X, y: 522 + 64 },
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Przenieść blok cykliczny?",
     });
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("432px");
+    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("576px");
     await userEvent.click(within(dialog).getByRole("button", { name: "Anuluj" }));
     expect(changeOccurrence).not.toHaveBeenCalled();
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("384px");
+    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("512px");
   });
 
   it("a recurring block: picking a scope calls changeOccurrence with the original date", async () => {
@@ -812,8 +812,8 @@ describe("CalendarView — dragging", () => {
     renderUi(recurringData("2026-11-11"));
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X, y: 394 + 48 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X, y: 522 + 64 },
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Przenieść blok cykliczny?",
@@ -833,8 +833,8 @@ describe("CalendarView — dragging", () => {
     renderUi(recurringData("2026-11-11"));
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X + 100, y: 394 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X + 100, y: 522 },
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Przenieść blok cykliczny?",
@@ -855,8 +855,8 @@ describe("CalendarView — dragging", () => {
       within(screen.getByTestId("block-b1:2026-11-18")).getAllByRole(
         "button",
       )[0],
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X + 100, y: 394 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X + 100, y: 522 },
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Przenieść blok cykliczny?",
@@ -881,8 +881,8 @@ describe("CalendarView — dragging", () => {
     renderUi(recurringData("2026-11-18"));
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X + 100, y: 394 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X + 100, y: 522 },
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Przenieść blok cykliczny?",
@@ -894,12 +894,12 @@ describe("CalendarView — dragging", () => {
 
   it("dragging on the empty grid opens \"Nowy blok\" with the range", async () => {
     renderUi();
-    // 10:00 (480 px) → 11:00 (528 px) on Friday 20 Nov
+    // 10:00 (640 px) → 11:00 (704 px) on Friday 20 Nov
     const column = screen.getByTestId("column-2026-11-20");
     dragTo(
       column,
-      { x: 60 + 4 * 100 + 50, y: 480 },
-      { x: 60 + 4 * 100 + 50, y: 528 },
+      { x: 60 + 4 * 100 + 50, y: 640 },
+      { x: 60 + 4 * 100 + 50, y: 704 },
     );
     const dialog = await screen.findByRole("dialog", { name: "Nowy blok" });
     expect(
@@ -921,31 +921,31 @@ describe("CalendarView — dragging", () => {
     const block = screen.getByRole("button", { name: /^Algebra/ });
     fireEvent.pointerDown(block, {
       clientX: WEDNESDAY_X,
-      clientY: 394,
+      clientY: 522,
       button: 0,
       pointerId: 1,
     });
     fireEvent.pointerMove(block, {
       buttons: 1,
       clientX: WEDNESDAY_X,
-      clientY: 442,
+      clientY: 586,
       pointerId: 1,
     });
     fireEvent.keyDown(window, { key: "Escape" });
-    fireEvent.pointerUp(block, { clientX: WEDNESDAY_X, clientY: 442, pointerId: 1 });
+    fireEvent.pointerUp(block, { clientX: WEDNESDAY_X, clientY: 586, pointerId: 1 });
     expect(changeOccurrence).not.toHaveBeenCalled();
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("384px");
+    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("512px");
   });
 
   it("releasing outside the grid cancels the save", async () => {
     renderUi();
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: 5000, y: 442 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: 5000, y: 586 },
     );
     expect(changeOccurrence).not.toHaveBeenCalled();
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("384px");
+    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("512px");
   });
 
   it("a lost pointerup: a move without a pressed button ends the gesture, and the next one works", async () => {
@@ -954,28 +954,28 @@ describe("CalendarView — dragging", () => {
     const block = screen.getByRole("button", { name: /^Algebra/ });
     fireEvent.pointerDown(block, {
       clientX: WEDNESDAY_X,
-      clientY: 394,
+      clientY: 522,
       button: 0,
       pointerId: 1,
     });
     fireEvent.pointerMove(block, {
       buttons: 1,
       clientX: WEDNESDAY_X,
-      clientY: 442,
+      clientY: 586,
       pointerId: 1,
     });
     expect(screen.getByTestId("drag-preview")).toBeInTheDocument();
     fireEvent.pointerMove(block, {
       buttons: 0,
       clientX: WEDNESDAY_X,
-      clientY: 490,
+      clientY: 650,
       pointerId: 1,
     });
     expect(
       screen.queryByTestId("drag-preview"),
     ).not.toBeInTheDocument();
     expect(changeOccurrence).not.toHaveBeenCalled();
-    dragTo(block, { x: WEDNESDAY_X, y: 394 }, { x: WEDNESDAY_X, y: 442 });
+    dragTo(block, { x: WEDNESDAY_X, y: 522 }, { x: WEDNESDAY_X, y: 586 });
     expect(changeOccurrence).toHaveBeenCalledTimes(1);
   });
 
@@ -984,21 +984,21 @@ describe("CalendarView — dragging", () => {
     const block = screen.getByRole("button", { name: /^Algebra/ });
     fireEvent.pointerDown(block, {
       clientX: WEDNESDAY_X,
-      clientY: 394,
+      clientY: 522,
       button: 0,
       pointerId: 1,
     });
     fireEvent.pointerMove(block, {
       buttons: 1,
       clientX: WEDNESDAY_X,
-      clientY: 442,
+      clientY: 586,
       pointerId: 1,
     });
     fireEvent.blur(window);
     expect(
       screen.queryByTestId("drag-preview"),
     ).not.toBeInTheDocument();
-    fireEvent.pointerUp(block, { clientX: WEDNESDAY_X, clientY: 442, pointerId: 1 });
+    fireEvent.pointerUp(block, { clientX: WEDNESDAY_X, clientY: 586, pointerId: 1 });
     expect(changeOccurrence).not.toHaveBeenCalled();
   });
 
@@ -1007,7 +1007,7 @@ describe("CalendarView — dragging", () => {
     const block = screen.getByRole("button", { name: /^Algebra/ });
     fireEvent.pointerDown(block, {
       clientX: WEDNESDAY_X,
-      clientY: 394,
+      clientY: 522,
       button: 0,
       pointerId: 1,
       pointerType: "touch",
@@ -1015,7 +1015,7 @@ describe("CalendarView — dragging", () => {
     fireEvent.pointerMove(block, {
       buttons: 1,
       clientX: WEDNESDAY_X,
-      clientY: 442,
+      clientY: 586,
       pointerId: 1,
       pointerType: "touch",
     });
@@ -1024,7 +1024,7 @@ describe("CalendarView — dragging", () => {
     ).not.toBeInTheDocument();
     fireEvent.pointerUp(block, {
       clientX: WEDNESDAY_X,
-      clientY: 442,
+      clientY: 586,
       pointerId: 1,
       pointerType: "touch",
     });
@@ -1037,7 +1037,7 @@ describe("CalendarView — dragging", () => {
     const block = screen.getByRole("button", { name: /^Algebra/ });
     fireEvent.pointerDown(block, {
       clientX: WEDNESDAY_X,
-      clientY: 394,
+      clientY: 522,
       button: 0,
       pointerId: 1,
     });
@@ -1058,8 +1058,8 @@ describe("CalendarView — dragging", () => {
     renderUi();
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: 30, y: 442 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: 30, y: 586 },
     );
     expect(changeOccurrence).not.toHaveBeenCalled();
   });
@@ -1070,8 +1070,8 @@ describe("CalendarView — dragging", () => {
     renderUi(d);
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X, y: 399 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X, y: 527 },
     );
     expect(changeOccurrence).not.toHaveBeenCalled();
   });
@@ -1088,12 +1088,12 @@ describe("CalendarView — dragging", () => {
   it("moving a one-off block closes an open \"Nowy wpis\"", async () => {
     changeOccurrence.mockResolvedValue({ ok: true });
     renderUi();
-    fireEvent.click(screen.getByTestId("column-2026-11-19"), { clientY: 480 });
+    fireEvent.click(screen.getByTestId("column-2026-11-19"), { clientY: 640 });
     await screen.findByRole("dialog", { name: "Nowy wpis" });
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X, y: 442 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X, y: 586 },
     );
     await waitFor(() =>
       expect(
@@ -1107,8 +1107,8 @@ describe("CalendarView — dragging", () => {
     const { rerender } = renderUi(recurringData("2026-11-11"));
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 394 },
-      { x: WEDNESDAY_X, y: 442 },
+      { x: WEDNESDAY_X, y: 522 },
+      { x: WEDNESDAY_X, y: 586 },
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Przenieść blok cykliczny?",
@@ -1121,7 +1121,7 @@ describe("CalendarView — dragging", () => {
     );
     await waitFor(() => expect(changeOccurrence).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("432px");
+    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("576px");
     rerender(
       <CalendarView
         view="tydzien"
@@ -1131,7 +1131,7 @@ describe("CalendarView — dragging", () => {
         data={recurringData("2026-11-11")}
       />,
     );
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("384px");
+    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("512px");
   });
 
   it("an occurrence moved earlier can be dragged again (the date comes from the key)", async () => {
@@ -1152,8 +1152,8 @@ describe("CalendarView — dragging", () => {
     const THURSDAY_X = 60 + 3 * 100 + 50;
     dragTo(
       screen.getByRole("button", { name: /^Algebra/ }),
-      { x: THURSDAY_X, y: 442 },
-      { x: THURSDAY_X, y: 490 },
+      { x: THURSDAY_X, y: 586 },
+      { x: THURSDAY_X, y: 650 },
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Przenieść blok cykliczny?",
@@ -1180,12 +1180,12 @@ describe("CalendarView — clock", () => {
     // 09:05 UTC = 10:05 in Warsaw; the server sent 10:00 (600 min)
     vi.setSystemTime(new Date("2026-11-17T09:05:00Z"));
     renderUi();
-    expect(screen.getByTestId("now-line").style.top).toBe("480px");
+    expect(screen.getByTestId("now-line").style.top).toBe("640px");
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
-    // 10:06 → 606 min → 484.8 px
-    expect(screen.getByTestId("now-line").style.top).toBe("484.8px");
+    // 10:06 → 606 min → 646.4 px
+    expect(screen.getByTestId("now-line").style.top).toBe("646.4px");
   });
 
   it("at midnight today becomes the next day", () => {
@@ -1429,7 +1429,7 @@ describe("CalendarView — workouts", () => {
     it("a plain close of the block dialog without `?nowy=blok` does not change the address", async () => {
       renderUi();
       fireEvent.click(screen.getByTestId("column-2026-11-19"), {
-        clientY: 480,
+        clientY: 640,
       });
       const popover = await screen.findByRole("dialog", { name: "Nowy wpis" });
       await userEvent.click(

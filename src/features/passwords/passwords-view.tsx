@@ -298,7 +298,7 @@ export function PasswordsView({ data: serverData }: { data: PasswordsData }) {
 
       {/* The card lies in the same grid cell as the skeleton, so the page grows with it */}
       {(status === "locked" || status === "none" || (status === "loading" && !vault.loadFailed)) && (
-        <div className="grid px-7 pt-6 pb-10 *:[grid-area:1/1]">
+        <div className="grid px-8 pt-8 pb-14 *:[grid-area:1/1]">
           <VaultBackdrop />
           {status === "loading" && (
             <span role="status" className="sr-only">
@@ -319,7 +319,7 @@ export function PasswordsView({ data: serverData }: { data: PasswordsData }) {
       )}
 
       {unlocked && (
-        <div className="box-border flex w-full flex-col gap-5 px-7 pt-6 pb-10">
+        <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
           <PageHeading label="01 · Hasła · sejf zero-knowledge" title="Hasła" after="sejf" spaceBelow />
 
           <VaultBar className={cn("[animation-delay:30ms]", ENTRANCE)} />

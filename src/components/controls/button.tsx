@@ -29,16 +29,16 @@ const VARIANTS: Record<Variant, string> = {
 
 const SIZES: Record<Size, string> = {
   xs: "h-6 gap-1 rounded-[6px] px-[7px] text-xs",
-  sm: "h-7 gap-1.5 px-[9px]",
-  md: "h-8 gap-2 px-[11px]",
-  lg: "h-9 gap-2 px-[13px]",
+  sm: "h-9 gap-1.5 px-3",
+  md: "h-10 gap-2 px-3.5",
+  lg: "h-10 gap-2 px-4",
 };
 
 const ICON_SIZES: Record<Size, string> = {
   xs: "w-6 px-0",
-  sm: "w-7 px-0",
-  md: "w-8 px-0",
-  lg: "w-9 px-0",
+  sm: "w-9 px-0",
+  md: "w-10 px-0",
+  lg: "w-10 px-0",
 };
 
 export function Button({

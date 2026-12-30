@@ -36,7 +36,7 @@ export function Chip({
       style={style}
       className={cn(
         // enabled:hover only, so a disabled chip does not flash
-        "relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[8px] border bg-white px-[9px] text-sm font-medium whitespace-nowrap text-foreground shadow-xs transition-[box-shadow,background-color] duration-150 outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-[.64]",
+        "relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] border bg-white px-3.5 text-sm font-medium whitespace-nowrap text-foreground shadow-xs transition-[box-shadow,background-color] duration-150 outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-[.64]",
         !selected && "enabled:hover:bg-panel",
         dashed
           ? "border-dashed border-input text-muted-foreground shadow-none"

@@ -139,13 +139,13 @@ describe("TimeGrid: block entrance", () => {
 });
 
 describe("TimeGrid", () => {
-  it("a 08:00–09:30 block has top = 8 hours and a height of 1.5 h (48 px per hour in the week)", () => {
+  it("a 08:00–09:30 block has top = 8 hours and a height of 1.5 h (64 px per hour)", () => {
     renderUi({
       occurrences: [occurrence({ title: "Algebra", durationMin: 90 })],
     });
     const box = screen.getByTestId("block-b1:2026-11-17");
-    expect(box.style.top).toBe("384px");
-    expect(box.style.height).toBe("72px");
+    expect(box.style.top).toBe("512px");
+    expect(box.style.height).toBe("96px");
   });
 
   it("the selected block is above its neighbours (z-[1]), focus raises it higher (z-[2]), a workout plan has bg-background", () => {
@@ -172,15 +172,15 @@ describe("TimeGrid", () => {
     expect(planned.style.background).toBe("");
   });
 
-  it("in the day view an hour is 52 px", () => {
+  it("in the day view an hour is 64 px too", () => {
     renderUi({
       days: ["2026-11-17"],
       variant: "day",
       occurrences: [occurrence({ title: "Algebra", durationMin: 90 })],
     });
     const box = screen.getByTestId("block-b1:2026-11-17");
-    expect(box.style.top).toBe("416px");
-    expect(box.style.height).toBe("78px");
+    expect(box.style.top).toBe("512px");
+    expect(box.style.height).toBe("96px");
   });
 
   it("three overlapping blocks split the width into 3", () => {
@@ -208,9 +208,9 @@ describe("TimeGrid", () => {
     const box = screen.getByTestId("block-b1:2026-11-17");
     const column = screen.getByTestId("column-2026-11-17");
     expect(parseInt(box.style.top) + parseInt(box.style.height)).toBe(
-      24 * 48,
+      24 * 64,
     );
-    expect(column.style.height).toBe(`${24 * 48}px`);
+    expect(column.style.height).toBe(`${24 * 64}px`);
   });
 
   it("the now line is only in today's column", () => {
@@ -218,7 +218,7 @@ describe("TimeGrid", () => {
     const lines = screen.getAllByTestId("now-line");
     expect(lines).toHaveLength(1);
     expect(screen.getByTestId("column-2026-11-17")).toContainElement(lines[0]);
-    expect(lines[0].style.top).toBe(`${(600 / 60) * 48}px`);
+    expect(lines[0].style.top).toBe(`${(600 / 60) * 64}px`);
   });
 
   it("a week with today also has the now label, a week without today does not", () => {
@@ -315,16 +315,16 @@ describe("TimeGrid", () => {
   it("a click on the empty part of a column calls onSlotClick with the day and the half-hour", () => {
     const { onSlotClick } = renderUi();
     const column = screen.getByTestId("column-2026-11-18");
-    // jsdom returns top = 0, so clientY is the offset itself: 100 px / 24 px = the 4th half-hour = 02:00
-    fireEvent.click(column, { clientY: 100 });
+    // jsdom returns top = 0, so clientY is the offset itself: 140 px / 32 px = the 4th half-hour = 02:00
+    fireEvent.click(column, { clientY: 140 });
     expect(onSlotClick).toHaveBeenCalledWith("2026-11-18", 120);
   });
 
   it("hovering over an empty column shows a ghost with the time and an hour range", () => {
     renderUi();
-    // 100 px / 24 px = the 4th half-hour = 02:00
+    // 140 px / 32 px = the 4th half-hour = 02:00
     fireEvent.mouseMove(screen.getByTestId("column-2026-11-18"), {
-      clientY: 100,
+      clientY: 140,
     });
     expect(screen.getByText("+ 02:00–03:00")).toBeInTheDocument();
     fireEvent.mouseLeave(screen.getByTestId("column-2026-11-18"));
@@ -345,22 +345,22 @@ describe("TimeGrid", () => {
 
   it("scrolls the grid to 07:00 on mount", () => {
     renderUi();
-    expect(screen.getByTestId("grid-scroll").scrollTop).toBe(7 * 48);
+    expect(screen.getByTestId("grid-scroll").scrollTop).toBe(7 * 64);
   });
 
-  it("the whole day has a fixed hour height (week 48 px, day 52 px) and scrolls instead of stretching to the screen", () => {
+  it("the whole day has a fixed hour height (64 px) and scrolls instead of stretching to the screen", () => {
     renderUi();
-    expect(screen.getByTestId("column-2026-11-17").style.height).toBe(`${24 * 48}px`);
+    expect(screen.getByTestId("column-2026-11-17").style.height).toBe(`${24 * 64}px`);
     expect(screen.getByText("07:00")).toBeInTheDocument();
     expect(screen.getByText("23:00")).toBeInTheDocument();
     // The ready mark for e2e: set after the initial scroll
     expect(screen.getByTestId("grid-scroll")).toHaveAttribute("data-ready", "true");
   });
 
-  it("day view: an hour is 52 px and the scroll starts at 07:00", () => {
+  it("day view: an hour is 64 px and the scroll starts at 07:00", () => {
     renderUi({ days: ["2026-11-17"], variant: "day" });
-    expect(screen.getByTestId("column-2026-11-17").style.height).toBe(`${24 * 52}px`);
-    expect(screen.getByTestId("grid-scroll").scrollTop).toBe(7 * 52);
+    expect(screen.getByTestId("column-2026-11-17").style.height).toBe(`${24 * 64}px`);
+    expect(screen.getByTestId("grid-scroll").scrollTop).toBe(7 * 64);
   });
 
   it("an earlier trip entry moves the scroll start, and the second part of an overnight flight does not", () => {
@@ -368,10 +368,10 @@ describe("TimeGrid", () => {
     const weekDays = (d: string) => viewRange("tydzien", d, "mon").days;
     const { unmount } = renderUi({ days: weekDays("2027-02-12"), tripBlocks: flights.filter((b) => b.date < "2027-02-15") });
     // Departure at 06:35
-    expect(screen.getByTestId("grid-scroll").scrollTop).toBeCloseTo((395 / 60) * 48);
+    expect(screen.getByTestId("grid-scroll").scrollTop).toBeCloseTo((395 / 60) * 64);
     unmount();
     renderUi({ days: weekDays("2027-02-17"), tripBlocks: flights.filter((b) => b.date >= "2027-02-15") });
-    expect(screen.getByTestId("grid-scroll").scrollTop).toBe(7 * 48);
+    expect(screen.getByTestId("grid-scroll").scrollTop).toBe(7 * 64);
   });
 
   it("scrolls to the running block instead of 07:00", () => {
@@ -379,13 +379,13 @@ describe("TimeGrid", () => {
       nowMinutes: 14 * 60 + 30,
       occurrences: [occurrence({ startMin: 14 * 60, durationMin: 120 })],
     });
-    expect(screen.getByTestId("grid-scroll").scrollTop).toBe(14 * 48);
+    expect(screen.getByTestId("grid-scroll").scrollTop).toBe(14 * 64);
   });
 
   it("the past is hatched: a whole past day, today up to now, the future not at all", () => {
     renderUi();
-    expect(screen.getByTestId("past-2026-11-16").style.height).toBe(`${24 * 48}px`);
-    expect(screen.getByTestId("past-2026-11-17").style.height).toBe(`${10 * 48}px`);
+    expect(screen.getByTestId("past-2026-11-16").style.height).toBe(`${24 * 64}px`);
+    expect(screen.getByTestId("past-2026-11-17").style.height).toBe(`${10 * 64}px`);
     expect(screen.queryByTestId("past-2026-11-18")).not.toBeInTheDocument();
   });
 
@@ -451,51 +451,51 @@ describe("TimeGrid", () => {
     );
   });
 
-  it("a one-line title is cut with an ellipsis; times from a height of 40 px", () => {
+  it("a one-line title is cut with an ellipsis; times from 45 min", () => {
     renderUi({
       occurrences: [
         occurrence({
           blockId: "t1",
-          title: "Trzy kwadranse",
+          title: "Czterdzieści minut",
           startMin: 600,
-          durationMin: 45,
+          durationMin: 40,
         }),
         occurrence({
           blockId: "t2",
-          title: "Godzina",
+          title: "Trzy kwadranse",
           startMin: 720,
-          durationMin: 60,
+          durationMin: 45,
         }),
       ],
     });
-    // 45 min in the week = 33 px: only the title
+    // 40 min = 39.7 px: only the title
     expect(
-      screen.getByRole("button", { name: /Trzy kwadranse/ }),
-    ).toHaveTextContent(/^Trzy kwadranse$/);
-    const hourBlock = screen.getByRole("button", { name: /Godzina/ });
-    expect(hourBlock).toHaveTextContent("Godzina12:00–13:00");
-    const titleLine = hourBlock.firstElementChild as HTMLElement;
+      screen.getByRole("button", { name: /Czterdzieści minut/ }),
+    ).toHaveTextContent(/^Czterdzieści minut$/);
+    const longerBlock = screen.getByRole("button", { name: /Trzy kwadranse/ });
+    expect(longerBlock).toHaveTextContent("Trzy kwadranse12:00–12:45");
+    const titleLine = longerBlock.firstElementChild as HTMLElement;
     expect(titleLine.className).toContain("whitespace-nowrap");
     expect(titleLine.lastElementChild?.className).toContain("truncate");
-    expect((hourBlock.querySelector(".tabular-nums") as HTMLElement).className).toContain("leading-[14px]");
+    expect((longerBlock.querySelector(".tabular-nums") as HTMLElement).className).toContain("leading-[14px]");
   });
 
-  it("day: a 45 min block (36 px) is not compact but has no times yet (the 40 px threshold)", () => {
+  it("day: a 40 min block is not compact but has no times yet (they start at 45 min)", () => {
     renderUi({
       days: ["2026-11-17"],
       variant: "day",
       occurrences: [
         occurrence({
-          title: "Trzy kwadranse",
+          title: "Czterdzieści minut",
           startMin: 600,
-          durationMin: 45,
+          durationMin: 40,
         }),
       ],
     });
     expect(
-      screen.getByRole("button", { name: /Trzy kwadranse/ }),
-    ).toHaveTextContent(/^Trzy kwadranse$/);
-    expect(screen.getByRole("button", { name: /Trzy kwadranse/ })).toHaveClass("py-[5px]");
+      screen.getByRole("button", { name: /Czterdzieści minut/ }),
+    ).toHaveTextContent(/^Czterdzieści minut$/);
+    expect(screen.getByRole("button", { name: /Czterdzieści minut/ })).toHaveClass("py-1.5");
   });
 
   it("dragging on the empty grid shows a preview of the range, and releasing calls onRangeDrag", () => {
@@ -509,20 +509,20 @@ describe("TimeGrid", () => {
     // are checked
     fireEvent.pointerDown(column, {
       clientX: 10,
-      clientY: 480,
+      clientY: 640,
       button: 0,
       pointerId: 1,
     });
     fireEvent.pointerMove(column, {
       buttons: 1,
       clientX: 10,
-      clientY: 528,
+      clientY: 704,
       pointerId: 1,
     });
     expect(screen.getByTestId("drag-preview")).toHaveTextContent(
       "Nowy blok · 10:00–11:00",
     );
-    fireEvent.pointerUp(column, { clientX: 10, clientY: 528, pointerId: 1 });
+    fireEvent.pointerUp(column, { clientX: 10, clientY: 704, pointerId: 1 });
     expect(onRangeDrag).toHaveBeenCalledWith(
       expect.objectContaining({ startMin: 600, durationMin: 60 }),
     );
@@ -553,10 +553,10 @@ describe("TimeGrid", () => {
       expect(planned).not.toHaveClass("opacity-[.82]");
       expect(planned).toHaveAttribute("data-planned", "true");
       expect(planned).toHaveTextContent("18:30–20:00");
-      // 18:30 in the week (48 px / h) and 1.5 h
+      // 18:30 in the week (64 px / h) and 1.5 h
       const box = screen.getByTestId("sport-t:t1:2026-11-19");
-      expect(box.style.top).toBe("888px");
-      expect(box.style.height).toBe("72px");
+      expect(box.style.top).toBe("1184px");
+      expect(box.style.height).toBe("96px");
     });
 
     it("a workout links to /sport", () => {
@@ -587,13 +587,13 @@ describe("TimeGrid", () => {
       fireEvent.pointerMove(link, {
         buttons: 1,
         clientX: 10,
-        clientY: 480,
+        clientY: 640,
         pointerId: 1,
       });
       expect(
         screen.queryByTestId("drag-preview"),
       ).not.toBeInTheDocument();
-      fireEvent.pointerUp(link, { clientX: 10, clientY: 480, pointerId: 1 });
+      fireEvent.pointerUp(link, { clientX: 10, clientY: 640, pointerId: 1 });
       expect(onBlockDrag).not.toHaveBeenCalled();
       expect(onRangeDrag).not.toHaveBeenCalled();
       expect(screen.queryByTestId("resize-handle-s:s1")).not.toBeInTheDocument();

@@ -47,8 +47,8 @@ export function AddModuleMenu({ modules, plan }: { modules: AccountModule[]; pla
           <Plus size={14} aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-72 rounded-[8px] p-1">
-        <DropdownMenuLabel className="kk-12 px-2 py-1.5 text-xs font-normal">
+      <DropdownMenuContent align="start" className="w-72 rounded-[8px]">
+        <DropdownMenuLabel className="kk-12 px-2.5 py-2 text-xs font-normal">
           {plan === "free" ? `Plan Free · ${modules.length} z ${LIMIT} modułów` : "Dostępne moduły"}
         </DropdownMenuLabel>
         {available.map((m) => {
@@ -66,7 +66,7 @@ export function AddModuleMenu({ modules, plan }: { modules: AccountModule[]; pla
                   if (await addModule(m.key, m.label)) router.push(m.href);
                 });
               }}
-              className="gap-2.5 rounded-[4px] px-2 py-1.5"
+              className="gap-3 rounded-[4px]"
             >
               <Icon size={16} aria-hidden="true" className="text-muted-foreground" />
               <span className="min-w-0 flex-1">
@@ -77,7 +77,7 @@ export function AddModuleMenu({ modules, plan }: { modules: AccountModule[]; pla
             </DropdownMenuItem>
           );
         })}
-        {available.length === 0 && <p className="m-0 px-2 pb-2 text-[13px] text-muted-foreground">Masz już wszystkie moduły.</p>}
+        {available.length === 0 && <p className="m-0 px-2.5 pb-2 text-[13px] text-muted-foreground">Masz już wszystkie moduły.</p>}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -123,8 +123,8 @@ export function ModuleMenu({
         <DropdownMenuTrigger aria-label={`Menu modułu ${label}`} className={className}>
           <Ellipsis size={16} aria-hidden="true" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44 rounded-[8px] p-1">
-          <DropdownMenuItem onSelect={() => setConfirming(true)} className="h-8 rounded-[4px] px-2 text-[13px]">
+        <DropdownMenuContent align="end" className="w-48 rounded-[8px]">
+          <DropdownMenuItem onSelect={() => setConfirming(true)} className="rounded-[4px] text-[13px]">
             Usuń z konta…
           </DropdownMenuItem>
         </DropdownMenuContent>

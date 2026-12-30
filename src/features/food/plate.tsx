@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Plus, Sparkle, X } from "lucide-react";
 
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatClockTime } from "@/lib/time/timezones";
@@ -114,7 +114,7 @@ export function Plate({
           </span>
         </span>
       }
-      className={cn(SECTION_LOW_HEADING, "[animation-delay:90ms]", ENTRANCE)}
+      className={cn("[animation-delay:90ms]", ENTRANCE)}
     >
       <table className="w-full table-fixed border-collapse text-sm">
         <thead>

@@ -34,7 +34,7 @@ import { DateField, FERR, FLD, LBL, INPUT, useSave, useUndoToast } from "./sport
 import { HowFields, INPUT_UNIT, WeekAfter, MUTED_BUTTON } from "./steps";
 import { shortDay, formatNumber } from "./week-model";
 
-const ROW = "grid grid-cols-[90px_110px_1fr] items-center gap-3 border-t border-[#f4f4f5] px-3 py-2 first:border-t-0";
+const ROW = "grid grid-cols-[90px_110px_1fr] items-center gap-3 border-t border-[#f4f4f5] px-4 py-3 first:border-t-0";
 const toText = (n: number) => String(n).replace(".", ",");
 
 // The run goes back to the plan `item`, and then gets the exact schedule and skip from before the result
@@ -209,7 +209,7 @@ export function RunResultDialog({
             </div>
           )}
           <div role="table" aria-label="Plan i wynik" className="flex flex-none flex-col overflow-hidden rounded-[12px] border border-[#f0f0f2]">
-            <div role="row" className={cn(ROW, "bg-[#fafafa] text-xs leading-4 font-medium text-muted-foreground")}>
+            <div role="row" className={cn(ROW, "bg-[#fafafa] py-2.5 text-xs leading-4 font-medium text-muted-foreground")}>
               <span role="columnheader" />
               <span role="columnheader">Plan</span>
               <span role="columnheader">Wynik</span>
@@ -239,7 +239,7 @@ export function RunResultDialog({
                 <Input className={INPUT} autoComplete="off" aria-label="Czas biegu" placeholder="mm:ss" value={duration} aria-invalid={badDuration} onChange={(e) => setDuration(e.target.value)} />
               </span>
             </div>
-            <div role="row" className={cn(ROW, "min-h-[51px]")}>
+            <div role="row" className={cn(ROW, "min-h-[65px]")}>
               <span role="rowheader" className={LBL}>Tempo</span>
               <span role="cell" className="font-mono text-muted-foreground tabular-nums">{planPace !== null ? `${formatPace(planPace)} /km` : "—"}</span>
               <span role="cell" className="flex items-center gap-2">
@@ -262,7 +262,7 @@ export function RunResultDialog({
               {fieldsError}
             </p>
           )}
-          <div className="flex flex-none flex-wrap gap-1.5">
+          <div className="flex flex-none flex-wrap gap-2">
             {planKm !== null && (
               <Button
                 variant="outline"

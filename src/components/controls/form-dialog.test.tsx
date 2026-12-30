@@ -42,7 +42,7 @@ describe("FormDialog", () => {
     expect(footer).toHaveClass("border-t", "bg-panel");
   });
 
-  it("close button from the mockups: 28 px, no border, X icon", () => {
+  it("close button from the mockups: 36 px, no border, X icon", () => {
     render(
       <FormDialog open onOpenChange={() => {}} title="X">
         <p>Treść</p>
@@ -50,8 +50,8 @@ describe("FormDialog", () => {
     );
     const closeButton = screen.getByRole("button", { name: "Zamknij" });
     expect(closeButton).toHaveClass(
-      "h-7",
-      "w-7",
+      "h-9",
+      "w-9",
       "border-transparent",
       "bg-transparent",
       "hover:bg-accent",
@@ -112,7 +112,7 @@ describe("FormDialog: \"actions\" header (row sheet)", () => {
       "top-1/2",
       "left-1/2",
       "max-h-[calc(100%-64px)]",
-      "w-[min(460px,calc(100%-32px))]",
+      "w-[min(500px,calc(100%-32px))]",
       "-translate-x-1/2",
       "-translate-y-1/2",
       "border",

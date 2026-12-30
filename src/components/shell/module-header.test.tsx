@@ -19,7 +19,7 @@ describe("ModuleHeader", () => {
     const web = screen.getByRole("heading", { level: 1, name: "Kalendarz" });
     expect(web).toHaveClass("text-sm", "font-medium", "text-foreground");
     const header = web!.closest("header")!;
-    expect(header).toHaveClass("min-h-14", "border-b", "border-border", "px-8", "py-2", "bg-white");
+    expect(header).toHaveClass("min-h-16", "border-b", "border-border", "px-8", "py-2", "bg-white");
     expect(header).toHaveTextContent("Humaday/Kalendarz");
     expect(header).not.toHaveTextContent("Moduły");
 

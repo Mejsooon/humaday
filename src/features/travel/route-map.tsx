@@ -3,7 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Bed, CarFront, Footprints, MapPin } from "lucide-react";
 
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { plPlural } from "@/features/sport/model";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
@@ -139,7 +139,7 @@ export function RouteMap({
           </ToggleGroup>
         </div>
       }
-      className={cn("overflow-hidden [animation-delay:90ms]", SECTION_LOW_HEADING, ENTRANCE)}
+      className={cn("overflow-hidden [animation-delay:90ms]", ENTRANCE)}
     >
       {hasPoints && bounds ? (
         <div className="relative">

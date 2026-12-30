@@ -12,12 +12,12 @@ import { shortDay, formatNumber } from "./week-model";
 
 const FOCUS = "focus-visible:border-[#3f7350] focus-visible:ring-0 focus-visible:shadow-[0_0_0_3px_rgba(63,115,80,.25)]";
 export const TILE = cn(
-  "h-auto w-full min-w-0 flex-col items-start justify-start gap-0 rounded-[8px] border border-black/10 bg-white px-3.5 py-3 text-left text-sm leading-5 font-normal whitespace-normal text-[#18181b] transition-colors",
+  "h-auto w-full min-w-0 flex-col items-start justify-start gap-0 rounded-[8px] border border-black/10 bg-white px-4 py-3.5 text-left text-sm leading-5 font-normal whitespace-normal text-[#18181b] transition-colors",
   "hover:border-[#a1a1aa] hover:bg-[#fafaf8] hover:text-[#18181b] data-[state=on]:border-[#18181b] data-[state=on]:bg-[#fafafa] data-[state=on]:text-[#18181b] data-[state=on]:shadow-[inset_0_0_0_1px_#18181b]",
   "[&_b]:font-medium [&_small]:text-[12.5px] [&_small]:leading-[17px] [&_small]:text-muted-foreground",
   FOCUS,
 );
-export const TILE_ROW = cn(TILE, "min-h-[42px] flex-row items-center gap-[9px] px-3 py-2 [&_b]:truncate");
+export const TILE_ROW = cn(TILE, "min-h-12 flex-row items-center gap-[9px] px-3 py-2 [&_b]:truncate");
 // Dimmed but clickable: a click says what is missing
 export const MUTED_BUTTON = "aria-disabled:cursor-not-allowed aria-disabled:opacity-45";
 export const INPUT_UNIT = "pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-muted-foreground not-italic";
@@ -45,7 +45,7 @@ export function DayPicker({
   const isFar = !days.includes(value);
   return (
     <>
-      <ToggleGroup type="single" aria-label="Dzień" value={value} onValueChange={(v) => v && onChange(v)} spacing={1.5} className="grid w-full flex-none grid-cols-7">
+      <ToggleGroup type="single" aria-label="Dzień" value={value} onValueChange={(v) => v && onChange(v)} spacing={2} className="grid w-full flex-none grid-cols-7">
         {days.map((d) => {
           const existing = titles(d);
           const dayLabel = `${shortDay(d)}${existing ? `, ${past ? "zapisane" : "masz już"}: ${existing}` : ""}`;
@@ -56,19 +56,19 @@ export function DayPicker({
               aria-label={dayLabel}
               title={dayLabel}
               className={cn(
-                "relative h-auto w-full flex-col gap-0 rounded-[8px] border border-black/10 bg-white px-0 pt-2 pb-3 font-normal text-[#18181b] hover:border-[#a1a1aa] hover:bg-white hover:text-[#18181b]",
+                "relative h-auto w-full flex-col gap-0 rounded-[8px] border border-black/10 bg-white px-0 pt-3 pb-4 font-normal text-[#18181b] hover:border-[#a1a1aa] hover:bg-white hover:text-[#18181b]",
                 "data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground data-[state=on]:[&_small]:text-[#6b5a52]",
                 FOCUS,
               )}
             >
               <small className="text-xs leading-4 text-muted-foreground">{d === today ? "dziś" : d === neighbor ? (past ? "wczoraj" : "jutro") : shortDay(d).split(" ")[0]}</small>
               <b className="text-[17px] leading-[22px] font-semibold">{Number(d.slice(8))}</b>
-              {existing && <i aria-hidden="true" className="absolute bottom-[5px] size-[5px] rounded-full bg-[#c2410c]" />}
+              {existing && <i aria-hidden="true" className="absolute bottom-[7px] size-[5px] rounded-full bg-[#c2410c]" />}
             </ToggleGroupItem>
           );
         })}
       </ToggleGroup>
-      <div className="flex min-h-7 flex-none items-center justify-between gap-3">
+      <div className="flex min-h-9 flex-none items-center justify-between gap-3">
         <span className="min-w-0 text-xs text-muted-foreground">{titles(value) && `Tego dnia ${past ? "zapisane" : "masz już"}: ${titles(value)}.`}</span>
         <DateField
           value={value}
@@ -83,7 +83,7 @@ export function DayPicker({
             { label: past ? "Wczoraj" : "Jutro", date: neighbor },
           ]}
           className={cn(
-            "ml-auto h-7 flex-none gap-1.5 border-0 bg-transparent px-2 text-[13px] font-medium text-[#2f5239] shadow-none hover:bg-black/[.04] hover:text-[#2f5239] has-[>svg]:px-2",
+            "ml-auto h-9 flex-none gap-1.5 border-0 bg-transparent px-2.5 text-[13px] font-medium text-[#2f5239] shadow-none hover:bg-black/[.04] hover:text-[#2f5239] has-[>svg]:px-2.5",
             isFar && "bg-selected text-selected-foreground hover:bg-selected hover:text-selected-foreground",
           )}
         />
@@ -124,7 +124,7 @@ export function HowFields({
           rows={2}
           maxLength={1000}
           placeholder={placeholder}
-          className="min-h-[72px] resize-y rounded-[6px] border-black/10 px-2.5 py-2 text-sm leading-5"
+          className="min-h-[84px] resize-y rounded-[6px] border-black/10 px-3 py-2.5 text-sm leading-5"
           value={note}
           onChange={(e) => onNote(e.target.value)}
         />
@@ -144,7 +144,7 @@ export function RequiredRpe({ value, onChange, missing, ends = false }: { value:
       </span>
       <RpeScale value={value} onChange={onChange} required invalid={showError} describedBy={showError ? errorId : undefined} />
       {ends && (
-        <span aria-hidden="true" className="-mt-1 flex flex-none justify-between text-xs text-muted-foreground">
+        <span aria-hidden="true" className="flex flex-none justify-between text-xs text-muted-foreground">
           <span>bardzo lekko</span>
           <span>maksymalnie</span>
         </span>
@@ -162,7 +162,7 @@ export function RequiredRpe({ value, onChange, missing, ends = false }: { value:
 export function WeekAfter({ km, goal, kcal }: { km: number | null; goal: number | null; kcal: string }) {
   if (km === null && !kcal) return null;
   return (
-    <div className="mt-1 flex-none rounded-[8px] bg-[#fafaf8] px-3.5 pt-2.5 pb-3">
+    <div className="mt-1 flex-none rounded-[8px] bg-[#fafaf8] px-[18px] pt-3.5 pb-4">
       <span className="flex flex-wrap gap-1 text-[13px] leading-5">
         {km !== null && (
           <span>

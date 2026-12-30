@@ -14,7 +14,6 @@ import type { ActionResult } from "@/lib/action-result";
 import type { ReturnCardData } from "./load-return-card";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
-const BTN = "h-8 px-3 text-[13.5px]";
 // The card pushes the page down, so it waits until nobody is aiming at anything
 const QUIET_MS = 1000;
 const INPUT_EVENTS = ["pointermove", "pointerdown", "pointerup", "pointercancel", "wheel", "keydown"];
@@ -111,7 +110,7 @@ export function ReturnCard({ data }: { data: ReturnCardData }) {
           key={card.id}
           aria-label={labelOf(card)}
           data-testid="return-card"
-          className="grid animate-[rh-rise_.5s_cubic-bezier(.16,1,.3,1)_both] grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 rounded-[12px] border border-brand/30 bg-[#f6f9f6] px-5 py-[18px] shadow-xs [animation-delay:20ms]"
+          className="grid animate-[rh-rise_.5s_cubic-bezier(.16,1,.3,1)_both] grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 rounded-[12px] border border-brand/30 bg-[#f6f9f6] px-7 py-6 shadow-xs [animation-delay:20ms]"
         >
           <MascotHead className="mt-0.5 h-6 w-7" />
           <div className="flex min-w-0 flex-col gap-1.5 break-words">
@@ -121,16 +120,16 @@ export function ReturnCard({ data }: { data: ReturnCardData }) {
             </p>
             <p className="m-0 text-[15px] leading-[21px] font-medium text-[#1d3527]">{card.question}</p>
           </div>
-          <div className="flex gap-1.5 self-center">
-            <Button asChild className={BTN}>
+          <div className="flex gap-2 self-center">
+            <Button asChild>
               <Link href={`/rozmowy/${card.conversationId}`} onClick={() => void answer()} onAuxClick={(e) => void (e.button === 1 && answer())}>
                 Odpowiedz
               </Link>
             </Button>
-            <Button variant="ghost" className={BTN} onClick={() => close(postponeReturn, "Wrócę do tego jutro")}>
+            <Button variant="ghost" onClick={() => close(postponeReturn, "Wrócę do tego jutro")}>
               Jutro
             </Button>
-            <Button variant="ghost" className={BTN} onClick={() => close(endReturn, "Nie będę do tego wracać")}>
+            <Button variant="ghost" onClick={() => close(endReturn, "Nie będę do tego wracać")}>
               Nie wracaj do tego
             </Button>
           </div>

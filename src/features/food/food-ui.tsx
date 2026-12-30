@@ -42,7 +42,7 @@ export function FoodPage({
   return (
     <div className="flex min-w-0 flex-col">
       <ModuleHeader ask title={title} webParent="Odżywianie" webParentHref="/odzywianie" webAction={action} />
-      <div className="box-border flex w-full flex-col gap-5 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading label={`01 · Odżywianie · ${kicker}`} title="Odżywianie" after={title.toLowerCase()} spaceBelow>
           {panels}
           <ModuleSwitch label="Widok modułu Odżywianie" items={VIEWS} active={view} />

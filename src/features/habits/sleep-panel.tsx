@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
@@ -28,7 +28,6 @@ import {
 import { formatDuration, goalLabel, shortDate } from "./text";
 
 const RANGES: HabitRange[] = [7, 14, 30];
-const SWITCH = cn(SEG_ITEM, "h-7 px-2.5 text-[13px]");
 const GOOD = "bg-[#ecf5ee] text-[#2f5239]";
 const GRAY = "bg-[#f4f4f5] text-[#52525b]";
 
@@ -60,7 +59,7 @@ function LastNight({
   if (log?.tags[0]) pills.push(["bg-[#eef2fd] text-[#2643a8]", TAG_LABELS[log.tags[0] as keyof typeof TAG_LABELS] ?? log.tags[0]]);
 
   return (
-    <div role="group" aria-label="Ostatnia noc" className="border-r border-black/[.07] px-6 pt-5 pb-6">
+    <div role="group" aria-label="Ostatnia noc" className="border-r border-black/[.07] px-7 pt-[26px] pb-[30px]">
       <span className="kk-12 flex justify-between gap-3">
         <b>Ostatnia noc</b>
         <span>{nightDates(today)}</span>
@@ -71,7 +70,7 @@ function LastNight({
             {minutes === null ? "—" : formatDuration(minutes)}
             {minutes !== null && <small className="ml-1 text-xs font-normal tracking-normal text-muted-foreground">h</small>}
           </b>
-          <div className="grid grid-cols-[auto_1fr_auto] items-end gap-3 pt-[25px]">
+          <div className="grid grid-cols-[auto_1fr_auto] items-end gap-3 pt-[29px]">
             <div>
               <span className="block text-[13px] leading-5 text-[#52525b]">Zasnąłem</span>
               <b className="block font-mono text-base leading-5 font-semibold whitespace-nowrap tabular-nums">{timeText(log.sleptAt)}</b>
@@ -83,7 +82,7 @@ function LastNight({
             </div>
           </div>
           {pills.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-1.5">
+            <div className="mt-5 flex flex-wrap gap-2">
               {pills.map(([className, label]) => (
                 <span key={label} className={cn("inline-flex h-6 items-center gap-1.5 rounded-md px-[9px] text-xs font-medium whitespace-nowrap", className)}>
                   <i aria-hidden="true" className="size-1.5 rounded-[2px] bg-current" />
@@ -92,14 +91,14 @@ function LastNight({
               ))}
             </div>
           )}
-          <Button variant="outline" className="mt-[18px] h-8 border-black/10 bg-white px-3 text-[13.5px] hover:bg-[#f6f6f6]" onClick={onEdit}>
+          <Button variant="outline" className="mt-[22px] border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]" onClick={onEdit}>
             Edytuj wpis
           </Button>
         </>
       ) : (
         <>
           <p className="m-0 mt-2 text-sm leading-5 text-[#52525b]">Brak wpisu z dzisiaj. Wystarczą godziny zaśnięcia i pobudki.</p>
-          <Button className="mt-[18px] h-8 px-3 text-[13.5px] shadow-none" onClick={onNew}>
+          <Button className="mt-[22px] px-3.5 shadow-none" onClick={onNew}>
             Zapisz sen
           </Button>
         </>
@@ -171,33 +170,32 @@ export function SleepPanel({
       num="04"
       name="Sen"
       meta={`${range} nocy`}
-      className={SECTION_LOW_HEADING}
       side={
         <div className="flex flex-none items-center gap-2">
           <ToggleGroup type="single" aria-label="Zakres" value={String(range)} onValueChange={(v) => v && onRange(Number(v) as HabitRange)} className={SEG}>
             {RANGES.map((n) => (
-              <ToggleGroupItem key={n} value={String(n)} className={SWITCH}>
+              <ToggleGroupItem key={n} value={String(n)} className={SEG_ITEM}>
                 {`${n} dni`}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
           <ToggleGroup type="single" aria-label="Widok snu" value={view} onValueChange={(v) => v && setView(v as "dur" | "time")} className={SEG}>
-            <ToggleGroupItem value="dur" className={SWITCH}>
+            <ToggleGroupItem value="dur" className={SEG_ITEM}>
               Długość
             </ToggleGroupItem>
-            <ToggleGroupItem value="time" className={SWITCH}>
+            <ToggleGroupItem value="time" className={SEG_ITEM}>
               Pora
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
       }
     >
-      <div className="grid grid-cols-[320px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[336px_minmax(0,1fr)]">
         <LastNight log={nightLog(logs, today)} today={today} bedtime={bedtime} clock={clock} onEdit={() => onNight(today)} onNew={() => onNight(today)} />
         <div className="min-w-0">
-          <div className="mx-6 mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-[12px] border border-[#f0f0f2] bg-[#f0f0f2]">
+          <div className="mx-7 mt-[26px] grid grid-cols-3 gap-px overflow-hidden rounded-[12px] border border-[#f0f0f2] bg-[#f0f0f2]">
             {numbers.map((x) => (
-              <div key={x.k} className="flex min-w-0 flex-col gap-0.5 bg-[#fafafa] px-3.5 py-2.5">
+              <div key={x.k} className="flex min-w-0 flex-col gap-0.5 bg-[#fafafa] px-[18px] py-3.5">
                 <span className="truncate text-[13px] leading-4 text-[#52525b]">{x.k}</span>
                 <b className="font-mono text-base/5 font-semibold whitespace-nowrap tabular-nums">{x.v}</b>
                 {x.d && (
@@ -206,7 +204,7 @@ export function SleepPanel({
               </div>
             ))}
           </div>
-          <div className="relative mx-6 mt-7 h-[170px]" onMouseLeave={() => setHovered(null)}>
+          <div className="relative mx-7 mt-8 h-[196px]" onMouseLeave={() => setHovered(null)}>
             <span
               className="pointer-events-none absolute inset-x-0 z-1 border-t-[1.5px] border-dashed border-[#a1a1aa]"
               style={view === "dur" ? { bottom: `${(goalMin / peak) * 100}%` } : { top: percentOf(plan - top) }}
@@ -282,11 +280,11 @@ export function SleepPanel({
               </div>
             )}
           </div>
-          <div aria-hidden="true" className="flex justify-between px-6 pt-1.5 pb-2 font-mono text-xs leading-4 text-[#52525b] tabular-nums">
+          <div aria-hidden="true" className="flex justify-between px-7 py-2.5 font-mono text-xs leading-4 text-[#52525b] tabular-nums">
             <span>{shortDate(nightBars[0].date)}</span>
             <span>{shortDate(today)}</span>
           </div>
-          <p className="m-0 px-6 pt-2 pb-4 text-xs leading-4 text-[#52525b]">
+          <p className="m-0 px-7 pt-2 pb-6 text-xs leading-4 text-[#52525b]">
             {nights === 0
               ? "Brak wpisów w tym okresie. Kliknij słupek, żeby zapisać noc."
               : view === "dur"

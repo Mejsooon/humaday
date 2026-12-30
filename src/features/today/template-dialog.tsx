@@ -78,17 +78,17 @@ export function TemplateDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex w-[480px] flex-col gap-2.5 p-6 sm:max-w-[480px]">
+      <DialogContent className="flex w-[480px] flex-col gap-3.5 sm:max-w-[480px]">
         <DialogTitle className="text-lg leading-6 font-medium tracking-[-.01em]">{`Szablon „${weekdayName}”`}</DialogTitle>
         <DialogPrimitive.Description className="m-0 mb-1.5 text-sm text-[#6b6b73]">
           {`${blocksCountLabel(items.length)} jak w ${LAST_WEEKDAYS[weekdayOf(today) - 1]}. Wybierz, które wstawić.`}
         </DialogPrimitive.Description>
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        <ul className="m-0 flex list-none flex-col p-0">
           {items.map((i) => {
             const id = i.blockId + i.date;
             const on = selected.includes(id);
             return (
-              <li key={id} className="flex items-center gap-2.5 text-sm">
+              <li key={id} className="flex min-h-10 items-center gap-3 text-sm [&_button]:after:-inset-2.5">
                 <button
                   type="button"
                   className={CK}

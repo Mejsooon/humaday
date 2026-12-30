@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 import { DayStatus, type HabitNote } from "./habit-day-panel";
 import { monthDayState, type Checks, type Habit } from "./model";
 
-const TH = "h-10 border-b border-black/[.07] px-3 text-left text-[13px] font-medium text-[#52525b] first:pl-6 last:pr-4";
-const TD = "h-12 border-t border-black/[.07] px-3 group-first/w:border-t-0 first:pl-6 last:pr-4";
+const TH = "h-12 border-b border-black/[.07] px-3 text-left text-[13px] font-medium text-[#52525b] first:pl-7 last:pr-7";
+const TD = "h-15 border-t border-black/[.07] px-3 group-first/w:border-t-0 first:pl-7 last:pr-7";
 
 export function HabitNotes({
   habit,
@@ -26,12 +26,12 @@ export function HabitNotes({
   return (
     <SectionCard num="03" name="Notatki" meta={notes.length} side={<span className="kk-13 flex-none">dodajesz je po kliknięciu dnia</span>} className="h-full">
       {notes.length === 0 ? (
-        <p className="m-0 px-6 py-4 text-[13px] leading-[18px] text-[#52525b]">Brak notatek. Kliknij dzień w kalendarzu, żeby dodać pierwszą.</p>
+        <p className="m-0 px-7 py-5 text-[13px] leading-[18px] text-[#52525b]">Brak notatek. Kliknij dzień w kalendarzu, żeby dodać pierwszą.</p>
       ) : (
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr>
-              <th className={cn(TH, "w-[84px] pr-0")}>Dzień</th>
+              <th className={cn(TH, "w-[88px] pr-0")}>Dzień</th>
               <th className={cn(TH, "pl-0")}>Notatka</th>
               <th className={cn(TH, "w-[200px] text-right font-mono")}>Status</th>
             </tr>
@@ -46,7 +46,7 @@ export function HabitNotes({
                       type="button"
                       aria-label={`Pokaż dzień ${dayText}`}
                       onClick={() => onDate(n.date)}
-                      className="cursor-pointer rounded-sm border-0 bg-transparent p-0 text-sm text-[#18181b] tabular-nums underline decoration-black/20 underline-offset-[3px] outline-none hover:decoration-[#18181b] focus-visible:shadow-focus"
+                      className="min-h-10 cursor-pointer rounded-sm border-0 bg-transparent p-0 text-sm text-[#18181b] tabular-nums underline decoration-black/20 underline-offset-[3px] outline-none hover:decoration-[#18181b] focus-visible:shadow-focus"
                     >
                       {dayText}
                     </button>

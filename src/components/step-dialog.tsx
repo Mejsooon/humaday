@@ -65,14 +65,14 @@ export function StepDialog({
       <DialogContent
         {...(!sub && { "aria-describedby": undefined })}
         onEscapeKeyDown={onEscapeKeyDown}
-        className={cn("flex max-h-[calc(100vh-48px)] w-[min(540px,calc(100vw-32px))] flex-col gap-0 rounded-[10px] border-black/[.07] p-0 text-sm sm:max-w-none", className)}
+        className={cn("flex max-h-[calc(100vh-48px)] w-[min(580px,calc(100vw-32px))] flex-col gap-0 rounded-[10px] border-black/[.07] p-0 text-sm sm:max-w-none", className)}
       >
-        <div aria-hidden="true" className="flex flex-none gap-1 pt-[22px] pr-[60px] pl-5">
+        <div aria-hidden="true" className="flex flex-none gap-1 pt-7 pr-[72px] pl-7">
           {Array.from({ length: of }, (_, i) => (
             <i key={i} className={cn("h-1 flex-1 rounded-full transition-colors duration-200", i < step ? "bg-[#3f7350]" : "bg-black/[.08]")} />
           ))}
         </div>
-        <div className="flex-none px-5 pt-4 pb-1">
+        <div className="flex-none px-7 pt-[18px] pb-1.5">
           <span className="kk-12 block text-muted-foreground">{`:: ${kick} · krok ${step} z ${of}`}</span>
           <DialogTitle aria-live="polite" className="m-0 mt-1 pr-9 font-[family-name:var(--font-dm-sans)] text-[22px] leading-7 font-medium tracking-[-.01em]">
             {title}
@@ -80,7 +80,7 @@ export function StepDialog({
           {sub && <DialogPrimitive.Description className="m-0 text-[13px] leading-5 text-[#52525b]">{sub}</DialogPrimitive.Description>}
         </div>
         {crumbs.length > 0 && (
-          <div className="flex flex-none flex-wrap gap-1.5 px-5 pt-2">
+          <div className="flex flex-none flex-wrap gap-2 px-7 pt-2.5">
             {crumbs.map((c, i) => (
               <Button
                 key={i}
@@ -88,7 +88,7 @@ export function StepDialog({
                 aria-label={`Zmień: ${c}`}
                 title="Zmień"
                 disabled={pending}
-                className="h-7 max-w-full rounded-[6px] bg-[rgba(63,115,80,.1)] px-2.5 text-[13px] text-[#2f5239] hover:bg-[rgba(63,115,80,.18)] hover:text-[#2f5239]"
+                className="h-9 max-w-full rounded-[6px] bg-[rgba(63,115,80,.1)] px-3 text-[13px] text-[#2f5239] hover:bg-[rgba(63,115,80,.18)] hover:text-[#2f5239]"
                 onClick={() => onStep(i + 1)}
               >
                 <span className="truncate">{c}</span>
@@ -100,13 +100,13 @@ export function StepDialog({
           key={stepKey}
           ref={content}
           className={cn(
-            "flex min-h-[236px] flex-col gap-2.5 overflow-y-auto px-5 pt-4 pb-5",
+            "flex min-h-[236px] flex-col gap-2.5 overflow-y-auto px-7 pt-[18px] pb-[26px]",
             stepKey !== firstKey && "*:animate-in *:duration-200 *:fade-in-0 *:slide-in-from-right-3",
           )}
         >
           {children}
         </div>
-        <div className="flex flex-none flex-wrap items-center justify-end gap-2 border-t border-black/[.07] px-5 py-3.5">
+        <div className="flex flex-none flex-wrap items-center justify-end gap-2 border-t border-black/[.07] px-7 py-[18px]">
           {error && (
             <p role="alert" className="m-0 w-full text-xs leading-4 text-[#b42318]">
               {error}
@@ -118,7 +118,7 @@ export function StepDialog({
                 ← Wstecz
               </Button>
             ))}
-          <Button variant="outline" className="h-9 border-black/10 bg-white px-4 hover:bg-[#f4f4f5] hover:text-foreground" disabled={pending} onClick={onClose}>
+          <Button variant="outline" className="border-black/10 bg-white px-4 hover:bg-[#f4f4f5] hover:text-foreground" disabled={pending} onClick={onClose}>
             Anuluj
           </Button>
           {actions}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, Ellipsis, Flame, Pin } from "lucide-react";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -28,13 +28,13 @@ import { dueToday } from "./overview-model";
 import { describeSchedule, streakUnit } from "./text";
 import type { DayValue } from "./use-habits-store";
 
-const TH = "h-10 border-b border-[#f0f0f2] bg-[#fafafa] px-3 text-left text-sm font-medium whitespace-nowrap last:pr-6";
-const TD = "h-14 border-b border-[#f4f4f5] px-3 py-2.5 align-middle group-last/w:border-b-0 last:pr-6";
+const TH = "h-12 border-b border-[#f0f0f2] bg-[#fafafa] px-3 text-left text-sm font-medium whitespace-nowrap last:pr-5";
+const TD = "h-[72px] border-b border-[#f4f4f5] px-3 py-2.5 align-middle group-last/w:border-b-0 last:pr-5";
 const DONE = "bg-[#3f7350]";
 const MISSED = "bg-[#e3ede5] shadow-[inset_0_0_0_1px_rgba(47,82,57,.18)]";
 const OFF_PLAN = "bg-transparent shadow-[inset_0_0_0_1px_rgba(0,0,0,.12)]";
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3f7350]";
-const MENU_ITEM = "rounded-lg px-2 py-1.5 text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
+const MENU_ITEM = "rounded-lg text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
 
 type Tab = "all" | "today" | "left";
 
@@ -99,14 +99,13 @@ export function HabitsTable({
         num="03"
         name="Nawyki"
         meta={habits.length}
-        className={SECTION_LOW_HEADING}
         side={
           <TabsList aria-label="Filtr nawyków" className="h-auto! gap-0.5 rounded-[9px] bg-[#f0f0f2]">
             {tabs.map(([k, label, list]) => (
               <TabsTrigger
                 key={k}
                 value={k}
-                className="h-7 flex-none cursor-pointer rounded-[7px] border-0 px-2.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
+                className="h-[34px] flex-none cursor-pointer rounded-[7px] border-0 px-3.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
               >
                 {label}
                 <span className="font-mono text-[12.5px] text-muted-foreground tabular-nums">{list.length}</span>
@@ -117,7 +116,7 @@ export function HabitsTable({
       >
         <TabsContent value={tab}>
           {visible.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 px-6 py-10 text-center text-[13px] text-[#52525b]">
+            <div className="flex flex-col items-center gap-3 px-7 py-12 text-center text-[13px] text-[#52525b]">
               {habits.length === 0
                 ? "Nie masz jeszcze nawyków."
                 : dueHabits.length === 0
@@ -134,7 +133,7 @@ export function HabitsTable({
               <table className="w-full border-collapse text-sm leading-5">
                 <thead>
                   <tr>
-                    <th className={cn(TH, "w-[62px] pr-0 pl-6")}>Dziś</th>
+                    <th className={cn(TH, "w-[69px] pr-0 pl-7")}>Dziś</th>
                     <th className={TH}>Nawyk</th>
                     <th className={TH}>Ostatnie 7 dni</th>
                     {/* A fixed width: "dni" turning into "dzień" after a check does not shift the columns */}
@@ -163,7 +162,7 @@ export function HabitsTable({
                         key={h.id}
                         className={cn("group/w transition-colors duration-[120ms] hover:bg-[#fafafa]", !todayState.active && "bg-[#fcfcfc]")}
                       >
-                        <td className={cn(TD, "pr-0 pl-6")}>
+                        <td className={cn(TD, "pr-0 pl-7")}>
                           <HabitDayToggle
                             habit={h}
                             state={todayState}
@@ -178,7 +177,7 @@ export function HabitsTable({
                                   : `${h.name} — dziś nie w planie`
                             }
                             className={cn(
-                              "grid size-[26px] cursor-pointer place-items-center rounded-[4px] border-[1.5px] p-0 transition-all duration-150",
+                              "relative grid size-7 cursor-pointer place-items-center after:absolute after:-inset-2 rounded-[4px] border-[1.5px] p-0 transition-all duration-150",
                               FOCUS,
                               todayState.done
                                 ? "border-[#3f7350] bg-[#3f7350] text-white"
@@ -230,7 +229,7 @@ export function HabitsTable({
                                   aria-pressed={dayValue.done}
                                   onAnimationEnd={onPopEnd}
                                   className={cn(
-                                    "relative size-5 rounded-[4px] border-0 p-0 after:absolute after:-inset-x-1 after:-inset-y-1.5 [transition:scale_.12s,background-color_.25s,box-shadow_.25s]",
+                                    "relative size-6 rounded-[4px] border-0 p-0 after:absolute after:-inset-x-1 after:-inset-y-2.5 [transition:scale_.12s,background-color_.25s,box-shadow_.25s]",
                                     dayValue.done ? DONE : dayValue.active ? MISSED : OFF_PLAN,
                                     dayValue.active ? "cursor-pointer hover:scale-[1.18]" : "cursor-default",
                                     d === today && "outline-2 outline-offset-1 outline-[#18181b]",
@@ -272,14 +271,14 @@ export function HabitsTable({
                           {/* modal={false}: editing opens a dialog, and a modal menu would block clicks under it */}
                           <DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon-sm" aria-label={`Akcje: ${h.name}`}>
+                              <Button variant="ghost" size="icon" aria-label={`Akcje: ${h.name}`}>
                                 <Ellipsis aria-hidden="true" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent
                               align="end"
                               sideOffset={6}
-                              className="flex w-[230px] flex-col gap-0.5 rounded-lg border-black/[.07] p-1.5 shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
+                              className="flex w-[230px] flex-col gap-0.5 rounded-lg border-black/[.07] shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
                             >
                               <DropdownMenuItem asChild className={MENU_ITEM}>
                                 <Link href={`/nawyki/${h.id}`}>Szczegóły i historia</Link>
@@ -290,7 +289,7 @@ export function HabitsTable({
                               <DropdownMenuItem className={MENU_ITEM} onSelect={() => onPin(h)}>
                                 {h.pinned ? "Odepnij z paska bocznego" : "Przypnij w pasku bocznym"}
                               </DropdownMenuItem>
-                              <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
+                              <DropdownMenuSeparator className="bg-[#f0f0f2]" />
                               <DropdownMenuItem className={MENU_ITEM} onSelect={() => onArchive(h)}>
                                 Archiwizuj
                               </DropdownMenuItem>
@@ -308,7 +307,7 @@ export function HabitsTable({
             </div>
           )}
         </TabsContent>
-        <div className="flex flex-wrap justify-between gap-2 border-t border-[#f0f0f2] px-6 py-2.5 font-mono text-xs leading-4 text-[#52525b]">
+        <div className="flex flex-wrap justify-between gap-2 border-t border-[#f0f0f2] px-7 py-4 font-mono text-xs leading-4 text-[#52525b]">
           <span className="inline-flex gap-3.5">
             {(
               [

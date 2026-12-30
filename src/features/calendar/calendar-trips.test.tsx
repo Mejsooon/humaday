@@ -136,18 +136,18 @@ describe("skipped items", () => {
 });
 
 describe("dragging", () => {
-  // Columns of 100 px from x = 60, an hour = 48 px
+  // Columns of 100 px from x = 60, an hour = 64 px
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       if (this.dataset.testid === "grid-scroll") return new DOMRect(0, 0, 800, 2000);
       const day = this.dataset.column;
-      return day ? new DOMRect(60 + ((Date.parse(day) - Date.parse("2027-02-08")) / 864e5) * 100, 0, 100, 1152) : new DOMRect(0, 0, 0, 0);
+      return day ? new DOMRect(60 + ((Date.parse(day) - Date.parse("2027-02-08")) / 864e5) * 100, 0, 100, 1536) : new DOMRect(0, 0, 0, 0);
     });
   });
   afterEach(() => {
     vi.restoreAllMocks();
   });
-  const pointAt = (day: number, min: number) => ({ clientX: 110 + day * 100, clientY: (min / 60) * 48, pointerId: 1 });
+  const pointAt = (day: number, min: number) => ({ clientX: 110 + day * 100, clientY: (min / 60) * 64, pointerId: 1 });
   function dragTo(el: Element, from: [number, number], to: [number, number]) {
     fireEvent.pointerDown(el, { ...pointAt(...from), button: 0 });
     fireEvent.pointerMove(el, { ...pointAt(...to), buttons: 1 });

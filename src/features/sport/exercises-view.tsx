@@ -30,10 +30,10 @@ import { plainText } from "./sport-table-model";
 import { inMonthOf } from "./stats-model";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
-const TH = "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-6";
-const TD = "border-t border-black/[.07] px-3 py-2.5 align-middle whitespace-nowrap first:pl-6 last:pr-6";
+const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-7";
+const TD = "border-t border-black/[.07] h-[60px] px-3 align-middle whitespace-nowrap first:pl-7 last:pr-7";
 const NUMBERS = "font-mono text-[12.5px] tabular-nums";
-const MENU_ITEM = "cursor-pointer rounded-[8px] px-2 py-1.5 text-sm font-medium";
+const MENU_ITEM = "cursor-pointer rounded-[8px] text-sm font-medium";
 
 type Tab = "all" | "own" | "hidden";
 
@@ -162,7 +162,7 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-9 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-9 px-8 pt-8 pb-14">
         <PageHeading label="01 · Sport · ćwiczenia" title="Ćwiczenia" after={visible.length} spaceBelow />
 
         <div className={ENTRANCE} style={{ animationDelay: "30ms" }}>
@@ -171,12 +171,12 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
 
         <Tabs asChild className="gap-0" value={selected} onValueChange={(v) => setTab(v as Tab)}>
           <section aria-labelledby="exercises-list" className={cn("rounded-[12px] border border-black/[.07] bg-white shadow-xs", ENTRANCE)} style={{ animationDelay: "60ms" }}>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[.07] px-6 py-4">
+            <div className="flex flex-wrap items-center min-h-[60px] justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]">
               <div className="flex flex-wrap items-center gap-4">
                 <h2 id="exercises-list" className="kk-13 m-0 font-normal">
                   :: 02 · <b>Lista</b>
                 </h2>
-                <TabsList aria-label="Które ćwiczenia" className="h-8 gap-0 overflow-hidden rounded-md border border-black/10 bg-white p-0 shadow-xs group-data-[orientation=horizontal]/tabs:h-8">
+                <TabsList aria-label="Które ćwiczenia" className="gap-0 overflow-hidden rounded-md border border-black/10 bg-white p-0 shadow-xs">
                   {(
                     [
                       ["all", "Wszystkie", visible.length],
@@ -198,7 +198,7 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
                   ))}
                 </TabsList>
               </div>
-              <label className="flex h-9 w-[260px] items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+              <label className="flex h-10 w-[260px] items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
                 <SearchIcon aria-hidden="true" className="size-3.5 flex-none" />
                 <input
                   type="search"
@@ -207,7 +207,7 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
                   maxLength={60}
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  className="w-full min-w-0 border-0 bg-transparent text-[13px] text-[#18181b] outline-none"
+                  className="w-full min-w-0 border-0 bg-transparent text-sm text-[#18181b] outline-none"
                 />
               </label>
             </div>
@@ -217,8 +217,8 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
               aria-label="Partia mięśni"
               value={muscleGroup}
               onValueChange={(v) => v && setMuscleGroup(v)}
-              spacing={1.5}
-              className="w-full flex-wrap border-b border-black/[.07] px-6 py-3"
+              spacing={2}
+              className="w-full flex-wrap border-b border-black/[.07] px-7 py-4"
             >
               {["Wszystkie", ...MUSCLE_GROUPS].map((p) => (
                 <ToggleGroupItem key={p} value={p} className={CHIP}>
@@ -273,21 +273,21 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
                       <td className={TD}>
                         <span className="flex items-center justify-end gap-1.5">
                           {c.hidden ? (
-                            <Button variant="outline" size="sm" className="border-black/10 bg-white text-[13.5px]" aria-label={`Przywróć: ${c.name}`} disabled={waiting} onClick={() => void hide(c, false)}>
+                            <Button variant="outline" size="sm" className="border-black/10 bg-white" aria-label={`Przywróć: ${c.name}`} disabled={waiting} onClick={() => void hide(c, false)}>
                               Przywróć
                             </Button>
                           ) : (
                             <>
-                              <Button variant="outline" size="sm" className="border-black/10 bg-white text-[13.5px]" aria-label={`Edytuj: ${c.name}`} onClick={() => setDialog({ item: c, used: locked })}>
+                              <Button variant="outline" size="sm" className="border-black/10 bg-white" aria-label={`Edytuj: ${c.name}`} onClick={() => setDialog({ item: c, used: locked })}>
                                 Edytuj
                               </Button>
                               <DropdownMenu modal={false}>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon-sm" aria-label={`Opcje: ${c.name}`} disabled={waiting}>
+                                  <Button variant="ghost" size="icon" aria-label={`Opcje: ${c.name}`} disabled={waiting}>
                                     <MoreHorizontal aria-hidden="true" className="size-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" sideOffset={6} className="w-[260px] rounded-[12px] border-black/10 p-1.5 shadow-lg">
+                                <DropdownMenuContent align="end" sideOffset={6} className="w-[260px] rounded-[12px] border-black/10 p-2 shadow-lg">
                                   {c.id && (
                                     <>
                                       <DropdownMenuItem asChild className={MENU_ITEM}>
@@ -319,13 +319,13 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
                 </tbody>
               </table>
               {list.length === 0 && (
-                <p className="m-0 border-t border-black/[.07] px-6 py-4 text-[13px] leading-[18px] text-[#52525b]">{q.trim() ? `Nic nie pasuje do „${q.trim()}”.` : "Brak ćwiczeń w tej grupie."}</p>
+                <p className="m-0 border-t border-black/[.07] px-7 py-4 text-[13px] leading-[18px] text-[#52525b]">{q.trim() ? `Nic nie pasuje do „${q.trim()}”.` : "Brak ćwiczeń w tej grupie."}</p>
               )}
             </TabsContent>
             <button
               type="button"
               onClick={newExercise}
-              className="flex h-12 w-full cursor-pointer items-center gap-2.5 rounded-b-[12px] border-0 border-t border-dashed border-black/[.14] bg-transparent px-6 text-left text-sm text-[#18181b] outline-none hover:bg-[#f6faf7] focus-visible:shadow-focus-inset"
+              className="flex h-[60px] w-full cursor-pointer items-center gap-2.5 rounded-b-[12px] border-0 border-t border-dashed border-black/[.14] bg-transparent px-7 text-left text-sm text-[#18181b] outline-none hover:bg-[#f6faf7] focus-visible:shadow-focus-inset"
             >
               <PlusIcon aria-hidden="true" className="size-4 text-[#3f7350]" />
               <b className="font-medium">{nameFree ? `Utwórz „${q.trim()}”` : "Nowe ćwiczenie"}</b>

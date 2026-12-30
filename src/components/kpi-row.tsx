@@ -41,12 +41,12 @@ export function KpiRow({ label, items }: { label: string; items: Kpi[] }) {
               // A button is named by its text, so it keeps the value too
               {...(kpi.onClick ? { type: "button" as const, onClick: kpi.onClick, "aria-pressed": kpi.pressed } : { role: "group", "aria-label": kpi.name, tabIndex: kpi.tip && 0 })}
               className={cn(
-                "min-w-0 border-l border-black/[.07] px-6 pt-5 pb-[22px] text-left outline-none first:rounded-l-[11px] first:border-l-0 last:rounded-r-[11px] focus-visible:shadow-[inset_0_0_0_2px_#1f3a2b] [&[tabindex]]:hover:bg-[#fafaf8] [&[tabindex]]:focus-visible:bg-[#fafaf8]",
+                "min-w-0 border-l border-black/[.07] px-7 pt-[26px] pb-7 text-left outline-none first:rounded-l-[11px] first:border-l-0 last:rounded-r-[11px] focus-visible:shadow-[inset_0_0_0_2px_#1f3a2b] [&[tabindex]]:hover:bg-[#fafaf8] [&[tabindex]]:focus-visible:bg-[#fafaf8]",
                 kpi.onClick && "cursor-pointer bg-transparent hover:bg-[#fafaf8] focus-visible:bg-[#fafaf8] aria-pressed:bg-[#f4f4f3] aria-pressed:shadow-[inset_0_-2px_0_#18181b] aria-pressed:hover:bg-[#efefed]",
               )}
             >
               <span className="block truncate text-sm leading-5 font-medium text-[#52525b]">{kpi.name}</span>
-              <span className="mt-1.5 flex h-[38px] items-center">
+              <span className="mt-2 flex h-[38px] items-center">
                 <b className={cn("min-w-0 truncate text-[30px] leading-[38px] font-semibold tracking-[-.03em] tabular-nums", kpi.bad && "text-[#b42318]")}>{kpi.value}</b>
                 {kpi.tri && (
                   <span
@@ -61,12 +61,12 @@ export function KpiRow({ label, items }: { label: string; items: Kpi[] }) {
                 )}
               </span>
               {kpi.textEnd ? (
-                <span className="mt-1 flex text-sm leading-5 whitespace-nowrap text-muted-foreground" title={kpi.tip ? undefined : kpi.text + kpi.textEnd}>
+                <span className="mt-1.5 flex text-sm leading-5 whitespace-nowrap text-muted-foreground" title={kpi.tip ? undefined : kpi.text + kpi.textEnd}>
                   <span className="truncate">{kpi.text}</span>
                   <span className="flex-none">{kpi.textEnd}</span>
                 </span>
               ) : (
-                <span className="mt-1 block truncate text-sm leading-5 text-muted-foreground" title={kpi.tip ? undefined : kpi.text}>
+                <span className="mt-1.5 block truncate text-sm leading-5 text-muted-foreground" title={kpi.tip ? undefined : kpi.text}>
                   {kpi.text}
                 </span>
               )}

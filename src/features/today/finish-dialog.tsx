@@ -83,7 +83,7 @@ export function FinishDialog({
   ];
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent aria-describedby="finish-d" className="flex w-[480px] flex-col gap-2.5 sm:max-w-[480px]">
+      <DialogContent aria-describedby="finish-d" className="flex w-[480px] flex-col gap-3.5 sm:max-w-[480px]">
         <DialogTitle className="text-lg leading-6 font-medium tracking-[-.01em]">Zakończyć „{block.title}”?</DialogTitle>
         <p id="finish-d" className="m-0 mb-1.5 text-sm text-[#6b6b73]">
           {total === 0
@@ -147,7 +147,7 @@ export function FinishDialog({
             </Fragment>
           ))}
         {allDone ? (
-          <p className="m-0 flex items-center gap-2 rounded-lg bg-[rgba(63,115,80,.08)] px-3 py-2.5 text-sm text-[#2f5239]">
+          <p className="m-0 flex items-center gap-2 rounded-lg bg-[rgba(63,115,80,.08)] px-4 py-3.5 text-sm text-[#2f5239]">
             <Check size={14} aria-hidden="true" />
             {total === 0 ? "Blok zapiszemy jako zrobiony." : "Wszystkie zadania zrobione, blok zapiszemy jako zrobiony."}
           </p>
@@ -158,13 +158,13 @@ export function FinishDialog({
               aria-label="Co z niezrobionymi zadaniami"
               value={rest}
               onValueChange={(v) => setRest(v as FinishChoice["rest"])}
-              className="mb-1.5 gap-1.5"
+              className="mb-1.5 gap-2"
             >
               {options.map((o) => (
                 <label
                   key={o.v}
                   className={cn(
-                    "flex cursor-pointer items-start gap-2.5 rounded-lg border border-black/[.07] bg-white px-3 py-2.5 hover:bg-black/[.02] has-data-[state=checked]:border-[#18181b]",
+                    "flex cursor-pointer items-start gap-3 rounded-lg border border-black/[.07] bg-white px-4 py-3.5 hover:bg-black/[.02] has-data-[state=checked]:border-[#18181b]",
                     o.off && "cursor-not-allowed opacity-50",
                   )}
                 >
@@ -185,9 +185,9 @@ export function FinishDialog({
               onValueChange={(v) => v && setStatus(v as FinishChoice["status"])}
               className="self-start"
             >
-              <ToggleGroupItem value="partial" className="h-8 px-3">Częściowo</ToggleGroupItem>
-              <ToggleGroupItem value="done" className="h-8 px-3">Zrobiony</ToggleGroupItem>
-              <ToggleGroupItem value="missed" className="h-8 px-3">Niezrobiony</ToggleGroupItem>
+              <ToggleGroupItem value="partial" className="px-4">Częściowo</ToggleGroupItem>
+              <ToggleGroupItem value="done" className="px-4">Zrobiony</ToggleGroupItem>
+              <ToggleGroupItem value="missed" className="px-4">Niezrobiony</ToggleGroupItem>
             </ToggleGroup>
           </div>
         )}

@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Activity } from "lucide-react";
 
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { DAYS } from "@/features/projects/model";
 import { weekdayOf } from "@/features/calendar/view-range";
 import { weekLabel } from "@/features/learn/model";
@@ -121,7 +121,7 @@ export function DayBalance({ data, target, totals }: { data: FoodData; target: D
   const workoutLink = workouts.length === 1 ? describeWorkout(workouts[0]) : { link: "Otwórz Sport →", href: "/sport" };
 
   return (
-    <SectionCard num="03" name="Bilans dnia" side={<span className="kk-12">{`${Math.round((total.kcal / target.kcal) * 100)}% z planem`}</span>} className={cn(SECTION_LOW_HEADING, "flex flex-col [animation-delay:120ms]", ENTRANCE)}>
+    <SectionCard num="03" name="Bilans dnia" side={<span className="kk-12">{`${Math.round((total.kcal / target.kcal) * 100)}% z planem`}</span>} className={cn("flex flex-col [animation-delay:120ms]", ENTRANCE)}>
       <div className="flex flex-1 flex-col gap-3.5 px-6 pt-4 pb-[18px]">
         <div className="flex flex-col gap-[7px]">
           <div className="flex items-baseline justify-between gap-2">
@@ -214,7 +214,7 @@ export function WeekChart({ data, index }: { data: FoodData; index: FoodIndex })
       name="Tydzień"
       meta="kcal"
       side={<span className="kk-12">{`${Math.round((sum / goal) * 100)}% potrzeby`}</span>}
-      className={cn(SECTION_LOW_HEADING, "flex flex-col [animation-delay:150ms]", ENTRANCE)}
+      className={cn("flex flex-col [animation-delay:150ms]", ENTRANCE)}
     >
       <div
         role="img"

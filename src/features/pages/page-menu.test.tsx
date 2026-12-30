@@ -302,12 +302,12 @@ describe("PageMenu", () => {
     }
   });
 
-  it("the delete dialog follows the Sport pattern: compact 400 px, pop shadow, gray footer, trash icon", async () => {
+  it("the delete dialog follows the Sport pattern: compact 480 px, pop shadow, gray footer, trash icon", async () => {
     const { DeletePageDialog } = await import("./delete-page-dialog");
     render(<DeletePageDialog page={page("b", "Books", { rowCount: 3 })} open onOpenChange={vi.fn()} onDeleted={vi.fn()} />);
     const dialog = screen.getByRole("alertdialog");
     expect(dialog.className).toContain("shadow-pop");
-    expect(dialog.className).toContain("w-[min(400px,calc(100%-32px))]");
+    expect(dialog.className).toContain("w-[min(480px,calc(100%-32px))]");
     const remove = within(dialog).getByRole("button", { name: "Usuń" });
     expect(remove.querySelector("svg")).not.toBeNull();
     expect(remove.parentElement?.className).toContain("bg-black/[.025]");

@@ -34,10 +34,10 @@ import { weekRange } from "./week-model";
 const DAYS = ["", "pn", "wt", "śr", "cz", "pt", "sb", "nd"];
 const FULL_DAYS = ["", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"];
 const CARD = "rounded-[12px] border border-black/[.07] bg-white shadow-xs";
-const HEADER = "flex items-center justify-between gap-3 border-b border-black/[.07] px-6 py-4";
+const HEADER = "flex min-h-[60px] items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]";
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
-const TH = "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 max-[1439px]:px-2 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-6";
-const TD = "border-t border-black/[.07] px-3 max-[1439px]:px-2 py-2.5 align-middle first:pl-6 last:pr-6";
+const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 max-[1439px]:px-2 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-7";
+const TD = "border-t border-black/[.07] px-3 max-[1439px]:px-2 h-[63px] py-2 align-middle first:pl-7 last:pr-7";
 const NUMBERS = "text-right font-mono text-[12.5px] whitespace-nowrap tabular-nums";
 
 type Deletion = { id: string; name: string };
@@ -191,7 +191,7 @@ export function TemplatesList({
 
   return (
     <div className="flex min-w-0 flex-col">
-      <header data-ask-keep="" className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
+      <header data-ask-keep="" className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
         <nav aria-label="Okruszki" className="flex items-center gap-2 text-sm text-muted-foreground">
           <HeaderSidebarToggle />
           <Link href="/dzis" className="rounded-sm text-muted-foreground no-underline outline-none hover:text-foreground focus-visible:shadow-focus">
@@ -222,7 +222,7 @@ export function TemplatesList({
         </div>
       </header>
 
-      <div className="box-border flex w-full flex-col gap-5 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <div className="pb-4">
           <PageHeading
             label="01 · Sport · szablony treningów"
@@ -233,7 +233,7 @@ export function TemplatesList({
         </div>
 
         {templates.length === 0 ? (
-          <section aria-label="Brak szablonów" className={cn(CARD, ENTRANCE, "flex flex-col items-center gap-3 px-6 py-16 text-center")}>
+          <section aria-label="Brak szablonów" className={cn(CARD, ENTRANCE, "flex flex-col items-center gap-3 px-7 py-16 text-center")}>
             <span className="grid size-10 place-items-center rounded-lg bg-muted text-foreground">
               <DumbbellIcon aria-hidden="true" className="size-5" />
             </span>
@@ -260,20 +260,20 @@ export function TemplatesList({
               className={ENTRANCE}
               style={{ animationDelay: "60ms" }}
             >
-              <div className="px-6 py-4">
+              <div className="px-7 py-6">
                 <div className="grid grid-cols-7 overflow-hidden rounded-md border border-black/[.07]">
                   {week.map((x) => (
                     <div
                       key={x.d}
                       data-today={x.d === todayWeekday ? "" : undefined}
                       className={cn(
-                        "flex min-h-[112px] min-w-0 flex-col gap-2 border-l border-black/[.07] bg-white p-2.5 first:border-l-0",
+                        "flex min-h-32 min-w-0 flex-col gap-2 border-l border-black/[.07] bg-white p-3.5 first:border-l-0",
                         x.d === todayWeekday && "bg-[#f6faf7] shadow-[inset_0_2px_0_#3f7350]",
                       )}
                     >
                       <span className={cn("kk-12", x.d === todayWeekday && "text-[#2f5239]")}>{`${DAYS[x.d]} · ${x.date.slice(8)}.${x.date.slice(5, 7)}`}</span>
                       {x.templates.map((t) => (
-                        <span key={t.id} className="block truncate rounded-[4px] border-l-[3px] border-[#3f7350] bg-[#eef1f5] px-2 py-1.5 text-[13px] leading-4 font-medium text-[#334155]">
+                        <span key={t.id} className="block truncate rounded-[4px] border-l-[3px] border-[#3f7350] bg-[#eef1f5] px-2.5 py-[9px] text-[13px] leading-4 font-medium text-[#334155]">
                           {t.name}
                         </span>
                       ))}
@@ -291,7 +291,7 @@ export function TemplatesList({
                     <h2 id="tpl-templates" className="kk-13 m-0 font-normal">
                       :: 03 · <b>Szablony</b>
                     </h2>
-                    <TabsList aria-label="Filtr szablonów" className="h-8 gap-0 overflow-hidden rounded-md border border-black/10 bg-white p-0 shadow-xs group-data-[orientation=horizontal]/tabs:h-8">
+                    <TabsList aria-label="Filtr szablonów" className="gap-0 overflow-hidden rounded-md border border-black/10 bg-white p-0 shadow-xs">
                       {(
                         [
                           ["all", "Wszystkie", templates.length],
@@ -310,7 +310,7 @@ export function TemplatesList({
                       ))}
                     </TabsList>
                   </div>
-                  <label className="flex h-9 w-[260px] items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+                  <label className="flex h-10 w-[260px] items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
                     <SearchIcon aria-hidden="true" className="size-3.5 flex-none" />
                     <input
                       type="search"
@@ -318,7 +318,7 @@ export function TemplatesList({
                       placeholder="Szukaj szablonu lub ćwiczenia"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="w-full min-w-0 border-0 bg-transparent text-[13px] text-[#18181b] outline-none"
+                      className="w-full min-w-0 border-0 bg-transparent text-sm text-[#18181b] outline-none"
                     />
                   </label>
                 </div>
@@ -396,20 +396,20 @@ export function TemplatesList({
                                 </Button>
                                 <DropdownMenu modal={false}>
                                   <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon-sm" aria-label={`Opcje: ${t.name}`}>
+                                    <Button variant="ghost" size="icon" aria-label={`Opcje: ${t.name}`}>
                                       <MoreHorizontal aria-hidden="true" className="size-4" />
                                     </Button>
                                   </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end" sideOffset={6} className="w-[180px] rounded-[12px] border-black/10 p-1.5 shadow-lg">
-                                    <DropdownMenuItem asChild className="cursor-pointer rounded-[8px] px-2 py-1.5 text-sm font-medium">
+                                  <DropdownMenuContent align="end" sideOffset={6} className="w-[180px] rounded-[12px] border-black/10 p-2 shadow-lg">
+                                    <DropdownMenuItem asChild className="cursor-pointer rounded-[8px] text-sm font-medium">
                                       <Link href={`/sport/szablony/${t.id}`}>Edytuj</Link>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem className="cursor-pointer rounded-[8px] px-2 py-1.5 text-sm font-medium" onSelect={() => void duplicate(t)}>
+                                    <DropdownMenuItem className="cursor-pointer rounded-[8px] text-sm font-medium" onSelect={() => void duplicate(t)}>
                                       Duplikuj
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
-                                      className="cursor-pointer rounded-[8px] px-2 py-1.5 text-sm font-medium text-[#b42318] focus:text-[#b42318]"
+                                      className="cursor-pointer rounded-[8px] text-sm font-medium text-[#b42318] focus:text-[#b42318]"
                                       onSelect={() => remove(t)}
                                     >
                                       Usuń szablon
@@ -424,14 +424,14 @@ export function TemplatesList({
                     </tbody>
                   </table>
                   {visible.length === 0 && (
-                    <p className="m-0 border-t border-black/[.07] px-6 py-4 text-[13px] text-[#52525b]">
+                    <p className="m-0 border-t border-black/[.07] px-7 py-4 text-[13px] text-[#52525b]">
                       {query !== "" ? `Nic nie pasuje do „${search.trim()}”.` : "W tej zakładce nie ma szablonów."}
                     </p>
                   )}
                 </TabsContent>
                 <Link
                   href="/sport/szablony/nowy"
-                  className="flex h-12 items-center gap-2.5 rounded-b-[12px] border-t border-dashed border-black/[.14] px-6 text-sm text-[#18181b] no-underline outline-none hover:bg-[#f6faf7] focus-visible:shadow-focus-inset"
+                  className="flex h-[60px] items-center gap-2.5 rounded-b-[12px] border-t border-dashed border-black/[.14] px-7 text-sm text-[#18181b] no-underline outline-none hover:bg-[#f6faf7] focus-visible:shadow-focus-inset"
                 >
                   <PlusIcon aria-hidden="true" className="size-4 text-[#3f7350]" />
                   <b className="font-medium">Nowy szablon</b>

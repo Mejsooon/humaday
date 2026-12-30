@@ -146,7 +146,7 @@ describe("AppSidebar", () => {
     expect(sidebar).toHaveAttribute("data-state", "expanded");
     expect(nav.closest<HTMLElement>("[data-slot=sidebar-wrapper]")!.style.getPropertyValue("--sidebar-width")).toBe("240px");
     expect(within(nav).getByRole("link", { name: "Dziś" })).toHaveAttribute("data-sidebar", "menu-button");
-    expect(within(nav).getByRole("button", { name: /Szukaj/ })).toHaveClass("h-[34px]", "border", "border-[#ececef]");
+    expect(within(nav).getByRole("button", { name: /Szukaj/ })).toHaveClass("h-[38px]", "border", "border-[#ececef]");
     expect(within(nav).getByRole("link", { name: "Dziś" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Wydatki" })).toHaveAttribute("href", "/wydatki");
     expect(within(nav).getByRole("link", { name: "Hasła" })).toHaveAttribute("href", "/hasla");

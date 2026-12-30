@@ -59,7 +59,7 @@ describe("DatePicker", () => {
     setup("2026-11-17");
     const button = screen.getByRole("button", { name: "Termin" });
     expect(button).toHaveClass(
-      "h-8",
+      "h-10",
       "gap-2",
       "border-field-border",
       "rounded-md",
@@ -81,12 +81,12 @@ describe("DatePicker", () => {
     expect(screen.getByRole("button", { name: "Termin" })).toHaveClass("w-full");
   });
 
-  it("size sm: 28 px, icon and date with its weekday in sans", () => {
+  it("size sm: 36 px, icon and date with its weekday in sans", () => {
     render(
       <DatePicker value="2026-11-17" onChange={vi.fn()} ariaLabel="Termin" size="sm" />,
     );
     const button = screen.getByRole("button", { name: "Termin" });
-    expect(button).toHaveClass("h-7");
+    expect(button).toHaveClass("h-9");
     expect(button).toHaveTextContent(/^wt 17\.11\.2026$/);
     expect(button.querySelector("svg")).not.toBeNull();
     expect(button.className).not.toContain("font-mono");
@@ -185,13 +185,13 @@ describe("DatePicker: web colors", () => {
 });
 
 describe("DatePicker: look from the mockups", () => {
-  it("the popover is 256 px wide and days outside the month are not buttons", async () => {
+  it("the popover is 300 px wide and days outside the month are not buttons", async () => {
     const u = userEvent.setup();
     render(
       <DatePicker value="2026-11-20" onChange={vi.fn()} today="2026-11-16" ariaLabel="Termin" />,
     );
     await u.click(screen.getByRole("button", { name: "Termin" }));
-    expect(screen.getByRole("dialog")).toHaveStyle({ width: "256px" });
+    expect(screen.getByRole("dialog")).toHaveStyle({ width: "300px" });
     // November 2026 has 30 days: one "1" button (no December 1) and no "31"
     expect(screen.getAllByRole("button", { name: "1" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "31" })).toBeNull();

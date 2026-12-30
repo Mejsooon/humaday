@@ -5,9 +5,6 @@ import { cn } from "@/lib/utils";
 
 export const SECTION_LINK = "kk-13 flex-none whitespace-nowrap underline hover:text-[#18181b]";
 
-// A lower heading for sections with tabs or a switch on the right: 56 px whatever stands there (className)
-export const SECTION_LOW_HEADING = "[&>div:first-child]:min-h-14 [&>div:first-child]:py-2.5";
-
 export function SectionCard({
   num,
   name,
@@ -31,7 +28,7 @@ export function SectionCard({
   return (
     <section {...props} aria-labelledby={headingId} className={cn("min-w-0 rounded-[12px] border border-black/[.07] bg-white shadow-xs", className)}>
       {top}
-      <div className="flex items-center justify-between gap-3 border-b border-black/[.07] px-6 py-4">
+      <div className="flex items-center justify-between min-h-[60px] gap-3 border-b border-black/[.07] px-7 py-[9px]">
         <h2 className="kk-13 m-0 truncate font-normal" id={headingId}>
           :: {num && `${num} · `}
           <b>{name}</b>

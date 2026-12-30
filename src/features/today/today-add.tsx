@@ -24,7 +24,7 @@ import type { TodayData } from "./load-today";
 
 export type AddWindow = "bieg" | "aktywnosc" | "sen" | null;
 
-const BTN_P = "h-9 rounded-md px-4 shadow-none has-[>svg]:px-3.5";
+const BTN_P = "rounded-md px-4 shadow-none has-[>svg]:px-3.5";
 
 export function AddButton({
   onBlock,
@@ -63,10 +63,10 @@ export function AddButton({
         onOpenChange={setMenu}
         align="end"
         width={240}
-        className="p-1"
+        className="p-2"
         ariaLabel="Więcej sposobów dodawania"
         trigger={
-          <Button ref={menuButton} aria-label="Więcej sposobów dodawania" className={`${BTN_P} w-8 rounded-l-none border-l border-l-white/20 px-0 has-[>svg]:px-0`}>
+          <Button ref={menuButton} aria-label="Więcej sposobów dodawania" className={`${BTN_P} w-10 rounded-l-none border-l border-l-white/20 px-0 has-[>svg]:px-0`}>
             <ChevronDown size={16} aria-hidden="true" />
           </Button>
         }

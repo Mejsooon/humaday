@@ -21,8 +21,8 @@ import { CK } from "./day-flow";
 import type { TodayHabit } from "./model";
 
 const LETTERS = ["P", "W", "Ś", "C", "P", "S", "N"];
-const TH = "h-10 px-2 text-sm font-medium text-[#18181b] first:pl-6 last:pr-6";
-const TD = "px-2 py-2.5 first:pl-6 last:pr-6";
+const TH = "h-12 px-2 text-sm font-medium text-[#18181b] first:pl-7 last:pr-7";
+const TD = "px-2 py-4 first:pl-7 last:pr-7";
 
 export function TodayHabits({
   habits,
@@ -80,12 +80,12 @@ export function TodayHabits({
       }
     >
       {habits.length === 0 && allHabits.some((h) => h.showOnToday && archivedSince(h, today) === null) ? (
-        <p className="m-0 px-6 py-5 text-[13.5px] text-muted-foreground">
+        <p className="m-0 px-7 py-6 text-[13.5px] text-muted-foreground">
           <b className="block text-[15px] font-semibold text-foreground">Na dziś nic nie zostało</b>
           Cele tygodnia są spełnione albo dziś nie ma nic w planie.
         </p>
       ) : habits.length === 0 ? (
-        <div className="flex flex-col items-start gap-1.5 px-6 py-5">
+        <div className="flex flex-col items-start gap-1.5 px-7 py-6">
           <b className="text-[15px] font-semibold">Brak nawyków</b>
           <p className="m-0 max-w-[520px] text-[13.5px] text-muted-foreground">
             Codziennie albo w wybrane dni. Odhaczasz je tutaj, a serie liczą się same.
@@ -104,7 +104,7 @@ export function TodayHabits({
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className={cn(TH, "w-[52px]")} />
+                <TableHead className={cn(TH, "w-16")} />
                 <TableHead className={TH}>Nawyk</TableHead>
                 <TableHead className={cn(TH, "w-[260px] text-center")} aria-label="Ostatnie 7 dni">
                   <span className="mt-1 flex justify-center gap-2">
@@ -112,7 +112,7 @@ export function TodayHabits({
                       <i
                         key={d}
                         className={cn(
-                          "w-5 text-center font-mono text-xs font-normal text-muted-foreground not-italic",
+                          "w-[22px] text-center font-mono text-xs font-normal text-muted-foreground not-italic",
                           d === today && "font-semibold text-[#18181b]",
                         )}
                       >
@@ -155,7 +155,7 @@ export function TodayHabits({
                 );
                 return (
                   <TableRow key={h.id} className="hover:bg-black/[.02]">
-                    <TableCell className={cn(TD, "w-7")}>
+                    <TableCell className={cn(TD, "w-16")}>
                       {h.goal ? (
                         <HabitQtyPopover
                           habit={{ name: h.name, goalQty: h.goal.qty, goalUnit: h.goal.unit }}
@@ -170,7 +170,7 @@ export function TodayHabits({
                     </TableCell>
                     <TableCell className={cn(TD, "text-sm font-medium")}>
                       {h.name}
-                      <small className={cn("block text-[13px] font-normal text-muted-foreground", !h.done && time && "text-[#b45309]")}>
+                      <small className={cn("mt-0.5 block text-[13px] font-normal text-muted-foreground", !h.done && time && "text-[#b45309]")}>
                         {subtitle}
                       </small>
                     </TableCell>
@@ -184,7 +184,7 @@ export function TodayHabits({
                           <i
                             key={i === 6 ? `d${changeCount}` : i}
                             className={cn(
-                              "size-5 rounded-[5px] transition-[background] duration-250",
+                              "size-[22px] rounded-[5px] transition-[background] duration-250",
                               i === 6 && changeCount > 0 && on && "animate-[rh-pop_.35s_cubic-bezier(.34,1.56,.64,1)_.05s]",
                               on ? "bg-[#3f7350]" : "bg-[#ececea]",
                               i === 6 && "shadow-[0_0_0_2px_#fff,0_0_0_3.5px_#18181b]",
@@ -225,7 +225,7 @@ export function TodayHabits({
               })}
             </TableBody>
           </Table>
-          <p className="m-0 border-t border-black/[.07] px-6 pt-3 pb-4 text-[13px] text-muted-foreground">
+          <p className="m-0 border-t border-black/[.07] px-7 pt-[18px] pb-[22px] text-[13px] text-muted-foreground">
             Seria liczy dni z rzędu, w których nawyk był zrobiony. Kwadrat w obwódce to dziś.
           </p>
         </>

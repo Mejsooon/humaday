@@ -226,7 +226,7 @@ export function HabitsView({
           }
         />
 
-        <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+        <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
           <PageHeading
             label={`01 · Nawyki i sen · ${shortDay(today)} · teraz ${formatClockTime(Math.floor(nowMin / 60), nowMin % 60, clock)}`}
             title="Nawyki"

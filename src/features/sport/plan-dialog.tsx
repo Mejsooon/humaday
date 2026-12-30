@@ -315,7 +315,7 @@ export function PlanDialog({
             </label>
             <div className={FLD}>
               <span className={LBL}>Szacowany czas</span>
-              <b data-testid="estimated-time" className="font-mono text-lg leading-9 font-semibold tabular-nums">
+              <b data-testid="estimated-time" className="font-mono text-lg leading-10 font-semibold tabular-nums">
                 {!runError && scheduleOk ? durationLabel(durationMin) : "—"}
               </b>
             </div>
@@ -354,10 +354,10 @@ export function PlanDialog({
               setError(null);
               pickDuration(templateDuration(id));
             }}
-            className="flex-none grid-cols-2 gap-2"
+            className="flex-none grid-cols-2 gap-2.5"
           >
             {[null, ...templates].map((t) => (
-              <label key={t?.id ?? "pusty"} className={cn(RGI, "gap-3 has-data-[state=checked]:bg-[#fafafa]")}>
+              <label key={t?.id ?? "pusty"} className={cn(RGI, "p-4 has-data-[state=checked]:bg-[#fafafa]")}>
                 {/* .rd: a green ring instead of a dot */}
                 <RadioGroupItem
                   value={t?.id ?? "pusty"}
@@ -375,7 +375,7 @@ export function PlanDialog({
             <Link
               href={`/sport/szablony/nowy?${new URLSearchParams({ plan: backParams })}`}
               onClick={onClose}
-              className={cn(RGI, "gap-3 border-dashed text-[#18181b] no-underline outline-none focus-visible:shadow-focus", templates.length % 2 === 1 && "col-span-2")}
+              className={cn(RGI, "border-dashed p-4 text-[#18181b] no-underline outline-none focus-visible:shadow-focus", templates.length % 2 === 1 && "col-span-2")}
             >
               <Plus aria-hidden="true" className="mt-0.5 size-4 flex-none text-[#52525b]" />
               <span>
@@ -462,7 +462,7 @@ export function PlanDialog({
             }}
           />
         </label>
-        {scheduleOk && <span className="font-mono text-[13px] leading-9 text-muted-foreground tabular-nums">{durationLabel(durationMin)}</span>}
+        {scheduleOk && <span className="font-mono text-[13px] leading-10 text-muted-foreground tabular-nums">{durationLabel(durationMin)}</span>}
       </div>
       {!scheduleOk && (
         <p role="alert" className={FERR}>

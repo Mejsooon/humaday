@@ -52,9 +52,9 @@ import { SAVE_ERROR, BTN, difficultyText, useUndoToast } from "./sport-dialog";
 import { shortDay } from "./week-model";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
-const TH = "h-9 border-b border-black/[.07] px-3 text-left font-mono text-xs font-normal tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase";
-const MENU_ITEM = "gap-2.5 rounded-lg px-2 py-1.5 text-foreground focus:bg-[#f4f4f5]";
-const CHIP = "inline-flex h-6 items-center gap-[5px] rounded-[4px] border px-1.5 font-mono text-xs tracking-[-.02em] whitespace-nowrap tabular-nums";
+const TH = "h-12 border-b border-black/[.07] px-3 text-left font-mono text-xs font-normal tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase";
+const MENU_ITEM = "gap-2.5 rounded-lg text-foreground focus:bg-[#f4f4f5]";
+const CHIP = "inline-flex h-[30px] items-center gap-[5px] rounded-[4px] border px-2 font-mono text-xs tracking-[-.02em] whitespace-nowrap tabular-nums";
 const CHIP_TYPE = {
   N: "border-black/[.07] bg-[#fafafa]",
   F: "border-black/[.07] bg-[#fafafa]",
@@ -272,7 +272,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
                   <MoreHorizontal aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={6} className="w-[230px] rounded-lg border-black/[.07] p-1.5 shadow-lg">
+              <DropdownMenuContent align="end" sideOffset={6} className="w-[230px] rounded-lg border-black/[.07] p-2 shadow-lg">
                 <DropdownMenuItem className={MENU_ITEM} onSelect={() => void saveAsTemplate()}>
                   <span className="flex flex-col">
                     <b className="text-[13px] leading-5 font-medium">Zapisz jako szablon</b>
@@ -282,7 +282,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
                 <DropdownMenuItem className={MENU_ITEM} onSelect={() => setCopyAt(minutesNow(profile.timezone))}>
                   <b className="text-[13px] leading-5 font-medium">Duplikuj</b>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
+                <DropdownMenuSeparator className="bg-[#f0f0f2]" />
                 <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:bg-[#fdecec] focus:text-[#b42318]")} onSelect={() => {
                   askSport(`usun:s:${session.id}`);
                   router.push(`${backHref}&usun=s:${session.id}`);
@@ -301,7 +301,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
         }
       />
 
-      <div data-testid="gym-summary" className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div data-testid="gym-summary" className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading label={`01 · Sport · podsumowanie · ${shortDay(day)}`} title={session.title} after="zakończony" spaceBelow>
           <HeadingPanel
             label="Rekordy"
@@ -313,7 +313,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
               </>
             }
             ask={{ detail: records.map((c) => `${c.name} ${c.description}`).join(", ") }}
-            className="w-[400px]"
+            className="w-[440px]"
           >
             <ul className="m-0 list-none px-5 pt-1 pb-2">
               {records.map((c) => (
@@ -337,7 +337,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
               </>
             }
             ask={{ detail: data.next ? shortDay(data.next.date) : "" }}
-            className="w-[400px]"
+            className="w-[440px]"
           >
             <div className="flex flex-col gap-1.5 px-5 pt-4 pb-5">
               {target && (
@@ -350,7 +350,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
                   <span className="text-[13px] leading-[18px] text-[#52525b]">{firstExercise?.name}</span>
                 </>
               )}
-              <Button asChild variant="outline" size="sm" className="mt-2 w-fit border-black/10 bg-white text-[13.5px]">
+              <Button asChild variant="outline" size="sm" className="mt-2 w-fit border-black/10 bg-white">
                 <Link href="/sport">Zobacz plan tygodnia</Link>
               </Button>
             </div>
@@ -392,10 +392,10 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr>
-                <th className={cn(TH, "pl-6")}>Ćwiczenie</th>
+                <th className={cn(TH, "pl-7")}>Ćwiczenie</th>
                 <th className={TH}>Serie</th>
                 <th className={cn(TH, "text-right")}>Objętość</th>
-                <th className={cn(TH, "w-[52px]")}>
+                <th className={cn(TH, "w-[68px]")}>
                   <span className="sr-only">Szczegóły</span>
                 </th>
               </tr>
@@ -405,7 +405,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
                 const isOpen = expanded.includes(c.id);
                 return [
                   <tr key={c.id} className="border-b border-black/[.07] last:border-b-0 hover:bg-black/[.015]">
-                    <td className="h-14 py-2.5 pr-2 pl-6">
+                    <td className="h-[68px] py-2.5 pr-2 pl-7">
                       <div className="flex items-center gap-3">
                         <ExerciseIcon name={c.name} group={c.group} />
                         <span className="flex min-w-0 flex-col">
@@ -420,7 +420,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-1.5">
                         {c.sets.map(({ s, label }) => (
                           <span
                             key={s.id}
@@ -438,7 +438,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
                         type="button"
                         aria-expanded={isOpen}
                         onClick={() => setExpanded(isOpen ? expanded.filter((x) => x !== c.id) : [...expanded, c.id])}
-                        className="inline-grid size-[30px] cursor-pointer place-items-center rounded-[6px] text-muted-foreground outline-none hover:bg-black/[.05] hover:text-foreground focus-visible:shadow-focus"
+                        className="inline-grid size-10 cursor-pointer place-items-center rounded-[6px] text-muted-foreground outline-none hover:bg-black/[.05] hover:text-foreground focus-visible:shadow-focus"
                       >
                         <span className="sr-only">{`Szczegóły: ${c.name}`}</span>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cn("transition-transform motion-reduce:transition-none", isOpen && "rotate-180")}>
@@ -449,7 +449,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
                   </tr>,
                   isOpen && (
                     <tr key={`${c.id}-detail`} className="border-b border-black/[.07] last:border-b-0">
-                      <td colSpan={4} className="bg-[#fafafa] py-2.5 pr-4 pl-[66px] font-mono text-xs text-[#52525b]">
+                      <td colSpan={4} className="bg-[#fafafa] pt-3.5 pr-7 pb-4 pl-[70px] font-mono text-xs text-[#52525b]">
                         {c.detail && `${c.detail} · `}
                         <Link href={`/sport/cwiczenia/${c.id}`} className="text-[#2f5239] underline underline-offset-2">
                           historia i rekordy →
@@ -462,7 +462,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
             </tbody>
           </table>
           {session.note && (
-            <div className="flex items-baseline gap-4 border-t border-black/[.07] px-6 py-4">
+            <div className="flex items-baseline gap-4 border-t border-black/[.07] px-7 py-5">
               <span className="kk-12">Notatka</span>
               <p className="m-0 min-w-0 text-sm leading-5 wrap-anywhere">{session.note}</p>
             </div>
@@ -491,13 +491,13 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
             className={ENTRANCE}
             style={{ animationDelay: "160ms" }}
           >
-            <div className="flex flex-col gap-4 px-6 py-5">
+            <div className="flex flex-col gap-[22px] px-7 py-6">
               {bars.map((c) => (
                 <div key={c.id} className="grid grid-cols-[180px_minmax(0,1fr)_72px] items-center gap-4">
                   <span className="truncate text-sm">{c.name}</span>
                   <div role="img" aria-label={`${c.name}: ${formatVolume(c.kg)} kg${c.inPrevious > 0 ? `, poprzednio ${formatVolume(c.inPrevious)} kg` : ""}`} className="flex flex-col gap-[3px] py-0.5">
-                    <i className="block h-[9px] rounded-[2px] bg-[#3f7350]" style={{ width: `${(c.kg / max) * 100}%` }} />
-                    {c.inPrevious > 0 && <i className="block h-[9px] rounded-[2px] bg-[#c9dccd]" style={{ width: `${(c.inPrevious / max) * 100}%` }} />}
+                    <i className="block h-2.5 rounded-[2px] bg-[#3f7350]" style={{ width: `${(c.kg / max) * 100}%` }} />
+                    {c.inPrevious > 0 && <i className="block h-2.5 rounded-[2px] bg-[#c9dccd]" style={{ width: `${(c.inPrevious / max) * 100}%` }} />}
                   </div>
                   <b className="text-right font-mono text-[12.5px] font-medium">{`${Math.round(c.kg)} kg`}</b>
                 </div>

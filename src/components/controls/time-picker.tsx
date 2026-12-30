@@ -14,7 +14,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) =>
 const HOURS_12 = Array.from({ length: 12 }, (_, i) => String(i + 1));
 
 const CELL =
-  "h-[30px] cursor-pointer rounded-md border border-transparent bg-transparent p-0 font-mono text-xs text-foreground hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground";
+  "h-9 cursor-pointer rounded-md border border-transparent bg-transparent p-0 font-mono text-xs text-foreground hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground";
 
 // The value is always 'HH:MM' in 24 h, also in 12 h mode. Clicking an hour keeps the popover open, clicking minutes
 // closes it.
@@ -64,7 +64,7 @@ export function TimePicker({
     <ActionPopover
       open={open}
       onOpenChange={setOpen}
-      width={268}
+      width={300}
       align="end"
       trigger={
         <button
@@ -73,7 +73,7 @@ export function TimePicker({
           aria-haspopup="dialog"
           disabled={disabled}
           className={cn(
-            "inline-flex h-8 min-w-0 cursor-pointer items-center gap-2 rounded-md border border-field-border bg-white bg-clip-padding px-[11px] text-left text-sm text-foreground tabular-nums shadow-xs outline-none transition-[box-shadow,border-color] duration-150 focus-visible:shadow-focus aria-expanded:border-ring aria-expanded:shadow-halo disabled:cursor-not-allowed disabled:opacity-[.64] disabled:shadow-none",
+            "inline-flex h-10 min-w-0 cursor-pointer items-center gap-2 rounded-md border border-field-border bg-white bg-clip-padding px-[11px] text-left text-sm text-foreground tabular-nums shadow-xs outline-none transition-[box-shadow,border-color] duration-150 focus-visible:shadow-focus aria-expanded:border-ring aria-expanded:shadow-halo disabled:cursor-not-allowed disabled:opacity-[.64] disabled:shadow-none",
             className,
           )}
         >

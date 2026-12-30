@@ -22,7 +22,7 @@ export const STATUS: Record<SportStatus, string> = {
   missed: "niezrobiony",
 };
 
-const OPTION = "gap-3 px-3.5 py-3 has-data-[state=checked]:bg-[#fafafa]";
+const OPTION = "p-4 has-data-[state=checked]:bg-[#fafafa]";
 const OPTION_TITLE = "block text-sm font-medium";
 const OPTION_HINT = "mt-px block text-xs leading-4 text-muted-foreground";
 
@@ -61,9 +61,9 @@ export function MissedDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         onCloseAutoFocus={onCloseAutoFocus}
-        className="flex max-h-[calc(100vh-48px)] w-[540px] flex-col gap-0 overflow-auto rounded-[10px] p-0 sm:max-w-[540px]"
+        className="flex max-h-[calc(100vh-48px)] w-[580px] flex-col gap-0 overflow-auto rounded-[10px] p-0 sm:max-w-[580px]"
       >
-        <div className="pt-5 pr-14 pl-5">
+        <div className="pt-7 pr-16 pl-7">
           <DialogTitle className="text-lg leading-6 font-medium tracking-[-.01em]">
             {`${item.title} — niezrobiony?`}
           </DialogTitle>
@@ -72,12 +72,12 @@ export function MissedDialog({
           </DialogPrimitive.Description>
         </div>
 
-        <div className="flex flex-col gap-2 px-5 py-4">
+        <div className="flex flex-col gap-2.5 px-7 pt-4 pb-[22px]">
           <RadioGroup
             aria-label="Co zrobić z treningiem"
             value={option}
             onValueChange={(v) => setOption(v as "leave" | "move")}
-            className="gap-2"
+            className="gap-2.5"
           >
             <label className={cn(RGI, OPTION)}>
               <RadioGroupItem value="leave" className="mt-0.5" />
@@ -117,7 +117,7 @@ export function MissedDialog({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-black/[.07] px-5 py-3.5">
+        <div className="flex justify-end gap-2 border-t border-black/[.07] px-7 py-[18px]">
           <Button variant="outline" className="border-black/10" onClick={onClose}>
             Anuluj
           </Button>

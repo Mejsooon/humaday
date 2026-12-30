@@ -51,9 +51,9 @@ export function ConfirmDialog({
           role="alertdialog"
           {...returnFocus}
           {...(description ? {} : { "aria-describedby": undefined })}
-          className="fixed z-50 flex flex-col bg-white bg-clip-padding text-sm text-foreground outline-none top-1/2 left-1/2 w-[min(400px,calc(100%-32px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border shadow-pop"
+          className="fixed z-50 flex flex-col bg-white bg-clip-padding text-sm text-foreground outline-none top-1/2 left-1/2 w-[min(480px,calc(100%-32px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border shadow-pop"
         >
-          <div className={cn("px-6 pt-6", error ? "pb-4" : "pb-5")}>
+          <div className={cn("px-7 pt-7", error ? "pb-4" : "pb-5")}>
             <Dialog.Title className="m-0 text-lg leading-[1.3] font-semibold">
               {title}
             </Dialog.Title>
@@ -71,12 +71,12 @@ export function ConfirmDialog({
           {error && (
             <p
               role="alert"
-              className="m-0 text-xs text-destructive-foreground px-6 pb-4"
+              className="m-0 text-xs text-destructive-foreground px-7 pb-4"
             >
               {error}
             </p>
           )}
-          <div className="flex justify-end gap-2 rounded-b-[15px] border-t border-border bg-black/[.025] px-6 py-4">
+          <div className="flex justify-end gap-2 rounded-b-[15px] border-t border-border bg-black/[.025] px-7 py-[18px]">
             <Button
               variant="ghost"
               disabled={pending}

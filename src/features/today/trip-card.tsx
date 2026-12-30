@@ -23,9 +23,9 @@ import { useTripSave } from "@/features/travel/use-trip-save";
 import { cn } from "@/lib/utils";
 import { CK } from "./day-flow";
 
-const COLUMN = "min-w-0 border-l border-black/[.07] px-6 py-5 first:border-l-0";
-const BTN = "h-8 rounded-md border-black/10 bg-white px-3 shadow-xs";
-const INPUT = "h-8 min-w-0 rounded-md border-[#e4e4e7] bg-white px-2.5 text-[13.5px] md:text-[13.5px] shadow-xs";
+const COLUMN = "min-w-0 border-l border-black/[.07] px-7 py-6 first:border-l-0";
+const BTN = "border-black/10 bg-white shadow-xs";
+const INPUT = "min-w-0 border-[#e4e4e7] bg-white px-3 text-[13.5px] md:text-[13.5px] shadow-xs";
 
 const shortDay = (d: IsoDate) => `${WEEKDAYS_SHORT[weekdayOf(d)]}. ${dm(d)}`;
 const todoKey = (todo: TripTodo) => (todo.kind === "pay" ? todo.booking.id : todo.kind === "item" ? todo.item.id : todo.kind);
@@ -164,7 +164,7 @@ export function TripSoonPanel({ trip, nowMin }: { trip: TodayTripData; nowMin: n
         </span>
       </div>
       <div className="px-5 pb-2.5">
-        <ul className="m-0 list-none border-t border-black/[.07] p-0 text-sm [&>li]:min-h-12">
+        <ul className="m-0 list-none border-t border-black/[.07] p-0 text-sm [&>li]:min-h-[52px]">
           {todoRows.length ? todoRows : <li className="flex items-center text-[13.5px] text-[#52525b]">Wszystko opłacone, spakowane i zaplanowane.</li>}
         </ul>
       </div>
@@ -261,7 +261,7 @@ export function TripDayCard({ trip, nowMin }: { trip: TodayTripData; nowMin: num
                     <li
                       key={r.key}
                       className={cn(
-                        "relative grid min-h-[34px] grid-cols-[44px_10px_minmax(0,1fr)] items-center gap-2.5 text-sm not-last:after:absolute not-last:after:top-1/2 not-last:after:left-[58px] not-last:after:h-full not-last:after:w-px not-last:after:bg-black/[.12] not-last:after:content-['']",
+                        "relative grid min-h-10 grid-cols-[44px_10px_minmax(0,1fr)] items-center gap-2.5 text-sm not-last:after:absolute not-last:after:top-1/2 not-last:after:left-[58px] not-last:after:h-full not-last:after:w-px not-last:after:bg-black/[.12] not-last:after:content-['']",
                         clock === "12" && "grid-cols-[64px_10px_minmax(0,1fr)] not-last:after:left-[78px]",
                         r.past && "text-muted-foreground",
                         isNext && "font-semibold",
@@ -287,7 +287,7 @@ export function TripDayCard({ trip, nowMin }: { trip: TodayTripData; nowMin: num
             <span className="kk-12">
               Przed wyjściem · <b>{todoCount ? `zostało ${todoCount}` : "wszystko gotowe"}</b>
             </span>
-            <ul className="m-0 mt-2 max-h-[280px] list-none overflow-y-auto p-0 text-sm [&>li]:min-h-10 [&>li]:py-1.5">{todoRows}</ul>
+            <ul className="m-0 mt-2 max-h-[280px] list-none overflow-y-auto p-0 text-sm [&>li]:min-h-[52px]">{todoRows}</ul>
           </div>
         ) : (
           <Expenses
@@ -370,7 +370,7 @@ function Expenses({
       <span className="kk-12">
         Wydatki · dziś <b>{spentToday}</b>
       </span>
-      <div className="mt-3 mb-2 flex justify-between gap-3 text-[13.5px] text-[#52525b]">
+      <div className="mt-4 mb-2.5 flex justify-between gap-3 text-[13.5px] text-[#52525b]">
         <span>
           <b className="font-semibold text-[#18181b]">{money(total)}</b> z {money(budget)}
         </span>
@@ -383,7 +383,7 @@ function Expenses({
       />
       <form
         noValidate
-        className="mt-4 grid grid-cols-[minmax(0,1fr)_76px_auto] gap-2"
+        className="mt-4 grid grid-cols-[minmax(0,1fr)_72px_auto] gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           void add(e.currentTarget);
@@ -417,14 +417,14 @@ function Expenses({
         </Button>
       </form>
       {planned.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted-foreground">
+        <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
           <span>Z planu:</span>
           {planned.map((p) => (
             <button
               key={p.id}
               type="button"
               aria-pressed={p === point}
-              className="inline-flex h-7 max-w-full cursor-pointer items-center gap-1.5 rounded-md border border-[#e4e4e7] bg-white px-2.5 text-[#18181b] outline-none hover:bg-[#f6f6f6] focus-visible:shadow-focus aria-pressed:border-[#3f7350] aria-pressed:bg-[#eef5f0]"
+              className="inline-flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-md border border-[#e4e4e7] bg-white px-3 text-[#18181b] outline-none hover:bg-[#f6f6f6] focus-visible:shadow-focus aria-pressed:border-[#3f7350] aria-pressed:bg-[#eef5f0]"
               onClick={() => {
                 setTried(false);
                 setFields(p === point ? EMPTY : { id: "", name: p.title, amount: String(p.cost / 100).replace(".", ","), pointId: p.id });

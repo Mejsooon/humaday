@@ -1032,9 +1032,9 @@ export function CalendarView({
           onTogglePages={() => void toggleLayer("showPages")}
           onNewBlock={newBlockToday}
         />
-        {/* In the week the grid keeps the height of the screen (30 px: the line below with its gap) and the table is under it */}
-        <div className={`flex min-h-0 flex-1 flex-col gap-3.5 px-7 pb-8 ${week ? "overflow-y-auto" : ""}`}>
-        <div className={`flex min-w-0 flex-col ${week ? "h-[calc(100%-30px)] min-h-[360px] flex-none" : "min-h-0 flex-1"}`}>
+        {/* In the week the grid keeps the height of the screen (36 px: the line below with its gap) and the table is under it */}
+        <div className={`flex min-h-0 flex-1 flex-col gap-5 px-8 pb-8 ${week ? "overflow-y-auto" : ""}`}>
+        <div className={`flex min-w-0 flex-col ${week ? "h-[calc(100%-36px)] min-h-[360px] flex-none" : "min-h-0 flex-1"}`}>
         {agenda && (
           <AgendaView
             days={range.days}

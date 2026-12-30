@@ -59,7 +59,7 @@ import { useHabitsStore, type DayValue } from "./use-habits-store";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 const CRUMB = "rounded-sm text-muted-foreground no-underline outline-none hover:text-foreground focus-visible:shadow-focus";
-const MENU_ITEM = "rounded-[6px] px-2 py-1.5 text-[13px] leading-5 font-medium text-foreground focus:bg-black/[.04]";
+const MENU_ITEM = "rounded-[6px] text-[13px] leading-5 font-medium text-foreground focus:bg-black/[.04]";
 const BADGE = "inline-flex h-5 items-center rounded-[4px] px-1.5 text-xs font-medium tracking-[.04em] normal-case";
 const RANGES = [
   [7, "7 dni"],
@@ -229,7 +229,7 @@ export function HabitDetail({ data }: { data: HabitDetailData }) {
 
   return (
     <div data-testid="web-habit" className="flex min-w-0 flex-col">
-      <header data-ask-keep="" className="flex min-h-14 items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
+      <header data-ask-keep="" className="flex min-h-16 items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
         <nav aria-label="Okruszki" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
           <HeaderSidebarToggle />
           <Link href="/dzis" className={CRUMB}>
@@ -268,18 +268,18 @@ export function HabitDetail({ data }: { data: HabitDetailData }) {
             <DropdownMenuContent
               align="end"
               sideOffset={6}
-              className="flex w-60 flex-col gap-0.5 rounded-lg border-black/[.07] p-1.5 shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
+              className="flex w-60 flex-col gap-0.5 rounded-lg border-black/[.07] shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
             >
               <DropdownMenuItem className={MENU_ITEM} onSelect={() => void togglePin()}>
                 {habit.pinned ? "Odepnij z paska bocznego" : "Przypnij w pasku bocznym"}
               </DropdownMenuItem>
-              <DropdownMenuItem className={cn(MENU_ITEM, "block")} onSelect={() => void setArchived(!isArchived)}>
+              <DropdownMenuItem className={cn(MENU_ITEM, "flex-col items-start justify-center gap-0 py-2")} onSelect={() => void setArchived(!isArchived)}>
                 {isArchived ? "Przywróć" : "Archiwizuj"}
                 {!isArchived && (
                   <span className="block text-xs leading-4 font-normal text-[#52525b]">historia zostaje, przestaje przypominać</span>
                 )}
               </DropdownMenuItem>
-              <DropdownMenuSeparator className="-mx-1.5 my-1 bg-black/[.07]" />
+              <DropdownMenuSeparator className="bg-black/[.07]" />
               <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => setDialog("delete")}>
                 Usuń nawyk…
               </DropdownMenuItem>
@@ -288,7 +288,7 @@ export function HabitDetail({ data }: { data: HabitDetailData }) {
         </div>
       </header>
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <div className="mb-4">
           <PageHeading
             icon={<HabitIcon icon={habit.icon} color={habit.color} size="xs" />}
@@ -359,7 +359,7 @@ export function HabitDetail({ data }: { data: HabitDetailData }) {
             />
           </HabitMonth>
         </div>
-        <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4">
+        <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-6">
           <div className={cn("min-w-0 [animation-delay:180ms]", ENTRANCE)}>
             <HabitNotes habit={habit} checks={checks} notes={notes} today={today} onDate={showDay} />
           </div>

@@ -77,7 +77,7 @@ export function SportEmpty({
   ];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeading label="01 · Sport · nowe konto" title="Sport" after="jeszcze bez treningów" spaceBelow>
         <HeadingPanel label="Nadchodzące" emptyReason="Pojawią się, gdy zaplanujesz trening" title={null}>
           {null}
@@ -89,7 +89,7 @@ export function SportEmpty({
 
       <section
         aria-labelledby="sport-start"
-        className={cn(CARD, "flex flex-col items-center gap-2.5 bg-[radial-gradient(ellipse_at_top,#f6faf7,#fff_70%)] px-6 pt-11 pb-9 text-center [animation-delay:60ms]")}
+        className={cn(CARD, "flex flex-col items-center gap-3.5 bg-[radial-gradient(ellipse_at_top,#f6faf7,#fff_70%)] px-7 pt-14 pb-12 text-center [animation-delay:60ms]")}
       >
         <div aria-hidden="true" className="flex gap-2.5">
           {(
@@ -128,9 +128,9 @@ export function SportEmpty({
         </Link>
       </section>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-6">
         {cards.map(({ Glyph, color, title, description, skeleton }, i) => (
-          <section key={title} className={cn(CARD, "flex flex-col gap-2 p-[18px]")} style={{ animationDelay: `${120 + 40 * i}ms` }}>
+          <section key={title} className={cn(CARD, "flex flex-col gap-2 px-7 py-6")} style={{ animationDelay: `${120 + 40 * i}ms` }}>
             <span aria-hidden="true" className={cn("grid size-[30px] place-items-center rounded-md", color)}>
               <Glyph className="size-[15px]" />
             </span>
@@ -144,7 +144,7 @@ export function SportEmpty({
         ))}
       </div>
 
-      <section aria-labelledby="sport-goals" className={cn(CARD, "flex flex-wrap items-center justify-between gap-3 px-[18px] py-4 [animation-delay:240ms]")}>
+      <section aria-labelledby="sport-goals" className={cn(CARD, "flex flex-wrap items-center justify-between gap-3 px-7 py-5 [animation-delay:240ms]")}>
         <div>
           <b id="sport-goals" className="block font-semibold">
             Ustaw cele tygodnia
@@ -159,7 +159,7 @@ export function SportEmpty({
               {c}
             </span>
           ))}
-          <Button asChild variant="outline" size="sm" className={cn(BTN, "h-8 px-3 text-[13.5px]")}>
+          <Button asChild variant="outline" size="sm" className={BTN}>
             <Link href="/ustawienia/ogolne">{goals.length > 0 ? "Zmień cele" : "Ustaw cele"}</Link>
           </Button>
         </div>

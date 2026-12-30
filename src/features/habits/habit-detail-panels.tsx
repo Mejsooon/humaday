@@ -38,7 +38,7 @@ export function SchedulePanel(props: SchedulePanelProps) {
     <HeadingPanel
       label="Harmonogram"
       title={<b>Następny raz i harmonogram</b>}
-      className="w-[400px]"
+      className="w-[440px]"
       ask={{ detail: version ? describeSchedule(version) : "" }}
       side={
         <Link href="/kalendarz" className={HEADING_PANEL_LINK}>
@@ -81,7 +81,7 @@ function NextTime({ habit, checks, series, remindAt, today, weekStart, clock }: 
           : `Dziś (${WEEKDAYS[weekdayOf(today)].toLowerCase()}) nie ma go w planie, więc seria się nie psuje.`;
 
   return (
-    <div role="group" aria-label="Następny raz" className="flex gap-3.5 border-b border-black/[.07] px-5 py-4">
+    <div role="group" aria-label="Następny raz" className="flex gap-3.5 border-b border-black/[.07] px-6 py-5">
       {!isArchived && !weekly && day && (
         <div
           aria-hidden="true"
@@ -128,7 +128,7 @@ export function LastWeeks({ habit, checks, today, weekStart }: { habit: Habit; c
       side={goal > 0 && sameSchedule && <span className="kk-13 flex-none">{`cel ${goal} z ${goal}`}</span>}
       className="h-full"
     >
-      <div className="relative grid h-44 grid-cols-8 gap-1 px-5 pt-4 pb-2" onMouseLeave={() => setHovered(null)}>
+      <div className="relative grid h-[204px] grid-cols-8 gap-1 px-6 pt-[22px] pb-3" onMouseLeave={() => setHovered(null)}>
         {weeks.map((week, i) => (
           <div
             key={week.from}
@@ -210,12 +210,12 @@ function ScheduleTimeline({ habit, series, today, clock }: SchedulePanelProps) {
 
   return (
     <>
-      <ol className="m-0 flex list-none flex-col gap-3.5 px-5 pt-4 pb-3">
+      <ol className="m-0 flex list-none flex-col gap-[18px] px-6 pt-5 pb-4">
         {versions.map((v) => (
           <li
             key={v.validFrom}
             aria-current={v.current || undefined}
-            className="relative flex gap-3 not-last:after:absolute not-last:after:top-[18px] not-last:after:-bottom-3 not-last:after:left-[4.5px] not-last:after:w-px not-last:after:bg-[#e4e4e7] not-last:after:content-['']"
+            className="relative flex gap-3 not-last:after:absolute not-last:after:top-[18px] not-last:after:-bottom-4 not-last:after:left-[4.5px] not-last:after:w-px not-last:after:bg-[#e4e4e7] not-last:after:content-['']"
           >
             <i
               aria-hidden="true"
@@ -228,7 +228,7 @@ function ScheduleTimeline({ habit, series, today, clock }: SchedulePanelProps) {
           </li>
         ))}
       </ol>
-      <p className={cn(SMALL, "m-0 px-5 pb-4")}>Zmiana harmonogramu nie przelicza przeszłych dni.</p>
+      <p className={cn(SMALL, "m-0 px-6 pb-[22px]")}>Zmiana harmonogramu nie przelicza przeszłych dni.</p>
     </>
   );
 }

@@ -33,7 +33,7 @@ const PILL: Record<MonthDayState, string> = {
   future: "bg-[#eef2fd] text-[#2643a8]",
   off: "bg-[#f4f4f5] text-[#52525b]",
 };
-const BUTTON = "h-8 border-black/10 bg-white px-3 text-[13.5px] hover:bg-[#f6f6f6] hover:text-foreground";
+const BUTTON = "h-10 border-black/10 bg-white px-3.5 text-sm hover:bg-[#f6f6f6] hover:text-foreground";
 
 export function DayStatus({ state }: { state: MonthDayState }) {
   return (
@@ -118,10 +118,10 @@ export function HabitDayPanel({
       role="group"
       aria-label={`Dzień ${longDate(date, today)}`}
       aria-live="polite"
-      className="flex flex-col items-start rounded-lg border border-black/[.07] bg-[#fcfcfb] p-4 outline-none"
+      className="flex flex-col items-start rounded-lg border border-black/[.07] bg-[#fcfcfb] p-[22px] outline-none"
     >
       <span className="kk-12">{`${WEEKDAYS[weekdayOf(date)]}${date === today ? " · dziś" : ""}`}</span>
-      <b className="mt-1 mb-2.5 text-[22px] leading-7 font-semibold tracking-[-.02em]">{longDate(date, today)}</b>
+      <b className="mt-1.5 mb-3.5 text-[22px] leading-7 font-semibold tracking-[-.02em]">{longDate(date, today)}</b>
       <DayStatus state={status} />
       {day.active && (
         <ToggleGroup
@@ -160,7 +160,7 @@ export function HabitDayPanel({
       {notes.map((n) => (
         <blockquote
           key={n.id}
-          className="m-0 mt-3 flex w-full flex-col gap-1 rounded-r-[6px] border border-l-[3px] border-black/[.07] border-l-[#e2a23b] bg-white px-3 py-2.5 text-[13px] leading-5"
+          className="m-0 mt-4 flex w-full flex-col gap-1 rounded-r-[6px] border border-l-[3px] border-black/[.07] border-l-[#e2a23b] bg-white px-4 py-3.5 text-[13px] leading-5"
         >
           <span className="break-words whitespace-pre-line">{`„${n.text}”`}</span>
           <button
@@ -170,7 +170,7 @@ export function HabitDayPanel({
               restoreFocus.current = true;
               onDeleteNote(n);
             }}
-            className="cursor-pointer self-start rounded-sm border-0 bg-transparent p-0 font-medium text-[#3f7350] outline-none hover:underline focus-visible:shadow-focus"
+            className="min-h-8 cursor-pointer self-start rounded-sm border-0 bg-transparent p-0 font-medium text-[#3f7350] outline-none hover:underline focus-visible:shadow-focus"
           >
             Usuń
           </button>
@@ -193,7 +193,7 @@ export function HabitDayPanel({
                 setDrafts({ ...drafts, [date]: e.target.value });
                 setEmptyNoteDate(null);
               }}
-              className="min-h-9 resize-none rounded-[6px] border-black/10 bg-white px-2.5 py-2 text-sm leading-[18px]"
+              className="min-h-[84px] resize-none rounded-[6px] border-black/10 bg-white px-3 py-2.5 text-sm leading-[18px]"
             />
           </label>
           {emptyNoteDate === date && (

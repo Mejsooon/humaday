@@ -107,17 +107,17 @@ export function HelpMenu({ email, compact = false }: { email: string; compact?: 
 
   const close = () => setDialog(null);
   const header = (title: string, description: string) => (
-    <div className="px-5 pt-5 pb-1 pr-14">
+    <div className="px-7 pt-7 pb-1.5 pr-16">
       <DialogTitle className="font-medium tracking-[-0.01em]">{title}</DialogTitle>
       <p className="m-0 text-[13px] leading-[18px] text-muted-foreground">{description}</p>
     </div>
   );
   const footer = (
-    <div className="flex justify-end gap-2 border-t border-border-soft px-5 py-3.5">
+    <div className="flex justify-end gap-2 border-t border-border-soft px-7 py-[18px]">
       <Button onClick={close}>Zamknij</Button>
     </div>
   );
-  const itemClass = "h-9 gap-2.5 rounded-md px-2.5 text-sm text-foreground";
+  const itemClass = "gap-2.5 rounded-md px-3 text-sm text-foreground";
 
   return (
     <>
@@ -135,14 +135,14 @@ export function HelpMenu({ email, compact = false }: { email: string; compact?: 
           ) : (
             <button
               type="button"
-              className="flex h-8 flex-none cursor-pointer items-center gap-2.5 rounded-[8px] border-0 bg-transparent px-2 text-left text-sm font-medium text-[#3f3f46] outline-none hover:bg-black/[.04] hover:text-foreground focus-visible:shadow-focus"
+              className="flex h-9 flex-none cursor-pointer items-center gap-2.5 rounded-[8px] border-0 bg-transparent px-2 text-left text-sm font-medium text-[#3f3f46] outline-none hover:bg-black/[.04] hover:text-foreground focus-visible:shadow-focus"
             >
               <CircleHelp size={16} aria-hidden="true" />
               Pomoc i opinie
             </button>
           )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" aria-label="Pomoc i opinie" className="w-72 rounded-[10px] p-1 shadow-pop">
+        <DropdownMenuContent side="top" align="start" aria-label="Pomoc i opinie" className="w-72 rounded-[10px] shadow-pop">
           <DropdownMenuItem className={itemClass} onSelect={() => openDialog("shortcuts")}>
             <Keyboard aria-hidden="true" />
             Skróty klawiszowe
@@ -166,7 +166,7 @@ export function HelpMenu({ email, compact = false }: { email: string; compact?: 
               </span>
             )}
           </DropdownMenuItem>
-          <DropdownMenuSeparator className="mx-1.5 bg-black/[.07]" />
+          <DropdownMenuSeparator className="mx-1 bg-black/[.07]" />
           <DropdownMenuItem className={itemClass} onSelect={() => openDialog("idea")}>
             <MessageCircle aria-hidden="true" />
             Wyślij opinię
@@ -175,8 +175,8 @@ export function HelpMenu({ email, compact = false }: { email: string; compact?: 
             <Bug aria-hidden="true" />
             Zgłoś błąd
           </DropdownMenuItem>
-          <DropdownMenuSeparator className="mx-1.5 bg-black/[.07]" />
-          <div className="px-2.5 py-1.5 text-xs text-muted-foreground">
+          <DropdownMenuSeparator className="mx-1 bg-black/[.07]" />
+          <div className="px-3 py-2.5 text-xs text-muted-foreground">
             {APP_NAME} · wersja {VERSION} ·{" "}
             <Link href="/regulamin" className="underline">
               Regulamin
@@ -191,11 +191,11 @@ export function HelpMenu({ email, compact = false }: { email: string; compact?: 
 
       {dialog === "shortcuts" && (
         <Dialog open onOpenChange={(o) => !o && close()}>
-          <DialogContent className="gap-0 p-0 sm:max-w-[520px]" aria-describedby={undefined}>
+          <DialogContent className="gap-0 p-0 sm:max-w-[580px]" aria-describedby={undefined}>
             {header("Skróty klawiszowe", "Na macOS zamiast Ctrl użyj ⌘.")}
-            <dl className="m-0 mt-2 px-5 pb-2">
+            <dl className="m-0 mt-2 px-7 pb-3.5">
               {(desktopBridge() ? SHORTCUTS.toSpliced(2, 0, ...DESKTOP_SHORTCUTS) : SHORTCUTS).map(([name, keys]) => (
-                <div key={name} className="flex items-center justify-between gap-3 border-t border-border-soft py-2.5 first:border-t-0">
+                <div key={name} className="flex items-center justify-between gap-3 border-t border-border-soft py-3.5 first:border-t-0">
                   <dt>{name}</dt>
                   <dd className="m-0">
                     <Kbd>{keys}</Kbd>
@@ -209,9 +209,9 @@ export function HelpMenu({ email, compact = false }: { email: string; compact?: 
       )}
       {dialog === "news" && (
         <Dialog open onOpenChange={(o) => !o && close()}>
-          <DialogContent className="gap-0 p-0 sm:max-w-[520px]" aria-describedby={undefined}>
+          <DialogContent className="gap-0 p-0 sm:max-w-[580px]" aria-describedby={undefined}>
             {header("Co nowego", `Zmiany w ${APP_NAME} z ostatnich tygodni.`)}
-            <ol className="relative m-0 mt-2.5 max-h-[50vh] list-none overflow-y-auto py-0 pr-5 pb-2.5 pl-9 before:absolute before:top-3.5 before:bottom-5 before:left-6 before:w-px before:bg-black/[.07]">
+            <ol className="relative m-0 mt-2.5 max-h-[50vh] list-none overflow-y-auto py-0 pr-7 pb-3.5 pl-11 before:absolute before:top-3.5 before:bottom-5 before:left-8 before:w-px before:bg-black/[.07]">
               {NEWS.map((n) => (
                 <li
                   key={n.date}

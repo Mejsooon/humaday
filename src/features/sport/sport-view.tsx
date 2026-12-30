@@ -59,7 +59,7 @@ import { useSportClock } from "./use-sport-clock";
 import { shortDay, isOwn, ownSport, ownSports, planDay, targetOf, weekModel, weekRange, type ExtendableRun } from "./week-model";
 
 const BTN = "border-black/10 bg-white hover:bg-[#f6f6f6] hover:text-foreground has-[>svg]:px-4";
-const BTN_S = "h-8 border-black/10 bg-white px-3 text-[13.5px] hover:bg-[#f6f6f6] hover:text-foreground";
+const BTN_S = "border-black/10 bg-white px-3 hover:bg-[#f6f6f6] hover:text-foreground";
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 
 type Deletion = { id: string; items: SportItem[]; draftId?: string };
@@ -533,7 +533,7 @@ export function SportView({
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-5 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         {!isNewAccount && (
           <PageHeading
             // ISO number from the middle of the week (a week from Sunday starts in the previous one)
@@ -548,7 +548,7 @@ export function SportView({
         )}
 
         {draft && (
-          <div className="flex items-center gap-2 rounded-[12px] border border-black/[.07] bg-white px-6 py-3 text-sm shadow-xs">
+          <div className="flex items-center gap-2 rounded-[12px] border border-black/[.07] bg-white px-7 py-3 text-sm shadow-xs">
             <span className="min-w-0 flex-1 truncate">
               Niedokończony wpis: <b className="font-medium">{draft.title}</b>
               {` · ${Number(draft.date.slice(8))}.${draft.date.slice(5, 7)}`}
@@ -559,7 +559,6 @@ export function SportView({
             <UiButton
               variant="ghost"
               size="sm"
-              className="text-[13.5px]"
               onClick={() => deferred.schedule({ id: `draft:${draft.id}`, items: [], draftId: draft.id }, `Odrzucono wpis „${draft.title}”`)}
             >
               Odrzuć
