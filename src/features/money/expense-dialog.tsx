@@ -16,7 +16,7 @@ import { addExpense, discardExpense, updateExpense, type ExpenseInput } from "./
 import { categoryColor, formatMoney, inMonth, isPickable, parseAmount, type Category, type Expense, type MonthData } from "./model";
 
 const LABEL = cn(LBL, "leading-5");
-const DIALOG_CHIP = cn(CHIP, "text-sm font-normal");
+const DIALOG_CHIP = cn(CHIP, "px-[13px] text-sm font-normal");
 
 export function ExpenseDialog({
   data,
@@ -103,7 +103,7 @@ export function ExpenseDialog({
       >
         <label className={cn(FLD, "flex-none")}>
           <span className={LABEL}>Kwota</span>
-          <span className="flex h-[52px] items-center gap-2 rounded-[12px] border border-black/10 bg-white px-3.5 focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)] has-aria-invalid:border-[#d92d20] has-aria-invalid:shadow-[0_0_0_3px_rgba(217,45,32,.12)]">
+          <span className="flex h-[60px] items-center gap-2 rounded-[12px] border border-black/10 bg-white px-4 focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)] has-aria-invalid:border-[#d92d20] has-aria-invalid:shadow-[0_0_0_3px_rgba(217,45,32,.12)]">
             <Input
               id="expense-amount"
               inputMode="decimal"
@@ -150,9 +150,9 @@ export function ExpenseDialog({
 
         <div className={cn(FLD, "flex-none")}>
           <span className={LABEL}>Kategoria</span>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {/* contents: "+ Nowa" wraps together with the categories */}
-            <ToggleGroup type="single" aria-label="Kategoria" value={chosenId} onValueChange={(v) => v && setPickedId(v)} spacing={1.5} className="contents">
+            <ToggleGroup type="single" aria-label="Kategoria" value={chosenId} onValueChange={(v) => v && setPickedId(v)} spacing={2} className="contents">
               {categories.map((c) => (
                 <ToggleGroupItem key={c.id} value={c.id} className={cn(DIALOG_CHIP, "max-w-full gap-1.5")}>
                   <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: categoryColor(c.color) }} />
@@ -169,9 +169,9 @@ export function ExpenseDialog({
 
         <div className={cn(FLD, "flex-none")}>
           <span className={LABEL}>Data</span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <DateField value={day} onChange={setDay} today={data.today} weekStart={data.weekStart} shortcuts={[]} min="2000-01-01" max={data.today} />
-            <ToggleGroup type="single" aria-label="Szybki wybór daty" value={day} onValueChange={(v) => v && setDay(v)} spacing={1.5}>
+            <ToggleGroup type="single" aria-label="Szybki wybór daty" value={day} onValueChange={(v) => v && setDay(v)} spacing={2}>
               <ToggleGroupItem value={data.today} className={DIALOG_CHIP}>Dziś</ToggleGroupItem>
               <ToggleGroupItem value={yesterday} className={DIALOG_CHIP}>Wczoraj</ToggleGroupItem>
             </ToggleGroup>

@@ -18,7 +18,7 @@ import { addSubscription, undoAddSubscription, undoSubscription, updateSubscript
 import { initials, SUB_KINDS, subscriptionFields, subsTotals, type Subscription } from "./subscriptions";
 
 const LABEL = cn(LBL, "leading-5");
-const DIALOG_CHIP = cn(CHIP, "text-sm font-normal");
+const DIALOG_CHIP = cn(CHIP, "px-[13px] text-sm font-normal");
 
 export function SubscriptionDialog({
   data,
@@ -123,7 +123,7 @@ export function SubscriptionDialog({
 
   const steps = [
     <>
-      <div className="flex flex-none items-start gap-3.5">
+      <div className="flex flex-none items-start gap-4">
         <span
           aria-hidden="true"
           className="mt-1 grid size-[52px] flex-none place-items-center rounded-[8px] text-lg font-bold tracking-[-.02em] transition-colors duration-200"
@@ -193,10 +193,10 @@ export function SubscriptionDialog({
             onValueChange={(v) => v && setCycle(v as "month" | "year")}
             className="w-full"
           >
-            <ToggleGroupItem value="month" className={cn(SEG, "flex-1")}>
+            <ToggleGroupItem value="month" className={cn(SEG, "h-10 flex-1")}>
               Miesięcznie
             </ToggleGroupItem>
-            <ToggleGroupItem value="year" className={cn(SEG, "flex-1")}>
+            <ToggleGroupItem value="year" className={cn(SEG, "h-10 flex-1")}>
               Rocznie
             </ToggleGroupItem>
           </ToggleGroup>
@@ -223,7 +223,7 @@ export function SubscriptionDialog({
             aria-label="Szybki wybór odnowienia"
             value={renewalDate ?? ""}
             onValueChange={(v) => v && setRenewalDate(v)}
-            spacing={1.5}
+            spacing={2}
           >
             {[
               ["Jutro", tomorrow],
@@ -265,7 +265,7 @@ export function SubscriptionDialog({
           aria-label="Rodzaj"
           value={kindId ?? ""}
           onValueChange={(v) => v && setKindId(v)}
-          spacing={1.5}
+          spacing={2}
           className="w-full flex-wrap"
         >
           {kinds.map((r) => (
@@ -293,7 +293,7 @@ export function SubscriptionDialog({
             ["Wszystkie miesięcznie", allMonthly, 2],
           ] as const
         ).map(([t, amount, dec]) => (
-          <div key={t} className="flex min-w-0 flex-col gap-0.5 bg-[#fafafa] px-3 py-2.5">
+          <div key={t} className="flex min-w-0 flex-col gap-1 bg-[#fafafa] p-4">
             <span className="text-xs leading-4 text-[#52525b]">{t}</span>
             <b className="font-mono text-[15px] leading-5 font-medium tabular-nums">
               {amount === null ? "—" : <NumberTicker value={amount} format={(v) => money(v, dec)} />}
