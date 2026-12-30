@@ -13,6 +13,7 @@ import { calendarCount, hoursText, nights, timeText, tzShift, type TripContext, 
 import { WEEKDAYS, UNCATEGORIZED_COLOR, MONTHS_GENITIVE } from "./pl";
 import { tint } from "./time-grid";
 import { TRIP_COLOR, tripWhen, type SkippedItem } from "./trip-model";
+import { usePopoverAnchor } from "./use-popover-anchor";
 import { weekdayOf } from "./view-range";
 
 const BUTTON = "gap-1.5 rounded-[8px] px-3.5";
@@ -56,6 +57,7 @@ export function TripPopover({
   onClose: () => void;
 }) {
   const connectedAnchor = anchor?.isConnected ? anchor : null;
+  const popoverAnchor = usePopoverAnchor(connectedAnchor, side);
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!connectedAnchor) onClose();
@@ -82,7 +84,7 @@ export function TripPopover({
 
   return (
     <Popover open onOpenChange={(open) => !open && onClose()}>
-      <PopoverAnchor virtualRef={{ current: connectedAnchor }} />
+      <PopoverAnchor virtualRef={popoverAnchor} />
       <PopoverContent
         ref={content}
         role="dialog"

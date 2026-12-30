@@ -30,6 +30,7 @@ import type { Occurrence } from "./occurrences";
 import { projectDot } from "./project-field";
 import { ProjectTaskList, useTaskOptions, tasksText } from "./project-task-list";
 import { recurrenceBadge } from "./recurrence-text";
+import { usePopoverAnchor } from "./use-popover-anchor";
 import { weekdayOf } from "./view-range";
 
 const WEEKDAYS = [
@@ -143,6 +144,7 @@ export function BlockPopover({
     `[data-occurrence-key="${o.key}"]`,
   );
   const anchor = blockElement?.isConnected ? blockElement : null;
+  const popoverAnchor = usePopoverAnchor(anchor, side);
   useEffect(() => {
     if (!anchor) onClose();
   });
@@ -292,7 +294,7 @@ export function BlockPopover({
 
   return (
     <Popover open onOpenChange={(open) => !open && onClose()}>
-      <PopoverAnchor virtualRef={{ current: anchor }} />
+      <PopoverAnchor virtualRef={popoverAnchor} />
       <PopoverContent
         ref={content}
         role="dialog"
