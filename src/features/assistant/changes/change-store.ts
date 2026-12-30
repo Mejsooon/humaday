@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/types/database";
 import { addDays } from "@/features/calendar/view-range";
 import { readAllPages } from "@/features/learn/load-learn";
-import type { Card, ChangeCard, ChoiceCard } from "./cards";
+import { countOf, type Card, type ChangeCard, type ChoiceCard } from "./cards";
 import type { FillForm } from "./fill";
 import { menuCard, type MenuCard, type MenuForm, type MenuPicks } from "./menu";
 import type { ResolvedOp } from "./operations";
@@ -137,6 +137,13 @@ export async function insertRow(supabase: Db, userId: string, row: NewRow): Prom
   const stored = await loadRow(supabase, userId, values.id);
   if (!stored) throw fail("not stored", error?.code);
   return stored;
+}
+
+// How many things an answer has changed so far, also those undone since
+export async function countDone(supabase: Db, userId: string, messageId: string): Promise<number> {
+  const { data, error } = await supabase.from("assistant_changes").select("card").eq("user_id", userId).eq("message_id", messageId).not("applied_at", "is", null);
+  if (error) throw new Error(`assistant_changes: ${error.code}`);
+  return (data as unknown as Pick<ChangeRow, "card">[]).reduce((sum, { card }) => sum + (card.type === "change" ? countOf(card) : 1), 0);
 }
 
 export type RowPatch = { state?: ChangeState; card?: StoredCard; ops?: StoredOp[]; undo?: unknown; after?: unknown; applied_at?: string | null };

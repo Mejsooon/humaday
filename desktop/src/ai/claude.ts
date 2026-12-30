@@ -43,6 +43,8 @@ export function claudeEnv(env: NodeJS.ProcessEnv, bridge?: Bridge): NodeJS.Proce
     ENABLE_CLAUDEAI_MCP_SERVERS: "false",
     // It would put the file behind an @path of a message in the question. Only since 2.1.299, so see also questionContent
     CLAUDE_CODE_DISABLE_FILE_MENTIONS: "1",
+    // It would keep a long result of our tools, so data of the person, in a file of its own
+    ENABLE_MCP_LARGE_OUTPUT_FILES: "0",
     // Without this a proxy set for the whole computer would get the messages to the bridge
     ...(bridge && { NO_PROXY: [env.NO_PROXY ?? env.no_proxy, "127.0.0.1"].filter(Boolean).join(","), [TOKEN]: bridge.authorization }),
   };

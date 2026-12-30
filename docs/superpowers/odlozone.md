@@ -393,3 +393,6 @@ Reszta:
 ## AI w programie na komputer (29.12)
 
 - Rozmowy z AI zapisują się na koncie i są widoczne na innych urządzeniach (decyzja Mejsona). Przed wydaniem trzeba to dopisać do polityki prywatności.
+- AI może samo zapisać w projekcie adres repozytorium, także przez MCP. Ukryte polecenie w danych mogłoby wstawić tam obcy adres z danymi w środku, ale wychodzi on dopiero po kliknięciu linku. Poprawka: nowy albo zmieniony adres czeka na kliknięcie.
+- Notatka całej serii bloków i opis projektu zmieniają się bez pytania. Da się to cofnąć.
+- `save_trip` wysyła nazwy miejsc do wyszukiwarki map, tak samo jak aplikacja. Dopisać to do polityki prywatności.

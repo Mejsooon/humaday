@@ -75,7 +75,7 @@ test("connects Claude, changes the plan in a conversation and deletes only with 
 
   // The greeting is there at once and is saved with the first answer
   await page.getByRole("button", { name: "Brak czasu" }).click();
-  await expect(page.getByText("Jasne.")).toBeVisible();
+  await expect(page.getByText("Jasne.", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/asystent\/[0-9a-f-]{36}$/);
 
   // A change is done at once and can be undone

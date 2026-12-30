@@ -328,6 +328,19 @@ describe("the tools", () => {
     expect(rows("blocks").find((b) => b.id === uid("Fryzjer"))!.start_local).toBe(`${FRI}T18:00:00`);
   });
 
+  it("a big change split into small calls waits for the button too", async () => {
+    const { messageId } = (await start()).body;
+    const add = (from: number, count: number) => tool(messageId, "change", { changes: Array.from({ length: count }, (_, i) => ({ kind: "add_block", title: `Blok ${from + i}`, date: "2026-11-25", start: `${String(from + i).padStart(2, "0")}:00`, minutes: 30, evenIfBusy: true })) });
+    expect((await add(8, 3)).text).toContain("Zrobione");
+    expect((await add(12, 2)).text).toContain("Zrobione");
+    expect((await add(15, 1)).text).toContain("Nic się jeszcze nie zmieniło");
+    expect(rows("assistant_changes").map(({ state }) => state)).toEqual(["applied", "applied", "open"]);
+    // The next question starts from zero
+    await end(messageId, "Gotowe.");
+    const next = (await start()).body.messageId;
+    expect((await tool(next, "change", { changes: [{ kind: "add_block", title: "Blok", date: "2026-11-25", start: "18:00", minutes: 30, evenIfBusy: true }] })).text).toContain("Zrobione");
+  });
+
   it("a deletion is only prepared, and only the person can press the button", async () => {
     const { messageId } = (await start()).body;
     const reply = await tool(messageId, "change", { changes: [{ kind: "delete_block", id: await numberOf(messageId, "Fryzjer") }] });

@@ -63,8 +63,8 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           MCP_SECRET: ${{ secrets.MCP_SECRET }}
           MCP_ENABLED: ${{ secrets.MCP_ENABLED }}
-          # May be missing: then it is off
-          DESKTOP_AI_ENABLED: ${{ secrets.DESKTOP_AI_ENABLED }}
+          # May be missing: then it is off. A deploy keeps a value that is left out, so it has to be said
+          DESKTOP_AI_ENABLED: ${{ secrets.DESKTOP_AI_ENABLED || '0' }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT: https://humaday.app
           WRANGLER_SEND_METRICS: "false"

@@ -4,7 +4,8 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { actionNames, mayAct } from "@/features/assistant/app-actions";
-import { loadRow, insertRow, loadUnfinished, type ChangeRow } from "@/features/assistant/changes/change-store";
+import { countDone, loadRow, insertRow, loadUnfinished, type ChangeRow } from "@/features/assistant/changes/change-store";
+import { countOf } from "@/features/assistant/changes/cards";
 import { runApply, settle } from "@/features/assistant/changes/execute";
 import { moduleOf, type ResolvedOp } from "@/features/assistant/changes/operations";
 import { withClashes } from "@/features/assistant/changes/prepare";
@@ -109,7 +110,9 @@ export function addChangeTools(server: McpServer, connection: Reach, makeDeps: (
           if (rules && !(await rules.note([...rules.used, ...own]))) return (answer = refused(LIMITS.ended)).text;
           // Actions carry no time to check against the plan
           const list = change.ops.some((op) => op.kind !== "app") ? await deps.targets() : { busy: [] };
-          if (change.needsClick || isMany) {
+          // A big change split into small calls is still a big one
+          const isSplit = rules !== undefined && !change.needsClick && !isMany && countOf(change.card) + (await countDone(changer, userId, rules.messageId)) > MAX_AT_ONCE;
+          if (change.needsClick || isMany || isSplit) {
             const row = await store(change, list);
             const next = rules
               ? "Ta osoba ma teraz pod odpowiedzią kartę z przyciskiem i sama zdecyduje. Powiedz jej dokładnie, co się zmieni po kliknięciu. Ty nie możesz tego zatwierdzić."
