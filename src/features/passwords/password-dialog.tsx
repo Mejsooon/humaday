@@ -357,7 +357,7 @@ export function PasswordDialog({
         <label htmlFor="ph-haslo" className={LABEL}>
           Hasło
         </label>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <Input
             {...NO_MANAGER}
             id="ph-haslo"
@@ -376,7 +376,7 @@ export function PasswordDialog({
             variant="outline"
             size="icon"
             aria-label={visible ? "Ukryj hasło" : "Pokaż hasło"}
-            className="size-9 flex-none rounded-[6px] border-black/10 bg-white hover:bg-[#f6f6f6]"
+            className="flex-none rounded-[6px] border-black/10 bg-white hover:bg-[#f6f6f6]"
             onClick={() => show(!visible)}
           >
             {visible ? <EyeOff aria-hidden="true" className="size-[15px]" /> : <Eye aria-hidden="true" className="size-[15px]" />}
@@ -384,14 +384,14 @@ export function PasswordDialog({
           <Button
             variant="outline"
             size="sm"
-            className="h-9 flex-none rounded-[6px] border-black/10 bg-white text-[13.5px] hover:bg-[#f6f6f6] has-[>svg]:px-3"
+            className="flex-none rounded-[6px] border-black/10 bg-white hover:bg-[#f6f6f6] has-[>svg]:px-3.5"
             onClick={() => generate(generator)}
           >
             <Dice3 aria-hidden="true" className="size-3.5" />
             Generuj
           </Button>
         </div>
-        <div id="ph-haslo-opis" className="flex flex-col gap-1.5">
+        <div id="ph-haslo-opis" className="mt-1 flex flex-col gap-1.5">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5">
             <Progress
               aria-hidden="true"
@@ -418,7 +418,7 @@ export function PasswordDialog({
         )}
       </div>
 
-      <div className="flex flex-col gap-2.5 rounded-[8px] border border-black/[.07] bg-[#fafaf8] px-3.5 py-3">
+      <div className="flex flex-col gap-3.5 rounded-[8px] border border-black/[.07] bg-[#fafaf8] p-4">
         <div className="flex items-center gap-3">
           <label htmlFor="ph-dlugosc" className={LABEL}>
             Długość
@@ -438,7 +438,7 @@ export function PasswordDialog({
         <ToggleGroup
           type="multiple"
           aria-label="Znaki w haśle"
-          spacing={1.5}
+          spacing={2}
           value={CHARACTER_SETS.filter(([k]) => generator[k]).map(([k]) => k)}
           onValueChange={(v) => generate({ ...generator, upper: v.includes("upper"), digits: v.includes("digits"), symbols: v.includes("symbols") })}
           className="flex-wrap"
@@ -475,7 +475,7 @@ export function PasswordDialog({
           value={form.note}
           aria-describedby={stored.note === null && form.note === "" ? "ph-notatka-opis" : undefined}
           onChange={(e) => change({ note: e.target.value })}
-          className={cn(DESCRIPTION, "notranslate min-h-[54px] resize-none not-focus:[-webkit-text-security:disc]")}
+          className={cn(DESCRIPTION, "notranslate min-h-[84px] resize-none not-focus:[-webkit-text-security:disc]")}
         />
         {stored.note === null && form.note === "" && (
           <span id="ph-notatka-opis" className="text-xs leading-4 text-[#52525b]">
@@ -542,11 +542,11 @@ export function PasswordDialog({
           onEscapeKeyDown={onEscapeKeyDown}
           actions={
             step < STEPS.length ? (
-              <Button className="h-9 px-4" disabled={pending} onClick={next}>
+              <Button disabled={pending} onClick={next}>
                 Dalej
               </Button>
             ) : (
-              <Button className="h-9 px-4" disabled={pending} onClick={() => void save()}>
+              <Button disabled={pending} onClick={() => void save()}>
                 Dodaj do sejfu
               </Button>
             )

@@ -21,11 +21,11 @@ import { INITIALS } from "./entries-table";
 import { initials, issuesOf, problemOf, safeHref, SCORE_COLORS, SCORE_LABELS, type Check, type Entry, type PasswordsData, type Problem } from "./model";
 
 const PANEL = "rounded-[12px] border border-black/[.07] bg-white shadow-xs";
-const HEADER = "flex min-h-14 items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5";
-const FRAME = "flex min-h-9 items-center gap-0.5 rounded-md border border-black/10 bg-[#fafafa] pr-0.5 pl-3 shadow-[0_1px_2px_rgba(0,0,0,.04)]";
-const ICON_BUTTON = "size-[30px] flex-none rounded-md text-[#18181b]";
+const HEADER = "flex min-h-15 items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px] max-[1440px]:px-5";
+const FRAME = "flex min-h-11 items-center gap-0.5 rounded-md border border-black/10 bg-[#fafafa] pr-1 pl-3.5 shadow-[0_1px_2px_rgba(0,0,0,.04)]";
+const ICON_BUTTON = "flex-none rounded-md text-[#18181b]";
 const META =
-  "flex min-w-0 flex-col gap-1 border-l border-black/[.07] px-2.5 py-2 font-mono text-xs leading-5 tracking-[.06em] whitespace-nowrap text-muted-foreground uppercase first:border-l-0";
+  "flex min-w-0 flex-col gap-1.5 border-l border-black/[.07] p-3 max-[1440px]:px-2 font-mono text-xs leading-5 tracking-[.06em] whitespace-nowrap text-muted-foreground uppercase first:border-l-0";
 const META_B = "truncate font-sans text-[13px] leading-5 font-medium tracking-normal text-[#18181b] normal-case";
 const EVENTS: Record<AccessEvent["kind"], string> = { revealed: "Odszyfrowano tutaj", copied: "Skopiowano hasło", changed: "Zmieniono hasło" };
 
@@ -64,7 +64,7 @@ export function EntryDetails({
             <b>{entry ? name : "Szczegóły"}</b>
           </h2>
           {entry && (
-            <span className="flex flex-none items-center gap-2">
+            <span className="flex flex-none items-center gap-1.5 *:data-[ask=section]:h-9 *:data-[ask=section]:gap-1.5 *:data-[ask=section]:px-3 *:data-[ask=section]:text-[13px]">
               <AccessHistory key={`${entry.id} ${logVersion}`} entry={entry} timezone={data.timezone} />
               {/* modal={false}: a modal menu would block clicks in the dialog opened from it */}
               <DropdownMenu modal={false}>
@@ -80,7 +80,7 @@ export function EntryDetails({
                   <DropdownMenuItem className={MENU_ITEM} onSelect={() => onEdit(entry, true)}>
                     Zmień na nowe hasło
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
+                  <DropdownMenuSeparator className="-mx-2 my-1 bg-[#f0f0f2]" />
                   <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => onDelete(entry)}>
                     Usuń
                   </DropdownMenuItem>
@@ -92,8 +92,8 @@ export function EntryDetails({
 
         {entry ? (
           <>
-            <div className="flex items-center gap-3 border-b border-black/[.07] px-6 py-4">
-              <span aria-hidden="true" className={cn(INITIALS, "size-10 rounded-lg text-sm")}>
+            <div className="flex items-center gap-3.5 border-b border-black/[.07] px-7 py-[22px] max-[1440px]:px-5">
+              <span aria-hidden="true" className={cn(INITIALS, "size-11 rounded-lg text-sm")}>
                 {initials(entry.service)}
               </span>
               <div className="min-w-0 flex-1">
@@ -172,7 +172,7 @@ function Fields({
   };
 
   return (
-    <div className="flex flex-col gap-3.5 px-6 pt-4 pb-5">
+    <div className="flex flex-col gap-5 px-7 pt-[22px] pb-7 max-[1440px]:px-5">
       <div className={FLD}>
         <span className={cn(LBL, "leading-5")}>Login</span>
         <div className={FRAME}>
@@ -221,13 +221,13 @@ function Fields({
       {problem && (
         <div
           className={cn(
-            "flex flex-col items-start gap-1 rounded-md border px-3 py-2.5",
+            "flex flex-col items-start gap-1.5 rounded-md border px-4 py-3.5",
             problem === "reuse" || problem === "old" ? "border-[#fbd9bd] bg-[#fff7ed] text-[#7c2d12]" : "border-[#f6d6d2] bg-[#fff7f6] text-[#7a271a]",
           )}
         >
           <b className="text-[13px] leading-[18px]">{WARNINGS[problem][0]}</b>
           <span className="text-xs leading-4">{WARNINGS[problem][1]}</span>
-          <Button size="sm" variant="outline" className="mt-1.5 border-black/10 bg-white text-[13.5px] text-[#18181b] hover:bg-[#f6f6f6] has-[>svg]:px-3" onClick={onGenerate}>
+          <Button size="sm" variant="outline" className="mt-2 border-black/10 bg-white text-[#18181b] hover:bg-[#f6f6f6] has-[>svg]:px-3.5" onClick={onGenerate}>
             <Dice3 aria-hidden="true" className="size-3.5" />
             Wygeneruj nowe
           </Button>
@@ -345,8 +345,8 @@ function Secret({
   );
 }
 
-const HTH = "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] text-muted-foreground uppercase first:pl-5 last:pr-5";
-const HTD = "h-12 truncate border-t border-black/[.07] px-3 py-0 text-sm group-first/h:border-t-0 first:pl-5 last:pr-5";
+const HTH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] text-muted-foreground uppercase first:pl-6 last:pr-6";
+const HTD = "h-12 truncate border-t border-black/[.07] px-3 py-0 text-sm group-first/h:border-t-0 first:pl-6 last:pr-6";
 
 // The access history under a button beside the name. The events are read once: a new entry and a new record in the
 // history change the key.
@@ -358,7 +358,7 @@ function AccessHistory({ entry, timezone }: { entry: Entry; timezone: string }) 
   });
   const rows = [...events, { label: EVENTS.changed, when: formatDatePl(entry.changed) }];
   return (
-    <HeadingPanel label="Historia" count={rows.length} title={<b>Historia dostępu</b>} className="w-[340px]">
+    <HeadingPanel label="Historia" count={rows.length} title={<b>Historia dostępu</b>} className="max-[1440px]:w-[360px]">
       <table className="w-full table-fixed border-collapse">
         <thead>
           <tr>
@@ -378,7 +378,7 @@ function AccessHistory({ entry, timezone }: { entry: Entry; timezone: string }) 
           ))}
         </tbody>
       </table>
-      <p className="m-0 border-t border-black/[.07] px-5 py-3 text-xs leading-4 text-muted-foreground">Tylko to urządzenie, zapis lokalny.</p>
+      <p className="m-0 border-t border-black/[.07] px-6 py-4 text-xs leading-4 text-muted-foreground">Tylko to urządzenie, zapis lokalny.</p>
     </HeadingPanel>
   );
 }

@@ -26,7 +26,7 @@ import {
 
 export type Filter = { tab: string | null; issue: Issue | null; q: string };
 
-export const INITIALS = "grid size-6 flex-none place-items-center rounded-md border border-black/[.07] bg-[#f4f4f5] text-xs font-semibold text-[#18181b]";
+export const INITIALS = "grid size-7 flex-none place-items-center rounded-md border border-black/[.07] bg-[#f4f4f5] text-xs font-semibold text-[#18181b]";
 
 const FILTERS: Record<Issue, string> = { weak: "słabe", reuse: "powtórzone", old: "stare", notfa: "bez 2FA" };
 const PROBLEMS: Record<Problem, [name: string, color: string, description?: string]> = {
@@ -37,9 +37,9 @@ const PROBLEMS: Record<Problem, [name: string, color: string, description?: stri
   old: ["stare", "bg-[#fff7ed] text-[#c2410c]"],
 };
 const TH =
-  "h-10 border-b border-black/[.07] bg-[#fafafa] px-2 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-4";
+  "h-12 border-b border-black/[.07] bg-[#fafafa] px-2 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-5 max-[1440px]:first:pl-5 max-[1440px]:last:pr-3";
 const TD =
-  "h-12 border-t border-black/[.07] px-2 py-0 whitespace-nowrap group-first/row:border-t-0 group-data-[selected=true]/row:bg-[#f3f7f4] first:pl-6 group-data-[selected=true]/row:first:shadow-[inset_3px_0_0_#3f7350] last:pr-4";
+  "h-14 border-t border-black/[.07] px-2 py-0 whitespace-nowrap group-first/row:border-t-0 group-data-[selected=true]/row:bg-[#f3f7f4] first:pl-7 group-data-[selected=true]/row:first:shadow-[inset_3px_0_0_#3f7350] last:pr-5 max-[1440px]:first:pl-5 max-[1440px]:last:pr-3";
 
 export function EntriesTable({
   data,
@@ -79,13 +79,13 @@ export function EntriesTable({
 
   return (
     <>
-      <div className="flex min-h-14 items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5">
+      <div className="flex min-h-15 items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px] max-[1440px]:px-5">
         <h2 id="pl-t" className="kk-13 m-0 font-normal whitespace-nowrap">
           {":: 02 · "}
           <b>Wpisy</b>
           {` · ${entries.length}`}
         </h2>
-        <label className="flex h-8 w-[220px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
+        <label className="flex h-10 w-[220px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
           <Search aria-hidden="true" className="size-3.5 flex-none" />
           <input
             placeholder="Serwis lub login"
@@ -98,8 +98,8 @@ export function EntriesTable({
         </label>
       </div>
 
-      <div className="flex min-h-15 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-black/[.07] px-6 py-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <div className="flex min-h-15 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-black/[.07] px-7 py-3.5 max-[1440px]:px-5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Tabs value={tab?.id ?? "all"} onValueChange={(v) => onFilter({ tab: v === "all" ? null : v })}>
             <TabsList aria-label="Kategoria" className="h-auto! justify-start gap-0.5 rounded-[9px] bg-[#f0f0f2]">
               {[{ id: "all", name: "Wszystkie", n: entries.length }, ...top].map((c) => (
@@ -108,7 +108,7 @@ export function EntriesTable({
                   value={c.id}
                   aria-controls="pl-list"
                   title={c.name}
-                  className="h-7 flex-none cursor-pointer gap-1.5 rounded-[7px] border-0 px-2.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
+                  className="h-[34px] flex-none cursor-pointer gap-1.5 rounded-[7px] border-0 px-3.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
                 >
                   <span className="max-w-[84px] truncate">{c.name}</span>
                   <span className="font-mono text-xs text-muted-foreground">{c.n}</span>
@@ -134,7 +134,7 @@ export function EntriesTable({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <Button variant="ghost" size="icon-sm" aria-label="Edytuj kategorie" title="Edytuj kategorie" className="size-7 flex-none rounded-md text-muted-foreground" onClick={onCategories}>
+          <Button variant="ghost" size="icon-sm" aria-label="Edytuj kategorie" title="Edytuj kategorie" className="flex-none rounded-md text-muted-foreground" onClick={onCategories}>
             <Pencil aria-hidden="true" className="size-3.5" />
           </Button>
         </div>
@@ -144,7 +144,7 @@ export function EntriesTable({
               {"filtr: "}
               <b>{FILTERS[filter.issue]}</b>
             </span>
-            <Button size="xs" variant="outline" className="h-[26px] border-black/10 bg-white text-[12.5px] hover:bg-[#f6f6f6]" onClick={() => onFilter({ issue: null })}>
+            <Button size="sm" variant="outline" className="h-9 border-black/10 bg-white px-3.5 text-[13px] hover:bg-[#f6f6f6]" onClick={() => onFilter({ issue: null })}>
               Wyczyść
             </Button>
           </span>
@@ -157,9 +157,9 @@ export function EntriesTable({
       </div>
 
       {failed && (
-        <div role="alert" className="flex items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5 text-[13px] text-[#b42318]">
+        <div role="alert" className="flex items-center justify-between gap-3 border-b border-black/[.07] px-7 py-3 text-[13px] text-[#b42318] max-[1440px]:px-5">
           Nie udało się sprawdzić haseł.
-          <Button size="sm" variant="outline" className="border-black/10 bg-white text-[13.5px] text-[#18181b] hover:bg-[#f6f6f6]" onClick={onRetry}>
+          <Button size="sm" variant="outline" className="border-black/10 bg-white px-3.5 text-[#18181b] hover:bg-[#f6f6f6]" onClick={onRetry}>
             Spróbuj ponownie
           </Button>
         </div>
@@ -168,16 +168,16 @@ export function EntriesTable({
       <div id="pl-list" role="tabpanel" aria-label={tab?.name ?? "Wszystkie"}>
         {rows.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] table-fixed border-collapse text-sm">
+            <table className="w-full min-w-[600px] table-fixed border-collapse text-sm">
               <thead>
                 <tr>
-                  <th scope="col" className={TH}>Serwis</th>
+                  <th scope="col" className={cn(TH, "min-[1280px]:w-[168px] min-[1280px]:max-[1440px]:w-[154px] @min-[1000px]/entries:w-auto")}>Serwis</th>
                   <th scope="col" className={TH}>Login</th>
-                  <th scope="col" className={cn(TH, "w-[92px] @min-[1000px]/entries:w-[16%]")}>Kategoria</th>
-                  <th scope="col" className={cn(TH, "w-16 @min-[1000px]/entries:w-[10%]")}>Siła</th>
-                  <th scope="col" className={cn(TH, "w-[116px] @min-[1000px]/entries:w-[14%]")}>Problem</th>
-                  <th scope="col" className={cn(TH, "w-24 text-right")}>Zmienione</th>
-                  <th scope="col" className={cn(TH, "w-12")}>
+                  <th scope="col" className={cn(TH, "w-[92px] max-[1440px]:w-[88px] @min-[1000px]/entries:w-[16%]")}>Kategoria</th>
+                  <th scope="col" className={cn(TH, "w-16 max-[1440px]:w-13 @min-[1000px]/entries:w-[10%]")}>Siła</th>
+                  <th scope="col" className={cn(TH, "w-[116px] max-[1440px]:w-[104px] @min-[1000px]/entries:w-[14%]")}>Problem</th>
+                  <th scope="col" className={cn(TH, "w-24 text-right max-[1440px]:w-[92px]")}>Zmienione</th>
+                  <th scope="col" className={cn(TH, "w-16 max-[1440px]:w-13")}>
                     <span className="sr-only">Kopiuj</span>
                   </th>
                 </tr>
@@ -195,7 +195,7 @@ export function EntriesTable({
                           type="button"
                           aria-pressed={e.id === selectedId}
                           title={name}
-                          className="group/n flex max-w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-sm border-0 bg-transparent p-0 text-left text-[#18181b] outline-none focus-visible:shadow-focus"
+                          className="group/n flex min-h-10 max-w-full min-w-0 cursor-pointer items-center gap-3 rounded-sm max-[1440px]:gap-2.5 border-0 bg-transparent p-0 text-left text-[#18181b] outline-none focus-visible:shadow-focus"
                         >
                           <span aria-hidden="true" className={INITIALS}>
                             {initials(e.service)}
@@ -241,7 +241,7 @@ export function EntriesTable({
                             aria-label={`Kopiuj hasło: ${name}`}
                             title="Kopiuj hasło"
                             disabled={!e.password || problem === "missing" || problem === "broken"}
-                            className="size-7 rounded-md text-[#18181b]"
+                            className="rounded-md text-[#18181b]"
                             onClick={(ev) => {
                               ev.stopPropagation();
                               onCopy(e);
@@ -258,14 +258,14 @@ export function EntriesTable({
             </table>
           </div>
         ) : checking ? (
-          !failed && <p className="m-0 px-6 py-7 text-center text-sm font-medium">Sprawdzamy hasła</p>
+          !failed && <p className="m-0 px-7 py-10 text-center text-sm font-medium">Sprawdzamy hasła</p>
         ) : (
-          <div className="flex flex-col items-center gap-1.5 px-6 py-7 text-center">
+          <div className="flex flex-col items-center gap-1.5 px-7 py-10 text-center">
             <b>Brak haseł</b>
             {entries.length > 0 ? (
               <span className="text-[13px] leading-[18px] text-[#52525b]">Zmień filtr albo wyszukiwanie.</span>
             ) : (
-              <Button size="sm" variant="outline" className="mt-1 border-black/10 bg-white text-[13.5px]" onClick={onAdd}>
+              <Button size="sm" variant="outline" className="mt-1 border-black/10 bg-white px-3.5" onClick={onAdd}>
                 Dodaj hasło
               </Button>
             )}
@@ -273,7 +273,7 @@ export function EntriesTable({
         )}
       </div>
 
-      <p className="m-0 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground">
+      <p className="m-0 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground">
         {`${rows.length} z ${entries.length} · hasła i notatki nie są przeszukiwane`}
       </p>
     </>

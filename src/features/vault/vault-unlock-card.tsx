@@ -17,13 +17,13 @@ import { VaultResetDialog } from "./vault-reset-dialog";
 
 // Shared with the card that creates the vault
 export const CARD =
-  "flex w-full animate-in flex-col gap-3 rounded-[12px] border border-black/[.07] bg-white px-7 pt-7 pb-5 text-sm text-[#18181b] shadow-[0_1px_2px_rgba(0,0,0,.05),0_24px_60px_rgba(16,24,40,.14)] duration-[450ms] ease-[cubic-bezier(.16,1,.3,1)] fade-in-0 zoom-in-98 slide-in-from-bottom-2.5";
+  "flex w-full animate-in flex-col gap-4 rounded-[12px] border border-black/[.07] bg-white px-8 pt-8 pb-[26px] text-sm text-[#18181b] shadow-[0_1px_2px_rgba(0,0,0,.05),0_24px_60px_rgba(16,24,40,.14)] duration-[450ms] ease-[cubic-bezier(.16,1,.3,1)] fade-in-0 zoom-in-98 slide-in-from-bottom-2.5";
 export const CARD_TITLE = "m-0 mt-0.5 font-[family-name:var(--font-dm-sans)] text-xl leading-[26px] font-medium tracking-[-.02em]";
 export const CARD_TEXT = "m-0 text-[13px] leading-[18px] text-[#52525b]";
-export const CARD_FOOTER = "flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 font-mono text-xs leading-5 tracking-[.04em] whitespace-nowrap text-muted-foreground tabular-nums";
+export const CARD_FOOTER = "flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 font-mono text-xs leading-5 tracking-[.04em] whitespace-nowrap text-muted-foreground tabular-nums";
 export const DOT = <i aria-hidden="true" className="size-[3px] rounded-[1px] bg-[#c4c4cc]" />;
 export const CARD_LINK =
-  "cursor-pointer self-center rounded-sm border-0 bg-transparent p-0 text-sm leading-5 font-medium text-[#3f7350] outline-none hover:underline focus-visible:shadow-focus";
+  "min-h-8 cursor-pointer self-center rounded-sm border-0 bg-transparent p-0 text-sm leading-5 font-medium text-[#3f7350] outline-none hover:underline focus-visible:shadow-focus";
 
 export function VaultUnlockCard({ count }: { count?: number }) {
   const { unlock, settings, attempts } = useVault();
@@ -80,10 +80,10 @@ export function VaultUnlockCard({ count }: { count?: number }) {
         </div>
         <p className={CARD_TEXT}>Wpisz hasło główne sejfu, żeby zobaczyć hasła i notatki. To nie jest hasło do konta.</p>
         <div className={FLD}>
-          <label htmlFor={`${id}-password`} className={LBL}>
+          <label htmlFor={`${id}-password`} className={cn(LBL, "leading-5")}>
             Hasło główne
           </label>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Input
               id={`${id}-password`}
               type={visible ? "text" : "password"}
@@ -107,7 +107,7 @@ export function VaultUnlockCard({ count }: { count?: number }) {
               size="icon"
               type="button"
               aria-label={visible ? "Ukryj hasło" : "Pokaż hasło"}
-              className="size-9 flex-none rounded-[6px] border-black/10 bg-white hover:bg-[#f6f6f6]"
+              className="flex-none rounded-[6px] border-black/10 bg-white hover:bg-[#f6f6f6]"
               onClick={() => setVisible(!visible)}
             >
               {visible ? <EyeOff aria-hidden="true" className="size-[15px]" /> : <Eye aria-hidden="true" className="size-[15px]" />}

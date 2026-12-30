@@ -12,15 +12,15 @@ export function VaultBar({ className }: { className: string }) {
   const { remainingMs, settings, lock } = useVault();
   const seconds = Math.ceil(remainingMs / 1000);
   return (
-    <section aria-label="Stan sejfu" className={cn("flex min-h-14 items-center gap-4 rounded-[12px] border border-black/[.07] bg-white py-2.5 pr-4 pl-3 shadow-xs", className)}>
-      <span aria-hidden="true" className="grid size-8 flex-none place-items-center rounded-md bg-[#ecf5ee] text-[#2f5239]">
+    <section aria-label="Stan sejfu" className={cn("flex min-h-19 items-center gap-[18px] rounded-[12px] border border-black/[.07] bg-white px-7 py-4 shadow-xs", className)}>
+      <span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-md bg-[#ecf5ee] text-[#2f5239]">
         <LockOpen className="size-4" />
       </span>
       <div
         title="AES-256 zostaje bezpieczny także wobec komputerów kwantowych: najlepszy znany atak kwantowy (algorytm Grovera) obniża go najwyżej do ok. 128 bitów. Klucz powstaje z hasła głównego (PBKDF2) w tej przeglądarce, a serwer nigdy go nie widzi."
-        className="flex min-w-0 flex-1 flex-col gap-0.5"
+        className="flex min-w-0 flex-1 flex-col gap-1"
       >
-        <b className="text-[13.5px] leading-5 font-semibold">Sejf odblokowany · szyfrowanie odporne na komputery kwantowe</b>
+        <b className="text-sm leading-5 font-semibold">Sejf odblokowany · szyfrowanie odporne na komputery kwantowe</b>
         <span className="kk-12 truncate tracking-[.05em]">AES-256-GCM · PBKDF2 · serwer nie widzi haseł</span>
       </div>
       <div aria-live="off" className="flex h-8 items-center gap-2.5 border-x border-black/[.07] px-4 whitespace-nowrap">
@@ -30,7 +30,7 @@ export function VaultBar({ className }: { className: string }) {
           aria-hidden="true"
           value={(remainingMs / (settings.lockMin * 60_000)) * 100}
           className={cn(
-            "w-24 bg-black/[.06] *:data-[slot=progress-indicator]:rounded-full *:data-[slot=progress-indicator]:bg-[#3f7350] *:data-[slot=progress-indicator]:duration-1000 *:data-[slot=progress-indicator]:ease-linear",
+            "w-24 max-[1440px]:w-13 bg-black/[.06] *:data-[slot=progress-indicator]:rounded-full *:data-[slot=progress-indicator]:bg-[#3f7350] *:data-[slot=progress-indicator]:duration-1000 *:data-[slot=progress-indicator]:ease-linear",
             seconds <= 30 && "*:data-[slot=progress-indicator]:bg-[#c2410c]",
           )}
         />
@@ -38,7 +38,7 @@ export function VaultBar({ className }: { className: string }) {
       <Button
         size="sm"
         variant="outline"
-        className="border-black/10 bg-white text-[13.5px] hover:bg-[#f6f6f6] has-[>svg]:px-3"
+        className="border-black/10 bg-white hover:bg-[#f6f6f6] has-[>svg]:px-3.5"
         onClick={() => {
           lock();
           toast("Sejf zablokowany");
