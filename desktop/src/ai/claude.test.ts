@@ -10,8 +10,8 @@ const bridge = { url: "http://127.0.0.1:5/mcp", authorization: "Bearer secret", 
 
 describe("claudeEnv", () => {
   it("keeps every way to sign in and takes away only the marks of another Claude Code", () => {
-    const env = { ANTHROPIC_API_KEY: "a", CLAUDE_CODE_OAUTH_TOKEN: "b", CLAUDE_CODE_USE_BEDROCK: "1", Path: "p", CLAUDECODE: "1", CLAUDE_CODE_ENTRYPOINT: "cli" };
-    expect(claudeEnv(env)).toEqual({ ANTHROPIC_API_KEY: "a", CLAUDE_CODE_OAUTH_TOKEN: "b", CLAUDE_CODE_USE_BEDROCK: "1", Path: "p", MCP_CONNECTION_NONBLOCKING: "0", ENABLE_CLAUDEAI_MCP_SERVERS: "false" });
+    const env = { ANTHROPIC_API_KEY: "a", CLAUDE_CODE_OAUTH_TOKEN: "b", CLAUDE_CODE_USE_BEDROCK: "1", CLAUDE_CODE_DISABLE_FILE_MENTIONS: "0", Path: "p", CLAUDECODE: "1", CLAUDE_CODE_ENTRYPOINT: "cli" };
+    expect(claudeEnv(env)).toEqual({ ANTHROPIC_API_KEY: "a", CLAUDE_CODE_OAUTH_TOKEN: "b", CLAUDE_CODE_USE_BEDROCK: "1", Path: "p", MCP_CONNECTION_NONBLOCKING: "0", ENABLE_CLAUDEAI_MCP_SERVERS: "false", CLAUDE_CODE_DISABLE_FILE_MENTIONS: "1" });
   });
 
   it("carries the token of the bridge, which never goes through a proxy", () => {

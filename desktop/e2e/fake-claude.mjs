@@ -13,11 +13,15 @@ const write = (value) => process.stdout.write(`${JSON.stringify(value)}\n`);
 const wait = () => setInterval(() => {}, 1000);
 
 if (args[0] === "auth") {
-  record();
+  // A program like the browser, which keeps the output open after this one ends
+  const holder = state === "held" ? spawn(process.execPath, ["-e", "setTimeout(() => {}, 25000)"], { stdio: ["ignore", "inherit", "inherit"], detached: true }) : undefined;
+  holder?.unref();
+  record({ holder: holder?.pid });
   if (args[1] === "status") {
-    write({ loggedIn: state !== "signed-out", email: "person@example.com" });
-    process.exitCode = state === "signed-out" ? 1 : 0;
-  } else if (state === "signed-out") writeFileSync(path.join(folder, "state"), "ready");
+    const loggedIn = state !== "signed-out" && state !== "held";
+    write({ loggedIn, email: "person@example.com" });
+    process.exitCode = loggedIn ? 0 : 1;
+  } else if (state === "signed-out" || state === "held") writeFileSync(path.join(folder, "state"), "ready");
   // The person did not finish in the browser
   else wait();
 } else {

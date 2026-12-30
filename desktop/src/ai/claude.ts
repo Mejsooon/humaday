@@ -11,6 +11,8 @@ import type { Bridge } from "./bridge.js";
 export type Command = [file: string, ...first: string[]];
 
 const STATUS_LIMIT_MS = 30_000;
+const LAST_OUTPUT_MS = 2000;
+const KILL_LIMIT_MS = 5000;
 const TOKEN = "HUMADAY_BRIDGE";
 const SYSTEM = `Rozmawiasz z jedną osobą w programie Humaday. Pisz po polsku, krótko i na „Ty”.
 Dane tej osoby czytasz i zmieniasz tylko narzędziami Humaday.
@@ -39,6 +41,8 @@ export function claudeEnv(env: NodeJS.ProcessEnv, bridge?: Bridge): NodeJS.Proce
     ...Object.fromEntries(Object.entries(env).filter(([name]) => !["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"].includes(name.toUpperCase()))),
     MCP_CONNECTION_NONBLOCKING: "0",
     ENABLE_CLAUDEAI_MCP_SERVERS: "false",
+    // It would put the file behind an @path of a message in the question. Only since 2.1.299, so see also questionContent
+    CLAUDE_CODE_DISABLE_FILE_MENTIONS: "1",
     // Without this a proxy set for the whole computer would get the messages to the bridge
     ...(bridge && { NO_PROXY: [env.NO_PROXY ?? env.no_proxy, "127.0.0.1"].filter(Boolean).join(","), [TOKEN]: bridge.authorization }),
   };
@@ -48,6 +52,8 @@ export function claudeEnv(env: NodeJS.ProcessEnv, bridge?: Bridge): NodeJS.Proce
 // The token goes through the environment, because other programs can read the arguments
 export function questionArgs(bridge?: Bridge): string[] {
   const servers = bridge && { humaday: { type: "http", url: bridge.url, headers: { Authorization: `\${${TOKEN}}` } } };
+  // shortcut: without the settings a sign-in kept in them (apiKeyHelper, a key under env) does not work here and `check`
+  // says "signed-out", pass on only those when somebody needs it
   return [
     ...["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages"],
     ...["--model", "sonnet", "--tools", "", "--allowedTools", "mcp__humaday", "--permission-mode", "dontAsk"],
@@ -74,6 +80,13 @@ export function startClaude([file, ...first]: Command, args: string[], bridge?: 
   child.on("error", () => {});
   child.stdin.on("error", () => {});
   child.stderr.resume();
+  // A program that it opened, like the browser of the sign-in, may hold the pipes long after it ended
+  child.once("exit", () => {
+    setTimeout(() => {
+      child.stdout.destroy();
+      child.stderr.destroy();
+    }, LAST_OUTPUT_MS).unref();
+  });
   child.once("close", () => {
     running.delete(child);
     rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }, () => {});
@@ -81,25 +94,51 @@ export function startClaude([file, ...first]: Command, args: string[], bridge?: 
   return child;
 }
 
-// Waits for the end, so that nothing is left when our program ends right after it
+const isOver = (child: ChildProcessWithoutNullStreams) => child.pid === undefined || child.exitCode !== null || child.signalCode !== null;
+
+// `kill` on Windows leaves the programs that it started
+const taskkill = (child: ChildProcessWithoutNullStreams) =>
+  [path.join(process.env.SystemRoot ?? "C:\\Windows", "System32/taskkill.exe"), ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore", timeout: KILL_LIMIT_MS }] as const;
+
+const killed = new WeakSet<ChildProcessWithoutNullStreams>();
+
+// Does not wait: `taskkill` can take a second, and the window would stand still
 export function killClaude(child: ChildProcessWithoutNullStreams) {
-  if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
-  // On Windows `kill` leaves the programs that it started
-  if (process.platform === "win32") spawnSync(path.join(process.env.SystemRoot ?? "C:\\Windows", "System32/taskkill.exe"), ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
-  child.kill("SIGKILL");
+  if (isOver(child) || killed.has(child)) return;
+  killed.add(child);
+  const last = () => void child.kill("SIGKILL");
+  if (process.platform !== "win32") last();
+  // Earlier it would take away the parent by which the others are found
+  else spawn(...taskkill(child)).once("error", last).once("close", last);
 }
 
-// Only when our program ends: later there is nobody to remove the folders
+// Only when our program ends, so it waits: later there is nobody to finish it or to remove the folders
 export function killEveryClaude() {
   for (const [child, folder] of running) {
-    killClaude(child);
+    if (!isOver(child)) {
+      killed.add(child);
+      if (process.platform === "win32") spawnSync(...taskkill(child));
+      child.kill("SIGKILL");
+    }
     try {
       rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     } catch {}
   }
 }
 
-export const closed = (child: ChildProcessWithoutNullStreams) => new Promise<void>((resolve) => child.once("close", () => resolve()));
+// "close" comes after the last output, "exit" does not wait for it. After the limit it is killed and no longer waited for
+export const ending = (child: ChildProcessWithoutNullStreams, event: "exit" | "close", limitMs: number) =>
+  new Promise<void>((resolve) => {
+    const limit = setTimeout(() => {
+      killClaude(child);
+      resolve();
+    }, limitMs);
+    for (const name of [event, "error"])
+      child.once(name, () => {
+        clearTimeout(limit);
+        resolve();
+      });
+  });
 
 // Also true for a sign-in that has expired. Throws when it does not say. The answer holds the e-mail of the person, so
 // nothing else is taken from it
@@ -108,9 +147,7 @@ export async function isSignedIn(command: Command): Promise<boolean> {
   child.stdin.end();
   let text = "";
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => (text += chunk));
-  const timer = setTimeout(killClaude, STATUS_LIMIT_MS, child);
-  await closed(child);
-  clearTimeout(timer);
+  await ending(child, "close", STATUS_LIMIT_MS);
   const { loggedIn } = JSON.parse(text) as { loggedIn?: unknown };
   if (typeof loggedIn !== "boolean") throw new Error("No status");
   return loggedIn;

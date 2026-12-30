@@ -142,7 +142,7 @@ test.describe("on Windows", () => {
     expect(await check(page, "chatgpt")).toBe("missing");
     expect(await ask(page, "limit")).toEqual({ ok: false, reason: "limit", text: "" });
     expect(await ask(page, "foreign wait")).toEqual({ ok: false, reason: "failed", text: "" });
-    expect(running(claude)).toEqual([]);
+    await expect.poll(() => running(claude)).toEqual([]);
     claude.state("expired");
     expect(await check(page)).toBe("signed-out");
     expect(await ask(page, "Jaki plan?")).toEqual({ ok: false, reason: "signed-out", text: "" });
@@ -167,7 +167,7 @@ test.describe("on Windows", () => {
     await page.waitForTimeout(500);
     expect(running(claude)).toHaveLength(2);
     await page.evaluate(() => (window as unknown as AiWindow).rhytmDesktop.ai.stop());
-    expect(running(claude)).toEqual([]);
+    await expect.poll(() => running(claude)).toEqual([]);
     await expect.poll(() => page.evaluate(() => (window as unknown as AiWindow).end)).toEqual({ ok: false, reason: "stopped", text: "Zaraz" });
   });
 
