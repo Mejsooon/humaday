@@ -24,6 +24,20 @@ export function healthForApp({ health_consent, health_consent_at }: { health_con
 
 export type ConnectModule = Module & { key: ReadModule; closed: boolean };
 
+const isList = (value: unknown): value is string[] => Array.isArray(value) && value.length <= 8 && value.every((key) => typeof key === "string");
+
+// What the person picked, checked against the modules open on the account now. null = something was not on the screen any
+// more, for example a module turned off in another tab, or health data were picked without the consent to them.
+export function pickModules(modules: ConnectModule[], input: { read: unknown; change: unknown; health: unknown }): { read: ReadModule[]; change: ReadModule[] } | null {
+  const { read: wantedRead, change: wantedChange } = input;
+  if (!isList(wantedRead) || !isList(wantedChange)) return null;
+  const read = modules.filter(({ closed, key }) => !closed && wantedRead.includes(key)).map(({ key }) => key);
+  const change = read.filter((key) => wantedChange.includes(key));
+  if (read.length === 0 || new Set(wantedRead).size !== read.length || new Set(wantedChange).size !== change.length) return null;
+  if (input.health !== true && modules.some(({ key, health }) => health && read.includes(key))) return null;
+  return { read, change };
+}
+
 // The modules of this account. Without the consent to health data Sport and food are closed, and habits come without
 // sleep: the same rules as readableWith.
 export function connectModules(profile: { modules: string[]; health_consent: boolean | null }): ConnectModule[] {

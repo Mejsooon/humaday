@@ -1,0 +1,123 @@
+import "server-only";
+
+import { cutAnswer, loadHistory } from "@/features/assistant/answer-store";
+import { loadConversationChanges } from "@/features/assistant/changes/change-store";
+import { localDate } from "@/features/assistant/chat-texts";
+import { historyForModel, withChanges, type StoredMessage } from "@/features/assistant/history";
+import { MESSAGE_COLUMNS, toMessage } from "@/features/assistant/load-conversations";
+import type { SourceKey } from "@/features/assistant/sources";
+import { titleOf } from "@/features/assistant/store-question";
+import type { Reach } from "@/features/mcp/connection";
+import { loadTripProfile } from "@/features/travel/load-travel";
+import type { AiTurn } from "@/lib/desktop";
+import { greetingFor } from "./greeting";
+import type { AnswerBody, AnswerReply, QuestionBody, QuestionReply } from "./protocol";
+
+const MAX_HISTORY_CHARS = 24_000;
+const NO_DETAILS = { citations: {}, counts: [], suggestions: [], unverified: [] };
+const check = (what: string, error: { code: string } | null) => {
+  if (error) throw new Error(`Desktop AI ${what}: ${error.code}`);
+};
+
+// allowed: what the consent opens now, so an answer made of data withdrawn since then is left out. A stopped or failed
+// answer counts too: what it has changed is real.
+export function historyFor(messages: StoredMessage[], allowed: SourceKey[]): AiTurn[] {
+  const history = historyForModel(messages.map((m) => (m.role === "assistant" && m.status !== "pending" ? { ...m, status: "done" } : m)), allowed);
+  let chars = 0;
+  const first = history.findLastIndex(({ text }) => (chars += text.length) > MAX_HISTORY_CHARS);
+  return history.slice(first + 1);
+}
+
+// Saves the question and starts its answer. null = no such conversation, or nothing to answer again.
+export async function startQuestion({ supabase, changer, userId, sources }: Reach, name: string | null, body: QuestionBody): Promise<QuestionReply | null> {
+  const messages = () => changer.from("assistant_messages");
+  const now = new Date().toISOString();
+  let conversation: { id: string; title: string };
+  if (body.conversationId) {
+    const { data, error } = await supabase.from("assistant_conversations").select("id, title, ai").eq("id", body.conversationId).eq("user_id", userId).not("ai", "is", null).maybeSingle();
+    check("conversation not read", error);
+    // Another AI would get what was said to this one, and the person has not asked for that
+    if (!data || (body.kind === "new" && data.ai !== body.ai)) return null;
+    conversation = { id: data.id, title: data.title };
+    // From here the tools of the older answer do nothing. Its text can still come (finishAnswer).
+    check("older answer not ended", (await messages().update({ status: "stopped" }).eq("conversation_id", data.id).eq("user_id", userId).eq("status", "pending")).error);
+  } else if (body.kind === "new") {
+    conversation = { id: crypto.randomUUID(), title: titleOf(body.text) };
+    check("conversation not saved", (await changer.from("assistant_conversations").insert({ ...conversation, user_id: userId, ai: body.ai, sources: [], last_message_at: now, opened_at: now })).error);
+  } else return null;
+
+  const messageId = crypto.randomUUID();
+  const own = { conversation_id: conversation.id, user_id: userId };
+  const answer = { ...own, id: messageId, role: "assistant", status: "pending", text: "", details: NO_DETAILS };
+  let question: { id: string; seq: number; text: string };
+  let later: (StoredMessage & { id: string })[] = [];
+  if (body.kind === "new") {
+    const id = crypto.randomUUID();
+    const greeting = body.greeted && !body.conversationId ? [{ ...own, id: crypto.randomUUID(), role: "assistant", status: "done", text: greetingFor(name), details: NO_DETAILS }] : [];
+    // One statement: either all of them exist or none
+    const { data, error } = await messages().insert([...greeting, { ...own, id, role: "user", status: "done", text: body.text, details: {} }, answer]).select("id, seq, text");
+    const saved = data?.find((m) => m.id === id);
+    if (!saved && !body.conversationId) await changer.from("assistant_conversations").delete().eq("id", conversation.id).eq("user_id", userId);
+    check("question not saved", saved ? null : (error ?? { code: "no row" }));
+    question = saved!;
+  } else {
+    const last = await supabase.from("assistant_messages").select("id, seq, text").eq("conversation_id", conversation.id).eq("user_id", userId).eq("role", "user").order("seq", { ascending: false }).limit(1).maybeSingle();
+    check("question not read", last.error);
+    if (!last.data) return null;
+    question = last.data;
+    const older = await supabase.from("assistant_messages").select("id, role, status, text, sources, details").eq("conversation_id", conversation.id).eq("user_id", userId).gt("seq", question.seq).order("seq");
+    check("older answers not read", older.error);
+    later = older.data!;
+    check("answer not started", (await messages().insert(answer)).error);
+  }
+  // With the question also the list is up to date. The person has the conversation open, so it is never "new".
+  if (body.conversationId) check("conversation time not saved", (await changer.from("assistant_conversations").update({ last_message_at: now, opened_at: now }).eq("id", conversation.id).eq("user_id", userId)).error);
+
+  const [earlier, changes, { timezone }] = await Promise.all([loadHistory({ supabase, userId, conversation, question }), loadConversationChanges(supabase, userId, conversation.id), loadTripProfile(supabase, userId)]);
+  // Asked again after a change, the AI has to know that it is made, or it would make it twice
+  const changed = later.filter(({ id }) => changes.some((c) => c.messageId === id));
+  const replaced = later.filter((m) => !changed.includes(m) && (m.status === "done" || !m.text)).map(({ id }) => id);
+  if (replaced.length > 0) {
+    // shortcut: a card saved between the read above and here loses its answer, but stays in the conversation; do it in the database if that ever happens
+    const { error } = await messages().delete().eq("user_id", userId).in("id", replaced);
+    if (error) console.error("Desktop AI older answers not deleted", error.code);
+  }
+  const before: StoredMessage[] = [...earlier, ...(changed.length > 0 ? [{ role: "user", status: "done", text: question.text, sources: [] }, ...changed] : [])];
+  return {
+    conversationId: conversation.id,
+    title: conversation.title,
+    userMessageId: question.id,
+    messageId,
+    text: question.text,
+    history: historyFor(withChanges(before, changes, (createdAt) => localDate(createdAt, timezone)), sources),
+  };
+}
+
+// The answer that the tools are called for. null = the person has no such answer in a conversation with their own AI.
+export async function findAnswer({ supabase, userId }: Pick<Reach, "supabase" | "userId">, messageId: string): Promise<{ conversationId: string } | null> {
+  const message = await supabase.from("assistant_messages").select("conversation_id").eq("id", messageId).eq("user_id", userId).eq("role", "assistant").maybeSingle();
+  check("answer not read", message.error);
+  if (!message.data) return null;
+  const conversation = await supabase.from("assistant_conversations").select("id").eq("id", message.data.conversation_id).eq("user_id", userId).not("ai", "is", null).maybeSingle();
+  check("conversation not read", conversation.error);
+  return conversation.data && { conversationId: conversation.data.id };
+}
+
+// Ends the answer with what was written until then. Sent again, it changes nothing.
+export async function finishAnswer(connection: Reach, { messageId, text: whole, status }: AnswerBody): Promise<AnswerReply | null> {
+  const { supabase, changer, userId } = connection;
+  const answer = await findAnswer(connection, messageId);
+  if (!answer) return null;
+  const text = cutAnswer(whole);
+  const own = (values: { status?: string; text: string }) => changer.from("assistant_messages").update(values).eq("id", messageId).eq("user_id", userId);
+  const ended = await own({ status, text }).eq("status", "pending").select("id");
+  check("answer not saved", ended.error);
+  // A newer question has ended it before its text came
+  if (ended.data!.length === 0 && text) check("text not saved", (await own({ text }).eq("status", "stopped").eq("text", "")).error);
+  const [message, changes] = await Promise.all([
+    supabase.from("assistant_messages").select(MESSAGE_COLUMNS).eq("id", messageId).eq("user_id", userId).maybeSingle(),
+    loadConversationChanges(supabase, userId, answer.conversationId),
+  ]);
+  check("answer not read", message.error);
+  return message.data && { message: toMessage(message.data), changes: changes.filter((c) => c.messageId === messageId) };
+}

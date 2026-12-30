@@ -9,11 +9,13 @@ import { runApply, settle } from "@/features/assistant/changes/execute";
 import { moduleOf, type ResolvedOp } from "@/features/assistant/changes/operations";
 import { withClashes } from "@/features/assistant/changes/prepare";
 import type { TargetList } from "@/features/assistant/changes/targets";
+import type { SourceKey } from "@/features/assistant/sources";
 import { MAX_AT_ONCE } from "@/features/assistant/simple/change";
 import { actionsSchema, changesInput, simpleTools, type MadeChange, type SimpleDeps } from "@/features/assistant/simple/tools";
 import { APP_NAME } from "@/lib/brand";
 import { runAsApp } from "@/lib/supabase/app-client";
-import type { Connection } from "./connection";
+import type { Reach } from "./connection";
+import type { ProgramRules } from "./program-rules";
 import { returnChange, takeChange, takeRead } from "./usage";
 
 // The person agrees to what the plan looks like now, not to what it will be in the evening
@@ -22,6 +24,7 @@ const NOTHING = "Nic się nie zmieniło.";
 const LIMITS = {
   closed: `Konto w ${APP_NAME} jest zamknięte. ${NOTHING}`,
   day: `Dzisiejszy limit zmian się skończył. ${NOTHING} Spróbuj jutro.`,
+  ended: `Ta odpowiedź została już zakończona. ${NOTHING}`,
   month: `Limit 25 zmian na miesiąc w planie Free się skończył. ${NOTHING} Zmianę można zrobić samemu w ${APP_NAME}.`,
 };
 const TOO_MANY = `Dzisiejszy limit wywołań się skończył. ${NOTHING} Spróbuj jutro.`;
@@ -40,12 +43,15 @@ type Answer = { text: string; isError?: boolean };
 const refused = (text: string): Answer => ({ text, isError: true });
 const rowsText = ({ card }: Pick<ChangeRow, "card"> | MadeChange) => (card.type === "change" ? card.rows : []).map((row) => row.filter(Boolean).join(" → ")).join("; ");
 
-export function addChangeTools(server: McpServer, connection: Connection, makeDeps: () => Promise<Omit<SimpleDeps, "apply">>) {
+// rules: of the desktop app. used: what the planning has read so far.
+export function addChangeTools(server: McpServer, connection: Reach, makeDeps: () => Promise<Omit<SimpleDeps, "apply">>, rules?: ProgramRules & { used: SourceKey[] }) {
   const { id: connectionId, changer, userId, sources, changeModules } = connection;
+  // The person clicks the card of the conversation, so the desktop app has no confirm
+  const waits = rules ? "czeka na kliknięcie tej osoby" : "czeka na confirm";
 
   // One request for a change. It counts only when something has changed.
   async function carryOut(getRow: () => Promise<ChangeRow>): Promise<Answer> {
-    const taken = await takeChange(userId);
+    const taken = rules ? await rules.take("change") : await takeChange(userId);
     if (!taken.ok) return refused(LIMITS[taken.reason]);
     let row: ChangeRow | null = null;
     try {
@@ -54,12 +60,12 @@ export function addChangeTools(server: McpServer, connection: Connection, makeDe
       return outcome.ok ? { text: `Zrobione: ${rowsText(row)}. Można to cofnąć w ${APP_NAME} przez 30 dni.` } : refused(outcome.message ?? FAILED);
     } finally {
       // "applying": nobody knows yet, so it counts
-      if (!row || !(row.applied_at || row.state === "applying")) await returnChange(userId, taken.day);
+      if (!row || !(row.applied_at || row.state === "applying")) await (rules ? rules.returnChange(taken.day) : returnChange(userId, taken.day));
     }
   }
 
   const store = (change: MadeChange, { busy }: Pick<TargetList, "busy">) =>
-    insertRow(changer, userId, { kind: "request", card: { ...change.card, text: "" }, ops: withClashes(busy)(change.ops), conversation_id: null, message_id: null, connection_id: connectionId });
+    insertRow(changer, userId, { kind: "request", card: { ...change.card, text: "" }, ops: withClashes(busy)(change.ops), conversation_id: rules?.conversationId ?? null, message_id: rules?.messageId ?? null, connection_id: connectionId });
 
   // A killed function can leave a change half done, and here no card on a screen would finish it
   async function finishOld() {
@@ -71,12 +77,13 @@ export function addChangeTools(server: McpServer, connection: Connection, makeDe
   const run = async (name: string, work: () => Promise<Answer>) => {
     let answer: Answer;
     try {
-      answer = (await takeRead(userId))
+      const taken = rules ? await rules.take("read") : { ok: await takeRead(userId), reason: "day" as const };
+      answer = taken.ok
         ? await runAsApp(changer, async () => {
             await finishOld();
             return work();
           })
-        : refused(TOO_MANY);
+        : refused(taken.reason === "day" ? TOO_MANY : LIMITS[taken.reason]);
     } catch (error) {
       // Without the message, which can hold the person's data
       console.error("MCP tool failed", name, (error as Error)?.name);
@@ -94,16 +101,24 @@ export function addChangeTools(server: McpServer, connection: Connection, makeDe
       simpleTools({
         ...deps,
         apply: async (change) => {
+          // Before anything is saved: the answer has to say whose data its card names, or a withdrawn consent would miss it
+          const own = change.ops.flatMap((op): SourceKey[] => [moduleOf(op), ...(op.kind === "app" && !mayAct(op.action, []) ? ["sleep" as const] : [])]);
+          if (rules && !(await rules.note([...rules.used, ...own]))) return (answer = refused(LIMITS.ended)).text;
           // Actions carry no time to check against the plan
           const list = change.ops.some((op) => op.kind !== "app") ? await deps.targets() : { busy: [] };
           if (change.needsClick || isMany) {
             const row = await store(change, list);
-            answer = { text: `Nic się jeszcze nie zmieniło. ${change.card.openTitle} ${rowsText(change)}.\nPowiedz tej osobie dokładnie, co się zmieni, i zapytaj, czy to zrobić. Dopiero gdy się zgodzi, wywołaj confirm z numerem ${row.id}. Numer działa przez godzinę.` };
+            const next = rules
+              ? "Ta osoba ma teraz pod odpowiedzią kartę z przyciskiem i sama zdecyduje. Powiedz jej dokładnie, co się zmieni po kliknięciu. Ty nie możesz tego zatwierdzić."
+              : `Powiedz tej osobie dokładnie, co się zmieni, i zapytaj, czy to zrobić. Dopiero gdy się zgodzi, wywołaj confirm z numerem ${row.id}. Numer działa przez godzinę.`;
+            answer = { text: `Nic się jeszcze nie zmieniło. ${change.card.openTitle} ${rowsText(change)}.\n${next}` };
           } else answer = await carryOut(() => store(change, list));
           return answer.text;
         },
       }),
     );
+    // A refusal can name what stands in the way
+    if (!answer && rules && !(await rules.note(rules.used))) return refused(LIMITS.ended);
     return answer ?? refused(text);
   };
 
@@ -112,7 +127,7 @@ export function addChangeTools(server: McpServer, connection: Connection, makeDe
     "change",
     {
       title: "Zmienia plan",
-      description: `Przesuwa, skraca, dodaje i usuwa pojedyncze bloki w kalendarzu i pilnuje, żeby nic się nie nakładało. Tak samo przesuwa treningi, odhacza nawyki oraz dodaje i kończy zadania projektów. Rzecz wskazuje się numerem z wyniku read, więc najpierw przeczytaj moduł. Wszystkie zmiany z jednej prośby podaj naraz. Usunięcie i więcej niż ${MAX_AT_ONCE} zmian tylko się przygotowuje i czeka na confirm, reszta dzieje się od razu. Wszystko inne, także listę zadań w bloku, robi act.`,
+      description: `Przesuwa, skraca, dodaje i usuwa pojedyncze bloki w kalendarzu i pilnuje, żeby nic się nie nakładało. Tak samo przesuwa treningi, odhacza nawyki oraz dodaje i kończy zadania projektów. Rzecz wskazuje się numerem z wyniku read, więc najpierw przeczytaj moduł. Wszystkie zmiany z jednej prośby podaj naraz. Usunięcie i więcej niż ${MAX_AT_ONCE} zmian tylko się przygotowuje i ${waits}, reszta dzieje się od razu. Wszystko inne, także listę zadań w bloku, robi act.`,
       inputSchema: changesInput,
       annotations: WRITES,
     },
@@ -122,12 +137,13 @@ export function addChangeTools(server: McpServer, connection: Connection, makeDe
     "act",
     {
       title: "Wykonuje akcję aplikacji",
-      description: `Wykonuje akcję aplikacji: wpisuje wyniki i serie treningu, dodaje, zmienia i usuwa rzeczy w module. Pola akcji są na końcu wyniku read danego modułu, więc najpierw go przeczytaj. Wszystkie akcje z jednej prośby podaj naraz, w kolejności wykonania. Usunięcie i więcej niż ${MAX_AT_ONCE} rzeczy naraz, także w jednej akcji, tylko się przygotowuje i czeka na confirm.\nAkcje:\n${actionNames(changeModules)}`,
+      description: `Wykonuje akcję aplikacji: wpisuje wyniki i serie treningu, dodaje, zmienia i usuwa rzeczy w module. Pola akcji są na końcu wyniku read danego modułu, więc najpierw go przeczytaj. Wszystkie akcje z jednej prośby podaj naraz, w kolejności wykonania. Usunięcie i więcej niż ${MAX_AT_ONCE} rzeczy naraz, także w jednej akcji, tylko się przygotowuje i ${waits}.\nAkcje:\n${actionNames(changeModules)}`,
       inputSchema: actionsSchema,
       annotations: WRITES,
     },
     (input) => run("act", () => plan((tools) => tools.act.execute!(input, OPTIONS) as Promise<string>, countThings(input.actions) > MAX_AT_ONCE)),
   );
+  if (rules) return;
   server.registerTool(
     "confirm",
     {

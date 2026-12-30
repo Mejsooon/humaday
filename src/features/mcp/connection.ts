@@ -26,6 +26,18 @@ export type Connection = {
   weightKg: number | null;
   auth: AuthInfo;
 };
+// The conversation in the desktop app has no token of its own
+export type Reach = Omit<Connection, "auth">;
+
+// What a consent opens now. weightKg goes with the consent to health data.
+export function reachOf(
+  { read_modules, change_modules, created_at }: { read_modules: string[]; change_modules: string[]; created_at: string },
+  profile: { modules: string[]; health_consent: boolean | null; health_consent_at: string | null; weight_kg: number | null },
+): Pick<Connection, "sources" | "changeModules" | "weightKg"> {
+  const health_consent = healthForApp(profile, created_at);
+  const { readable, sources } = readableWith(read_modules, { modules: profile.modules, health_consent });
+  return { sources, changeModules: changeableModules(readable).filter((key) => change_modules.includes(key)), weightKg: health_consent === false ? null : profile.weight_kg };
+}
 
 // Who asks through a connected app. null = the app has to connect again. An outage throws: the app would otherwise
 // drop a good connection.
@@ -58,17 +70,12 @@ export async function readConnection(request: Request): Promise<Connection | nul
   if (refused) throw new Error(`MCP connection: ${refused.code}`);
   if (!connection.data || !profile.data) return null;
 
-  const { id, read_modules: readModules, change_modules: allowed, created_at } = connection.data;
-  const health_consent = healthForApp(profile.data, created_at);
-  const { readable, sources } = readableWith(readModules, { modules: profile.data.modules, health_consent });
   return {
-    id,
+    id: connection.data.id,
     supabase,
     changer: createTokenClient(token, null, { headers }),
     userId,
-    sources,
-    changeModules: changeableModules(readable).filter((key) => allowed.includes(key)),
-    weightKg: health_consent === false ? null : profile.data.weight_kg,
+    ...reachOf(connection.data, profile.data),
     auth: { token, clientId, scopes: [], expiresAt: claims.exp },
   };
 }

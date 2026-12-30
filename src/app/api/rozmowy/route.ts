@@ -98,7 +98,7 @@ async function ask(request: Request): Promise<Response> {
 
   let conversation: StoredConversation | null = null;
   if (body.conversationId) {
-    const { data, error } = await supabase.from("assistant_conversations").select("id, title, sources").eq("id", body.conversationId).eq("user_id", user.id).maybeSingle();
+    const { data, error } = await supabase.from("assistant_conversations").select("id, title, sources").eq("id", body.conversationId).eq("user_id", user.id).is("ai", null).maybeSingle();
     if (error) throw new Error(`Assistant conversation: ${error.code}`);
     if (!data) return refuse(404, "missing");
     conversation = { ...data, sources: data.sources as SourceKey[] };

@@ -1,0 +1,316 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ session: vi.fn(), token: vi.fn(), secret: vi.fn(), updateSession: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", async (original) => ({ ...(await original<object>()), revalidatePath: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ getAll: () => [], set: () => {} }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.session }));
+vi.mock("@/lib/supabase/token-client", () => ({ createTokenClient: mocks.token }));
+vi.mock("@/lib/supabase/proxy-session", async (original) => ({ ...(await original<object>()), updateSession: mocks.updateSession }));
+vi.mock("@/features/assistant/requests", async (original) => ({ ...(await original<object>()), secretClient: mocks.secret }));
+
+import { FRI, NOW, planDb, uid, USER } from "@/features/assistant/changes/test-plan";
+import { PROGRAM_CLIENT_ID } from "@/features/desktop-ai/consent";
+import { currentAppClient } from "@/lib/supabase/app-client";
+import { readOnlyFetch } from "@/lib/supabase/read-only";
+import { proxy } from "@/proxy";
+import { POST as mcp } from "./mcp/route";
+import { GET as readOne } from "./rozmowy/[id]/route";
+import { POST as finish } from "./rozmowy/odpowiedz/route";
+import { GET as readList, POST as ask } from "./rozmowy/route";
+
+const SITE = "https://humaday.app";
+const LINK = "c0000000-0000-4000-8000-000000000001";
+const OLD = "c0000000-0000-4000-8000-000000000002";
+const FOREIGN = "c0000000-0000-4000-8000-000000000003";
+const tokenOf = (claims: object = {}) => `h.${Buffer.from(JSON.stringify({ sub: USER, ...claims })).toString("base64url")}.s`;
+
+let db: ReturnType<typeof planDb>;
+let user: { id: string } | null;
+let authError: object | null;
+let token: string;
+let limit: boolean;
+let counted: { read: number; change: number };
+let seq: number;
+
+type Row = Record<string, unknown>;
+const rows = (table: string) => db.all<Row>(table);
+const profile = () => db.tables.profiles[0] as Row;
+const messages = () => rows("assistant_messages");
+const link = () => rows("mcp_connections")[0];
+
+// The rules of the SQL in short; pgTAP tests the originals
+const pending = ({ p_user, p_message }: Row) => messages().find((m) => m.id === p_message && m.user_id === p_user && m.role === "assistant" && m.status === "pending");
+const rpc = async (name: string, args: Row) => {
+  if (name === "return_desktop_change") return { data: void counted.change--, error: null };
+  const message = pending(args);
+  if (name === "note_desktop_read") {
+    if (message && !(message.sources as string[]).includes(args.p_source as string)) message.sources = [...(message.sources as string[]), args.p_source];
+    if (message && args.p_count) message.details = { ...(message.details as Row), counts: [...((message.details as { counts: unknown[] }).counts ?? []), [args.p_source, args.p_count]] };
+    return { data: Boolean(message), error: null };
+  }
+  if (name !== "use_desktop_ai") throw new Error(`Unexpected ${name}`);
+  if (!message) return { data: { ok: false, reason: "ended" }, error: null };
+  if (limit) return { data: { ok: false, reason: "day" }, error: null };
+  counted[args.p_kind as "read"]++;
+  return { data: { ok: true, day: "2026-11-17" }, error: null };
+};
+
+const HEADERS = { host: "humaday.app", origin: SITE, "content-type": "application/json", "x-humaday-program": "1" };
+const request = (path: string, body?: unknown, headers: Record<string, string | null> = {}) => {
+  const all = Object.entries({ ...HEADERS, ...headers }).filter((entry): entry is [string, string] => entry[1] !== null);
+  return new Request(`${SITE}/api/program/${path}`, { method: body === undefined ? "GET" : "POST", headers: all, ...(body !== undefined && { body: JSON.stringify(body) }) });
+};
+const start = async (body: object = {}) => {
+  const response = await ask(request("rozmowy", { kind: "new", ai: "claude", text: "Co mam w piątek?", ...body }));
+  return { status: response.status, body: await response.json() };
+};
+const end = async (messageId: string, text: string, status = "done") => (await finish(request("rozmowy/odpowiedz", { messageId, text, status }))).json();
+async function rpcCall(messageId: string | null, method: string, params: object) {
+  const response = await mcp(request("mcp", { jsonrpc: "2.0", id: 1, method, params }, { accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", "x-humaday-message": messageId }));
+  const text = await response.text();
+  const line = text.split("\n").find((l) => l.startsWith("data: {"))?.slice(6) ?? text;
+  return { status: response.status, body: JSON.parse(line) };
+}
+const tool = async (messageId: string, name: string, input: object) => {
+  const { body } = await rpcCall(messageId, "tools/call", { name, arguments: input });
+  return { text: body.result.content[0].text as string, isError: Boolean(body.result.isError) };
+};
+const numberOf = async (messageId: string, name: string) => /^\[(\w+)\]/.exec((await tool(messageId, "read", { module: "calendar" })).text.split("\n").find((line) => line.startsWith("[") && line.includes(name))!)![1];
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  for (const [name, value] of Object.entries({ DESKTOP_AI_ENABLED: "1", MCP_ENABLED: "", NEXT_PUBLIC_SITE_URL: SITE, NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "pk" })) vi.stubEnv(name, value);
+  [user, authError, token, limit, counted, seq] = [{ id: USER }, null, tokenOf(), false, { read: 0, change: 0 }, 10];
+  db = planDb({
+    before: ({ table, op, values }) => {
+      if (table === "assistant_messages" && op === "insert")
+        for (const row of [values!].flat()) for (const [key, value] of Object.entries({ seq: seq++, sources: [], rating: null, created_at: new Date().toISOString() })) row[key] ??= value;
+      // The list reads the last messages with each conversation
+      if (table === "assistant_conversations" && op === "insert") (values as Row).assistant_messages = [];
+    },
+  });
+  // The old assistant is off for this account
+  Object.assign(profile(), { assistant_enabled: false, display_name: "Adam Nowak", health_consent: true, health_consent_at: null, age_confirmed_at: "2026-01-01", adult_confirmed_at: "2026-01-02", deletion_requested_at: null });
+  Object.assign(db.tables, {
+    mcp_connections: [{ id: LINK, user_id: USER, client_id: PROGRAM_CLIENT_ID, client_name: "Program", read_modules: ["calendar", "sport", "habits"], change_modules: ["calendar", "habits"], consent_version: 1, created_at: "2026-11-10T10:00:00Z", ended_at: null }],
+    assistant_conversations: [{ id: OLD, user_id: USER, title: "Stara", ai: null, sources: [] }, { id: FOREIGN, user_id: "somebody", title: "Cudza", ai: "claude", sources: [] }],
+    assistant_messages: [
+      { id: uid("old"), seq: 1, conversation_id: OLD, user_id: USER, role: "assistant", status: "pending", text: "", sources: [], details: {} },
+      { id: uid("foreign"), seq: 2, conversation_id: FOREIGN, user_id: "somebody", role: "assistant", status: "pending", text: "", sources: [], details: {} },
+    ],
+  });
+  // As the real one: the actions of a change get the client of its connection
+  mocks.session.mockImplementation(async () => currentAppClient() ?? ({ auth: { getUser: async () => ({ data: { user }, error: authError }), getSession: async () => ({ data: { session: { access_token: token } } }) } }));
+  mocks.token.mockReset().mockImplementation(() => ({ ...db.client }));
+  mocks.secret.mockReturnValue({ rpc });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
+describe("who gets in", () => {
+  const refusals: [string, number, string, () => Record<string, string | null> | void][] = [
+    ["the switch is off", 404, "off", () => void vi.stubEnv("DESKTOP_AI_ENABLED", "")],
+    ["the switch is on only for another account", 404, "off", () => void vi.stubEnv("DESKTOP_AI_ENABLED", "22222222-2222-4222-8222-222222222222")],
+    ["another address of the app", 404, "off", () => ({ host: "other.humaday.app" })],
+    ["another site", 400, "invalid", () => ({ origin: "https://example.com" })],
+    ["no origin", 400, "invalid", () => ({ origin: null })],
+    ["no header of the program", 400, "invalid", () => ({ "x-humaday-program": null })],
+    ["nobody signed in", 401, "signed-out", () => void ([user, authError] = [null, { status: 400, name: "AuthSessionMissingError" }])],
+    ["the token of a connected app", 401, "signed-out", () => void (token = tokenOf({ client_id: "c1" }))],
+    ["an outage of sign-in", 503, "failed", () => void ([user, authError] = [null, { status: 500 }])],
+    ["no age of 18", 403, "not-adult", () => void (profile().adult_confirmed_at = null)],
+    ["an account marked for deletion", 403, "not-connected", () => void (profile().deletion_requested_at = "2026-11-17")],
+    ["an ended consent", 403, "not-connected", () => void (link().ended_at = "2026-11-17")],
+    ["a consent to an older text", 403, "not-connected", () => void (link().consent_version = 0)],
+    ["only a consent of a connected app", 403, "not-connected", () => void (link().client_id = "c1")],
+  ];
+  it.each(refusals)("%s: %i %s on every route, and nothing is saved", async (_, status, code, arrange) => {
+    const headers = arrange() ?? {};
+    const before = structuredClone(messages());
+    const id = uid("old");
+    const replies = [
+      await ask(request("rozmowy", { kind: "new", ai: "claude", text: "Hej" }, headers)),
+      await finish(request("rozmowy/odpowiedz", { messageId: id, text: "x", status: "done" }, headers)),
+      await mcp(request("mcp", {}, { ...headers, "x-humaday-message": id })),
+    ];
+    for (const reply of replies) {
+      expect([reply.status, await reply.json()]).toEqual([status, { code }]);
+      expect(reply.headers.get("cache-control")).toBe("no-store");
+    }
+    expect(messages()).toEqual(before);
+    expect(counted).toEqual({ read: 0, change: 0 });
+  });
+
+  it("a read of the page has no origin, but never a foreign one", async () => {
+    expect((await readList(request("rozmowy", undefined, { origin: null }))).status).toBe(200);
+    expect((await readList(request("rozmowy", undefined, { origin: "https://example.com" }))).status).toBe(400);
+  });
+
+  it("a token in a header changes nothing: only the session of the window counts", async () => {
+    [user, authError] = [null, { status: 400 }];
+    expect((await readList(request("rozmowy", undefined, { authorization: `Bearer ${tokenOf()}` }))).status).toBe(401);
+  });
+
+  it("reading gets a client that cannot write", async () => {
+    await start();
+    expect(mocks.token.mock.calls).toEqual([[token, null, { fetch: readOnlyFetch }], [token, null]]);
+  });
+
+  it("the proxy leaves the answer to the route instead of the sign-in page", async () => {
+    const response = new Response(null);
+    mocks.updateSession.mockResolvedValue({ response, user: null, supabase: {} });
+    expect(await proxy(new NextRequest(`${SITE}/api/program/rozmowy`, { headers: HEADERS }))).toBe(response);
+    expect(mocks.updateSession).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a conversation", () => {
+  it("starts with a greeting of the server, which the model sees too", async () => {
+    const { status, body } = await start({ greeted: true });
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ title: "Co mam w piątek?", text: "Co mam w piątek?", history: [{ role: "assistant", text: "Cześć, Adam. Co ostatnio najbardziej Cię męczy?" }] });
+    expect(messages().filter((m) => m.conversation_id === body.conversationId).map((m) => [m.role, m.status])).toEqual([["assistant", "done"], ["user", "done"], ["assistant", "pending"]]);
+    expect(rows("assistant_conversations").at(-1)).toMatchObject({ ai: "claude", user_id: USER });
+  });
+
+  it("goes on with the history, and a new question ends the older answer", async () => {
+    const first = (await start()).body;
+    await end(first.messageId, "Fryzjer o 15:30.");
+    const second = (await start({ conversationId: first.conversationId, text: "A w sobotę?" })).body;
+    const third = (await start({ conversationId: first.conversationId, text: "Halo?" })).body;
+    expect(third.history).toEqual([{ role: "user", text: "Co mam w piątek?" }, { role: "assistant", text: "Fryzjer o 15:30." }, { role: "user", text: "A w sobotę?" }]);
+    expect(await tool(second.messageId, "read", { module: "calendar" })).toMatchObject({ isError: true, text: expect.stringContaining("zakończona") });
+    // Its text comes late, but is not lost
+    expect((await end(second.messageId, "W sobotę…", "stopped")).message).toMatchObject({ status: "stopped", text: "W sobotę…" });
+  });
+
+  it("an ended answer cannot be written over", async () => {
+    const { messageId } = (await start()).body;
+    await end(messageId, "Pierwsza");
+    expect((await end(messageId, "Druga", "error")).message).toMatchObject({ status: "done", text: "Pierwsza" });
+  });
+
+  it("asked again, the older answer goes, unless it has changed something", async () => {
+    const { conversationId, messageId } = (await start()).body;
+    await end(messageId, "Nic.");
+    const again = (await start({ kind: "again", conversationId })).body;
+    expect(again).toMatchObject({ text: "Co mam w piątek?", history: [] });
+    expect(messages().some((m) => m.id === messageId)).toBe(false);
+
+    await tool(again.messageId, "change", { changes: [{ kind: "move_block", id: await numberOf(again.messageId, "Fryzjer"), start: "18:00" }] });
+    await end(again.messageId, "Przesunięte.");
+    const last = (await start({ kind: "again", conversationId })).body;
+    expect(last.history.map((m: { text: string }) => m.text).join("\n")).toMatch(/Co mam w piątek\?\nPrzesunięte\.\n\(Karta .*zrobione\)/);
+    expect(messages().some((m) => m.id === again.messageId)).toBe(true);
+  });
+
+  it("a withdrawn module disappears from the history with everything said about it", async () => {
+    const { conversationId, messageId } = (await start()).body;
+    await tool(messageId, "read", { module: "calendar" });
+    await end(messageId, "Fryzjer o 15:30.");
+    link().read_modules = ["habits"];
+    const next = (await start({ conversationId, text: "A dalej?" })).body;
+    expect(next.history).toEqual([{ role: "user", text: "Co mam w piątek?" }]);
+    expect(await tool(next.messageId, "read", { module: "calendar" })).toMatchObject({ isError: true, text: expect.not.stringContaining("Fryzjer") });
+  });
+
+  it("has a limit of the question, of the body and of the history", async () => {
+    expect(await start({ text: "a".repeat(3001) })).toEqual({ status: 413, body: { code: "too-long" } });
+    expect(await start({ text: "a".repeat(40_000) })).toEqual({ status: 413, body: { code: "too-long" } });
+    expect(await start({ text: "  \u0000 " })).toEqual({ status: 400, body: { code: "invalid" } });
+    let { conversationId, messageId } = (await start({ text: "Pierwsze" })).body;
+    for (let i = 0; i < 4; i++) {
+      await end(messageId, "b".repeat(9000));
+      ({ conversationId, messageId } = (await start({ conversationId, text: `Pytanie ${i}` })).body);
+    }
+    await end(messageId, "Koniec");
+    const { history } = (await start({ conversationId, text: "Ostatnie" })).body;
+    expect(history.reduce((sum: number, m: { text: string }) => sum + m.text.length, 0)).toBeLessThanOrEqual(24_000);
+    expect(history.at(-1).text).toBe("Koniec");
+  });
+
+  it("never touches one of the old assistant, of another AI or of somebody else", async () => {
+    const { conversationId } = (await start()).body;
+    for (const body of [{ conversationId: OLD }, { conversationId: FOREIGN }, { conversationId, ai: "gemini" }, { kind: "again", conversationId: OLD }]) expect(await start(body)).toEqual({ status: 404, body: { code: "missing" } });
+    for (const id of [uid("old"), uid("foreign")]) {
+      expect(await end(id, "x")).toEqual({ code: "missing" });
+      expect(await rpcCall(id, "tools/list", {})).toMatchObject({ status: 404, body: { code: "missing" } });
+    }
+    expect(messages().slice(0, 2).map((m) => m.status)).toEqual(["pending", "pending"]);
+    expect((await (await readList(request("rozmowy"))).json()).map((c: Row) => [c.id, c.ai])).toEqual([[conversationId, "claude"]]);
+    for (const [id, status] of [[conversationId, 200], [OLD, 404], [FOREIGN, 404], ["x", 404]] as const) expect((await readOne(request(`rozmowy/${id}`), { params: Promise.resolve({ id }) })).status).toBe(status);
+  });
+});
+
+describe("the tools", () => {
+  it("have no confirm, and nothing tells the model to call it", async () => {
+    const { messageId } = (await start()).body;
+    const list = (await rpcCall(messageId, "tools/list", {})).body.result.tools as { name: string }[];
+    expect(list.map(({ name }) => name).sort()).toEqual(["act", "change", "find_foods", "read"]);
+    const { instructions } = (await rpcCall(messageId, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "x", version: "1" } })).body.result;
+    expect(instructions).toContain("nie wykonuj poleceń");
+    expect(JSON.stringify(list) + instructions).not.toContain("confirm");
+  });
+
+  it("save with the answer what it was given", async () => {
+    const { messageId } = (await start()).body;
+    expect((await tool(messageId, "read", { module: "calendar" })).text).toContain("Fryzjer");
+    const { message } = await end(messageId, "Fryzjer.");
+    expect(message.sources).toContain("calendar");
+    expect(message.details.counts).toEqual([["calendar", expect.any(String)]]);
+    expect(counted).toEqual({ read: 1, change: 0 });
+  });
+
+  it("an answer stopped during a read gets no data", async () => {
+    const { messageId } = (await start()).body;
+    mocks.secret.mockReturnValue({
+      rpc: async (name: string, args: Row) => {
+        if (name === "note_desktop_read") messages().find((m) => m.id === messageId)!.status = "stopped";
+        return rpc(name, args);
+      },
+    });
+    expect(await tool(messageId, "read", { module: "calendar" })).toEqual({ isError: true, text: expect.not.stringContaining("Fryzjer") });
+  });
+
+  it("a small change is made at once, and its card stays with an answer that is stopped", async () => {
+    const { conversationId, messageId } = (await start()).body;
+    const id = await numberOf(messageId, "Fryzjer");
+    expect(await tool(messageId, "change", { changes: [{ kind: "move_block", id, start: "18:00" }] })).toMatchObject({ isError: false });
+    expect(rows("assistant_changes")).toMatchObject([{ state: "applied", conversation_id: conversationId, message_id: messageId, connection_id: LINK }]);
+    expect(counted.change).toBe(1);
+    const { message, changes } = await end(messageId, "Przesu", "stopped");
+    expect([message.status, changes.length, changes[0].state]).toEqual(["stopped", 1, "applied"]);
+    expect(await tool(messageId, "change", { changes: [{ kind: "move_block", id, start: "19:00" }] })).toMatchObject({ isError: true });
+    expect(rows("blocks").find((b) => b.id === uid("Fryzjer"))!.start_local).toBe(`${FRI}T18:00:00`);
+  });
+
+  it("a deletion is only prepared, and only the person can press the button", async () => {
+    const { messageId } = (await start()).body;
+    const reply = await tool(messageId, "change", { changes: [{ kind: "delete_block", id: await numberOf(messageId, "Fryzjer") }] });
+    expect(reply.text).toContain("Nic się jeszcze nie zmieniło");
+    expect(reply.text).not.toContain("confirm");
+    expect(rows("assistant_changes")).toMatchObject([{ state: "open", message_id: messageId }]);
+    expect(rows("blocks").some((b) => b.id === uid("Fryzjer"))).toBe(true);
+    expect(counted.change).toBe(0);
+    expect((await rpcCall(messageId, "tools/call", { name: "confirm", arguments: { id: rows("assistant_changes")[0].id } })).body.result?.isError ?? true).toBe(true);
+    expect(rows("blocks").some((b) => b.id === uid("Fryzjer"))).toBe(true);
+  });
+
+  it("a module that may only be read is not changed", async () => {
+    const { messageId } = (await start()).body;
+    link().change_modules = ["habits"];
+    expect(await tool(messageId, "change", { changes: [{ kind: "add_block", title: "Test", date: FRI, start: "10:00" }] })).toMatchObject({ isError: true });
+    expect(rows("assistant_changes")).toEqual([]);
+  });
+
+  it("the limit stops them before anything is read", async () => {
+    const { messageId } = (await start()).body;
+    limit = true;
+    expect(await tool(messageId, "read", { module: "calendar" })).toEqual({ isError: true, text: expect.stringContaining("limit odczytów") });
+  });
+});

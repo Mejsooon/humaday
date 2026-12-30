@@ -168,6 +168,7 @@ export type Database = {
       };
       assistant_conversations: {
         Row: {
+          ai: string | null;
           created_at: string;
           id: string;
           last_message_at: string;
@@ -177,6 +178,7 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          ai?: string | null;
           created_at?: string;
           id?: string;
           last_message_at?: string;
@@ -186,6 +188,7 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          ai?: string | null;
           created_at?: string;
           id?: string;
           last_message_at?: string;
@@ -1664,6 +1667,8 @@ export type Database = {
         Row: {
           changes: number;
           day: string;
+          desktop_changes: number;
+          desktop_reads: number;
           reads: number;
           user_id: string;
         };
@@ -2333,6 +2338,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          adult_confirmed_at: string | null;
           age_confirmed_at: string | null;
           health_consent: boolean | null;
           health_consent_at: string | null;
@@ -2391,6 +2397,7 @@ export type Database = {
           weight_kg: number | null;
         };
         Insert: {
+          adult_confirmed_at?: string | null;
           age_confirmed_at?: string | null;
           health_consent?: boolean | null;
           health_consent_at?: string | null;
@@ -2449,6 +2456,7 @@ export type Database = {
           weight_kg?: number | null;
         };
         Update: {
+          adult_confirmed_at?: string | null;
           age_confirmed_at?: string | null;
           health_consent?: boolean | null;
           health_consent_at?: string | null;
@@ -4113,9 +4121,21 @@ export type Database = {
         Args: { p_id: string; p_user: string };
         Returns: Json;
       };
+      note_desktop_read: {
+        Args: { p_count: string | null; p_message: string; p_source: string; p_user: string };
+        Returns: boolean;
+      };
+      return_desktop_change: {
+        Args: { p_day: string; p_user: string };
+        Returns: undefined;
+      };
       return_mcp_change: {
         Args: { p_day: string; p_user: string };
         Returns: undefined;
+      };
+      use_desktop_ai: {
+        Args: { p_kind: string; p_message: string; p_user: string };
+        Returns: Json;
       };
       use_mcp: {
         Args: { p_kind: string; p_user: string };
