@@ -231,39 +231,37 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
       />
 
       <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
-        <div className="mb-1">
-          <PageHeading
-            icon={<i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: trip.color }} />}
-            label={["01", "Podróże", trip.route, trip.country, rangeText(trip.start, trip.end), plPlural(trip.people, "osoba", "osoby", "osób")].filter(Boolean).join(" · ")}
-            title={trip.title}
-            after="wyjazd"
-            spaceBelow
-          >
-            <TripSide page={page} save={save} onBooking={(bookingId) => setDialog({ kind: "booking", bookingId })} onEdit={() => setDialog({ kind: "edit" })} panel={panel} onPanel={setPanel} />
-            <Button variant="outline" className={HEADING_BUTTON} onClick={() => setDialog({ kind: "edit" })}>
-              <Pencil aria-hidden="true" className="size-[15px]" />
-              Edytuj
-            </Button>
-          </PageHeading>
-        </div>
+        <PageHeading
+          icon={<i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: trip.color }} />}
+          label={["01", "Podróże", trip.route, trip.country, rangeText(trip.start, trip.end), plPlural(trip.people, "osoba", "osoby", "osób")].filter(Boolean).join(" · ")}
+          title={trip.title}
+          after="wyjazd"
+          spaceBelow
+        >
+          <TripSide page={page} save={save} onBooking={(bookingId) => setDialog({ kind: "booking", bookingId })} onEdit={() => setDialog({ kind: "edit" })} panel={panel} onPanel={setPanel} />
+          <Button variant="outline" className={HEADING_BUTTON} onClick={() => setDialog({ kind: "edit" })}>
+            <Pencil aria-hidden="true" className="size-[15px]" />
+            Edytuj
+          </Button>
+        </PageHeading>
 
-        <div className={cn("mb-1 [animation-delay:60ms]", ENTRANCE)}>
+        <div className={cn("[animation-delay:60ms]", ENTRANCE)}>
           <KpiRow label="Wyjazd w liczbach" items={tripKpis(page)} />
         </div>
 
         {showSteps && tripState(trip, page.today) !== "past" && (
-          <SectionCard name="Od czego zacząć" side={<span className="kk-13">{`${doneCount} z ${steps.length}`}</span>} className={cn("mb-1 [animation-delay:80ms]", ENTRANCE)}>
+          <SectionCard name="Od czego zacząć" side={<span className="kk-13">{`${doneCount} z ${steps.length}`}</span>} className={cn("[animation-delay:80ms]", ENTRANCE)}>
             <ol className="m-0 grid list-none grid-cols-3 p-0">
               {steps.map((step, i) => (
-                <li key={step.t} className="flex gap-3 border-l border-black/[.07] px-6 py-5 first:border-l-0">
+                <li key={step.t} className="flex gap-4 border-l border-black/[.07] p-7 first:border-l-0">
                   <span className={cn("grid size-[22px] flex-none place-items-center rounded-[4px] border border-black/10 font-mono text-xs text-[#52525b]", step.ok && "border-[#3f7350] bg-[#3f7350] text-white")}>
                     {step.ok ? <Check role="img" aria-label="Zrobione" className="size-[11px]" strokeWidth={3} /> : i + 1}
                   </span>
                   <div className="min-w-0">
                     <b className={cn("font-medium", step.ok && "text-muted-foreground")}>{step.t}</b>
-                    <p className="m-0 mt-0.5 mb-3 text-[13px] leading-5 text-muted-foreground">{step.s}</p>
+                    <p className="m-0 mt-1.5 mb-[18px] text-[13px] leading-5 text-muted-foreground">{step.s}</p>
                     {/* A hidden button keeps the height of the card */}
-                    <Button variant="outline" className={cn("h-8 border-black/10 bg-white px-3 text-[13px] hover:bg-[#f6f6f6]", step.ok && "invisible")} onClick={step.pick}>
+                    <Button variant="outline" className={cn("border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]", step.ok && "invisible")} onClick={step.pick}>
                       {step.go}
                     </Button>
                   </div>

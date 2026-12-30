@@ -43,14 +43,14 @@ export function PointPayment({ page, save, point }: { page: TripPage; save: Retu
           aria-checked={paid !== null}
           aria-label={label}
           title={label}
-          className="group/pay inline-flex h-7 cursor-pointer items-center gap-2 rounded-[4px] border-0 bg-transparent p-0 text-[13px] whitespace-nowrap text-[#52525b] outline-none focus-visible:shadow-focus aria-checked:text-[#2f5239]"
+          className="group/pay inline-flex h-9 cursor-pointer items-center gap-2 rounded-[4px] border-0 bg-transparent p-0 text-[13px] whitespace-nowrap text-[#52525b] outline-none focus-visible:shadow-focus aria-checked:text-[#2f5239]"
         >
           <span className="grid size-4 flex-none place-items-center rounded-[4px] border-[1.5px] border-[#8a8a86] bg-white text-transparent group-hover/pay:border-[#3f7350] group-aria-checked/pay:border-[#3f7350] group-aria-checked/pay:bg-[#3f7350] group-aria-checked/pay:text-white">
             <Check aria-hidden="true" strokeWidth={3.5} className="size-2.5" />
           </span>
           Zapłacone
         </PopoverTrigger>
-        <PopoverContent align="end" aria-label={label} className="w-[300px] p-3.5">
+        <PopoverContent align="end" aria-label={label} className="w-[340px] p-5">
           <PayForm page={page} save={save} point={point} onClose={() => setOpen(false)} />
         </PopoverContent>
       </Popover>
@@ -89,13 +89,13 @@ function PayForm({ page, save, point, onClose }: { page: TripPage; save: ReturnT
   return (
     <form
       noValidate
-      className="flex flex-col gap-2.5"
+      className="flex flex-col gap-3.5"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-3">
         <Field {...fieldProps("amount")} label="Ile zapłacono" unit={page.currency} inputMode="decimal" placeholder="0" />
         <Field {...fieldProps("date")} label="Kiedy" placeholder="dd.mm.rrrr" />
       </div>
@@ -105,13 +105,13 @@ function PayForm({ page, save, point, onClose }: { page: TripPage; save: ReturnT
         </span>
       )}
       <span className="text-xs leading-4 text-[#52525b]">{point.cost ? `W planie było ${money(point.cost)}. Zapłacona kwota zastąpi szacunek.` : "Ta kwota trafi do wydanych."}</span>
-      <div className="mt-1 flex justify-end gap-2">
+      <div className="mt-1.5 flex justify-end gap-2">
         {isPaid && (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="mr-auto px-2.5 text-[13px]"
+            className="mr-auto px-3.5"
             onClick={() => {
               onClose();
               void save.payPoint(point, null, `Cofnięto zapłatę: ${point.title}`);
@@ -120,10 +120,10 @@ function PayForm({ page, save, point, onClose }: { page: TripPage; save: ReturnT
             Cofnij zapłatę
           </Button>
         )}
-        <Button type="button" variant="outline" size="sm" className="border-black/10 bg-white px-2.5 text-[13px]" onClick={onClose}>
+        <Button type="button" variant="outline" size="sm" className="border-black/10 bg-white px-3.5" onClick={onClose}>
           Anuluj
         </Button>
-        <Button type="submit" size="sm" className="px-2.5 text-[13px] shadow-none">
+        <Button type="submit" size="sm" className="px-3.5 shadow-none">
           Zapisz
         </Button>
       </div>

@@ -21,8 +21,8 @@ import { applyTrip, type useTripSave } from "./use-trip-save";
 export type EditTripDialogProps = { page: TripPage; save: ReturnType<typeof useTripSave>; onClose: () => void };
 
 const TEMPLATE_OPTIONS: [Template | "none", string][] = [...(Object.keys(TEMPLATES) as Template[]).map((k): [Template, string] => [k, TEMPLATES[k].label]), ["none", "Bez listy"]];
-const THREE_COLUMNS = "mt-1.5 grid grid-cols-3 gap-3";
-const STEP = "size-9 border-black/10 bg-white p-0 hover:bg-[#f4f4f5] aria-disabled:opacity-50";
+const THREE_COLUMNS = "mt-1.5 grid grid-cols-3 gap-4";
+const STEP = "size-10 border-black/10 bg-white p-0 hover:bg-[#f4f4f5] aria-disabled:opacity-50";
 const MAX_PEOPLE = 20;
 const nightsText = (n: number) => plPlural(n, "noc", "noce", "nocy");
 
@@ -104,7 +104,7 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
 
   return (
     <SportDialog
-      wide
+      className="w-[min(740px,calc(100vw-32px))]"
       kk=":: podróże · edycja wyjazdu"
       title="Edytuj wyjazd"
       description="Zmiana dat przelicza dni planu, odliczanie i bloki w Kalendarzu."
@@ -149,7 +149,7 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
           />
           <div className={FLD} role="group" aria-label="Osoby">
             <span className={LBL}>Osoby</span>
-            <div className="grid grid-cols-[36px_minmax(0,1fr)_36px] items-center gap-1.5">
+            <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-1.5">
               <Button type="button" variant="outline" aria-label="Mniej osób" aria-disabled={f.people <= 1} className={STEP} onClick={() => update({ people: Math.max(1, f.people - 1) })}>
                 <Minus aria-hidden="true" className="size-3.5" />
               </Button>
@@ -168,7 +168,7 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
           </span>
         )}
         {lost.length > 0 && (
-          <div role="alert" className="flex flex-col items-start gap-2 rounded-[6px] border border-[#fbd9bd] bg-[#fff7ed] px-3 py-2.5 text-[13px] leading-5 text-[#7c2d12]">
+          <div role="alert" className="flex flex-col items-start gap-2 rounded-[6px] border border-[#fbd9bd] bg-[#fff7ed] px-4 py-3.5 text-[13px] leading-5 text-[#7c2d12]">
             <b className="font-medium">{warning} Skrócenie wyjazdu {lost.length === 1 ? "go" : "je"} usunie.</b>
             <label className="flex cursor-pointer items-center gap-2.5">
               <Checkbox
@@ -188,7 +188,7 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
           </div>
         )}
         {outsideCount > 0 && (
-          <p role="alert" className="m-0 rounded-[6px] border border-[#fbd9bd] bg-[#fff7ed] px-3 py-2.5 text-[13px] leading-5 font-medium text-[#7c2d12]">
+          <p role="alert" className="m-0 rounded-[6px] border border-[#fbd9bd] bg-[#fff7ed] px-4 py-3.5 text-[13px] leading-5 font-medium text-[#7c2d12]">
             {`${plPlural(outsideCount, "rezerwacja ma datę", "rezerwacje mają daty", "rezerwacji ma daty")} poza nowym terminem. Popraw ${outsideCount === 1 ? "ją" : "je"} po zapisie.`}
           </p>
         )}
@@ -218,7 +218,7 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
           </div>
           <div className={FLD}>
             <span className={LBL}>Kolor wyjazdu</span>
-            <ToggleGroup type="single" aria-label="Kolor wyjazdu" value={f.color} onValueChange={(v) => v && update({ color: v as typeof f.color })} spacing={2} className="h-9">
+            <ToggleGroup type="single" aria-label="Kolor wyjazdu" value={f.color} onValueChange={(v) => v && update({ color: v as typeof f.color })} spacing={2} className="h-10">
               {TRIP_COLORS.map((c) => (
                 <ToggleGroupItem
                   key={c.value}
@@ -226,7 +226,7 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
                   aria-label={c.label}
                   title={c.label}
                   style={{ background: c.value }}
-                  className="size-7 min-w-0 rounded-[6px] p-0 shadow-[inset_0_0_0_1px_rgba(0,0,0,.1)] focus-visible:shadow-focus data-[state=on]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b]"
+                  className="size-8 min-w-0 rounded-[6px] p-0 shadow-[inset_0_0_0_1px_rgba(0,0,0,.1)] focus-visible:shadow-focus data-[state=on]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b]"
                 />
               ))}
             </ToggleGroup>
@@ -235,7 +235,7 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
         {f.template !== trip.template && d.items.length > 0 && (
           <span className="text-xs leading-4 text-[#52525b]">Z obecnej listy zostaną rzeczy własne i odhaczone, reszta zniknie.</span>
         )}
-        <div className="[&>label]:min-h-14 [&>label]:rounded-[6px] [&>label]:border-black/10 [&>label]:py-2">
+        <div className="[&>label]:rounded-[6px] [&>label]:border-black/10">
           <SwitchRow label="Dodaj do Kalendarza" hint="pasek na cały dzień, loty i wybrane punkty planu jako bloki" checked={f.inCalendar} onChange={(inCalendar) => update({ inCalendar })} />
         </div>
         <KeepPicker preview={preview} value={f.keep} onChange={(keep) => update({ keep })} />

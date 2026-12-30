@@ -130,9 +130,9 @@ export function PlacePicker({
   const pin = value && positionOf(trip, value);
 
   return (
-    <div className="-mx-5 -my-3.5 mt-0 grid grid-cols-[minmax(0,1fr)_420px] border-t border-black/[.07]">
-      <div className="flex h-[400px] min-w-0 flex-col px-3 py-3.5">
-        <label className="mx-1 mb-2.5 flex h-[38px] flex-none items-center gap-2 rounded-[6px] border border-black/10 px-2.5 text-muted-foreground focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.25)]">
+    <div className="-mx-7 -mt-1 -mb-[22px] grid grid-cols-[minmax(0,1fr)_420px] border-t border-black/[.07]">
+      <div className="flex h-[400px] min-w-0 flex-col px-4 py-[18px]">
+        <label className="mx-1 mb-2.5 flex h-[42px] flex-none items-center gap-2 rounded-[6px] border border-black/10 px-2.5 text-muted-foreground focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.25)]">
           <Search aria-hidden="true" className="size-[15px] flex-none" />
           <input
             ref={input}
@@ -182,7 +182,7 @@ export function PlacePicker({
                 aria-selected={i === selectedIndex}
                 tabIndex={-1}
                 onClick={() => pickAt(i)}
-                className={cn("flex w-full cursor-pointer items-start gap-2.5 rounded-[6px] border-0 bg-transparent p-2 text-left text-[#18181b] hover:bg-[#f4f4f5]", i === selectedIndex && "bg-black/[.06] hover:bg-black/[.06]")}
+                className={cn("flex w-full cursor-pointer items-start gap-3 rounded-[6px] border-0 bg-transparent p-3 text-left text-[#18181b] hover:bg-[#f4f4f5]", i === selectedIndex && "bg-black/[.06] hover:bg-black/[.06]")}
               >
                 <Icon aria-hidden="true" className={cn("mt-0.5 size-4 flex-none", i === selectedIndex ? "text-[#c2410c]" : "text-muted-foreground")} />
                 <span className="flex min-w-0 flex-col">
