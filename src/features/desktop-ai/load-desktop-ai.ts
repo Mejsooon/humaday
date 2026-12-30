@@ -23,7 +23,6 @@ export type DesktopAi = {
   // Of the open connection, what is open on the account now
   read: ReadModule[];
   change: ChangeModule[];
-  healthConsent: boolean;
   modules: ReturnType<typeof connectModules>;
   // Only those with the person's own AI, the newest first
   conversations: ConversationSummary[];
@@ -49,7 +48,6 @@ export async function loadDesktopAi(supabase: Db, userId: string): Promise<Deskt
     name: firstName(profile.data.display_name),
     read,
     change: changeableModules(read).filter((key) => connection?.change_modules.includes(key)),
-    healthConsent: open.some(({ health }) => health),
     modules: connectModules(profile.data),
     conversations,
     clock: { timezone, today, weekStart, clock },

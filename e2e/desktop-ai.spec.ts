@@ -97,21 +97,23 @@ test("connects Claude, changes the plan in a conversation and deletes only with 
 
   // Once the answer has ended, its id opens nothing
   const last = await admin.from("assistant_messages").select("id").eq("user_id", userId).eq("role", "assistant").order("seq", { ascending: false }).limit(1).single();
-  const refused = await page.evaluate(async (id) => {
+  const readWith = (id: string) => page.evaluate(async (id) => {
     const response = await fetch("/api/program/mcp", {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", "x-humaday-program": "1", "x-humaday-message": id },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "read", arguments: { module: "calendar" } } }),
     });
-    return response.text();
-  }, last.data!.id as string);
-  expect(refused).toMatch(/zakończona|missing/);
+    return `${response.status} ${await response.text()}`;
+  }, id);
+  const lastId = last.data!.id as string;
+  expect(await readWith(lastId)).toBe('404 {"code":"missing"}');
 
   // Disconnecting in Settings ends the access
   await page.goto("/ustawienia/polaczenia");
   await page.getByRole("button", { name: /^Rozłącz Program/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Rozłącz" }).click();
   await expect(page.getByRole("button", { name: /^Rozłącz Program/ })).toBeHidden();
+  expect(await readWith(lastId)).toBe('403 {"code":"not-connected"}');
   await page.goto("/asystent");
   await expect(page.getByRole("heading", { name: "Połącz AI, żeby tu rozmawiać" })).toBeVisible();
 });

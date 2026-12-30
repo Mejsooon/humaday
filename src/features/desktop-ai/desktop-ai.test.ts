@@ -79,12 +79,12 @@ it("switched off: no connecting and nothing to show", async () => {
 });
 
 it("tells the screen what is open now", async () => {
-  expect(await loadDesktopAi(db, USER)).toMatchObject({ connected: false, isAdult: false, name: "Adam", read: [], change: [], healthConsent: false, conversations: [] });
+  expect(await loadDesktopAi(db, USER)).toMatchObject({ connected: false, isAdult: false, name: "Adam", read: [], change: [], conversations: [] });
   await connect();
-  expect(await loadDesktopAi(db, USER)).toMatchObject({ connected: true, isAdult: true, read: ["calendar", "sport"], change: ["calendar"], healthConsent: true });
+  expect(await loadDesktopAi(db, USER)).toMatchObject({ connected: true, isAdult: true, read: ["calendar", "sport"], change: ["calendar"] });
   // Withdrawn on the account
   tables.profiles[0].health_consent = false;
-  expect(await loadDesktopAi(db, USER)).toMatchObject({ connected: true, read: ["calendar"], healthConsent: false });
+  expect(await loadDesktopAi(db, USER)).toMatchObject({ connected: true, read: ["calendar"] });
 });
 
 it("Settings show the program and disconnect it without the sign-in server", async () => {

@@ -272,6 +272,13 @@ describe("a conversation", () => {
     expect(history.at(-1).text).toBe("Koniec");
   });
 
+  it("an answer that takes four minutes is still being written", async () => {
+    const { conversationId } = (await start()).body;
+    vi.setSystemTime(NOW.getTime() + 4 * 60_000);
+    const { messages: read } = await (await readOne(request(`rozmowy/${conversationId}`), { params: Promise.resolve({ id: conversationId }) })).json();
+    expect(read.at(-1).status).toBe("pending");
+  });
+
   it("never touches one of the old assistant, of another AI or of somebody else", async () => {
     const { conversationId } = (await start()).body;
     for (const body of [{ conversationId: OLD }, { conversationId: FOREIGN }, { conversationId, ai: "gemini" }, { kind: "again", conversationId: OLD }]) expect(await start(body)).toEqual({ status: 404, body: { code: "missing" } });
@@ -280,7 +287,7 @@ describe("a conversation", () => {
       expect(await rpcCall(id, "tools/list", {})).toMatchObject({ status: 404, body: { code: "missing" } });
     }
     expect(messages().slice(0, 2).map((m) => m.status)).toEqual(["pending", "pending"]);
-    expect((await (await readList(request("rozmowy"))).json()).map((c: Row) => [c.id, c.ai])).toEqual([[conversationId, "claude"]]);
+    expect((await (await readList(request("rozmowy"))).json()).map((c: Row) => c.id)).toEqual([conversationId]);
     for (const [id, status] of [[conversationId, 200], [OLD, 404], [FOREIGN, 404], ["x", 404]] as const) expect((await readOne(request(`rozmowy/${id}`), { params: Promise.resolve({ id }) })).status).toBe(status);
   });
 });

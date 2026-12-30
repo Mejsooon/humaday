@@ -5,7 +5,6 @@ import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
 import { idSchema } from "@/features/calendar/schemas";
 import { readAllPages } from "@/features/learn/load-learn";
 import { safeTimezone } from "@/lib/time/timezones";
-import type { AiKey } from "@/lib/desktop";
 import type { Database } from "@/types/database";
 import { loadConversationChanges, type ChangeView } from "./changes/change-store";
 import type { Card } from "./changes/cards";
@@ -69,8 +68,8 @@ export type Message = {
   rating: "up" | "down" | null;
   createdAt: string;
 };
-// returnsOn: when the assistant comes back to it. ai: who answers, only in the desktop app
-export type ConversationSummary = { id: string; title: string; sources: SourceKey[]; lastMessageAt: string; preview: string; isNew: boolean; returnsOn?: ReturnDay; ai?: AiKey };
+// returnsOn: when the assistant comes back to it.
+export type ConversationSummary = { id: string; title: string; sources: SourceKey[]; lastMessageAt: string; preview: string; isNew: boolean; returnsOn?: ReturnDay };
 // changes: the cards as they are now, the oldest first. returns: in every state. memories: made in this conversation
 export type Conversation = { id: string; title: string; sources: SourceKey[]; messages: Message[]; changes: ChangeView[]; returns: ReturnView[]; memories: MemoryView[] };
 // spent: USD
@@ -116,7 +115,7 @@ export type ConversationsBy = "assistant" | "program";
 // Newest first. Throws on a read error.
 export async function loadConversations(supabase: Db, userId: string, by: ConversationsBy = "assistant"): Promise<ConversationSummary[]> {
   const conversations = () => {
-    const query = supabase.from("assistant_conversations").select("id, title, sources, ai, last_message_at, opened_at, assistant_messages(role, status, text)").eq("user_id", userId);
+    const query = supabase.from("assistant_conversations").select("id, title, sources, ai, last_message_at, opened_at, assistant_messages(role, status, text, sources)").eq("user_id", userId);
     return by === "program" ? query.not("ai", "is", null) : query.is("ai", null);
   };
   const [rows, returnDays] = await Promise.all([readAllPages((first, last) =>
@@ -135,12 +134,11 @@ export async function loadConversations(supabase: Db, userId: string, by: Conver
     return {
       id: c.id,
       title: c.title,
-      sources: c.sources as SourceKey[],
+      sources: (by === "program" ? [...new Set(c.assistant_messages.flatMap((m) => m.sources))] : c.sources) as SourceKey[],
       lastMessageAt: c.last_message_at,
       preview: shown ? previewOf(shown) : "",
       isNew: last?.role === "assistant" && last.status === "done" && Date.parse(c.last_message_at) > Date.parse(c.opened_at),
       ...(returnsOn && { returnsOn }),
-      ...(c.ai && { ai: c.ai as AiKey }),
     };
   });
 }
@@ -183,7 +181,8 @@ export async function loadConversation(supabase: Db, userId: string, id: string,
   if (!conversation.data || (by === "program") !== Boolean(conversation.data.ai)) return null;
   const { title, sources } = conversation.data;
   const now = Date.now();
-  const messages = rows.map((m) => toMessage(m, now));
+  // An answer in the desktop app can take longer, and only its window knows whether it goes on (settled in program-host)
+  const messages = rows.map((m) => toMessage(m, by === "program" ? 0 : now));
   return { id, title, sources: sources as SourceKey[], messages, changes: [...stored, ...cardsWithoutRow(messages, stored, now)], returns, memories };
 }
 
