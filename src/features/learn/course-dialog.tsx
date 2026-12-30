@@ -165,7 +165,7 @@ export function CourseDialog({
 
       <div className={cn(FLD, "flex-none")}>
         <span className={LABEL}>Platforma</span>
-        <ToggleGroup type="single" aria-label="Platforma" value={platform} onValueChange={(v) => v && setPlatform(v as Platform)} spacing={1.5} className="w-full flex-wrap">
+        <ToggleGroup type="single" aria-label="Platforma" value={platform} onValueChange={(v) => v && setPlatform(v as Platform)} spacing={2} className="w-full flex-wrap">
           {PLATFORMS.map((p) => (
             <ToggleGroupItem key={p} value={p} className={cn(DIALOG_CHIP, "group/p gap-1.5")}>
               <i aria-hidden="true" className="size-2 flex-none rounded-[2px] group-data-[state=on]/p:shadow-[0_0_0_1.5px_#fff]" style={{ background: PLATFORM_ICON[p].color }} />
@@ -277,7 +277,7 @@ export function CourseDialog({
   const preview = (
     <div className={cn(FLD, "flex-none")}>
       <span className={LABEL}>Podgląd wiersza</span>
-      <div role="group" aria-label="Podgląd wiersza" className="flex items-center gap-3 rounded-[8px] border border-black/[.07] bg-[#fafaf8] p-3">
+      <div role="group" aria-label="Podgląd wiersza" className="flex items-center gap-3 rounded-[8px] border border-black/[.07] bg-[#fafaf8] px-4 py-3.5">
         <span
           aria-hidden="true"
           className="grid size-9 flex-none place-items-center rounded-md text-[13px] font-bold tracking-[-.02em] text-white"
@@ -321,7 +321,7 @@ export function CourseDialog({
           </Button>
         }
       >
-        <div role="presentation" className="contents" onKeyDown={enter}>
+        <div role="presentation" className="flex flex-col gap-[18px]" onKeyDown={enter}>
           {step === 1 && nameFields}
           {step === 2 && lessonFields}
           {step === 3 && (
@@ -329,10 +329,10 @@ export function CourseDialog({
               <div className={cn(FLD, "flex-none")}>
                 <span className={LABEL}>Status</span>
                 <ToggleGroup type="single" variant="outline" aria-label="Status" value={status} onValueChange={(v) => v && setStatus(v as "plan" | "active")}>
-                  <ToggleGroupItem value="plan" className={SEG}>
+                  <ToggleGroupItem value="plan" className={cn(SEG, "h-10")}>
                     Planowany
                   </ToggleGroupItem>
-                  <ToggleGroupItem value="active" className={SEG}>
+                  <ToggleGroupItem value="active" className={cn(SEG, "h-10")}>
                     Zaczynam teraz
                   </ToggleGroupItem>
                 </ToggleGroup>

@@ -47,7 +47,7 @@ function describeWorkout(t: Training): { source: string; header: string; text: s
     : { source: "z planu", header: "Liczone z planu", text: "Po zapisie w Sporcie weźmiemy wynik.", link: "Otwórz w Sporcie →", href: t.href };
 }
 
-const NOTE = "m-0 rounded-[6px] border border-black/[.07] bg-[#fafaf8] px-3 py-2.5 text-[13px] leading-[18px] text-[#52525b] [&_b]:font-medium [&_b]:text-[#18181b]";
+const NOTE = "m-0 rounded-[6px] border border-black/[.07] bg-[#fafaf8] px-4 py-3.5 text-[13px] leading-[18px] text-[#52525b] [&_b]:font-medium [&_b]:text-[#18181b]";
 
 // Today's workouts from Sport: each one raises the need by the kcal it burns
 function TodayWorkouts({ data, target }: { data: FoodData; target: DayTarget }) {
@@ -63,13 +63,13 @@ function TodayWorkouts({ data, target }: { data: FoodData; target: DayTarget }) 
     return t.missing === "time" ? `dziś · ${doneWord}` : `${time(t.startMin)}–${time(t.startMin + t.durationMin)} · ${doneWord}`;
   }
 
-  if (!workouts.length) return <p className="m-0 border-t border-black/[.07] pt-4 text-[13px] leading-[18px] text-[#52525b]">Dziś bez treningu. Każdy trening ze Sportu podnosi zapotrzebowanie o spalone kcal.</p>;
+  if (!workouts.length) return <p className="m-0 border-t border-black/[.07] pt-[22px] text-[13px] leading-[18px] text-[#52525b]">Dziś bez treningu. Każdy trening ze Sportu podnosi zapotrzebowanie o spalone kcal.</p>;
   return (
-    <div className="flex flex-col gap-3 border-t border-black/[.07] pt-4">
+    <div className="flex flex-col gap-4 border-t border-black/[.07] pt-[22px]">
       {workouts.map((t) => {
         const o = describeWorkout(t);
         return (
-          <div key={t.key} className="flex flex-col gap-3">
+          <div key={t.key} className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className={cn("grid size-9 flex-none place-items-center rounded-lg text-white", t.kind === "gym" ? "bg-[#475569]" : "bg-[#c2410c]")}>
                 <Activity className="size-5" />
@@ -122,8 +122,8 @@ export function DayBalance({ data, target, totals }: { data: FoodData; target: D
 
   return (
     <SectionCard num="03" name="Bilans dnia" side={<span className="kk-12">{`${Math.round((total.kcal / target.kcal) * 100)}% z planem`}</span>} className={cn("flex flex-col [animation-delay:120ms]", ENTRANCE)}>
-      <div className="flex flex-1 flex-col gap-3.5 px-6 pt-4 pb-[18px]">
-        <div className="flex flex-col gap-[7px]">
+      <div className="flex flex-1 flex-col gap-[22px] px-7 pt-6 pb-7">
+        <div className="flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-sm font-medium">Zapotrzebowanie</span>
             <b className="font-mono text-[13px] font-medium tabular-nums">{`${fmt(target.kcal)} kcal`}</b>
@@ -145,7 +145,7 @@ export function DayBalance({ data, target, totals }: { data: FoodData; target: D
           </span>
         </div>
 
-        <div className="flex flex-col gap-[7px]">
+        <div className="flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-sm font-medium">Jedzenie</span>
             <b className="font-mono text-[13px] font-medium tabular-nums">{`${fmt(total.kcal)} kcal`}</b>
@@ -219,9 +219,9 @@ export function WeekChart({ data, index }: { data: FoodData; index: FoodIndex })
       <div
         role="img"
         aria-label={`Tydzień ${weekLabel(days)}: ${days.map((x) => `${x.name} ${x.total} z ${x.goal}${x.confirmed ? "" : `, do potwierdzenia ${x.pending}`}`).join(", ")}`}
-        className="relative grid grid-cols-7 gap-1 pt-4 pr-4 pl-10"
+        className="relative grid grid-cols-7 gap-1 pt-6 pr-5 pl-11"
       >
-        <div className="pointer-events-none absolute top-4 right-4 left-10 h-[168px]">
+        <div className="pointer-events-none absolute top-6 right-5 left-11 h-[168px]">
           {Array.from({ length: Math.ceil(max / step) }, (_, i) => Math.min(max, (i + 1) * step)).map((v) => (
             <span key={v} className="absolute inset-x-0 border-t border-dashed border-black/[.08]" style={{ bottom: px(v) }}>
               <em className="absolute -left-[34px] w-7 -translate-y-1/2 text-right font-mono text-xs leading-4 text-muted-foreground not-italic">{`${(v / 1000).toFixed(1).replace(".", ",")}k`}</em>
@@ -232,7 +232,7 @@ export function WeekChart({ data, index }: { data: FoodData; index: FoodIndex })
           <div
             key={x.date}
             title={`${x.name}.${x.date.slice(5, 7)} · zjedzone ${fmt(x.eaten)}, plan ${fmt(x.plan)} z ${fmt(x.goal)} kcal${x.confirmed ? "" : `, do potwierdzenia ${fmt(x.pending)}`}${x.workout.length ? ` · ${x.workout.join(", ")} +${fmt(x.training)}` : ""}`}
-            className={cn("flex min-w-0 flex-col items-center gap-1 rounded-lg pb-2.5", x.date === data.today && "bg-[#3f7350]/[.06]")}
+            className={cn("flex min-w-0 flex-col items-center gap-1.5 rounded-lg pb-3.5", x.date === data.today && "bg-[#3f7350]/[.06]")}
           >
             <div className="relative h-[168px] w-full">
               <span className="absolute left-1/2 z-[1] w-9 -translate-x-1/2 border-t-2 border-[#18181b] transition-[bottom] duration-500" style={{ bottom: px(x.goal) }} />
@@ -252,7 +252,7 @@ export function WeekChart({ data, index }: { data: FoodData; index: FoodIndex })
           </div>
         ))}
       </div>
-      <div className={cn(LEGEND, "flex-1 items-start justify-center pt-2.5 pr-4 pb-3.5 pl-10")}>
+      <div className={cn(LEGEND, "flex-1 items-start justify-center pt-4 pr-5 pb-[22px] pl-11")}>
         <span>
           <i className="w-3!" style={{ background: GREEN }} />
           zjedzone

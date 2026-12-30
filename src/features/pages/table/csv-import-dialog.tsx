@@ -161,7 +161,7 @@ export function CsvImportDialog({
       onOpenChange={onOpenChange}
       title="Importuj z CSV"
       description={step === 3 ? "Gotowe." : step === 1 ? `Dodaj wiersze do tabeli ${tableName} z pliku CSV.` : "Sprawdź, które kolumny trafią do których pól."}
-      contentClassName="w-[min(640px,calc(100%-32px))]"
+      contentClassName="w-[min(680px,calc(100%-32px))]"
       footerClassName="justify-between"
       footer={
         <>
@@ -235,7 +235,7 @@ export function CsvImportDialog({
             e.preventDefault();
             void load(e.dataTransfer.files?.[0]);
           }}
-          className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-[1.5px] border-dashed border-black/[.18] bg-[#fafafa] px-4 py-9 font-[inherit] text-inherit"
+          className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-[1.5px] border-dashed border-black/[.18] bg-[#fafafa] px-5 py-12 font-[inherit] text-inherit"
         >
           <span className="inline-flex size-8 items-center justify-center rounded-[9px] bg-white">
             <Layers size={16} aria-hidden="true" />
@@ -246,7 +246,7 @@ export function CsvImportDialog({
       )}
 
       {step === 3 && importResult && (
-        <div className="flex flex-col items-center gap-2 px-4 py-7 text-center">
+        <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
           <span className="inline-flex size-11 items-center justify-center rounded-[9px] bg-[#f0fdf4] text-[#15803d]">
             <Check size={20} aria-hidden="true" />
           </span>
@@ -268,7 +268,7 @@ export function CsvImportDialog({
 
       {step === 2 && (
         <>
-          <div className="flex items-center gap-2.5 rounded-md bg-black/[.035] px-3 py-2.5">
+          <div className="flex items-center gap-2.5 rounded-md bg-black/[.035] px-4 py-3.5">
             <span className="inline-flex size-[30px] flex-none items-center justify-center rounded-[9px] bg-white">
               <Layers size={14} aria-hidden="true" />
             </span>
@@ -289,7 +289,7 @@ export function CsvImportDialog({
               const value = m.target.kind === "field" ? `field:${m.target.field_id}` : m.target.kind === "new" ? `new:${m.target.type}` : "skip";
               const columnName = header[i]?.trim() || `Kolumna ${i + 1}`;
               return (
-                <div key={i} className="flex items-center gap-2.5 border-t border-black/[.06] px-3 py-2 first:border-t-0">
+                <div key={i} className="flex items-center gap-2.5 border-t border-black/[.06] px-4 py-[9px] first:border-t-0">
                   <span className="min-w-0 flex-1 truncate font-medium tabular-nums">{columnName}</span>
                   <span className="text-xs text-muted-foreground" aria-hidden="true">
                     →
@@ -338,7 +338,7 @@ export function CsvImportDialog({
               );
             })}
           </div>
-          <label className="flex items-center gap-2 text-[13px]">
+          <label className="flex min-h-9 items-center gap-2 text-[13px]">
             <Switch checked={skipDuplicates && titleMapped} onChange={setSkipDuplicates} ariaLabel="Pomiń duplikaty" disabled={saving || !titleMapped} />
             Pomiń wiersze, które już są w tabeli (po tytule)
           </label>

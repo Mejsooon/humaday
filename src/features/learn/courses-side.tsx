@@ -18,12 +18,12 @@ import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { NO_AUTHOR, bookPct, deadlines, hm, hmLong, weekLabel, type Course, type LearnData } from "./model";
 
-const EMPTY = "m-0 px-5 py-4 text-[13px] leading-5 text-muted-foreground";
-export const PANEL_FOOTER = "flex min-h-11 items-center justify-between gap-3 border-t border-black/[.07] px-5 py-2.5 font-mono text-xs leading-5 whitespace-nowrap text-muted-foreground";
-const FOOTER = "m-0 flex items-center justify-between gap-3 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 whitespace-nowrap text-muted-foreground";
+const EMPTY = "m-0 px-6 py-5 text-[13px] leading-5 text-muted-foreground";
+export const PANEL_FOOTER = "flex min-h-11 items-center justify-between gap-3 border-t border-black/[.07] px-6 py-3.5 font-mono text-xs leading-5 whitespace-nowrap text-muted-foreground";
+const FOOTER = "m-0 flex items-center justify-between gap-3 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 whitespace-nowrap text-muted-foreground";
 export const LINK =
   "cursor-pointer rounded-sm border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[#2f5239] no-underline underline-offset-3 outline-none hover:underline focus-visible:shadow-focus";
-const STEP = "grid size-[30px] cursor-pointer place-items-center border-0 bg-white p-0 text-[15px] text-[#3f3f46] outline-none hover:bg-black/[.04] focus-visible:shadow-focus-inset disabled:cursor-default disabled:text-muted-foreground";
+const STEP = "grid size-[38px] cursor-pointer place-items-center border-0 bg-white p-0 text-[15px] text-[#3f3f46] outline-none hover:bg-black/[.04] focus-visible:shadow-focus-inset disabled:cursor-default disabled:text-muted-foreground";
 const TILE = "flex h-10 w-10 flex-none flex-col items-center justify-center gap-0.5 rounded-[3px] border font-mono leading-none";
 const FULL_BAR = 150;
 
@@ -52,7 +52,7 @@ export function StudyWeek({ data, onGoal }: { data: LearnData; onGoal: (hours: n
         </span>
       }
     >
-      <div className="grid grid-cols-[250px_minmax(0,1fr)] items-stretch gap-8 px-6 py-5">
+      <div className="grid grid-cols-[250px_minmax(0,1fr)] items-stretch gap-9 p-7">
         <div className="flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between gap-2 [&_b]:text-[36px] [&_b]:leading-10">
             <ReadoutValue v={hm(total)} u={`/ ${data.goalHours} h`} isTime />
@@ -60,7 +60,7 @@ export function StudyWeek({ data, onGoal }: { data: LearnData; onGoal: (hours: n
               <button type="button" aria-label="Zmniejsz cel" disabled={data.goalHours <= 1} onClick={() => onGoal(data.goalHours - 1)} className={STEP}>
                 −
               </button>
-              <span aria-live="polite" className="grid h-[30px] min-w-12 place-items-center border-x border-black/10 font-mono text-xs tabular-nums">
+              <span aria-live="polite" className="grid h-[38px] min-w-12 place-items-center border-x border-black/10 font-mono text-xs tabular-nums">
                 {`${data.goalHours} h`}
               </span>
               <button type="button" aria-label="Zwiększ cel" disabled={data.goalHours >= 40} onClick={() => onGoal(data.goalHours + 1)} className={STEP}>
@@ -68,7 +68,7 @@ export function StudyWeek({ data, onGoal }: { data: LearnData; onGoal: (hours: n
               </button>
             </span>
           </div>
-          <div className="flex flex-col gap-2 font-mono text-xs leading-5 tracking-[.06em] whitespace-nowrap text-muted-foreground uppercase [&_b]:font-medium [&_b]:text-[#18181b]">
+          <div className="flex flex-col gap-3 font-mono text-xs leading-5 tracking-[.06em] whitespace-nowrap text-muted-foreground uppercase [&_b]:font-medium [&_b]:text-[#18181b]">
             <span className="inline-flex items-center gap-1.5">
               <i aria-hidden="true" className="size-2 rounded-[2px] bg-[#3f7350]" />
               Kursy <b>{hm(courses)}</b>
@@ -89,7 +89,7 @@ export function StudyWeek({ data, onGoal }: { data: LearnData; onGoal: (hours: n
         <div
           role="img"
           aria-label={`Nauka w 7 dniach do dziś: ${hm(total)} z ${data.goalHours} h, kursy ${hm(courses)}, czytanie ${hm(reading)}`}
-          className="relative grid h-[150px] grid-cols-7 gap-3"
+          className="relative grid h-[184px] grid-cols-7 gap-3"
         >
           {/* 18 px under the bars are for the weekdays */}
           <span
@@ -152,7 +152,7 @@ export function TermsPanel({ data, onOpen, onAddTerm }: { data: LearnData; onOpe
       count={terms.length}
       emptyReason={terms.length === 0 && !canAdd ? "Dodasz je do kursu, który nie jest ukończony" : undefined}
       ask={{ detail: terms.map((t) => `${t.term?.name ?? t.course.title} ${formatDatePl(t.date).slice(0, 5)}`).join(", ") || "brak terminów" }}
-      className="w-[400px]"
+      className="w-[440px]"
       title={<b>Terminy</b>}
       side={
         <span className="flex items-center gap-3">
@@ -164,7 +164,7 @@ export function TermsPanel({ data, onOpen, onAddTerm }: { data: LearnData; onOpe
             title="Dodaj termin"
             disabled={!canAdd}
             onClick={onAddTerm}
-            className="-my-1.5 -mr-2 size-7 rounded-md text-[#18181b] hover:bg-[#f4f4f5]"
+            className="-my-1.5 -mr-2 size-9 rounded-md text-[#18181b] hover:bg-[#f4f4f5]"
           >
             <Plus aria-hidden="true" className="size-3.5" />
           </HeadingPanelButton>
@@ -174,7 +174,7 @@ export function TermsPanel({ data, onOpen, onAddTerm }: { data: LearnData; onOpe
       {terms.length === 0 ? (
         <p className={EMPTY}>Brak terminów.</p>
       ) : (
-        <ol className="m-0 flex list-none flex-col gap-1 px-5 pt-2 pb-3">
+        <ol className="m-0 flex list-none flex-col gap-1.5 px-6 pt-3 pb-[18px]">
           {(all ? terms : terms.slice(0, 4)).map(({ course: c, term, date, startMin, days }) => {
             const soon = days >= 0 && days <= 7;
             const name = term?.name ?? c.title;
@@ -184,7 +184,7 @@ export function TermsPanel({ data, onOpen, onAddTerm }: { data: LearnData; onOpe
             return (
               <li
                 key={term?.id ?? c.id}
-                className="relative -mx-2 grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-[#fafafa]"
+                className="relative -mx-2 grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2 py-[9px] hover:bg-[#fafafa]"
               >
                 <span className={cn(TILE, soon ? "border-[#ecd77d] bg-[#fffbea]" : "border-black/[.07]")}>
                   <em className="text-xs tracking-[.06em] text-muted-foreground uppercase not-italic">{MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3)}</em>
@@ -234,7 +234,7 @@ export function CertificatesPanel({ data }: { data: LearnData }) {
       count={finished.length}
       emptyReason={finished.length === 0 ? "Pojawią się po ukończeniu kursu" : undefined}
       ask={{ detail: finished.map((c) => c.title).join(", ") }}
-      className="w-[400px]"
+      className="w-[440px]"
       title={
         <>
           <b>Certyfikaty</b>
@@ -242,9 +242,9 @@ export function CertificatesPanel({ data }: { data: LearnData }) {
         </>
       }
     >
-      <ol className="m-0 flex list-none flex-col gap-1 px-5 pt-2 pb-3">
+      <ol className="m-0 flex list-none flex-col gap-1.5 px-6 pt-3 pb-[18px]">
         {finished.map((c) => (
-          <li key={c.id} className="-mx-2 grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-[#fafafa]">
+          <li key={c.id} className="-mx-2 grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2 py-[9px] hover:bg-[#fafafa]">
             <span aria-hidden="true" className={cn(TILE, "border-[#f0e0b0] bg-[#fdf6e3] text-[#9a7412]")}>
               <Award className="size-4" />
             </span>
@@ -271,7 +271,7 @@ export function ReadingPanel({ data }: { data: LearnData }) {
       count={books.length}
       emptyReason={books.length === 0 ? "Pojawią się, gdy zaczniesz książkę" : undefined}
       ask={{ detail: books.map((b) => `${b.title} ${bookPct(b) ?? 0}%`).join(", ") }}
-      className="w-[400px]"
+      className="w-[440px]"
       title={
         <>
           <b>Czytam teraz</b>
@@ -280,12 +280,12 @@ export function ReadingPanel({ data }: { data: LearnData }) {
       }
     >
       {books.map((b, i) => (
-        <div key={b.id} className={cn("flex flex-col gap-0.5 px-5 py-3", i > 0 && "border-t border-black/[.07]")}>
+        <div key={b.id} className={cn("flex flex-col gap-1 px-6 py-5", i > 0 && "border-t border-black/[.07]")}>
           <b title={b.title} className="truncate text-sm leading-5 font-medium">
             {b.title}
           </b>
           <span className="truncate text-xs leading-4 text-[#52525b]">{b.author || NO_AUTHOR}</span>
-          <span className="mt-1.5 flex items-center gap-2.5">
+          <span className="mt-2.5 flex items-center gap-2.5">
             <Progress
               value={bookPct(b) ?? 0}
               aria-label={`Postęp: ${b.title}`}

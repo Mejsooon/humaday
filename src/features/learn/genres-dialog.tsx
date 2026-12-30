@@ -21,7 +21,7 @@ const COLOR_NAMES = ["Szałwia", "Las", "Oliwka", "Żółty", "Pomarańcz", "Ceg
 const BATCH = 20;
 
 export const LABEL = cn(LBL, "leading-5");
-export const DIALOG_CHIP = cn(CHIP, "text-sm font-normal");
+export const DIALOG_CHIP = cn(CHIP, "px-[13px] text-sm font-normal");
 
 const books = (n: number) => plPlural(n, "książka", "książki", "książek");
 
@@ -74,7 +74,7 @@ export function GenreForm({
   }
 
   return (
-    <div className="flex flex-none flex-col gap-2.5 rounded-[8px] border border-black/[.07] bg-[#fafaf8] p-3">
+    <div className="flex flex-none flex-col gap-3.5 rounded-[8px] border border-black/[.07] bg-[#fafaf8] p-4">
       <div className={FLD}>
         <label htmlFor="gf-n" className={LABEL}>
           {genre ? "Nazwa gatunku" : "Nowy gatunek"}
@@ -100,7 +100,7 @@ export function GenreForm({
           </span>
         )}
       </div>
-      <ToggleGroup type="single" aria-label="Kolor" value={color} onValueChange={(v) => v && setColor(v)} spacing={1.5} className="w-full flex-wrap p-[3px]">
+      <ToggleGroup type="single" aria-label="Kolor" value={color} onValueChange={(v) => v && setColor(v)} spacing={2} className="w-full flex-wrap p-[3px]">
         {GENRE_COLORS.map((hex, i) => {
           const busy = genres.some((g) => g.color === hex && g.id !== genre?.id);
           return (
@@ -109,7 +109,7 @@ export function GenreForm({
               value={hex}
               aria-label={`${COLOR_NAMES[i]}${busy ? " (zajęty)" : ""}`}
               className={cn(
-                "size-6 min-w-0 rounded-[6px] p-0 transition-[box-shadow,scale] hover:scale-108 focus-visible:opacity-100 data-[state=on]:opacity-100 data-[state=on]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b]",
+                "size-7 min-w-0 rounded-[6px] p-0 transition-[box-shadow,scale] hover:scale-108 focus-visible:opacity-100 data-[state=on]:opacity-100 data-[state=on]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b]",
                 busy && "opacity-[.32]",
               )}
               // The inline color wins over the "on" background of ToggleGroup
@@ -119,10 +119,10 @@ export function GenreForm({
         })}
       </ToggleGroup>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" className="border-black/10 bg-white text-[13.5px]" disabled={pending} onClick={onCancel}>
+        <Button size="sm" variant="outline" className="border-black/10 bg-white px-3.5" disabled={pending} onClick={onCancel}>
           Anuluj
         </Button>
-        <Button size="sm" className="text-[13.5px]" disabled={pending} onClick={() => void save()}>
+        <Button size="sm" className="px-3.5" disabled={pending} onClick={() => void save()}>
           {genre ? "Zapisz" : "Dodaj"}
         </Button>
       </div>
@@ -169,7 +169,7 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
 
   return (
     <SportDialog
-      narrow
+      className="w-[min(500px,calc(100vw-32px))]"
       title="Gatunki"
       description="Książki z usuniętego gatunku zostają bez gatunku."
       pending={false}
@@ -196,7 +196,7 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
                   <GenreForm genres={data.genres} genre={g} onSaved={saved} onCancel={close} />
                 </div>
               ) : (
-                <div className="flex min-h-11 items-center gap-2.5">
+                <div className="flex min-h-[52px] items-center gap-2.5">
                   <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: g.color }} />
                   <b className="min-w-0 flex-1 truncate text-sm font-medium" title={g.name}>
                     {g.name}
@@ -208,7 +208,7 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
                     aria-label={`Edytuj gatunek: ${g.name}`}
                     autoFocus={closed === g.id}
                     onClick={() => open(g.id)}
-                    className="size-7 rounded-md text-muted-foreground hover:bg-[#f4f4f5] hover:text-[#18181b]"
+                    className="size-9 rounded-md text-muted-foreground hover:bg-[#f4f4f5] hover:text-[#18181b]"
                   >
                     <Pencil aria-hidden="true" className="size-3.5" />
                   </Button>
@@ -217,7 +217,7 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
                     size="icon-sm"
                     aria-label={`Usuń gatunek: ${g.name}`}
                     onClick={() => void remove(g, n)}
-                    className="size-7 rounded-md text-muted-foreground hover:bg-[#f4f4f5] hover:text-[#b42318]"
+                    className="size-9 rounded-md text-muted-foreground hover:bg-[#f4f4f5] hover:text-[#b42318]"
                   >
                     <Trash2 aria-hidden="true" className="size-3.5" />
                   </Button>
@@ -232,7 +232,7 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
         <Button
           size="sm"
           variant="outline"
-          className="flex-none self-start border-black/10 bg-white text-[13.5px] has-[>svg]:px-3"
+          className="flex-none self-start border-black/10 bg-white has-[>svg]:px-3.5"
           autoFocus={closed === "new"}
           onClick={() => open("new")}
         >
@@ -285,7 +285,7 @@ export function FillGenresDialog({ data, onClose }: { data: LearnData; onClose: 
           const b = data.books.find((x) => x.id === id);
           return (
             b && (
-              <li key={id} className="flex flex-col gap-2.5 border-t border-black/[.07] py-3.5 first:border-t-0 first:pt-0">
+              <li key={id} className="flex flex-col gap-3 border-t border-black/[.07] py-5 first:border-t-0 first:pt-0">
                 <div>
                   <b className="block text-sm leading-5 font-medium break-words">{b.title}</b>
                   <span className="block text-xs leading-4 text-[#52525b]">{b.author || NO_AUTHOR}</span>
@@ -295,8 +295,8 @@ export function FillGenresDialog({ data, onClose }: { data: LearnData; onClose: 
                   aria-label={`Gatunek: ${b.title}`}
                   value={genre(id) ?? ""}
                   onValueChange={(v) => void choose(id, v || null)}
-                  spacing={1.5}
-                  className="w-full flex-wrap"
+                  spacing={2}
+                  className="w-full flex-wrap gap-x-1.5 *:px-2.5"
                 >
                   {data.genres.map((g) => (
                     <GenreChip key={g.id} genre={g} />
@@ -308,7 +308,7 @@ export function FillGenresDialog({ data, onClose }: { data: LearnData; onClose: 
         })}
       </ul>
       {list.length > count && (
-        <Button size="sm" variant="outline" className="flex-none self-start border-black/10 bg-white text-[13.5px]" onClick={() => setCount(count + BATCH)}>
+        <Button size="sm" variant="outline" className="flex-none self-start border-black/10 bg-white px-3.5" onClick={() => setCount(count + BATCH)}>
           {`Pokaż następne (${list.length - count})`}
         </Button>
       )}

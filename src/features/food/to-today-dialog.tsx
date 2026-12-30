@@ -38,7 +38,7 @@ export function MealSeg({ value, onChange, label, className, item }: { value: Me
   return (
     <ToggleGroup type="single" aria-label={label} value={value} onValueChange={(v) => v && onChange(v as Meal)} className={cn(SEG, className)}>
       {MEALS.map((m) => (
-        <ToggleGroupItem key={m.key} value={m.key} className={cn(SEG_ITEM, "text-sm", item)}>
+        <ToggleGroupItem key={m.key} value={m.key} className={cn(SEG_ITEM, item)}>
           {m.label}
         </ToggleGroupItem>
       ))}
@@ -67,14 +67,14 @@ export function PortionStepper({
   more: string;
 }) {
   const button =
-    "grid size-8 cursor-pointer place-items-center border-0 bg-white p-0 text-[#18181b] outline-none hover:bg-black/[.04] focus-visible:shadow-focus-inset aria-disabled:cursor-not-allowed aria-disabled:bg-white aria-disabled:text-muted-foreground";
+    "grid size-10 cursor-pointer place-items-center border-0 bg-white p-0 text-[#18181b] outline-none hover:bg-black/[.04] focus-visible:shadow-focus-inset aria-disabled:cursor-not-allowed aria-disabled:bg-white aria-disabled:text-muted-foreground";
   return (
     <span role="group" aria-label={label} className="inline-flex w-fit items-center overflow-hidden rounded-[6px] border border-black/10 bg-white shadow-xs">
       {/* aria-disabled instead of disabled: focus is not lost at the limit */}
       <button type="button" aria-label={less} aria-disabled={value <= min} className={button} onClick={() => value > min && onChange(value - step)}>
         <Minus aria-hidden="true" className="size-3.5" />
       </button>
-      <output className="grid h-8 min-w-[84px] place-items-center border-x border-black/10 px-2 text-[13.5px] font-medium whitespace-nowrap">{portions(value)}</output>
+      <output className="grid h-10 min-w-[84px] place-items-center border-x border-black/10 px-2 text-[13.5px] font-medium whitespace-nowrap">{portions(value)}</output>
       <button type="button" aria-label={more} aria-disabled={value >= max} className={button} onClick={() => value < max && onChange(value + step)}>
         <Plus aria-hidden="true" className="size-3.5" />
       </button>
@@ -100,9 +100,9 @@ export function LiveMacro({ m, kcalLabel = "kcal", places = 0, children }: { m: 
     ["węgle", m?.c ?? 0, MACRO_COLORS.c],
   ];
   return (
-    <div className={cn("grid flex-none rounded-[8px] border border-black/[.07] bg-[#fafaf8]", children ? "grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.4fr)]" : "grid-cols-4")}>
+    <div className={cn("grid flex-none rounded-[8px] border border-black/[.07] bg-[#fafaf8]", children ? "grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.7fr)]" : "grid-cols-4")}>
       {fields.map(([name, v, color]) => (
-        <span key={name} className="flex min-w-0 flex-col gap-[3px] border-l border-black/[.07] px-3 py-2.5 first:border-l-0">
+        <span key={name} className="flex min-w-0 flex-col gap-1.5 border-l border-black/[.07] px-3 py-3.5 first:border-l-0">
           <MacroName color={color}>{name}</MacroName>
           <b className="font-mono text-lg leading-[22px] font-semibold tracking-[-.02em] whitespace-nowrap">
             {m === null && color === null ? "—" : <NumberTicker value={v} decimalPlaces={1} format={color === null || places === 0 ? fmt : dec} />}
@@ -171,7 +171,7 @@ export function ToTodayDialog({
       <div className="flex flex-col gap-3.5">
         <div className={FLD}>
           <span className={LBL}>Posiłek</span>
-          <MealSeg label="Posiłek dla dziś" value={meal} onChange={setMeal} item="px-[11px]" />
+          <MealSeg label="Posiłek dla dziś" value={meal} onChange={setMeal} />
         </div>
         {recipe && (
           <div className={FLD}>
@@ -192,7 +192,7 @@ export function ToTodayDialog({
           </div>
         )}
         <LiveMacro m={m} places={1} />
-        <div className={cn("flex items-center justify-between gap-3 rounded-[6px] bg-[#f4f4f3] px-3 py-2.5 text-[13px] leading-5", remaining < 0 && "bg-[#fdecec] text-[#7a271a]")}>
+        <div className={cn("flex items-center justify-between gap-3 rounded-[6px] bg-[#f4f4f3] px-4 py-3.5 text-[13px] leading-5", remaining < 0 && "bg-[#fdecec] text-[#7a271a]")}>
           <span>{`Po dodaniu zostanie do zapotrzebowania (${fmt(goal.kcal).replace(" ", "\u00a0")}\u00a0kcal${withWorkout})`}</span>
           <b className="font-mono text-[13px] font-medium whitespace-nowrap">{`${remaining < 0 ? "−" : ""}${fmt(Math.abs(remaining))} kcal`}</b>
         </div>

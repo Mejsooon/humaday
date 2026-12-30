@@ -13,7 +13,7 @@ import { PANEL, ENTRANCE } from "./food-ui";
 import { fmt } from "./format";
 import { dayTotals, entryValue, mealOf, weekDays, type EntryOp, type FoodData, type FoodIndex } from "./model";
 
-const BUTTON = "border-black/10 bg-white text-[13.5px] hover:bg-[#f6f6f6]";
+const BUTTON = "h-9 border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]";
 
 export function PendingBar({ data, index, save }: { data: FoodData; index: FoodIndex; save: (ops: EntryOp[], text: string) => Promise<boolean> }) {
   const yesterday = addDays(data.today, -1);
@@ -24,8 +24,8 @@ export function PendingBar({ data, index, save }: { data: FoodData; index: FoodI
   const plan = weekDays(data.today, data.weekStart, 0).includes(yesterday) ? "/odzywianie/plan" : "/odzywianie/plan?tydzien=-1";
 
   return (
-    <section aria-labelledby="nd-yesterday" className={cn(PANEL, "mb-4 overflow-hidden border-[#e8c9ae]", ENTRANCE)}>
-      <div className="flex items-center justify-between gap-4 bg-[#fffaf5] px-6 py-3.5">
+    <section aria-labelledby="nd-yesterday" className={cn(PANEL, "mb-6 overflow-hidden border-[#e8c9ae]", ENTRANCE)}>
+      <div className="flex items-center justify-between gap-4 bg-[#fffaf5] px-7 py-[18px]">
         <div className="flex flex-col gap-0.5">
           <b id="nd-yesterday" className="text-[15px] leading-5 font-medium">
             {`Wczoraj ${plPlural(entryRows.length, "posiłek czeka", "posiłki czekają", "posiłków czeka")} na potwierdzenie`}
@@ -57,13 +57,13 @@ export function PendingBar({ data, index, save }: { data: FoodData; index: FoodI
         {entryRows.map((e) => {
           const { name, kcal } = entryValue(e, index);
           return (
-            <li key={e.id} className="grid min-h-12 grid-cols-[96px_minmax(0,1fr)_auto_auto] items-center gap-4 border-t border-black/[.07] px-6 py-1.5">
+            <li key={e.id} className="grid min-h-[60px] grid-cols-[96px_minmax(0,1fr)_auto_auto] items-center gap-4 border-t border-black/[.07] px-7 py-2.5">
               <span className="kk-12">{mealOf(e.meal).label}</span>
               <b title={name} className="truncate font-medium">
                 {name}
               </b>
               <span className="font-mono text-[12.5px] text-[#52525b] tabular-nums">{`${fmt(kcal)} kcal`}</span>
-              <span className="inline-flex gap-1.5">
+              <span className="inline-flex gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -77,7 +77,7 @@ export function PendingBar({ data, index, save }: { data: FoodData; index: FoodI
                   variant="ghost"
                   size="sm"
                   aria-label={`Pominięte: ${name}`}
-                  className="text-[13.5px] hover:bg-black/[.04]"
+                  className="h-9 px-3.5 hover:bg-black/[.04]"
                   onClick={() => void save([{ op: "status", id: e.id, status: "skipped" }], `„${name}” pominięte wczoraj`)}
                 >
                   Pominięte

@@ -441,7 +441,7 @@ export function GymLog({
                 )
               }
               ask={{ detail: `${thisLabel} ${formatVolume(volume)} kg${last ? `, ostatnio ${formatVolume(last.kg)} kg` : ""}` }}
-              className="w-[440px]"
+              className="w-[440px] [&>div:first-child]:px-5"
             >
               {last && (
                 <>

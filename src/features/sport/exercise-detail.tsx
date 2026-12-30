@@ -227,7 +227,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
               title={<b>Następny trening</b>}
               side={<span className="kk-12 text-[#3f7350]">● {data.nextLive ? "trwa" : "zaplanowany"}</span>}
               ask={{ detail: next ? `${next.title} ${dayText(next.date)}` : "" }}
-              className="w-[440px]"
+              className="w-[440px] [&>div:first-child]:px-5"
             >
               {next && (
                 <div className="px-5 pt-4 pb-5">
@@ -271,7 +271,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
               emptyReason={records.length ? undefined : "Pojawią się po pierwszym zapisanym treningu"}
               title={<b>Rekordy</b>}
               ask={{ detail: records.map((r) => `${r.label}: ${r.value}`).join(", ") }}
-              className="w-[440px]"
+              className="w-[440px] [&>div:first-child]:px-5"
             >
               <ul className="m-0 list-none px-5 pt-1 pb-2">
                 {records.map((r) => (

@@ -15,12 +15,14 @@ import { mealOf, recipeMacro, type FoodIndex, type Macro, type Meal, type Recipe
 
 export const ingredients = (n: number) => plPlural(n, "składnik", "składniki", "składników");
 export const TH =
-  "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-6";
-export const TD = "border-t border-black/[.07] px-3 py-0 whitespace-nowrap group-first/row:border-t-0 first:pl-6 last:pr-6";
+  "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-7";
+export const TD = "border-t border-black/[.07] px-3 py-0 whitespace-nowrap group-first/row:border-t-0 first:pl-7 last:pr-7";
+// Below a 1440 px window the ten columns of the recipes get closer
+const NARROW = "max-[1440px]:not-first:pl-2 max-[1440px]:not-last:pr-2";
 export const NUMBER = "text-right font-mono text-[12.5px] text-[#3f3f46] tabular-nums";
 export const HIGHLIGHT = "bg-[#f3f7f4] first:shadow-[inset_3px_0_0_#3f7350]";
-export const FOOTER = "m-0 flex min-h-12 items-center justify-between gap-3 border-t border-black/[.07] px-6 py-2.5 font-mono text-xs leading-5 text-muted-foreground";
-export const ADD_BUTTON = "h-7 gap-1 rounded-[6px] border-black/10 bg-white text-[12.5px] shadow-xs hover:bg-[#f6f6f6] has-[>svg]:px-2";
+export const FOOTER = "m-0 flex items-center justify-between gap-3 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground";
+export const ADD_BUTTON = "h-9 gap-1 rounded-[6px] border-black/10 bg-white text-[13px] shadow-xs hover:bg-[#f6f6f6] has-[>svg]:px-3";
 // The name is a button, and the whole row handles a click on it
 export const NAME_BUTTON =
   "min-w-0 cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left font-medium text-[#18181b] underline-offset-3 outline-none group-hover/row:underline focus-visible:shadow-focus";
@@ -51,7 +53,7 @@ export function FavButton({ on, label, onClick, className }: { on: boolean; labe
         onClick();
       }}
       className={cn(
-        "inline-grid size-7 cursor-pointer place-items-center rounded-[6px] border border-black/10 bg-white p-0 align-middle text-muted-foreground shadow-xs outline-none hover:bg-[#fafafa] hover:text-[#18181b] focus-visible:shadow-focus",
+        "inline-grid size-9 cursor-pointer place-items-center rounded-[6px] border border-black/10 bg-white p-0 align-middle text-muted-foreground shadow-xs outline-none hover:bg-[#fafafa] hover:text-[#18181b] focus-visible:shadow-focus",
         on && "border-[#ecd77d] bg-[#fdf6dc] text-[#8f5f10] hover:bg-[#fdf6dc] hover:text-[#8f5f10] [&_svg]:fill-current",
         className,
       )}
@@ -63,7 +65,7 @@ export function FavButton({ on, label, onClick, className }: { on: boolean; labe
 
 export function SearchField({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
   return (
-    <label className="flex h-8 w-[220px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
+    <label className="flex h-10 w-[220px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
       <Search aria-hidden="true" className="size-3.5 flex-none" />
       <input
         placeholder={placeholder}
@@ -79,7 +81,7 @@ export function SearchField({ value, onChange, placeholder, label }: { value: st
 // Tile, name, meal and number of ingredients; the same in the preview in the recipe dialog
 export function RecipeName({ name, meal, items, button = false }: { name: string; meal: Meal; items: number; button?: boolean }) {
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <span className="flex min-w-0 items-center gap-3">
       <MealTile meal={meal} tone="soft" size={32} />
       <span className="flex min-w-0 flex-1 flex-col items-start">
         {button ? (
@@ -105,14 +107,14 @@ type SortKey = "name" | "kcal" | "p" | "f" | "c" | "time" | "cooked";
 type Column = [key: SortKey, label: string, description: string, width: string];
 const LEADING: Column[] = [
   ["name", "Przepis", "nazwa", ""],
-  ["kcal", "kcal", "kcal na porcję", "w-[88px]"],
-  ["p", "B", "białko", "w-[68px]"],
-  ["f", "T", "tłuszcz", "w-[68px]"],
-  ["c", "W", "węglowodany", "w-[68px]"],
+  ["kcal", "kcal", "kcal na porcję", "w-[88px] max-[1440px]:w-[72px]"],
+  ["p", "B", "białko", "w-[68px] max-[1440px]:w-[52px]"],
+  ["f", "T", "tłuszcz", "w-[68px] max-[1440px]:w-[52px]"],
+  ["c", "W", "węglowodany", "w-[68px] max-[1440px]:w-[52px]"],
 ];
 const TRAILING: Column[] = [
-  ["time", "Czas", "czas", "w-[92px]"],
-  ["cooked", "Gotow.", "najczęściej gotowane", "w-[92px]"],
+  ["time", "Czas", "czas", "w-[92px] max-[1440px]:w-[76px]"],
+  ["cooked", "Gotow.", "najczęściej gotowane", "w-[92px] max-[1440px]:w-[76px]"],
 ];
 
 export function RecipesTable({
@@ -150,13 +152,13 @@ export function RecipesTable({
   const header = ([k, name, description, width]: Column) => {
     const SortIcon = sort.k === k && sort.d > 0 ? ChevronUp : ChevronDown;
     return (
-      <th key={k} scope="col" aria-sort={sort.k !== k ? "none" : sort.d > 0 ? "ascending" : "descending"} className={cn(TH, width, k !== "name" && "text-right")}>
+      <th key={k} scope="col" aria-sort={sort.k !== k ? "none" : sort.d > 0 ? "ascending" : "descending"} className={cn(TH, NARROW, width, k !== "name" && "text-right")}>
         <button
           type="button"
           aria-label={`Sortuj: ${description}`}
           onClick={() => setSort({ k, d: sort.k === k ? (sort.d > 0 ? -1 : 1) : k === "name" ? 1 : -1 })}
           className={cn(
-            "inline-flex h-6 cursor-pointer items-center gap-[3px] rounded-sm border-0 bg-transparent p-0 tracking-[inherit] uppercase outline-none hover:text-[#18181b] focus-visible:shadow-focus",
+            "inline-flex h-9 cursor-pointer items-center gap-[3px] rounded-sm border-0 bg-transparent p-0 tracking-[inherit] uppercase outline-none hover:text-[#18181b] focus-visible:shadow-focus",
             sort.k === k ? "text-[#18181b]" : "[&_svg]:opacity-35",
           )}
         >
@@ -169,7 +171,7 @@ export function RecipesTable({
 
   return (
     <section aria-labelledby="rc-t" className={cn(PANEL, ENTRANCE, "[animation-delay:80ms]")}>
-      <div className="flex min-h-14 items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5">
+      <div className="flex min-h-[60px] items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]">
         <h2 id="rc-t" className="kk-13 m-0 font-normal whitespace-nowrap">
           {":: 02 · "}
           <b>Przepisy</b>
@@ -181,17 +183,17 @@ export function RecipesTable({
       </div>
 
       {recipes.length === 0 ? (
-        <div className="flex flex-col items-center gap-1.5 px-6 py-9 text-center">
+        <div className="flex flex-col items-center gap-1.5 px-7 py-9 text-center">
           <b>Nie masz jeszcze przepisów</b>
           <span className="text-[13px] leading-[18px] text-[#52525b]">Wybierz składniki z bazy, a kcal i makro policzymy sami.</span>
-          <Button size="sm" className="mt-1.5 gap-1.5 text-[13.5px]" onClick={onNew}>
+          <Button size="sm" className="mt-1.5" onClick={onNew}>
             <Plus aria-hidden="true" className="size-3.5" />
             Dodaj pierwszy przepis
           </Button>
         </div>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-3 border-b border-black/[.07] px-6 py-3">
+          <div className="flex items-center justify-between gap-3 border-b border-black/[.07] px-7 py-3.5">
             <Tabs value={state.tab} onValueChange={(v) => setState({ ...state, tab: v as Meal | "all" | "fav" })}>
               <TabsList aria-label="Posiłek" className="h-auto! justify-start gap-0.5 rounded-[6px] bg-black/[.05]">
                 {TABS.map(([k, name]) => (
@@ -199,7 +201,7 @@ export function RecipesTable({
                     key={k}
                     value={k}
                     aria-controls="rc-list"
-                    className="h-7 flex-none cursor-pointer rounded-[4px] border-0 px-2.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
+                    className="h-[34px] flex-none cursor-pointer rounded-[4px] border-0 px-3.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
                   >
                     {`${name} `}
                     <span className="font-mono text-xs text-muted-foreground">{recipes.filter((r) => inTab(r, k)).length}</span>
@@ -219,21 +221,21 @@ export function RecipesTable({
                 <thead>
                   <tr>
                     {LEADING.map(header)}
-                    <th scope="col" className={cn(TH, "w-[120px]")}>
+                    <th scope="col" className={cn(TH, NARROW, "w-[120px] max-[1440px]:w-[92px]")}>
                       Makro
                     </th>
                     {TRAILING.map(header)}
-                    <th scope="col" className={cn(TH, "w-[76px] text-center")}>
+                    <th scope="col" className={cn(TH, NARROW, "w-[76px] text-center max-[1440px]:w-[60px]")}>
                       Ulub.
                     </th>
-                    <th scope="col" className={cn(TH, "w-[126px]")}>
+                    <th scope="col" className={cn(TH, NARROW, "w-[134px]")}>
                       <span className="sr-only">Do dziś</span>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map(({ r, m }) => {
-                    const td = cn(TD, "h-[60px]", r.id === addedId && HIGHLIGHT);
+                    const td = cn(TD, NARROW, "h-[68px]", r.id === addedId && HIGHLIGHT);
                     return (
                       <tr key={r.id} onClick={() => onOpen(r)} className={cn("group/row cursor-pointer transition-colors hover:bg-[#fcfcfb]", r.id === addedId && ENTRANCE)}>
                         <td className={td}>
@@ -272,7 +274,7 @@ export function RecipesTable({
                 </tbody>
               </table>
             ) : (
-              <div className="flex flex-col items-center gap-1.5 px-6 py-7 text-center">
+              <div className="flex flex-col items-center gap-1.5 px-7 py-7 text-center">
                 <b>Brak przepisów</b>
                 <span className="text-[13px] leading-[18px] text-[#52525b]">Zmień zakładkę albo wyszukiwanie — szukamy też w składnikach.</span>
               </div>

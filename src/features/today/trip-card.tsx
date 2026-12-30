@@ -139,6 +139,7 @@ export function TripSoonPanel({ trip, nowMin }: { trip: TodayTripData; nowMin: n
   return (
     <HeadingPanel
       label={`${t.title} ${when}`}
+      className="[&>div:first-child]:px-5 [&>div:first-child]:py-4"
       title={
         <>
           <b>Wyjazd</b> · {when}

@@ -36,14 +36,14 @@ export function PlanAdd(props: Props) {
           aria-label={`Dodaj do: ${label}`}
           className={cn(
             "flex flex-none cursor-pointer items-center justify-center gap-1 rounded-[8px] border border-dashed border-black/[.14] bg-transparent text-muted-foreground outline-none hover:border-[#3f7350] hover:bg-[#f5f9f6] hover:text-[#2f5239] focus-visible:shadow-[0_0_0_2px_#3f7350] aria-expanded:border-[#3f7350] aria-expanded:bg-[#f5f9f6] aria-expanded:text-[#2f5239]",
-            empty ? "h-[46px] text-sm" : "h-[26px] text-xs",
+            empty ? "h-14 text-sm" : "h-[34px] text-xs",
           )}
         >
           <Plus aria-hidden="true" className="size-[13px]" />
           {empty && "Dodaj"}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" aria-label={`Dodaj do: ${label}`} className={cn(POPOVER, "w-[300px]")}>
+      <PopoverContent align="end" aria-label={`Dodaj do: ${label}`} className={cn(POPOVER, "w-80")}>
         <Picker {...props} label={label} onDone={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
@@ -74,10 +74,10 @@ function Picker({ date, meal, data, index, library, label, onSave, onDone }: Pro
     // Recipes for this meal first, then the most often cooked
     const recipes = [...data.recipes].sort((a, b) => Number(b.meal === meal) - Number(a.meal === meal) || b.cooked - a.cooked || a.name.localeCompare(b.name, "pl"));
     return (
-      <div ref={focusFirst} className="flex flex-col gap-0.5">
+      <div ref={focusFirst} className="flex flex-col gap-[3px]">
         <span className={HEADER}>{label}</span>
         {recipes.length > 0 ? (
-          <div className="flex max-h-[264px] flex-col gap-0.5 overflow-y-auto">
+          <div className="flex max-h-[270px] flex-col gap-[3px] overflow-y-auto">
             {recipes.map((r) => (
               <button key={r.id} type="button" className={ITEM} onClick={() => add({ recipeId: r.id, qty: 1 }, r.name)}>
                 <i className={SWATCH} style={{ background: recipeColor(r.id, data.recipes) }} />
@@ -88,7 +88,7 @@ function Picker({ date, meal, data, index, library, label, onSave, onDone }: Pro
           </div>
         ) : (
           <>
-            <p className="m-0 px-1.5 py-1 text-[13px] leading-[18px] text-[#52525b]">Nie masz jeszcze przepisów. Dodaj pierwszy, a wstawisz go tu jednym kliknięciem.</p>
+            <p className="m-0 px-2.5 py-1 text-[13px] leading-[18px] text-[#52525b]">Nie masz jeszcze przepisów. Dodaj pierwszy, a wstawisz go tu jednym kliknięciem.</p>
             <Link href="/odzywianie/przepisy?nowy=1" className={cn(ITEM, "font-medium text-[#2f5239]")}>
               Dodaj pierwszy przepis
             </Link>
@@ -115,7 +115,7 @@ function Picker({ date, meal, data, index, library, label, onSave, onDone }: Pro
       {product ? (
         <form
           ref={focusFirst}
-          className="flex flex-col gap-2 px-1.5 pb-1.5"
+          className="flex flex-col gap-3 px-2 pt-1 pb-2.5"
           onSubmit={(e) => {
             e.preventDefault();
             if (grams !== null) add({ productId: product.id, qty: grams, measureQty: amount.inMeasure ? parseNumber(amount.text) : null }, product.name);
@@ -134,8 +134,8 @@ function Picker({ date, meal, data, index, library, label, onSave, onDone }: Pro
         </form>
       ) : (
         <>
-          <Input autoFocus type="search" aria-label="Szukaj produktu" placeholder="Szukaj produktu" value={search} onChange={(e) => setSearch(e.target.value)} className="mb-1 h-8 text-[13px]" />
-          <div className="flex max-h-[232px] flex-col gap-0.5 overflow-y-auto">
+          <Input autoFocus type="search" aria-label="Szukaj produktu" placeholder="Szukaj produktu" value={search} onChange={(e) => setSearch(e.target.value)} className="mb-1 h-[38px] text-[13px]" />
+          <div className="flex max-h-[270px] flex-col gap-[3px] overflow-y-auto">
             {matches.map((p) => (
               <button
                 key={p.id}
@@ -151,7 +151,7 @@ function Picker({ date, meal, data, index, library, label, onSave, onDone }: Pro
               </button>
             ))}
           </div>
-          {matches.length === 0 && <p className="m-0 px-1.5 py-1 text-[13px] leading-[18px] text-[#52525b]">{`Nie ma produktu „${search.trim()}”. Własny dodasz w Przepisach.`}</p>}
+          {matches.length === 0 && <p className="m-0 px-2.5 py-1 text-[13px] leading-[18px] text-[#52525b]">{`Nie ma produktu „${search.trim()}”. Własny dodasz w Przepisach.`}</p>}
         </>
       )}
     </>

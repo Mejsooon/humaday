@@ -55,9 +55,9 @@ export function PlanGrid({ data, index, library, days, onSave }: { data: FoodDat
 
   return (
     <div className="overflow-x-auto">
-      <div role="grid" aria-label="Plan posiłków na tydzień" className="grid min-w-[1040px] grid-cols-[104px_repeat(7,minmax(0,1fr))] grid-rows-[auto_repeat(4,minmax(112px,auto))_36px]">
+      <div role="grid" aria-label="Plan posiłków na tydzień" className="grid min-w-[940px] grid-cols-[108px_repeat(7,minmax(0,1fr))] grid-rows-[auto_repeat(4,minmax(132px,auto))_48px] max-[1440px]:grid-cols-[102px_repeat(7,minmax(0,1fr))]">
         <div role="row" className="contents">
-          <div role="columnheader" style={{ gridColumn: 1, gridRow: 1 }} className="flex items-end py-3 pr-2 pl-6">
+          <div role="columnheader" style={{ gridColumn: 1, gridRow: 1 }} className="flex items-end py-4 pr-1 pl-7">
             <span className="kk-12 whitespace-nowrap">
               plan /<br />
               potrzeba
@@ -70,7 +70,7 @@ export function PlanGrid({ data, index, library, days, onSave }: { data: FoodDat
 
         {MEALS.map((m, rowIndex) => (
           <div key={m.key} role="row" className="contents">
-            <div role="rowheader" style={{ gridColumn: 1, gridRow: rowIndex + 2 }} className={cn(CELL, "flex flex-col gap-0.5 border-l-0 py-3 pr-2 pl-6")}>
+            <div role="rowheader" style={{ gridColumn: 1, gridRow: rowIndex + 2 }} className={cn(CELL, "flex flex-col gap-0.5 border-l-0 py-4 pr-1 pl-7")}>
               <b className="text-[13px] leading-5 font-medium whitespace-nowrap">{m.label}</b>
               <span className="font-mono text-xs leading-5 text-muted-foreground">{formatClockTime(Math.floor(m.startMin / 60), m.startMin % 60, data.clock)}</span>
             </div>
@@ -84,7 +84,7 @@ export function PlanGrid({ data, index, library, days, onSave }: { data: FoodDat
                     aria-label={dayShort(x.date)}
                     style={{ gridColumn: 8, gridRow: "2 / span 4" }}
                     {...goal(x.date, null)}
-                    className={cn(CELL, "flex flex-col items-center justify-center gap-2.5 px-3 py-4 text-center transition-colors", dropTarget === `${x.date}null` && DROP_TARGET)}
+                    className={cn(CELL, "flex flex-col items-center justify-center gap-3.5 px-3 py-4 text-center transition-colors", dropTarget === `${x.date}null` && DROP_TARGET)}
                   >
                     <b className="text-[13px] font-medium">{`${lastDay(data.weekStart).name} pusta`}</b>
                     <p className="m-0 text-xs leading-[17px] text-muted-foreground">
@@ -98,7 +98,7 @@ export function PlanGrid({ data, index, library, days, onSave }: { data: FoodDat
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-auto min-h-8 w-full shrink border-black/10 bg-white px-2.5 py-1.5 text-[12.5px] leading-4 whitespace-normal"
+                      className="h-auto min-h-10 w-full shrink border-black/10 bg-white px-3 py-2.5 text-[12.5px] leading-4 whitespace-normal"
                       onClick={() => onSave(gap!.ops, `${lastDay(data.weekStart).name} uzupełniona jak ${dm(addDays(x.date, -7))}`)}
                     >
                       <RotateCcw aria-hidden="true" className="size-3.5" />
@@ -114,7 +114,7 @@ export function PlanGrid({ data, index, library, days, onSave }: { data: FoodDat
                   aria-label={`${dayShort(x.date)} · ${m.label}`}
                   style={{ gridColumn: i + 2, gridRow: rowIndex + 2 }}
                   {...goal(x.date, m.key)}
-                  className={cn(CELL, "flex flex-col gap-1.5 p-2 transition-colors", x.date === data.today && TODAY, dropTarget === `${x.date}${m.key}` && DROP_TARGET)}
+                  className={cn(CELL, "flex flex-col gap-2 px-2 py-2.5 transition-colors max-[1440px]:px-[5px]", x.date === data.today && TODAY, dropTarget === `${x.date}${m.key}` && DROP_TARGET)}
                 >
                   {entryRows.map((e) => (
                     <PlanCard
@@ -138,7 +138,7 @@ export function PlanGrid({ data, index, library, days, onSave }: { data: FoodDat
         ))}
 
         <div role="row" className="contents">
-          <div role="rowheader" style={{ gridColumn: 1, gridRow: 6 }} className={cn(CELL, "flex items-center border-l-0 pl-6 font-mono text-xs tracking-[.05em] whitespace-nowrap text-muted-foreground")}>
+          <div role="rowheader" style={{ gridColumn: 1, gridRow: 6 }} className={cn(CELL, "flex items-center border-l-0 pl-7 font-mono text-xs tracking-[.05em] whitespace-nowrap text-muted-foreground")}>
             B · T · W
           </div>
           {days.map((x, i) => {
@@ -149,7 +149,7 @@ export function PlanGrid({ data, index, library, days, onSave }: { data: FoodDat
                 role="gridcell"
                 aria-label={`${dayShort(x.date)}: białko ${fmt(t.p)} g, tłuszcz ${fmt(t.f)} g, węglowodany ${fmt(t.c)} g`}
                 style={{ gridColumn: i + 2, gridRow: 6 }}
-                className={cn(CELL, "flex items-center gap-1 overflow-hidden px-2.5 font-mono text-xs whitespace-nowrap text-[#52525b]", x.date === data.today && TODAY)}
+                className={cn(CELL, "flex items-center gap-1 overflow-hidden px-2 font-mono text-xs whitespace-nowrap text-[#52525b]", x.date === data.today && TODAY)}
               >
                 {(["p", "f", "c"] as const).map((k) => (
                   <Fragment key={k}>
@@ -193,10 +193,10 @@ function DayHeader({ day: x, today, column }: { day: PlanDay; today: IsoDate; co
       role="columnheader"
       aria-label={`${dayDate(x.date)}${x.date === today ? ", dziś" : ""}`}
       style={{ gridColumn: column, gridRow: 1 }}
-      className={cn("flex min-w-0 flex-col gap-1.5 border-l border-black/[.07] px-2.5 py-3", x.date === today && TODAY)}
+      className={cn("flex min-w-0 flex-col gap-[9px] border-l border-black/[.07] px-2 py-4 max-[1440px]:px-1", x.date === today && TODAY)}
     >
       {/* A past day fades, unless something waits for confirmation */}
-      <div className={cn("flex min-w-0 flex-col gap-1.5", past && !waiting && "opacity-95")}>
+      <div className={cn("flex min-w-0 flex-col gap-[9px]", past && !waiting && "opacity-95")}>
         <span className="flex h-[18px] items-center justify-between gap-1.5">
           <b className="font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-[#18181b] uppercase">
             {dayShort(x.date)}
@@ -233,7 +233,7 @@ function DayHeader({ day: x, today, column }: { day: PlanDay; today: IsoDate; co
           />
           <i className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${eatenWidth}%`, background: solid }} />
         </span>
-        <span className="flex items-baseline justify-between gap-1 font-mono text-xs leading-5 whitespace-nowrap text-muted-foreground">
+        <span className="flex items-baseline justify-between gap-1 font-mono text-xs leading-5 whitespace-nowrap max-[1440px]:tracking-[-.055em] text-muted-foreground">
           <span>
             <b className={cn("font-medium text-[#18181b]", total.kcal > 0 && (waiting ? "text-[#52525b]" : TONE_TEXT[tone]))}>{total.kcal ? fmt(total.kcal) : "—"}</b>
             {` / ${fmt(need)}`}

@@ -30,14 +30,14 @@ type NameEdit = { kind: "lesson"; index: number; name: string; count: number };
 type Edit = NameEdit | { kind: "list" } | { kind: "blocks" } | { kind: "term"; term: Term | null };
 type ChangeFn = (ch: CourseChange, text: string, seen?: string) => Promise<CourseResult | null>;
 
-const CARD = "flex flex-none flex-col gap-2 rounded-[8px] border border-black/[.07] p-3.5";
-const SMALL = "border-black/10 bg-white text-[13.5px] hover:bg-[#f6f6f6]";
-const REMOVE = "text-[13.5px] text-[#b42318] hover:text-[#b42318]";
-const ROW = "group/row flex min-h-[34px] items-center gap-2.5 rounded-md px-1 hover:bg-[#fafaf8]";
+const CARD = "flex flex-none flex-col gap-3 rounded-[8px] border border-black/[.07] p-5";
+const SMALL = "border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]";
+const REMOVE = "px-3.5 text-[#b42318] hover:text-[#b42318]";
+const ROW = "group/row flex min-h-11 items-center gap-2.5 rounded-md px-1 hover:bg-[#fafaf8]";
 const NAME =
-  "h-7 min-w-0 flex-1 cursor-text truncate rounded-[4px] border-0 bg-transparent px-1.5 text-left text-sm outline-none hover:bg-[#f0f0ee] focus-visible:shadow-focus-inset group-data-[done=true]/row:text-muted-foreground group-data-[done=true]/row:line-through";
+  "h-9 min-w-0 flex-1 cursor-text truncate rounded-[4px] border-0 bg-transparent px-1.5 text-left text-sm outline-none hover:bg-[#f0f0ee] focus-visible:shadow-focus-inset group-data-[done=true]/row:text-muted-foreground group-data-[done=true]/row:line-through";
 const ICON =
-  "grid size-7 flex-none cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-[#f0f0ee] hover:text-[#18181b] focus-visible:opacity-100 focus-visible:shadow-focus-inset";
+  "grid size-9 flex-none cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-[#f0f0ee] hover:text-[#18181b] focus-visible:opacity-100 focus-visible:shadow-focus-inset";
 const TRASH = cn(ICON, "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 hover:text-[#b42318]");
 const BADGE = "inline-flex h-6 flex-none items-center rounded-md px-[9px] text-xs font-medium whitespace-nowrap";
 
@@ -110,9 +110,9 @@ export function CourseSheet({
           setEdit(null);
           if (edit.kind === "lesson") focusName(edit.index);
         }}
-        className="border-black/[.07] bg-white text-sm leading-5 text-[#18181b]"
+        className="w-[500px] border-black/[.07] bg-white text-sm leading-5 text-[#18181b]"
       >
-        <div className="flex flex-none items-center gap-3 border-b border-black/[.07] px-6 pt-5 pb-4">
+        <div className="flex flex-none items-center gap-3 border-b border-black/[.07] px-7 pt-[26px] pb-5">
           <span
             aria-hidden="true"
             className="mt-1 grid size-[52px] flex-none place-items-center rounded-[8px] text-lg font-bold tracking-[-.02em] text-white"
@@ -126,8 +126,8 @@ export function CourseSheet({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-6 py-[18px]">
-          <div className="flex flex-none flex-col gap-1.5">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-7 py-6">
+          <div className="flex flex-none flex-col gap-2">
             <span className={LABEL}>Status</span>
             <ToggleGroup
               type="single"
@@ -138,7 +138,7 @@ export function CourseSheet({
               className="w-full"
             >
               {(Object.keys(COURSE_STATUS) as Course["status"][]).map((s) => (
-                <ToggleGroupItem key={s} value={s} className={cn(SEG, "h-[34px] flex-auto px-2")}>
+                <ToggleGroupItem key={s} value={s} className={cn(SEG, "h-10 flex-auto px-2")}>
                   {COURSE_STATUS[s]}
                 </ToggleGroupItem>
               ))}
@@ -184,7 +184,7 @@ export function CourseSheet({
               {course.terms.length === 0 ? "brak" : openTerms > 0 ? `${openTerms} do odhaczenia` : "wszystkie odhaczone"}
             </Heading>
             {course.terms.length > 0 && (
-              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {course.terms.map((t) => (
                   <li key={t.id} data-done={t.done} className={ROW}>
                     <Tick checked={t.done} label={`${t.done ? "Cofnij odhaczenie" : "Odhacz termin"}: ${t.name}`} onToggle={() => terms.setDone(t, !t.done)} />
@@ -229,7 +229,7 @@ export function CourseSheet({
               />
             ) : (
               course.status !== "fin" && (
-                <Button size="sm" variant="ghost" className="self-start text-[13.5px] has-[>svg]:px-3" onClick={() => setEdit({ kind: "term", term: null })}>
+                <Button size="sm" variant="ghost" className="self-start has-[>svg]:px-3.5" onClick={() => setEdit({ kind: "term", term: null })}>
                   <Plus aria-hidden="true" className="size-[13px]" />
                   Dodaj termin
                 </Button>
@@ -268,7 +268,7 @@ export function CourseSheet({
           </section>
         </div>
 
-        <div className="flex flex-none justify-between border-t border-black/[.07] px-6 py-3.5">
+        <div className="flex flex-none justify-between border-t border-black/[.07] px-7 py-[18px]">
           <Button
             size="sm"
             variant="ghost"
@@ -280,7 +280,7 @@ export function CourseSheet({
           >
             Usuń kurs
           </Button>
-          <Button size="sm" className="text-[13.5px] has-[>svg]:px-3" disabled={course.status === "fin"} onClick={() => onNext(course)}>
+          <Button size="sm" className="has-[>svg]:px-3.5" disabled={course.status === "fin"} onClick={() => onNext(course)}>
             <Check aria-hidden="true" className="size-3" strokeWidth={2.5} />
             Ukończ następną
           </Button>
@@ -311,7 +311,7 @@ function Tick({ checked, label, onToggle }: { checked: boolean; label: string; o
       onCheckedChange={onToggle}
       aria-label={label}
       className={cn(
-        "size-5 cursor-pointer bg-white hover:border-[#3f7350] data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] [&_svg]:size-[11px] [&_svg]:stroke-3",
+        "size-[22px] cursor-pointer bg-white after:-inset-2.5 hover:border-[#3f7350] data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] [&_svg]:size-[11px] [&_svg]:stroke-3",
         state.changed && "[&_svg]:animate-[rh-pop_.35s_cubic-bezier(.34,1.56,.64,1)]",
       )}
     />
@@ -375,7 +375,7 @@ function Lessons({
 
   return (
     <>
-      <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0">
+      <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0">
         {lessons.map((name, i) => (
           <LessonRow
             key={i}
@@ -392,7 +392,7 @@ function Lessons({
       <Button
         size="sm"
         variant="ghost"
-        className="self-start text-[13.5px] has-[>svg]:px-3"
+        className="self-start has-[>svg]:px-3.5"
         onClick={() => {
           if (lessons.length >= LESSON_LIMIT) return void toast(`Kurs może mieć najwyżej ${LESSON_LIMIT} lekcji.`);
           void change({ kind: "lessons", lessons: [...lessons, ""] }, `Dodano lekcję ${lessons.length + 1}`);
@@ -426,7 +426,7 @@ const LessonRow = memo(function LessonRow({
   const label = `Zmień nazwę lekcji ${i + 1}`;
   const shown = name || `Lekcja ${i + 1}`;
   return (
-    <li data-done={done} className={cn(ROW, "[contain-intrinsic-size:auto_34px] [content-visibility:auto]")}>
+    <li data-done={done} className={cn(ROW, "[contain-intrinsic-size:auto_44px] [content-visibility:auto]")}>
       <Tick checked={done} label={shown} onToggle={() => onAction("check", i)} />
       <span className="min-w-5 flex-none text-right font-mono text-xs leading-4 text-[#52525b] tabular-nums">{i + 1}</span>
       {edited ? (
@@ -503,7 +503,7 @@ function NameField({
           if (document.activeElement === e.target || e.relatedTarget?.parentElement === e.target.parentElement) return;
           onEnd("save", typed);
         }}
-        className={cn(INPUT, "h-7 min-w-0 flex-1 px-1.5 font-sans")}
+        className={cn(INPUT, "h-9 min-w-0 flex-1 px-1.5 font-sans")}
       />
       <button type="button" aria-label="Zapisz nazwę" className={ICON} onClick={() => end("save")}>
         <Check aria-hidden="true" className="size-3.5" />
@@ -546,7 +546,7 @@ function ListEdit({ course, change, onClose }: { course: Course; change: ChangeF
   }
 
   return (
-    <div className="mt-1 flex flex-col gap-2">
+    <div className="mt-1 flex flex-col gap-2.5">
       <LessonListField value={text} onChange={setText} tried={tried} />
       {warning && (
         <p role="status" className="m-0 text-xs leading-[18px] text-[#7a5a06]">
@@ -557,7 +557,7 @@ function ListEdit({ course, change, onClose }: { course: Course; change: ChangeF
         <Button size="sm" variant="outline" className={SMALL} onClick={onClose}>
           Anuluj
         </Button>
-        <Button size="sm" className="text-[13.5px]" disabled={pending} onClick={() => void save()}>
+        <Button size="sm" className="px-3.5" disabled={pending} onClick={() => void save()}>
           Zapisz listę
         </Button>
       </div>
@@ -606,7 +606,7 @@ function BlocksEdit({ data, course, change, onClose }: { data: LearnData; course
   }
 
   return (
-    <div className={cn(CARD, "gap-3")}>
+    <div className={cn(CARD, "gap-3.5 p-[18px]")}>
       <b className="text-[13px] leading-[18px] font-semibold">Bloki nauki</b>
       <div
         role="presentation"
@@ -639,7 +639,7 @@ function BlocksEdit({ data, course, change, onClose }: { data: LearnData; course
         <Button size="sm" variant="outline" className={cn(SMALL, "ml-auto")} onClick={onClose}>
           Anuluj
         </Button>
-        <Button size="sm" className="text-[13.5px]" disabled={pending} onClick={() => void save(false)}>
+        <Button size="sm" className="px-3.5" disabled={pending} onClick={() => void save(false)}>
           Zapisz termin
         </Button>
       </div>

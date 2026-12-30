@@ -159,11 +159,11 @@ export function BookDialog({
 
   const whatFields = (
     <>
-      <div className="flex flex-none items-start gap-4">
+      <div className="flex flex-none items-start gap-5">
         <span className="mt-1 flex">
           <BookCover book={{ id: book?.id ?? "", title: title.trim() || "Tytuł", author: author.trim() || "Autor" }} size="md" />
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
           <div className={FLD}>
             <label htmlFor="ks-title" className={LABEL}>
               Tytuł
@@ -206,14 +206,14 @@ export function BookDialog({
 
       <div className={cn(FLD, "flex-none")}>
         <span className={LABEL}>Gatunek</span>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           <ToggleGroup
             type="single"
             aria-label="Gatunek"
             // Clicking the selected one again returns to "Bez gatunku"
             value={genres.some((g) => g.id === genreId) ? genreId! : NO_GENRE.id}
             onValueChange={(v) => setGenreId(v === "" || v === NO_GENRE.id ? null : v)}
-            spacing={1.5}
+            spacing={2}
             // contents: "+ Nowy" wraps together with the genres
             className="contents"
           >
@@ -254,7 +254,7 @@ export function BookDialog({
         <span className={LABEL}>Status</span>
         <ToggleGroup type="single" variant="outline" aria-label="Status" value={status} onValueChange={(v) => v && setStatus(v as BookStatus)}>
           {Object.entries(BOOK_STATUS).map(([k, { label }]) => (
-            <ToggleGroupItem key={k} value={k} className={SEG}>
+            <ToggleGroupItem key={k} value={k} className={cn(SEG, "h-10")}>
               {label}
             </ToggleGroupItem>
           ))}
@@ -357,7 +357,7 @@ export function BookDialog({
           placeholder="Co z niej zostanie na dłużej?"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          className="max-h-60 min-h-[76px] resize-none rounded-[6px] border-black/10 px-3 py-2 text-sm leading-[18px]"
+          className="max-h-60 min-h-[84px] resize-none rounded-[6px] border-black/10 px-3 py-2.5 text-sm leading-[18px]"
         />
       </div>
     </>
@@ -386,15 +386,17 @@ export function BookDialog({
           </Button>
         }
       >
-        {step === 1 ? (
-          whatFields
-        ) : (
-          <>
-            {stageFields}
-            {readFields}
-            {footer && <span className="text-xs leading-4 text-[#52525b]">{footer}</span>}
-          </>
-        )}
+        <div className="flex flex-col gap-[18px]">
+          {step === 1 ? (
+            whatFields
+          ) : (
+            <>
+              {stageFields}
+              {readFields}
+              {footer && <span className="text-xs leading-4 text-[#52525b]">{footer}</span>}
+            </>
+          )}
+        </div>
       </StepDialog>
     );
 
@@ -421,7 +423,7 @@ export function BookDialog({
       }
     >
       {finishing && book ? (
-        <div className="flex flex-none items-center gap-[18px] pt-1 pb-1.5">
+        <div className="flex flex-none items-center gap-5 pt-1 pb-1.5">
           <BookCover book={book} size="lg" />
           <div className="min-w-0">
             <b className="block font-semibold break-words">{book.title}</b>

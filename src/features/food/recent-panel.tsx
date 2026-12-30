@@ -8,7 +8,7 @@ import { MealTile } from "./food-ui";
 import { fmt } from "./format";
 import { mealOf, type FoodData } from "./model";
 
-const ITEM = "grid min-h-14 grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2.5 border-t border-black/[.07] px-5 py-1.5 first:border-t-0";
+const ITEM = "grid min-h-[60px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 border-t border-black/[.07] px-3 py-2 first:border-t-0";
 
 export function RecentPanel({ data, addedId }: { data: FoodData; addedId: string | null }) {
   const recent = [
@@ -24,15 +24,15 @@ export function RecentPanel({ data, addedId }: { data: FoodData; addedId: string
       emptyReason={recent.length ? undefined : "Tu pojawią się nowe przepisy i produkty"}
       title={<b>Ostatnio dodane</b>}
       ask={{ detail: recent.map((x) => x.name).join(", ") }}
-      className="w-[400px]"
+      className="w-[440px]"
     >
-      <ul className="m-0 flex list-none flex-col p-0">
+      <ul className="m-0 flex list-none flex-col px-3 pt-2.5 pb-3.5">
         {recent.map((x) => {
           // shortcut: the day added is in UTC, so just after midnight it shows yesterday; make it exact when FoodData
           // gets a timezone
           const day = x.at.slice(0, 10);
           return (
-            <li key={x.id} className={cn(ITEM, x.id === addedId && "bg-[#f3f7f4]")}>
+            <li key={x.id} className={cn(ITEM, x.id === addedId && "rounded-[6px] bg-[#f3f7f4]")}>
               {x.meal ? (
                 <MealTile meal={x.meal} tone="soft" />
               ) : (
