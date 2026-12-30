@@ -280,16 +280,16 @@ export function PasswordsView({ data: serverData }: { data: PasswordsData }) {
       />
 
       {status === "unsupported" && (
-        <div className="px-7 pt-6">
+        <div className="px-8 pt-8">
           <VaultBanner />
         </div>
       )}
 
       {vault.loadFailed && (
-        <div className="px-7 pt-6">
-          <div role="alert" className="flex items-center justify-between gap-3 rounded-[12px] border border-black/[.07] bg-white px-6 py-4 text-sm shadow-xs">
+        <div className="px-8 pt-8">
+          <div role="alert" className="flex items-center justify-between gap-3 rounded-[12px] border border-black/[.07] bg-white px-7 py-4 text-sm shadow-xs">
             Nie udało się wczytać sejfu.
-            <Button size="sm" variant="outline" className="border-black/10 bg-white text-[13.5px] hover:bg-[#f6f6f6]" onClick={vault.retry}>
+            <Button size="sm" variant="outline" className="border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]" onClick={vault.retry}>
               Spróbuj ponownie
             </Button>
           </div>
@@ -306,12 +306,12 @@ export function PasswordsView({ data: serverData }: { data: PasswordsData }) {
             </span>
           )}
           {status === "locked" && (
-            <div className="z-[2] mt-24 w-[420px] justify-self-center">
+            <div className="z-[2] mt-22 w-[460px] justify-self-center">
               <VaultUnlockCard count={entries.length} />
             </div>
           )}
           {status === "none" && (
-            <div className="z-[2] mt-9 w-[480px] justify-self-center">
+            <div className="z-[2] mt-7 w-[520px] justify-self-center">
               <VaultSetup />
             </div>
           )}
@@ -339,7 +339,7 @@ export function PasswordsView({ data: serverData }: { data: PasswordsData }) {
             />
           </div>
 
-          <div className="grid grid-cols-[minmax(0,1fr)_380px] items-start gap-4 max-[1340px]:grid-cols-1">
+          <div className="grid grid-cols-[minmax(0,1fr)_380px] items-start gap-6 max-[1440px]:grid-cols-[minmax(0,1fr)_340px] max-[1280px]:grid-cols-1">
             <section aria-labelledby="pl-t" className={cn("@container/entries min-w-0 rounded-[12px] border border-black/[.07] bg-white shadow-xs [animation-delay:90ms]", ENTRANCE)}>
               <EntriesTable
                 data={data}

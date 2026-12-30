@@ -19,8 +19,8 @@ import { ENTRANCE, FOOT } from "./trip-ui";
 export type TripTab = "up" | "past" | "all";
 
 const TH =
-  "h-10 border-b border-black/[.07] bg-[#fafafa] px-4 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-5";
-const TD = "h-[76px] border-t border-black/[.07] px-4 py-0 group-first/row:border-t-0 first:pl-6 last:pr-5 last:pl-0";
+  "h-12 border-b border-black/[.07] bg-[#fafafa] px-4 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-5";
+const TD = "h-[84px] border-t border-black/[.07] px-4 py-0 group-first/row:border-t-0 first:pl-7 last:pr-4 last:pl-0";
 const barWidth = (value: number, budget: number) => `${Math.max(0, Math.min(100, (value / budget) * 100))}%`;
 const VALUE = "block truncate text-sm leading-5 tabular-nums";
 const CAPTION = "block truncate text-[13px] leading-[18px] text-muted-foreground";
@@ -59,7 +59,7 @@ export function TripsTable({
       meta={rows.length}
       side={
         <Tabs value={tab} onValueChange={(v) => onTab(v as TripTab)}>
-          <TabsList aria-label="Które wyjazdy" className="h-auto! justify-start gap-0.5 rounded-[9px] bg-[#f0f0f2]">
+          <TabsList aria-label="Które wyjazdy" className="justify-start gap-0.5 rounded-[9px] bg-[#f0f0f2]">
             {(
               [
                 ["up", "Nadchodzące", up.length],
@@ -71,7 +71,7 @@ export function TripsTable({
                 key={k}
                 value={k}
                 aria-controls="tr-list"
-                className="h-7 flex-none cursor-pointer rounded-[7px] border-0 px-2.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
+                className="h-[34px] flex-none cursor-pointer rounded-[7px] border-0 px-3.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
               >
                 {`${label} `}
                 <span className="ml-0.5 font-mono text-xs text-muted-foreground">{n}</span>
@@ -82,11 +82,11 @@ export function TripsTable({
       }
       className={cn(ENTRANCE, "[animation-delay:120ms]")}
     >
-      <div role="group" aria-label="Wyjazdy w miesiącach" className="grid grid-cols-12 gap-1.5 border-b border-black/[.07] px-6 pt-4 pb-5">
+      <div role="group" aria-label="Wyjazdy w miesiącach" className="grid grid-cols-12 gap-1 border-b border-black/[.07] px-7 pt-6 pb-7 min-[1440px]:gap-1.5">
         {yearMonths(all, today).map((m) => (
           <div
             key={m.label}
-            className={cn("flex min-h-[92px] min-w-0 flex-col gap-1.5 rounded-[8px] border border-black/[.07] px-1.5 pt-2 pb-1.5", m.state === "past" && "bg-[#fafaf8]", m.state === "now" && "border-[#cfe3d5] bg-[#eef5f0]")}
+            className={cn("flex min-h-[108px] min-w-0 flex-col gap-2 rounded-[8px] border border-black/[.07] px-1 pt-3 pb-1.5 min-[1440px]:px-1.5", m.state === "past" && "bg-[#fafaf8]", m.state === "now" && "border-[#cfe3d5] bg-[#eef5f0]")}
           >
             <span className={cn("px-0.5 font-mono text-xs leading-4 whitespace-nowrap uppercase", m.state === "past" ? "text-muted-foreground" : m.state === "now" ? "font-medium text-[#2f5239]" : "text-[#52525b]")}>{m.label}</span>
             {m.state === "now" && <span className="px-0.5 text-xs leading-4 whitespace-nowrap text-[#2f5239]">{`dziś ${dayText(today).split(" ")[1]}`}</span>}
@@ -101,7 +101,7 @@ export function TripsTable({
                   title={label}
                   onClick={() => onPick(t)}
                   style={{ background: t.trip.color }}
-                  className="flex w-full min-w-0 cursor-pointer flex-col rounded-[6px] border-0 px-[7px] py-1.5 text-left text-white outline-none hover:brightness-[.94] focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b] aria-pressed:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b]"
+                  className="flex w-full min-w-0 cursor-pointer flex-col rounded-[6px] border-0 px-[5px] py-[9px] text-left text-white outline-none min-[1440px]:px-[7px] hover:brightness-[.94] focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b] aria-pressed:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b]"
                 >
                   <b className="max-w-full truncate text-[13px] leading-[17px] font-semibold">{t.trip.title}</b>
                   <small className="max-w-full truncate text-xs leading-4">{tileDays(t)}</small>
@@ -114,22 +114,22 @@ export function TripsTable({
 
       <div id="tr-list" role="tabpanel" aria-label="Wyjazdy" className="overflow-x-auto">
         {rows.length > 0 ? (
-          <table className="w-full min-w-[1080px] table-fixed border-collapse text-sm">
+          <table className="w-full min-w-[960px] table-fixed border-collapse text-sm">
             <thead>
               <tr>
                 <th scope="col" className={TH}>
                   Wyjazd
                 </th>
-                <th scope="col" className={cn(TH, "w-[230px] min-[1600px]:w-[18%]")}>
+                <th scope="col" className={cn(TH, "w-[200px] min-[1440px]:w-[230px] min-[1600px]:w-[18%]")}>
                   Termin
                 </th>
                 <th scope="col" className={cn(TH, "w-[140px] min-[1600px]:w-[12%]")}>
                   Do wyjazdu
                 </th>
-                <th scope="col" className={cn(TH, "w-[300px] min-[1600px]:w-[26%]")}>
+                <th scope="col" className={cn(TH, "w-[250px] min-[1440px]:w-[300px] min-[1600px]:w-[26%]")}>
                   Budżet
                 </th>
-                <th scope="col" className={cn(TH, "w-[170px] text-right min-[1600px]:w-[14%]")}>
+                <th scope="col" className={cn(TH, "w-[150px] text-right min-[1440px]:w-[170px] min-[1600px]:w-[14%]")}>
                   Do opłacenia
                 </th>
                 <th scope="col" className={cn(TH, "w-[68px] pl-0")}>
@@ -191,7 +191,7 @@ export function TripsTable({
                       <span className="flex justify-end">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button data-remove={trip.id} variant="ghost" size="icon-sm" aria-label={`Więcej: ${trip.title}`} className="rounded-md text-[#18181b]">
+                            <Button data-remove={trip.id} variant="ghost" size="icon" aria-label={`Więcej: ${trip.title}`} className="rounded-md text-[#18181b]">
                               <Ellipsis aria-hidden="true" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -215,7 +215,7 @@ export function TripsTable({
             </tbody>
           </table>
         ) : (
-          <p className="m-0 px-6 py-7 text-center text-[13px] leading-5 text-muted-foreground">Brak wyjazdów w tym widoku.</p>
+          <p className="m-0 px-7 py-11 text-center text-[13px] leading-5 text-muted-foreground">Brak wyjazdów w tym widoku.</p>
         )}
       </div>
       <p className={FOOT}>

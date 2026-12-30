@@ -131,7 +131,7 @@ export function RouteMap({
         <div ref={daySwitch} className="relative min-w-0 overflow-x-auto [scrollbar-width:none]">
           <ToggleGroup type="single" aria-label="Dzień na mapie" value={String(day ?? "all")} onValueChange={(v) => v && onDay(v === "all" ? null : Number(v))} className={cn(SEG, "w-max")}>
             {[null, ...allDays].map((n) => (
-              <ToggleGroupItem key={n ?? "all"} value={String(n ?? "all")} data-day={n ?? "all"} aria-label={n === null ? "Wszystkie" : `Dzień ${n}`} className={cn(SEG_ITEM, "h-8 gap-[7px] px-2.5 text-[13px]")}>
+              <ToggleGroupItem key={n ?? "all"} value={String(n ?? "all")} data-day={n ?? "all"} aria-label={n === null ? "Wszystkie" : `Dzień ${n}`} className={cn(SEG_ITEM, "gap-[7px]")}>
                 <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: n === null ? "#18181b" : dayColor(n) }} />
                 {n === null ? "Wszystkie" : days.length > 5 ? `D${n}` : `Dzień ${n}`}
               </ToggleGroupItem>
@@ -156,7 +156,7 @@ export function RouteMap({
               className={cn(SEG, "absolute top-2.5 left-2.5 z-10 bg-white shadow-[0_1px_2px_rgba(0,0,0,.1)]")}
             >
               {([["walk", "Pieszo", Footprints], ["car", "Samochodem", CarFront]] as const).map(([v, name, Icon]) => (
-                <ToggleGroupItem key={v} value={v} className={cn(SEG_ITEM, "h-[30px] gap-1.5 px-2.5 text-[13px]")}>
+                <ToggleGroupItem key={v} value={v} className={cn(SEG_ITEM, "h-[30px] gap-1.5")}>
                   <Icon aria-hidden="true" className="size-3.5" />
                   {name}
                 </ToggleGroupItem>
@@ -165,7 +165,7 @@ export function RouteMap({
           )}
         </div>
       ) : (
-        <div className="flex h-[220px] flex-col items-center justify-center gap-1 border-b border-black/[.07] bg-[#fafaf8] px-6 text-center text-[13.5px] text-muted-foreground">
+        <div className="flex h-[260px] flex-col items-center justify-center gap-2 border-b border-black/[.07] bg-[#fafaf8] px-6 text-center text-[13.5px] text-muted-foreground">
           <MapPin aria-hidden="true" className="size-[22px]" strokeWidth={1.75} />
           <b className="mt-1.5 text-[14.5px] font-medium text-[#18181b]">Mapa czeka na pierwsze miejsce</b>
           <span>Pojawi się, gdy dodasz nocleg z adresem albo punkt planu z miejscem.</span>

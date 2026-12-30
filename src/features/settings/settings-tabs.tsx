@@ -32,7 +32,7 @@ export function SettingsTabs({ active, plan, assistant = false, connections = fa
             href={`/ustawienia/${slug}`}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "relative inline-flex h-11 flex-none items-center gap-2 px-3 font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase no-underline outline-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:scale-x-0 after:bg-[#18181b] after:transition-transform after:duration-250 hover:text-foreground focus-visible:shadow-focus-inset",
+              "relative inline-flex h-[52px] flex-none items-center gap-2 px-3 max-[1439px]:px-[9px] font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase no-underline outline-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:scale-x-0 after:bg-[#18181b] after:transition-transform after:duration-250 hover:text-foreground focus-visible:shadow-focus-inset",
               isActive && "text-foreground after:scale-x-100",
             )}
           >

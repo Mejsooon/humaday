@@ -20,7 +20,7 @@ export function ConditionBadge({ p, today, short = false }: { p: Project; today:
   const c = condition(p, today);
   const tip = conditionTip(c, p, today);
   const appearance = cn(
-    "inline-flex h-6 cursor-default items-center gap-1.5 rounded-sm px-2 text-xs font-medium whitespace-nowrap outline-none focus-visible:shadow-[0_0_0_2px_#1f3a2b]",
+    "inline-flex h-[26px] cursor-default items-center gap-1.5 rounded-sm px-2 text-xs font-medium whitespace-nowrap outline-none focus-visible:shadow-[0_0_0_2px_#1f3a2b]",
     COLOR[c.key],
   );
   const dot = <i aria-hidden="true" className="size-1.5 flex-none rounded-[1px] bg-current" />;

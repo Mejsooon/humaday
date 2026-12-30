@@ -35,8 +35,8 @@ import { BTN_DNG, BTN_S, Foot, Pick, Pill, Row, RowError, RowIcon, Section, Togg
 
 const { free, pro, ultra } = ASSISTANT_LIMITS;
 const LINE = "border-t border-black/[.07]";
-const TH = "kk-12 px-6 py-2 text-left font-medium";
-const TD = "px-6 py-2.5 align-top text-[13px] leading-5 text-[#3f3f46]";
+const TH = "kk-12 px-7 py-3 text-left font-medium";
+const TD = "px-7 py-3.5 align-top text-[13px] leading-5 text-[#3f3f46]";
 
 const LATER = [
   { name: "ChatGPT", short: "GP", color: "#10694f", background: "#e7f3ee", description: "Plus albo Pro. Pytania liczą się w Twoim planie ChatGPT." },
@@ -120,7 +120,7 @@ function Limit({ plan, usage }: { plan: Plan; usage: AssistantUsage }) {
       description="Edycja wiadomości i ponowna odpowiedź liczą się jak nowe pytanie."
       meta={`od ${shortDay(usage.resetsOn)} od nowa`}
     >
-      <div className={cn(LINE, "pt-4")}>
+      <div className={cn(LINE, "pt-6")}>
         <Used used={usage.question} max={limits.question} what="pytań" />
         <Used used={usage.plan} max={limits.plan} what="ułożonych planów" />
         <Used used={usage.spent} text={usdText(usage.spent)} max={COST_LIMITS[plan]} what="USD zużycia" />
@@ -148,7 +148,7 @@ function Limit({ plan, usage }: { plan: Plan; usage: AssistantUsage }) {
           ))}
         </tbody>
       </table>
-      <p className={cn(LINE, "m-0 px-6 py-3.5 text-[13px] leading-5 text-[#52525b] [&>b]:font-medium [&>b]:text-foreground")}>
+      <p className={cn(LINE, "m-0 px-7 py-[18px] text-[13px] leading-5 text-[#52525b] [&>b]:font-medium [&>b]:text-foreground")}>
         <b>Zużycie</b> to koszt pracy modelu, który pokrywa {APP_NAME}. Zwykła odpowiedź to około 0,03 USD, a jadłospis na tydzień około 0,09 USD. Liczy się też nieudana odpowiedź, nawet gdy pytanie wraca. Gdy skończą się pytania albo
         zużycie, asystent wraca pierwszego dnia następnego miesiąca.
       </p>
@@ -272,7 +272,7 @@ function Permissions({ offered, allowed, changes, web, isOutdated }: { offered: 
         meta={`${chosen.length} z ${offered.length} modułów`}
       >
         {value.allowed === null && (
-          <div className={cn(LINE, "flex flex-col gap-3 bg-[#fafaf9] px-6 py-3.5")}>
+          <div className={cn(LINE, "flex flex-col gap-3 bg-[#fafaf9] px-7 py-3.5")}>
             <p className="m-0 text-[13px] leading-5 text-[#52525b]">{`${DATA_DESTINATION}${isOutdated ? ` ${CONSENT_NEWS} Dlatego wszystko jest wyłączone i trzeba wybrać jeszcze raz. Rozmowy i zmiany w planie zostają.` : ""}`}</p>
             <ConsentBox label={dataAgreement("niżej")} checked={agreed === true} onChange={setAgreed} error={agreed === "missing" && NO_DATA_AGREEMENT} />
           </div>
@@ -408,7 +408,6 @@ function History({ count, oldest }: HistorySummary) {
               <Button
                 autoFocus
                 variant="ghost"
-                className="h-8 px-3 text-[13.5px]"
                 disabled={pending}
                 onClick={() => {
                   setAsking(false);
@@ -418,7 +417,7 @@ function History({ count, oldest }: HistorySummary) {
               >
                 Anuluj
               </Button>
-              <Button variant="destructive" className="h-8 bg-[#b42318] px-3 text-[13.5px] text-white hover:bg-[#9a1d14]" disabled={pending} onClick={remove}>
+              <Button variant="destructive" className="bg-[#b42318] text-white hover:bg-[#9a1d14]" disabled={pending} onClick={remove}>
                 {`Usuń ${plPlural(count, "rozmowę", "rozmowy", "rozmów")}`}
               </Button>
             </>

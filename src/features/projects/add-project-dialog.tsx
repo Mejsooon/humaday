@@ -22,7 +22,7 @@ import { milestoneStarts, type ProjectInput } from "./project-change";
 import { repoOk, BAD_REPO } from "./schemas";
 import { HoursStepper, SeriesForm, useSeries } from "./series-form";
 
-export const DESCRIPTION = "max-h-60 resize-y rounded-[6px] border-black/10 px-2.5 py-2 text-sm leading-5";
+export const DESCRIPTION = "max-h-60 resize-y rounded-[6px] border-black/10 px-3 py-2.5 text-sm leading-5";
 const milestonesLabel = (n: number) => plPlural(n, "kamień", "kamienie", "kamieni");
 
 export function OptionalDate({
@@ -265,7 +265,7 @@ export function AddProjectDialog({
               placeholder="Jednym zdaniem: co ma powstać?"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className={cn(DESCRIPTION, "min-h-[58px]")}
+              className={cn(DESCRIPTION, "min-h-[84px]")}
             />
           </div>
 
@@ -289,12 +289,12 @@ export function AddProjectDialog({
           <div className={FLD}>
             <span className={LABEL}>{`Kamienie milowe · ${valid.length}`}</span>
             {rows.length > 0 && (
-              <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
+              <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
                 {milestones.map((m, i) => {
                   const { problem } = rows[i];
                   return (
-                    <li key={m.key} className="grid grid-cols-[24px_minmax(0,1fr)_132px_32px] items-center gap-2">
-                      <span aria-hidden="true" className="grid size-6 place-items-center rounded border border-black/[.07] text-xs text-muted-foreground tabular-nums">
+                    <li key={m.key} className="grid grid-cols-[28px_minmax(0,1fr)_148px_40px] items-center gap-2.5">
+                      <span aria-hidden="true" className="grid size-7 place-items-center rounded border border-black/[.07] text-xs text-muted-foreground tabular-nums">
                         {i + 1}
                       </span>
                       <Input
@@ -321,7 +321,7 @@ export function AddProjectDialog({
                         invalid={tried && (problem === "missing" || problem === "range")}
                         describedBy={tried && problem ? "pj-milestones-error" : undefined}
                       />
-                      <Button variant="ghost" size="icon-sm" aria-label={`Usuń kamień ${i + 1}`} className="size-8 rounded-md" onClick={() => setMilestones(milestones.filter((x) => x.key !== m.key))}>
+                      <Button variant="ghost" size="icon" aria-label={`Usuń kamień ${i + 1}`} onClick={() => setMilestones(milestones.filter((x) => x.key !== m.key))}>
                         <X aria-hidden="true" className="size-3.5" />
                       </Button>
                     </li>
@@ -337,7 +337,7 @@ export function AddProjectDialog({
             <Button
               size="sm"
               variant="outline"
-              className="self-start border-black/10 bg-white text-[13.5px] has-[>svg]:px-3"
+              className="self-start border-black/10 bg-white has-[>svg]:px-3.5"
               onClick={() => setMilestones([...milestones, { key: Math.max(0, ...milestones.map((m) => m.key)) + 1, name: "", to: null }])}
             >
               <Plus aria-hidden="true" className="size-3.5" />
@@ -347,7 +347,7 @@ export function AddProjectDialog({
 
           <div className={FLD}>
             <span className={LABEL}>Podgląd na osi czasu</span>
-            <div className="flex flex-col gap-1.5 rounded-[8px] border border-black/[.07] bg-[#fafaf8] px-3 py-2.5">
+            <div className="flex flex-col gap-2 rounded-[8px] border border-black/[.07] bg-[#fafaf8] px-4 py-3.5">
               <div aria-hidden="true" className="relative h-3.5">
                 {timelineMonths(data.today).map((m) => (
                   <span
@@ -393,7 +393,7 @@ export function AddProjectDialog({
     <>
           <div className={FLD}>
             <span className={LABEL}>Plan czasu</span>
-            <div className="flex items-center gap-3 rounded-[8px] border border-black/[.07] pr-2 [&>label]:w-auto [&>label]:flex-1 [&>label]:border-0 [&>span]:self-center">
+            <div className="flex items-center gap-3 rounded-[8px] border border-black/[.07] pr-3.5 [&>label]:w-auto [&>label]:flex-1 [&>label]:border-0 [&>span]:self-center">
               <SwitchRow
                 label="Zaplanuj bloki w Kalendarzu"
                 hint={series.on ? "Blok cykliczny przypięty do projektu" : `Bez stałych bloków. Plan ${series.hours} h zostaje, bloki dodasz ręcznie.`}
@@ -458,7 +458,7 @@ export function AddProjectDialog({
     >
       <div
         role="presentation"
-        className="flex flex-col gap-3.5"
+        className="flex flex-col gap-[18px]"
         onKeyDown={(e) => {
           if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
           e.preventDefault();

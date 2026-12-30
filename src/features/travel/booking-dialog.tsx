@@ -20,7 +20,7 @@ export type BookingDialogProps = { page: TripPage; save: ReturnType<typeof useTr
 
 const KINDS = [["flight", "Lot"], ["stay", "Nocleg"], ["ticket", "Bilet"], ["other", "Inne"]] as const;
 const TITLE_HINT: Record<BookingKind, string> = { flight: "np. Lot LIS → OPO", stay: "np. Hostel w Porto", ticket: "np. Oceanarium · bilety", other: "np. Wynajem auta" };
-const FOUR_COLUMNS = "grid grid-cols-[1fr_1fr_1fr_1.2fr] gap-3";
+const FOUR_COLUMNS = "grid grid-cols-[1fr_1fr_1fr_1.2fr] gap-4";
 // "690" or "79,90"
 const toFieldValue = (cents: number) => tripMoney(cents, "").replace(/\s/g, "");
 const plainAmount = (cents: number) => tripMoney(cents, "").trim();
@@ -222,7 +222,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
   );
   const cost = (
     <>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-4">
         <Field
           id="nb-p"
           data-step-focus=""
@@ -245,12 +245,12 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
         </span>
       )}
       {gross > 0 && (
-        <div className="flex flex-col gap-3 rounded-[8px] border border-black/[.07] bg-[#fafafa] p-3.5">
+        <div className="flex flex-col gap-4 rounded-[8px] border border-black/[.07] bg-[#fafafa] p-[18px]">
           <div className={FLD}>
             <span className={LBL}>Płatność</span>
             <Segment label="Płatność" value={f.mode} options={[["paid", "Opłacona"], ["deposit", "Zaliczka"], ["due", "Do opłacenia"]]} onChange={(mode) => update({ mode })} />
           </div>
-          <div className="flex gap-3 *:flex-1">
+          <div className="flex gap-4 *:flex-1">
             {f.mode === "deposit" && (
               <Field id="nb-dep" label="Zaliczka" aria-label="Kwota zaliczki" unit={page.currency} inputMode="decimal" placeholder="0" {...fieldProps("deposit")} {...errorProps("nb-dep", "pay")} />
             )}
@@ -287,7 +287,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
     <form
       id="nb-form"
       noValidate
-      className="flex flex-none flex-col gap-3.5"
+      className={cn("flex flex-none flex-col", existing ? "gap-3.5" : "gap-[18px]")}
       onSubmit={(e) => {
         e.preventDefault();
         void submit();

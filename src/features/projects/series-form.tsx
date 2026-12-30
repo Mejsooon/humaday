@@ -20,7 +20,7 @@ import { NO_DAYS, BAD_TIME } from "./schemas";
 const DAYS_ID = "pj-blocks-days";
 const TIME_ID = "pj-blocks-time";
 const STEP =
-  "grid size-[30px] cursor-pointer place-items-center border-0 bg-white p-0 text-[15px] text-[#3f3f46] outline-none hover:bg-black/[.04] focus-visible:shadow-focus-inset disabled:cursor-default disabled:text-muted-foreground";
+  "grid size-[38px] cursor-pointer place-items-center border-0 bg-white p-0 text-[15px] text-[#3f3f46] outline-none hover:bg-black/[.04] focus-visible:shadow-focus-inset disabled:cursor-default disabled:text-muted-foreground";
 
 // The time is text, because it is incomplete while being typed
 const toFields = (p: SeriesPlan) => ({ days: p.days, time: hhmm(p.startMin) });
@@ -98,7 +98,7 @@ export function HoursStepper({ series }: { series: Series }) {
       <button type="button" aria-label="Mniej godzin w tygodniu" disabled={series.hours <= 1} onClick={() => series.setHours(series.hours - 1)} className={STEP}>
         −
       </button>
-      <span aria-live="polite" className="grid h-[30px] min-w-12 place-items-center border-x border-black/10 font-mono text-xs tabular-nums">
+      <span aria-live="polite" className="grid h-[38px] min-w-12 place-items-center border-x border-black/10 font-mono text-xs tabular-nums">
         {`${series.hours} h`}
       </span>
       <button type="button" aria-label="Więcej godzin w tygodniu" disabled={series.hours >= 40} onClick={() => series.setHours(series.hours + 1)} className={STEP}>
@@ -129,7 +129,7 @@ export function SeriesForm({
   const badTime = tried && series.errors.time;
 
   return (
-    <div className="flex flex-none flex-col gap-3 rounded-[8px] border border-black/[.07] p-3.5">
+    <div className="flex flex-none flex-col gap-3.5 rounded-[8px] border border-black/[.07] p-[18px]">
       <div className="flex flex-wrap gap-4">
         <div className={FLD}>
           <span className={LABEL}>Dni</span>
@@ -140,10 +140,10 @@ export function SeriesForm({
             aria-describedby={noDays ? `${DAYS_ID}-error` : undefined}
             value={series.days.map(String)}
             onValueChange={(v) => series.set({ days: v.map(Number).sort((a, b) => a - b) })}
-            spacing={1.5}
+            spacing={2}
           >
             {(data.weekStart === "sun" ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]).map((d) => (
-              <ToggleGroupItem key={d} value={String(d)} aria-label={WEEKDAYS[d].toLowerCase()} className={cn(DIALOG_CHIP, "w-10 px-0")}>
+              <ToggleGroupItem key={d} value={String(d)} aria-label={WEEKDAYS[d].toLowerCase()} className={cn(DIALOG_CHIP, "w-11 px-0")}>
                 {WEEKDAYS_SHORT[d][0].toUpperCase() + WEEKDAYS_SHORT[d].slice(1)}
               </ToggleGroupItem>
             ))}

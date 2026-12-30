@@ -164,6 +164,7 @@ export function BaseMap({
 
   const grid = style === "outline" ? mapGrid(view, size) : null;
   const isRoute = look === "route";
+  const buttonSize = isRoute && pageScroll ? "size-9" : "size-[30px]";
   return (
     <div
       ref={box}
@@ -231,7 +232,7 @@ export function BaseMap({
               key={name}
               type="button"
               aria-label={name}
-              className="size-[30px] cursor-pointer border-0 border-black/[.07] bg-white text-[17px] leading-none text-[#18181b] outline-none not-first:border-t hover:bg-[#f4f4f5] focus-visible:shadow-focus-inset"
+              className={cn("cursor-pointer border-0 border-black/[.07] bg-white text-[17px] leading-none text-[#18181b] outline-none not-first:border-t hover:bg-[#f4f4f5] focus-visible:shadow-focus-inset", buttonSize)}
               onClick={() => zoomBy(delta)}
             >
               {sign}
@@ -242,7 +243,7 @@ export function BaseMap({
               type="button"
               aria-label="Pokaż całość"
               title="Pokaż całość"
-              className="grid size-[30px] cursor-pointer place-items-center border-0 border-t border-black/[.07] bg-white text-[#18181b] outline-none hover:bg-[#f4f4f5] focus-visible:shadow-focus-inset"
+              className={cn("grid cursor-pointer place-items-center border-0 border-t border-black/[.07] bg-white text-[#18181b] outline-none hover:bg-[#f4f4f5] focus-visible:shadow-focus-inset", buttonSize)}
               onClick={showAll}
             >
               <Maximize2 aria-hidden="true" className="size-3.5" />

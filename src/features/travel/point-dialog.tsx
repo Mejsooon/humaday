@@ -143,7 +143,7 @@ export function PointDialog({
         kk=":: punkt planu · miejsce"
         title="Wybierz miejsce"
         description=""
-        className={"w-[min(780px,calc(100vw-32px))]"}
+        className="w-[min(840px,calc(100vw-32px))]"
         pending={false}
         cancelLabel="Wróć"
         onClose={back}
@@ -154,7 +154,7 @@ export function PointDialog({
           </span>
         }
         actions={
-          <Button aria-disabled={!placeStep.value} className="h-9 px-4 shadow-none" onClick={() => confirm(placeStep.value)}>
+          <Button aria-disabled={!placeStep.value} className="shadow-none" onClick={() => confirm(placeStep.value)}>
             Wybierz miejsce
           </Button>
         }
@@ -183,7 +183,7 @@ export function PointDialog({
         <Button
           variant="ghost"
           disabled={pending}
-          className="mr-auto h-9 px-4 text-[#b42318] hover:text-[#b42318]"
+          className="mr-auto text-[#b42318] hover:text-[#b42318]"
           onClick={() => {
             onClose();
             onDelete(p);
@@ -193,7 +193,7 @@ export function PointDialog({
         </Button>
       }
       actions={
-        <Button disabled={pending} className="h-9 px-4 shadow-none" onClick={submit}>
+        <Button disabled={pending} className="shadow-none" onClick={submit}>
           Zapisz zmiany
         </Button>
       }
@@ -213,13 +213,13 @@ export function PointDialog({
         </div>
         <div className={FLD}>
           <span className={LBL}>Dzień</span>
-          <div ref={dayList} className="max-h-[178px] overflow-y-auto">
-            <ToggleGroup type="single" spacing={1} aria-label="Dzień" value={String(day)} onValueChange={(v) => v && setDay(Number(v))} className="w-full flex-wrap gap-1.5">
+          <div ref={dayList} className="max-h-[206px] overflow-y-auto">
+            <ToggleGroup type="single" spacing={1} aria-label="Dzień" value={String(day)} onValueChange={(v) => v && setDay(Number(v))} className="w-full flex-wrap gap-2">
               {days.map((d) => (
                 <ToggleGroupItem
                   key={d.day}
                   value={String(d.day)}
-                  className="h-auto min-w-[84px] flex-[1_1_84px] flex-col items-start gap-0 rounded-[6px] border border-black/10 bg-white px-2.5 py-1.5 text-[13px] leading-5 text-[#18181b] hover:bg-[#f4f4f5] hover:text-[#18181b] focus-visible:ring-inset data-[state=on]:border-[#18181b] data-[state=on]:bg-white data-[state=on]:text-[#18181b] data-[state=on]:shadow-[inset_0_0_0_1px_#18181b]"
+                  className="h-auto min-w-[84px] flex-[1_1_84px] flex-col items-start gap-0 rounded-[6px] border border-black/10 bg-white px-3.5 py-2.5 text-[13px] leading-5 text-[#18181b] hover:bg-[#f4f4f5] hover:text-[#18181b] focus-visible:ring-inset data-[state=on]:border-[#18181b] data-[state=on]:bg-white data-[state=on]:text-[#18181b] data-[state=on]:shadow-[inset_0_0_0_1px_#18181b]"
                 >
                   <b className="font-medium">{`Dzień ${d.day}`}</b>
                   <small className="font-mono text-xs font-normal text-muted-foreground">{dayText(d.date)}</small>
@@ -228,7 +228,7 @@ export function PointDialog({
             </ToggleGroup>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-4">
           <div className={FLD}>
             <label className={LBL} htmlFor="pe-start">
               Od
@@ -266,7 +266,7 @@ export function PointDialog({
           }}
         />
         {isPaid && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <Field {...payProps("amount")} label="Ile zapłacono" unit={currency} inputMode="decimal" placeholder="0" />
             <Field {...payProps("date")} label="Kiedy" placeholder="dd.mm.rrrr" />
           </div>
@@ -278,7 +278,7 @@ export function PointDialog({
         )}
         <div className={FLD}>
           <span className={LBL}>Miejsce</span>
-          <div className="flex items-center gap-2.5 rounded-[8px] border border-black/10 py-2 pr-2.5 pl-3">
+          <div className="flex items-center gap-2.5 rounded-[8px] border border-black/10 py-3 pr-3 pl-4">
             <MapPin aria-hidden="true" className="size-4 flex-none text-muted-foreground" />
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="truncate font-medium">{hasPlace ? placeText(trip, chosen).title : "Bez adresu"}</b>
@@ -286,11 +286,11 @@ export function PointDialog({
                 {hasPlace ? placeText(trip, chosen).sub : trip.stayAt ? "na mapie stanie przy noclegu" : "bez miejsca nie będzie go na mapie"}
               </small>
             </span>
-            <Button ref={placeButton} type="button" variant="outline" className="h-[30px] border-black/10 bg-white px-3 text-[13px]" onClick={() => setPlaceStep({ value: hasPlace ? chosen : null, query: hasPlace ? "" : fields.title.trim() })}>
+            <Button ref={placeButton} type="button" variant="outline" className="border-black/10 bg-white px-3.5" onClick={() => setPlaceStep({ value: hasPlace ? chosen : null, query: hasPlace ? "" : fields.title.trim() })}>
               {hasPlace ? "Zmień" : "Dodaj miejsce"}
             </Button>
             {hasPlace && (
-              <Button type="button" variant="ghost" aria-label="Usuń miejsce" className="h-[30px] px-3 text-[13px]" onClick={() => setChosen(NO_PLACE)}>
+              <Button type="button" variant="ghost" aria-label="Usuń miejsce" className="px-3.5" onClick={() => setChosen(NO_PLACE)}>
                 Usuń
               </Button>
             )}

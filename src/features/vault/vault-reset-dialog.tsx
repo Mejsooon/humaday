@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { countSecrets } from "./actions";
 import { useVault } from "./vault-provider";
 
-const TILE = "flex flex-col gap-0.5 rounded-[6px] px-3 py-2.5 text-[13px] leading-[18px]";
+const TILE = "flex flex-col gap-0.5 rounded-[6px] px-4 py-3.5 text-[13px] leading-[18px]";
 const TILE_LABEL = "font-mono text-xs leading-4 font-medium tracking-[.06em] uppercase";
 
 export function VaultResetDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -78,8 +78,8 @@ function ResetDialog({ onClose }: { onClose: () => void }) {
         </Button>
       }
     >
-      <div className="-mb-3 flex flex-col gap-2">
-        <div className="grid grid-cols-2 gap-2">
+      <div className="-mb-3 flex flex-col gap-2.5">
+        <div className="grid grid-cols-2 gap-3">
           <div className={cn(TILE, "bg-[#fdecec] text-[#7a271a]")}>
             <b className={TILE_LABEL}>zostanie usunięte</b>
             <span>{counts ? `${plPlural(counts.passwords, "hasło", "hasła", "haseł")} i ${plPlural(counts.notes, "notatka", "notatki", "notatek")}` : "—"}</span>

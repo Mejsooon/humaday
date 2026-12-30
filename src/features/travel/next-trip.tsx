@@ -22,7 +22,7 @@ export function NextTrip({ trip: t, data, onAdd }: { trip: TripSummary | null; d
   if (!t)
     return (
       <SectionCard {...card}>
-        <div className="flex flex-1 flex-col items-start justify-center gap-1 px-14 py-6">
+        <div className="flex flex-1 flex-col items-start justify-center gap-1 px-16 py-6">
           <b className="text-lg leading-[26px] font-medium">Brak nadchodzących wyjazdów</b>
           <span className="leading-5 text-muted-foreground">Minione zostają na mapie i w tabeli.</span>
           <Button size="sm" variant="outline" className={cn(BUTTON, "mt-3")} onClick={onAdd}>
@@ -45,8 +45,8 @@ export function NextTrip({ trip: t, data, onAdd }: { trip: TripSummary | null; d
 
   return (
     <SectionCard {...card}>
-      <div className="flex flex-col gap-5 px-6 py-5">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-[8px] px-6 py-5 text-white" style={{ background: trip.color }}>
+      <div className="flex flex-col gap-5 px-7 py-6">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-[8px] px-7 py-6 text-white" style={{ background: trip.color }}>
           <div className="min-w-0">
             <span className="block truncate font-mono text-xs leading-5 tracking-[.08em] uppercase">{`${t.home.code} → ${t.code} · ${t.mode === "lot" ? "lot" : "pociąg"}`}</span>
             <h3 title={trip.title} className="m-0 mt-1.5 truncate font-[family-name:var(--font-dm-sans)] text-[28px] leading-8 font-medium tracking-[-.02em]">
@@ -60,7 +60,7 @@ export function NextTrip({ trip: t, data, onAdd }: { trip: TripSummary | null; d
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2.5">
           <div className="flex justify-between gap-2 text-sm leading-5 whitespace-nowrap">
             <span>Budżet</span>
             <b className={cn("font-mono text-[13px] font-medium tabular-nums", money.left < 0 && "text-[#b42318]")}>{`${amountText(money.total)} / ${tripMoney(trip.budget, data.currency)}`}</b>
@@ -92,7 +92,7 @@ export function NextTrip({ trip: t, data, onAdd }: { trip: TripSummary | null; d
         </span>
         <ul aria-labelledby="nx-td" className="m-0 -mt-3.5 -mb-1.5 flex list-none flex-col p-0">
           {todo.map((row) => (
-            <li key={row.key} className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-black/[.07] py-[9px] last:border-b-0">
+            <li key={row.key} className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-black/[.07] py-3 last:border-b-0">
               <span className={cn("grid size-4 place-items-center rounded-[4px] border-[1.5px]", row.done ? "border-[#3f7350] bg-[#3f7350] text-white" : "border-[#8a8a86]")}>
                 {row.done && <Check aria-hidden="true" strokeWidth={3.5} className="size-2.5" />}
                 <span className="sr-only">{row.done ? "Zrobione:" : "Do zrobienia:"}</span>
@@ -104,7 +104,7 @@ export function NextTrip({ trip: t, data, onAdd }: { trip: TripSummary | null; d
                 <small className="truncate text-[13px] leading-[18px] text-muted-foreground">{row.sub}</small>
               </span>
               {row.go ? (
-                <Link href={`${href}#${row.anchor}`} aria-label={`${row.go}: ${row.title}`} className={LINK}>
+                <Link href={`${href}#${row.anchor}`} aria-label={`${row.go}: ${row.title}`} className={cn(LINK, "relative before:absolute before:-inset-y-3 before:right-0 before:-left-3")}>
                   {row.go}
                 </Link>
               ) : (

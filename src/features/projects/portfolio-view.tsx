@@ -279,7 +279,7 @@ export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
-              <Button variant="ghost" size="icon-sm" aria-label="Edytuj obszary" title="Edytuj obszary" className="size-7 flex-none rounded-md text-muted-foreground" onClick={() => setDialog("areas")}>
+              <Button variant="ghost" size="icon" aria-label="Edytuj obszary" title="Edytuj obszary" className="flex-none text-muted-foreground" onClick={() => setDialog("areas")}>
                 <Pencil aria-hidden="true" className="size-3.5" />
               </Button>
             </div>
@@ -297,7 +297,7 @@ export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
           className={cn("@container/projects [animation-delay:80ms]", ENTRANCE)}
           side={
             <div className="flex min-w-0 items-center gap-2">
-              <label className="flex h-8 w-[220px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
+              <label className="flex h-10 w-[220px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
                 <Search aria-hidden="true" className="size-3.5 flex-none" />
                 <input
                   placeholder="Szukaj projektu"
@@ -308,10 +308,10 @@ export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
                 />
               </label>
               <ToggleGroup type="single" aria-label="Widok projektów" value={view} onValueChange={(v) => v && setView(v as typeof view)} className={cn(SEG, "flex-none")}>
-                <ToggleGroupItem value="table" className={cn(SEG_ITEM, "h-7 px-2.5 text-[13px]")}>
+                <ToggleGroupItem value="table" className={SEG_ITEM}>
                   Tabela
                 </ToggleGroupItem>
-                <ToggleGroupItem value="board" className={cn(SEG_ITEM, "h-7 px-2.5 text-[13px]")}>
+                <ToggleGroupItem value="board" className={SEG_ITEM}>
                   Tablica
                 </ToggleGroupItem>
               </ToggleGroup>
@@ -322,15 +322,15 @@ export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
             <ProjectsBoard data={data} projects={matches} onChange={change} onDrop={(p, to) => change(p, { kind: "status", to }, true)} />
           ) : (
             <>
-              <div className="flex items-center justify-between gap-3 border-b border-black/[.07] px-6 py-3">
+              <div className="flex items-center justify-between gap-3 border-b border-black/[.07] px-7 py-4">
                 <Tabs value={tab} onValueChange={(v) => setTab(v as ProjectStatus)}>
-                  <TabsList aria-label="Stan projektów" className="h-auto! justify-start gap-0.5 rounded-[9px] bg-[#f0f0f2]">
+                  <TabsList aria-label="Stan projektów" className="justify-start gap-0.5 rounded-[9px] bg-[#f0f0f2]">
                     {STATUSES.map((s) => (
                       <TabsTrigger
                         key={s}
                         value={s}
                         aria-controls="pj-list"
-                        className="h-7 flex-none cursor-pointer rounded-[7px] border-0 px-2.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
+                        className="h-[34px] flex-none cursor-pointer rounded-[7px] border-0 px-3.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
                       >
                         {`${TABS[s].name} `}
                         <span className="ml-0.5 font-mono text-xs text-muted-foreground">{inArea.filter((p) => p.status === s).length}</span>
@@ -347,11 +347,11 @@ export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
                 {rows.length > 0 ? (
                   <ProjectsTable data={data} projects={rows} sort={sort} onSort={setSort} onChange={change} />
                 ) : (
-                  <div className="flex flex-col items-center gap-1.5 px-6 py-7 text-center">
+                  <div className="flex flex-col items-center gap-1.5 px-7 py-7 text-center">
                     <b>Nic tu nie ma</b>
                     <span className="text-[13px] leading-[18px] text-[#52525b]">{query ? `Brak projektów pasujących do „${query}”.` : TABS[tab].empty}</span>
                     {projects.length === 0 && (
-                      <Button size="sm" variant="outline" className="mt-1 border-black/10 bg-white text-[13.5px]" onClick={() => setDialog("add")}>
+                      <Button size="sm" variant="outline" className="mt-1 border-black/10 bg-white px-3.5" onClick={() => setDialog("add")}>
                         Dodaj projekt
                       </Button>
                     )}
@@ -361,7 +361,7 @@ export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
             </>
           )}
 
-          <p className="m-0 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground">
+          <p className="m-0 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground">
             {view === "board"
               ? `${matches.length} ${ofTotal} · przeciągnij kartę, żeby zmienić stan${searchText}`
               : `${rows.length} ${ofTotal} · ${TABS[tab].name.toLowerCase()}${searchText} · klik w nazwę otwiera stronę projektu`}

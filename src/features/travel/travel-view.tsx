@@ -92,20 +92,18 @@ export function TravelView({ data: serverData, openNew = false }: { data: Travel
       />
 
       <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
-        <div className="mb-1">
-          <PageHeading label="01 · Podróże · wyjazdy" title="Podróże" after="wyjazdy" spaceBelow>
-            <BudgetPanel split={split} currency={data.currency} />
-            <TemplatesPanel up={up} />
-          </PageHeading>
-        </div>
+        <PageHeading label="01 · Podróże · wyjazdy" title="Podróże" after="wyjazdy" spaceBelow>
+          <BudgetPanel split={split} currency={data.currency} />
+          <TemplatesPanel up={up} />
+        </PageHeading>
 
         {trips.length > 0 && (
-          <div className={`mb-1 [animation-delay:60ms] ${ENTRANCE}`}>
+          <div className={`[animation-delay:60ms] ${ENTRANCE}`}>
             <KpiRow label="Podróże w liczbach" items={travelKpis(split, data.currency)} />
           </div>
         )}
 
-        <div className={trips.length > 0 ? "grid grid-cols-[522px_minmax(0,1fr)] gap-4 min-[1600px]:grid-cols-2" : undefined}>
+        <div className={trips.length > 0 ? "grid grid-cols-[522px_minmax(0,1fr)] gap-6 min-[1600px]:grid-cols-2" : undefined}>
           <TravelMap split={split} today={data.today} selected={selected} onPick={pick} onAdd={() => setCreating(true)} />
           {trips.length > 0 && <NextTrip trip={nearest} data={data} onAdd={() => setCreating(true)} />}
         </div>

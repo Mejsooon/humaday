@@ -19,13 +19,13 @@ export type ProjectSort = "condition" | "due";
 export type QuickChange = Exclude<ProjectChange, { kind: "edit" }>;
 
 export const MENU =
-  "flex flex-col gap-0.5 rounded-[12px] border-[#e4e4e7] p-1.5 shadow-[0_16px_40px_rgba(16,24,40,.16)] data-[state=closed]:pointer-events-none data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!";
-export const MENU_ITEM = "cursor-pointer gap-2.5 rounded-lg px-2 py-1.5 text-[13px] leading-5 font-medium text-foreground no-underline focus:bg-[#f4f4f5]";
+  "flex flex-col gap-0.5 rounded-[12px] border-[#e4e4e7] shadow-[0_16px_40px_rgba(16,24,40,.16)] data-[state=closed]:pointer-events-none data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!";
+export const MENU_ITEM = "cursor-pointer gap-2.5 rounded-lg text-[13px] leading-5 font-medium text-foreground no-underline focus:bg-[#f4f4f5]";
 export const BAR =
   "min-w-0 flex-1 bg-black/[.06] *:data-[slot=progress-indicator]:animate-[rh-fill_.8s_cubic-bezier(.16,1,.3,1)_backwards] *:data-[slot=progress-indicator]:rounded-full *:data-[slot=progress-indicator]:bg-[#3f7350]";
 const TH =
-  "h-10 border-b border-black/[.07] bg-[#fafafa] px-2 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-4";
-const TD = "h-[52px] border-t border-black/[.07] px-2 py-0 whitespace-nowrap group-first/k:border-t-0 first:pl-6 last:pr-4";
+  "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-5";
+const TD = "h-[68px] border-t border-black/[.07] px-3 py-0 whitespace-nowrap group-first/k:border-t-0 first:pl-7 last:pr-5";
 const LINE = "truncate text-xs leading-4 text-muted-foreground";
 const NUMBER = "truncate font-mono text-[12.5px] leading-5 font-medium tabular-nums";
 
@@ -36,7 +36,7 @@ const ACTIONS: Record<ProjectStatus, [name: string, to: ProjectStatus][]> = {
   done: [["Przywróć do W toku", "wip"]],
 };
 
-export function ProjectMenu({ p, onChange, className }: { p: Project; onChange: (p: Project, ch: QuickChange) => void; className: string }) {
+export function ProjectMenu({ p, onChange, className }: { p: Project; onChange: (p: Project, ch: QuickChange) => void; className?: string }) {
   return (
     // modal={false}: a modal menu would block clicks in the dialog opened from it
     <DropdownMenu modal={false}>
@@ -54,7 +54,7 @@ export function ProjectMenu({ p, onChange, className }: { p: Project; onChange: 
             {name}
           </DropdownMenuItem>
         ))}
-        <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
+        <DropdownMenuSeparator className="-mx-2 my-1 bg-[#f0f0f2]" />
         <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => onChange(p, { kind: "delete" })}>
           Usuń projekt
         </DropdownMenuItem>
@@ -82,7 +82,7 @@ export function ProjectsTable({
       type="button"
       onClick={() => onSort(key)}
       className={cn(
-        "relative inline-flex after:absolute after:-inset-1 cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent p-0 tracking-[inherit] uppercase outline-none hover:text-[#18181b] focus-visible:shadow-focus",
+        "relative inline-flex after:absolute after:-inset-x-2 after:-inset-y-3.5 cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent p-0 tracking-[inherit] uppercase outline-none hover:text-[#18181b] focus-visible:shadow-focus",
         sort === key ? "text-[#18181b]" : "[&_svg]:opacity-35",
       )}
     >
@@ -93,21 +93,21 @@ export function ProjectsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[780px] table-fixed border-collapse text-sm">
+      <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
         <thead>
           <tr>
             <th scope="col" className={TH}>Projekt</th>
-            <th scope="col" className={cn(TH, "w-[116px]")} aria-sort={sort === "condition" ? "ascending" : "none"}>
+            <th scope="col" className={cn(TH, "w-[120px] @min-[1000px]/projects:w-[124px]")} aria-sort={sort === "condition" ? "ascending" : "none"}>
               {sortHeader("condition", "Kondycja")}
             </th>
-            <th scope="col" className={cn(TH, "w-[90px] @min-[1000px]/projects:w-[140px]")}>Postęp</th>
-            <th scope="col" className={cn(TH, "w-[120px] @min-[1000px]/projects:w-[22%]")}>Bieżący kamień</th>
-            <th scope="col" className={cn(TH, "w-[80px] @min-[1000px]/projects:w-[116px]")} aria-sort={sort === "due" ? "ascending" : "none"}>
+            <th scope="col" className={cn(TH, "w-[100px] @min-[1000px]/projects:w-[150px]")}>Postęp</th>
+            <th scope="col" className={cn(TH, "w-[126px] @min-[1000px]/projects:w-[180px] @min-[1400px]/projects:w-[22%]")}>Bieżący kamień</th>
+            <th scope="col" className={cn(TH, "w-[84px] @min-[1000px]/projects:w-[100px]")} aria-sort={sort === "due" ? "ascending" : "none"}>
               {sortHeader("due", "Termin")}
             </th>
-            <th scope="col" className={cn(TH, "w-[92px]")}>Prognoza</th>
-            <th scope="col" className={cn(TH, "w-[94px] text-right")}>Czas tydz.</th>
-            <th scope="col" className={cn(TH, "w-[42px]")}>
+            <th scope="col" className={cn(TH, "w-[100px] @min-[1000px]/projects:w-[118px]")}>Prognoza</th>
+            <th scope="col" className={cn(TH, "w-[106px] text-right @min-[1000px]/projects:w-[140px]")}>Czas tydz.</th>
+            <th scope="col" className={cn(TH, "w-[52px] @min-[1000px]/projects:w-[60px]")}>
               <span className="sr-only">Akcje</span>
             </th>
           </tr>
@@ -140,7 +140,7 @@ export function ProjectsTable({
                   <ConditionBadge p={p} today={today} />
                 </td>
                 <td className={TD}>
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex items-center gap-2.5">
                     <Progress value={c.total ? Math.round((c.done / c.total) * 100) : 0} aria-label={`Postęp: ${p.title}`} className={BAR} />
                     <span className="font-mono text-xs text-[#52525b] tabular-nums">{`${c.done}/${c.total}`}</span>
                   </span>
@@ -171,13 +171,13 @@ export function ProjectsTable({
                     <Progress
                       aria-hidden="true"
                       value={p.status === "wip" ? Math.min(100, Math.round((worked / (p.planHours * 60)) * 100)) : 0}
-                      className={cn(BAR, "w-[76px] flex-none")}
+                      className={cn(BAR, "w-[76px] flex-none @min-[1000px]/projects:w-[110px]")}
                     />
                   </span>
                 </td>
                 <td className={TD}>
                   <span className="flex justify-end">
-                    <ProjectMenu p={p} onChange={onChange} className="size-7" />
+                    <ProjectMenu p={p} onChange={onChange} />
                   </span>
                 </td>
               </tr>

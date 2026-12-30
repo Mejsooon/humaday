@@ -21,7 +21,7 @@ import { RecentChanges } from "./assistant-changes";
 import { BTN_S, Foot, Row, RowIcon, Section, Seg, Used } from "./section";
 
 const LINE = "border-t border-black/[.07]";
-const DETAIL = "text-[12.5px] leading-[17px] text-muted-foreground [&_b]:font-medium [&_b]:text-[#3f3f46]";
+const DETAIL = "text-[12.5px] leading-[18px] text-muted-foreground [&_b]:font-medium [&_b]:text-[#3f3f46]";
 const FAILED = "Nie udało się rozłączyć. Spróbuj ponownie.";
 
 // from: where it works; keeper: who keeps what it has read
@@ -76,9 +76,9 @@ function Connected({ apps, canConnect }: { apps: ConnectedApp[]; canConnect: boo
       {shown.map((app) => {
         const { short, from, color, background } = LOOK[app.name];
         return (
-          <div key={app.id} role="group" aria-label={app.name} className={`flex items-start gap-4 px-6 py-3.5 ${LINE}`}>
+          <div key={app.id} role="group" aria-label={app.name} className={`flex items-start gap-5 px-7 py-5 ${LINE}`}>
             <RowIcon color={color} background={background}>{short}</RowIcon>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="text-sm leading-5 font-medium">{app.name}</div>
               <div className={DETAIL}>
                 <b>Czyta:</b> {app.read.join(", ") || "nic"}
@@ -86,7 +86,7 @@ function Connected({ apps, canConnect }: { apps: ConnectedApp[]; canConnect: boo
               <div className={DETAIL}>
                 <b>Zmienia:</b> {app.change.join(", ") || "nic"}
               </div>
-              {app.closed.length > 0 && <div className="text-[12.5px] leading-[17px] text-[#b45309]">Bez dostępu do danych o zdrowiu: {app.closed.join(", ")}. {app.needsConsent ? `Włącz zgodę w zakładce Konto, a potem rozłącz ${app.name} i połącz jeszcze raz.` : `Rozłącz ${app.name} i połącz jeszcze raz, żeby je udostępnić.`}</div>}
+              {app.closed.length > 0 && <div className="text-[12.5px] leading-[18px] text-[#b45309]">Bez dostępu do danych o zdrowiu: {app.closed.join(", ")}. {app.needsConsent ? `Włącz zgodę w zakładce Konto, a potem rozłącz ${app.name} i połącz jeszcze raz.` : `Rozłącz ${app.name} i połącz jeszcze raz, żeby je udostępnić.`}</div>}
               <div className={DETAIL}>
                 {from} · połączono {app.since}
               </div>
@@ -145,17 +145,17 @@ function Connect({ address }: { address: string }) {
       description="Zrobisz to raz, w przeglądarce, na swoim koncie Claude albo ChatGPT."
       meta={<Seg label="Aplikacja" value={app} options={[{ value: "Claude", label: "Claude" }, { value: "ChatGPT", label: "ChatGPT" }]} onChange={setApp} />}
     >
-      <div className={`flex gap-2 px-6 py-4 ${LINE}`}>
-        <Input readOnly aria-label={`Adres serwera ${APP_NAME}`} value={address} onFocus={(event) => event.target.select()} className="h-9 flex-1 border-black/10 font-mono text-[13px] shadow-xs" />
+      <div className={`flex gap-2.5 px-7 pt-6 pb-5 ${LINE}`}>
+        <Input readOnly aria-label={`Adres serwera ${APP_NAME}`} value={address} onFocus={(event) => event.target.select()} className="flex-1 border-black/10 font-mono text-[13px] shadow-xs" />
         <Button variant="outline" onClick={() => void copy()}>
           <Copy aria-hidden="true" />
           Kopiuj
         </Button>
       </div>
-      <ol className="m-0 flex list-none flex-col gap-3 px-6 pt-0 pb-4">
+      <ol className="m-0 flex list-none flex-col gap-3.5 px-7 pt-0 pb-6">
         {steps.map((step, i) => (
           <li key={step} className="flex gap-3 text-[13.5px] leading-5 text-[#3f3f46]">
-            <span aria-hidden="true" className="grid size-5 flex-none place-items-center rounded-full bg-[#f4f4f5] font-mono text-[11px] text-foreground">
+            <span aria-hidden="true" className="grid size-[22px] flex-none place-items-center rounded-full bg-[#f4f4f5] font-mono text-[11px] text-foreground">
               {i + 1}
             </span>
             {step}
@@ -185,18 +185,18 @@ function Limit({ plan, used, resetsOn }: Pick<Connections, "plan" | "used" | "re
       description="Liczą się wykonane prośby o zmianę. Czytanie i prośby, które nic nie zmieniły, się nie liczą."
       meta={`od nowa ${resetsOn}`}
     >
-      <div className={`pt-4 ${LINE}`}>
+      <div className={`pt-6 ${LINE}`}>
         {isFree ? (
           <Used used={used} max={MONTHLY_CHANGES} what="zmian" warn={used >= MONTHLY_CHANGES} />
         ) : (
-          <p className="m-0 px-6 pb-4">
+          <p className="m-0 px-7 pb-6">
             <b className="font-mono text-[30px] leading-[34px] font-semibold tracking-[-.03em] tabular-nums">{used}</b>
             <small className="ml-1.5 text-[13px] text-muted-foreground">{plPlural(used, "zmiana", "zmiany", "zmian").replace(/^\d+\s/, "")} w tym miesiącu, bez limitu</small>
           </p>
         )}
       </div>
       {isFree && used >= MONTHLY_CHANGES && (
-        <p className={`m-0 px-6 py-3.5 text-[13px] leading-5 text-[#52525b] ${LINE}`}>
+        <p className={`m-0 px-7 py-[18px] text-[13px] leading-5 text-[#52525b] ${LINE}`}>
           <b className="font-medium text-foreground">Limit zmian się skończył.</b> Wróci {resetsOn}. Czytanie działa dalej, a zmiany możesz robić w {APP_NAME}.
         </p>
       )}

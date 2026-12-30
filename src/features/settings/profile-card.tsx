@@ -90,14 +90,13 @@ export function ProfileCard({
     >
       {/* The photo has its own save; the initial comes from the saved name */}
       <AvatarRow userId={userId} avatarUrl={avatarUrl} displayName={saved.name} />
-      <div className="grid grid-cols-2 gap-4 border-t border-black/[.07] px-6 pt-4 pb-5">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-[22px] border-t border-black/[.07] px-7 pt-[22px] pb-7">
         {field(FIELDS[0])}
         <div className={FLD}>
           <span className={LBL}>Strefa czasowa</span>
           <Pick
             label="Strefa czasowa"
             width="100%"
-            className="h-9"
             value={value.tz}
             onChange={(tz) => set({ tz })}
             options={timezones.map((t) => ({ value: t.value, label: t.city, hint: t.offset }))}

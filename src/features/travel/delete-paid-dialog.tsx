@@ -31,14 +31,14 @@ export function DeletePaidDialog({ title, name, paidIn, refunded = 0, currency, 
       pending={false}
       onClose={onClose}
       actions={null}
-      className="w-[min(480px,calc(100vw-32px))]"
+      className="w-[min(520px,calc(100vw-32px))]"
     >
       {choices.map((choice) => (
         <button
           key={choice.title}
           type="button"
           onClick={() => onDelete(choice.keep)}
-          className="w-full cursor-pointer rounded-[8px] border border-black/[.07] bg-white px-3.5 py-3 text-left outline-none hover:border-[#c4c4cc] focus-visible:shadow-focus"
+          className="w-full cursor-pointer rounded-[8px] border border-black/[.07] bg-white px-[18px] py-4 text-left outline-none hover:border-[#c4c4cc] focus-visible:shadow-focus"
         >
           <b className="block leading-5 font-medium">{choice.title}</b>
           <span className="mt-px block text-xs leading-4 text-muted-foreground">{choice.hint}</span>

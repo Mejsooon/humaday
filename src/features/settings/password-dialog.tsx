@@ -121,7 +121,7 @@ export function PasswordDialog({
         </Button>
       }
     >
-      <form id={`${id}-f`} onSubmit={(e) => void submit(e)} className="flex flex-col gap-3.5">
+      <form id={`${id}-f`} onSubmit={(e) => void submit(e)} className="flex flex-col gap-[18px]">
         {/* A separate entry in the password manager, not under the account */}
         {texts.username && <input type="text" autoComplete="username" value={texts.username} readOnly hidden aria-hidden="true" tabIndex={-1} />}
         {field(0, texts.current, current, setCurrent, errors.current)}
@@ -132,7 +132,7 @@ export function PasswordDialog({
           setNext,
           errors.next,
           <>
-            <span aria-hidden="true" className="mt-0.5 grid grid-cols-4 gap-1">
+            <span aria-hidden="true" className="mt-1 grid grid-cols-4 gap-1">
               {[0, 1, 2, 3].map((i) => (
                 <i key={i} className="h-1 rounded-[2px] transition-colors duration-300" style={{ background: next && i < Math.max(1, score) ? COLORS[Math.max(1, score)] : COLORS[0] }} />
               ))}

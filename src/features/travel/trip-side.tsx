@@ -64,7 +64,7 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
         emptyReason={bookings.length ? undefined : "Pojawią się po dodaniu lotu, noclegu albo biletu"}
         title={<b>Rezerwacje</b>}
         ask={{ detail: `${plPlural(bookings.length, "rezerwacja", "rezerwacje", "rezerwacji")} za ${money(budget.bookings)}, do opłacenia ${money(budget.due)}` }}
-        className="w-[560px]"
+        className="w-[600px]"
       >
         <BookingsPanel
           page={page}
@@ -84,7 +84,7 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
         title={<b>Budżet</b>}
         side={<span className="kk-13">{`z ${money(trip.budget)}`}</span>}
         ask={{ detail: `wydane ${money(budget.paid)}, zaplanowane ${money(budget.planned)} z ${money(trip.budget)}` }}
-        className="w-[400px]"
+        className="w-[440px]"
       >
         <BudgetPanel page={page} save={save} fields={expense} setFields={setExpense} />
       </HeadingPanel>
@@ -104,7 +104,7 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
           </button>
         }
         ask={{ detail: `spakowane ${packed} z ${items.length}` }}
-        className="w-[400px]"
+        className="w-[440px]"
       >
         <PackingPanel page={page} save={save} onEdit={onEdit} newItem={newItem} setNewItem={setNewItem} />
       </HeadingPanel>

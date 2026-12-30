@@ -94,13 +94,13 @@ export function AccountCard({
         )}
       </Row>
       {emailConfirmed && (
-        <p role="status" className="m-0 border-t border-black/[.07] px-6 py-2.5 text-[13px] text-[#2f5239]">
+        <p role="status" className="m-0 border-t border-black/[.07] px-7 py-3.5 text-[13px] text-[#2f5239]">
           {newEmail ? "Link potwierdzony. Kliknij jeszcze link na drugim adresie." : "Link potwierdzony."}
         </p>
       )}
       {editing && (
         <form
-          className="flex flex-col gap-2.5 rounded-b-[12px] border-t border-black/[.07] bg-[#fcfcfb] px-6 py-4"
+          className="flex flex-col gap-4 rounded-b-[12px] border-t border-black/[.07] bg-[#fcfcfb] px-7 py-[22px]"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -135,11 +135,11 @@ export function AccountCard({
           {hasGoogle && (
             <p className="m-0 text-[13px] text-[#52525b]">Po zmianie logowanie przez Google z obecnym adresem przestanie działać. Zalogujesz się nowym adresem i hasłem.</p>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2.5">
             <Button type="button" variant="outline" className={BTN_S} onClick={close}>
               Anuluj
             </Button>
-            <Button type="submit" size="sm" className="text-[13.5px]" disabled={sending}>
+            <Button type="submit" disabled={sending}>
               Wyślij link potwierdzający
             </Button>
           </div>

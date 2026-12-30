@@ -18,7 +18,6 @@ import { useMemoryChanges, type ShownThing } from "./use-memory-changes";
 
 type Clock = Pick<ChatClock, "timezone" | "today">;
 const KIND_NAMES = { plain: "zwyczaj", goal: "cel", difficulty: "trudność", preference: "upodobanie", mood: "samopoczucie" };
-const GHOST = "h-8 px-3 text-[13.5px]";
 
 const ORIGINS = { settings: "wpisany w Ustawieniach", habit: "wpisany przy nawyku", project: "wpisany przy projekcie", onboarding: "z pierwszych pytań" };
 
@@ -53,7 +52,7 @@ function MemoryItem({ memory, isForgotten, clock, onEdit, onForget, onRestore }:
 
   if (draft !== null && !isForgotten) {
     return (
-      <form onSubmit={save} aria-busy={pending} className="flex min-h-14 items-center gap-4 border-t border-black/[.07] px-6 py-2">
+      <form onSubmit={save} aria-busy={pending} className="flex min-h-[72px] items-center gap-5 border-t border-black/[.07] px-7 py-3.5">
         <Input
           autoFocus
           aria-label="Popraw zapamiętaną rzecz"
@@ -64,13 +63,13 @@ function MemoryItem({ memory, isForgotten, clock, onEdit, onForget, onRestore }:
           onKeyDown={(e) => {
             if (e.key === "Escape" && !pending) stop();
           }}
-          className="h-8 min-w-0 flex-1 rounded-[6px] border-black/10 bg-white px-2.5 text-[13.5px] shadow-xs md:text-[13.5px]"
+          className="min-w-0 flex-1 rounded-[6px] border-black/10 bg-white px-2.5 text-[13.5px] shadow-xs md:text-[13.5px]"
         />
-        <div className="flex flex-none items-center gap-2">
-          <Button type="button" variant="ghost" className={GHOST} disabled={pending} onClick={stop}>
+        <div className="flex flex-none items-center gap-2.5">
+          <Button type="button" variant="ghost" disabled={pending} onClick={stop}>
             Anuluj
           </Button>
-          <Button type="submit" className={GHOST} aria-disabled={pending}>
+          <Button type="submit" aria-disabled={pending}>
             Zapisz
           </Button>
         </div>
@@ -83,7 +82,7 @@ function MemoryItem({ memory, isForgotten, clock, onEdit, onForget, onRestore }:
       description={isForgotten ? "zapomniane · możesz cofnąć do wyjścia z Ustawień" : `${KIND_NAMES[memory.kind ?? "plain"]} · ${sourceOf(memory, clock)}${memory.kind === "mood" ? ` · po ${MOOD_DAYS} dniach przestaję z tego korzystać` : ""}`}
     >
       {!isForgotten && (
-        <Button key="edit" ref={editRef} variant="ghost" className={GHOST} aria-label={`Popraw: ${text}`} onClick={() => setDraft(text)}>
+        <Button key="edit" ref={editRef} variant="ghost" aria-label={`Popraw: ${text}`} onClick={() => setDraft(text)}>
           Popraw
         </Button>
       )}

@@ -59,7 +59,7 @@ export function AreaForm({
   }
 
   return (
-    <div className="flex flex-none flex-col gap-2.5 rounded-[8px] border border-black/[.07] bg-[#fafaf8] p-3">
+    <div className="flex flex-none flex-col gap-3.5 rounded-[8px] border border-black/[.07] bg-[#fafaf8] p-4">
       <div className={FLD}>
         <label htmlFor="ar-n" className={LABEL}>
           {area ? "Nazwa obszaru" : "Nowy obszar"}
@@ -89,10 +89,10 @@ export function AreaForm({
         )}
       </div>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" className="border-black/10 bg-white text-[13.5px]" disabled={pending} onClick={onCancel}>
+        <Button size="sm" variant="outline" className="border-black/10 bg-white px-3.5" disabled={pending} onClick={onCancel}>
           Anuluj
         </Button>
-        <Button size="sm" className="text-[13.5px]" disabled={pending} onClick={() => void save()}>
+        <Button size="sm" className="px-3.5" disabled={pending} onClick={() => void save()}>
           {area ? "Zapisz" : "Dodaj"}
         </Button>
       </div>
@@ -121,9 +121,9 @@ export function AreaField({
   return (
     <div className={FLD}>
       <span className={LABEL}>Obszar</span>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {/* contents: "+ Nowy" wraps together with the areas */}
-        <ToggleGroup type="single" aria-label="Obszar projektu" value={value} onValueChange={(v) => v && onChange(v)} spacing={1.5} className="contents">
+        <ToggleGroup type="single" aria-label="Obszar projektu" value={value} onValueChange={(v) => v && onChange(v)} spacing={2} className="contents">
           {list.map((a) => (
             <ToggleGroupItem key={a.id} value={a.id} className={cn(DIALOG_CHIP, "max-w-full")}>
               <span className="truncate">{a.name}</span>

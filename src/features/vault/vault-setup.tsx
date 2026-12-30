@@ -63,7 +63,7 @@ export function VaultSetup({ onCancel }: { onCancel?: () => void }) {
   }
 
   return (
-    <form role="dialog" aria-labelledby={`${id}-t`} onSubmit={(e) => void submit(e)} className={cn(CARD, "mx-auto max-w-[480px]")}>
+    <form role="dialog" aria-labelledby={`${id}-t`} onSubmit={(e) => void submit(e)} className={cn(CARD, "mx-auto max-w-[520px]")}>
       {/* A hidden user name: a password manager saves the master password under a separate entry, not under the account */}
       <input type="text" autoComplete="username" value="Sejf rhytm (hasło główne)" readOnly hidden aria-hidden="true" tabIndex={-1} />
       <div>
@@ -73,12 +73,12 @@ export function VaultSetup({ onCancel }: { onCancel?: () => void }) {
         </h2>
       </div>
       <p className={CARD_TEXT}>Szyfruje hasła i notatki w tej przeglądarce. Nie znamy go i nie widzimy Twoich sekretów.</p>
-      <div className="flex flex-col gap-0.5 rounded-[6px] border border-[#fbd9bd] bg-[#fff7ed] px-3 py-2.5 text-[#7c2d12]">
+      <div className="flex flex-col gap-0.5 rounded-[6px] border border-[#fbd9bd] bg-[#fff7ed] px-4 py-3.5 text-[#7c2d12]">
         <b className="text-[13px] leading-[18px]">Użyj innego hasła niż do konta.</b>
         <span className="text-xs leading-4">Zapomnianego hasła głównego nie da się odzyskać — można tylko zresetować sejf i stracić zapisane hasła.</span>
       </div>
       <div className={FLD}>
-        <label htmlFor={`${id}-password`} className={LBL}>
+        <label htmlFor={`${id}-password`} className={cn(LBL, "leading-5")}>
           Hasło główne
         </label>
         <Input
@@ -92,7 +92,7 @@ export function VaultSetup({ onCancel }: { onCancel?: () => void }) {
           onChange={(e) => setForm({ ...form, password: e.target.value })}
           className={cn(INPUT, "font-sans")}
         />
-        <div className="mt-0.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5">
+        <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5">
           <Progress
             aria-hidden="true"
             value={strength * 25}
@@ -109,7 +109,7 @@ export function VaultSetup({ onCancel }: { onCancel?: () => void }) {
         </div>
       </div>
       <div className={FLD}>
-        <label htmlFor={`${id}-repeat`} className={LBL}>
+        <label htmlFor={`${id}-repeat`} className={cn(LBL, "leading-5")}>
           Powtórz hasło
         </label>
         <Input
@@ -137,7 +137,7 @@ export function VaultSetup({ onCancel }: { onCancel?: () => void }) {
           </li>
         ))}
       </ul>
-      <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-[18px]">
+      <label className="flex cursor-pointer items-start gap-2.5 py-2 text-[13px] leading-[18px]">
         <Checkbox
           checked={consent}
           aria-invalid={tried && !consent}

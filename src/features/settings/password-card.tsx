@@ -56,7 +56,7 @@ export function PasswordCard({ hasPassword, email }: { hasPassword: boolean; ema
               Wyślij link
             </Button>
           </Row>
-          <div className="px-6 [&:not(:empty)]:pb-3">
+          <div className="px-7 [&:not(:empty)]:pb-3.5">
             <TurnstileWidget resetKey={attempts} />
           </div>
           {linkResult && <Foot text={linkResult.text} tone={linkResult.ok ? "ok" : "bad"} />}
