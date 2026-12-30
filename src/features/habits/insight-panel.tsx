@@ -12,7 +12,6 @@ import type { Habit } from "./model";
 import { inText } from "./overview-model";
 import { formatDuration } from "./text";
 
-const BUTTON = "h-8 px-3 text-[13.5px]";
 const nightsText = (n: number) => plPlural(n, "noc", "noce", "nocy");
 
 export function InsightPanel({
@@ -48,7 +47,7 @@ export function InsightPanel({
   return (
     <HeadingPanel
       label="Wniosek"
-      className="w-[400px]"
+      className="w-[440px]"
       title={
         <>
           <b>Wniosek</b> · {nightsText(nights)}
@@ -76,7 +75,7 @@ function InsightContent({
   const { habit, withMin, withoutMin, withN, withoutN } = insight;
   const widths = insightBars(goalMin, withMin, withoutMin);
   return (
-    <div className="flex flex-col gap-3 px-5 pt-[18px] pb-5">
+    <div className="flex flex-col gap-4 px-6 pt-[22px] pb-6">
       {(
         [
           [`Z „${habit.name}”`, withMin, widths.with, "bg-[#3f7350]"],
@@ -94,18 +93,18 @@ function InsightContent({
         </div>
       ))}
       <p className="m-0 text-sm leading-5 break-words text-[#3f3f46]">{sentence}</p>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {habit.remindAt !== remindAt && (
-          <HeadingPanelButton className={cn(BUTTON, "shadow-none")} onClick={() => onRemind(habit)}>
+          <HeadingPanelButton className="px-3.5 shadow-none" onClick={() => onRemind(habit)}>
             {`Przypomnij o ${formatClockTime(Number(remindAt.slice(0, 2)), Number(remindAt.slice(3, 5)), clock)}`}
           </HeadingPanelButton>
         )}
-        <Button variant="ghost" aria-expanded={isWhyOpen} className={cn(BUTTON, "hover:bg-black/[.04]")} onClick={() => setIsWhyOpen(!isWhyOpen)}>
+        <Button variant="ghost" aria-expanded={isWhyOpen} className="px-3.5 hover:bg-black/[.04]" onClick={() => setIsWhyOpen(!isWhyOpen)}>
           Skąd to wiem?
         </Button>
       </div>
       {isWhyOpen && (
-        <p className="m-0 border-t border-black/[.07] pt-3 text-sm leading-5 text-[#3f3f46]">
+        <p className="m-0 border-t border-black/[.07] pt-4 text-sm leading-5 text-[#3f3f46]">
           {`${nightsText(withN + withoutN)} z ostatniego miesiąca: ${withN} z odhaczonym nawykiem (średnio ${formatDuration(withMin)} h) i ${withoutN} bez niego (${formatDuration(withoutMin)} h). Liczymy noce z wpisem snu, a nawyk liczy się, gdy był odhaczony tego wieczoru.`}
         </p>
       )}

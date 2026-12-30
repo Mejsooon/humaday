@@ -306,7 +306,8 @@ describe("BlockDialog", () => {
     renderUi("edit", { ...NEW_BLOCK, title: "X", note: "old", blockId: "b1", occurrenceDate: "2026-11-17" });
     await userEvent.type(screen.getByLabelText(/Notatka/), "!");
     await openMoreOptions();
-    expect(screen.queryByLabelText(/Notatka/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /Notatka/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Przypomnienie" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
     expect(changeOccurrence).toHaveBeenCalledWith(expect.objectContaining({ patch: { note: "old!" } }));
   });

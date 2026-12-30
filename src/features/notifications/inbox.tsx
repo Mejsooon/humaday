@@ -147,7 +147,7 @@ function ShellBell() {
         setOpen(o);
         if (o) void load();
       }}
-      width={410}
+      width={432}
       // The mockup (CMPanelNotif): the panel hangs under the bell and reaches 50 px past its right edge
       align="end"
       alignOffset={-50}
@@ -159,7 +159,7 @@ function ShellBell() {
           aria-label={name}
           title="Powiadomienia"
           className={cn(
-            "relative grid size-[34px] flex-none cursor-pointer place-items-center rounded-[8px] border-0 p-0 outline-none focus-visible:shadow-focus",
+            "relative grid size-10 flex-none cursor-pointer place-items-center rounded-[8px] border-0 p-0 outline-none focus-visible:shadow-focus",
             open
               ? "bg-black/[.06] text-foreground"
               : "bg-transparent text-muted-foreground hover:bg-black/[.04] hover:text-foreground",
@@ -169,13 +169,13 @@ function ShellBell() {
           {unreadCount > 0 && (
             <span
               aria-hidden="true"
-              className="absolute top-[7px] right-[8px] size-[7px] rounded-full bg-[#c2410c] shadow-[0_0_0_2px_#fff]"
+              className="absolute top-[9px] right-[10px] size-[7px] rounded-full bg-[#c2410c] shadow-[0_0_0_2px_#fff]"
             />
           )}
         </button>
       }
     >
-      <header className="flex flex-none items-center justify-between gap-2 px-4 pt-3.5 pb-2">
+      <header className="flex flex-none items-center justify-between gap-2 px-5 pt-[18px] pb-3">
         <h2 className="m-0 text-[15px] font-medium">Powiadomienia</h2>
         {unreadCount > 0 && (
           <button
@@ -188,7 +188,7 @@ function ShellBell() {
         )}
       </header>
       <Tabs value={unreadOnly ? "unread" : "all"} onValueChange={(v) => setUnreadOnly(v === "unread")} className="flex-none gap-0">
-        <TabsList aria-label="Filtr powiadomień" className="mx-4 h-8 w-auto gap-0 overflow-hidden rounded-[6px] border border-input bg-white p-0 shadow-xs group-data-[orientation=horizontal]/tabs:h-8">
+        <TabsList aria-label="Filtr powiadomień" className="mx-5 w-auto gap-0 overflow-hidden rounded-[6px] border border-input bg-white p-0 shadow-xs">
           {[
             ["all", "Wszystkie"],
             ["unread", "Nieprzeczytane"],
@@ -196,7 +196,7 @@ function ShellBell() {
             <TabsTrigger
               key={value}
               value={value}
-              className="h-8 rounded-none border-0 border-l border-input px-3 text-sm text-muted-foreground first:border-l-0 data-[state=active]:bg-black/[.06] data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:bg-black/[.06]"
+              className="h-full rounded-none border-0 border-l border-input px-3.5 text-sm text-muted-foreground first:border-l-0 data-[state=active]:bg-black/[.06] data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:bg-black/[.06]"
             >
               {label}
               {value === "unread" && unreadCount > 0 && (
@@ -208,10 +208,10 @@ function ShellBell() {
           ))}
         </TabsList>
       </Tabs>
-      <div className="max-h-[520px] min-h-0 flex-1 overflow-y-auto px-2 pt-1.5 pb-2">
+      <div className="max-h-[600px] min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-3">
         {groups.map(([group, list]) => (
           <React.Fragment key={group}>
-            <div className="px-2 pt-2.5 pb-1 font-mono text-xs tracking-[.07em] text-muted-foreground uppercase">{group}</div>
+            <div className="px-2 pt-3.5 pb-1.5 font-mono text-xs tracking-[.07em] text-muted-foreground uppercase">{group}</div>
             {list.map((item) => {
               const { Icon, className } = iconOfKind(item.kind);
               return (
@@ -220,11 +220,11 @@ function ShellBell() {
                   type="button"
                   onClick={() => openItem(item)}
                   className={cn(
-                    "flex w-full cursor-pointer items-center gap-3 rounded-[6px] border-0 py-2.5 pr-2.5 pl-2 text-left text-sm text-foreground outline-none hover:bg-black/[.04] focus-visible:bg-black/[.04]",
+                    "flex w-full cursor-pointer items-center gap-3.5 rounded-[6px] border-0 py-3.5 pr-3 pl-2 text-left text-sm text-foreground outline-none hover:bg-black/[.04] focus-visible:bg-black/[.04]",
                     item.read ? "bg-transparent" : "bg-[rgba(208,104,42,.04)]",
                   )}
                 >
-                  <span aria-hidden="true" className={cn("grid size-8 flex-none place-items-center rounded-[6px]", className)}>
+                  <span aria-hidden="true" className={cn("grid size-9 flex-none place-items-center rounded-[6px]", className)}>
                     <Icon size={16} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -266,7 +266,7 @@ function ShellBell() {
             </p>
           ))}
       </div>
-      <footer className="flex flex-none items-center justify-between gap-2 border-t border-border bg-black/[.02] py-2 pr-2 pl-4">
+      <footer className="flex flex-none items-center justify-between gap-2 border-t border-border bg-black/[.02] py-3 pr-3 pl-5">
         <span className="text-xs text-muted-foreground">Starsze niż 30 dni znikają same.</span>
         <Button asChild variant="ghost" size="xs">
           <Link href="/ustawienia/powiadomienia" onClick={() => setOpen(false)}>

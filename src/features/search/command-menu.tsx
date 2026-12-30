@@ -239,7 +239,7 @@ function SearchPanel({ modules, initialScope, close }: { modules: AccountModule[
 
   return (
     <>
-      <div className="flex flex-none items-center gap-2.5 border-b border-black/[.07] px-4 py-3.5">
+      <div className="flex flex-none items-center gap-3 border-b border-black/[.07] px-[22px] py-5">
         <Search size={18} aria-hidden="true" className="flex-none text-[#52525b]" />
         <input
           type="text"
@@ -260,7 +260,7 @@ function SearchPanel({ modules, initialScope, close }: { modules: AccountModule[
         />
         <Kbd className={KBD}>esc</Kbd>
       </div>
-      <div role="group" aria-label="Zakres" className="flex flex-none flex-wrap gap-1.5 px-3 pt-2.5 pb-1">
+      <div role="group" aria-label="Zakres" className="flex flex-none flex-wrap gap-2 px-5 pt-4 pb-1.5">
         {SCOPES.filter(([key]) => (health || (key !== "sport" && key !== "food")) && (!SCOPE_MODULES[key] || modules.includes(SCOPE_MODULES[key]))).map(([key, name]) => {
           const count = key === "all" ? all.length : all.filter((item) => item.scope === key).length;
           const pressed = key === scope;
@@ -276,7 +276,7 @@ function SearchPanel({ modules, initialScope, close }: { modules: AccountModule[
                 setSelected(0);
               }}
               className={cn(
-                "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium",
+                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-3.5 text-[13px] font-medium",
                 pressed ? "border-selected bg-selected text-selected-foreground" : "border-black/10 bg-white text-[#3f3f46]",
               )}
             >
@@ -307,13 +307,13 @@ function SearchPanel({ modules, initialScope, close }: { modules: AccountModule[
           </span>
         </div>
       )}
-      <div id={listId} role="listbox" aria-label="Wyniki" aria-busy={waiting} className="max-h-[440px] min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-2">
+      <div id={listId} role="listbox" aria-label="Wyniki" aria-busy={waiting} className="max-h-[540px] min-h-0 flex-1 overflow-y-auto px-3 pt-1.5 pb-3">
         {items.map((item, i) => {
           const [group, symbol, color] = GROUPS[item.scope];
           return (
             <React.Fragment key={`${i}|${item.scope}|${item.title}`}>
               {items[i - 1]?.scope !== item.scope && (
-                <div role="presentation" className="flex items-center gap-1.5 px-2 pt-2.5 pb-1 font-mono text-xs tracking-[.07em] text-muted-foreground uppercase">
+                <div role="presentation" className="flex items-center gap-1.5 px-2.5 pt-3.5 pb-1.5 font-mono text-xs tracking-[.07em] text-muted-foreground uppercase">
                   {group}
                   <span className="text-muted-foreground tabular-nums">{groupCounts.get(item.scope)}</span>
                 </div>
@@ -324,9 +324,9 @@ function SearchPanel({ modules, initialScope, close }: { modules: AccountModule[
                 aria-selected={i === activeIndex}
                 onMouseMove={() => setSelected(i)}
                 onClick={() => openItem(item)}
-                className={cn("flex cursor-pointer items-center gap-3 rounded-md p-2 hover:bg-black/[.04]", i === activeIndex && "bg-black/[.04]")}
+                className={cn("flex cursor-pointer items-center gap-3.5 rounded-md px-2.5 py-3 hover:bg-black/[.04]", i === activeIndex && "bg-black/[.04]")}
               >
-                <span aria-hidden="true" className={cn("grid size-[30px] flex-none place-items-center rounded-md text-[13px] font-bold", color)}>
+                <span aria-hidden="true" className={cn("grid size-[34px] flex-none place-items-center rounded-md text-[13px] font-bold", color)}>
                   {symbol || Array.from(item.title)[0]?.toLocaleUpperCase("pl")}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -339,7 +339,7 @@ function SearchPanel({ modules, initialScope, close }: { modules: AccountModule[
           );
         })}
       </div>
-      <div className="flex flex-none items-center gap-3.5 border-t border-black/[.07] bg-black/[.02] px-3.5 py-2.5 font-mono text-xs text-muted-foreground">
+      <div className="flex flex-none items-center gap-[18px] border-t border-black/[.07] bg-black/[.02] px-[22px] py-3.5 font-mono text-xs text-muted-foreground">
         <span>
           <Kbd className={cn(KBD, "mr-[3px]")}>↑</Kbd>
           <Kbd className={cn(KBD, "mr-[3px]")}>↓</Kbd> wybierz

@@ -151,13 +151,13 @@ export function MonthGrid({
             <span
               key={day}
               data-testid="weekday-name"
-              className="px-3 py-2.5 text-xs font-medium text-muted-foreground"
+              className="px-3 py-3.5 text-xs font-medium text-muted-foreground"
             >
               {WEEKDAYS_SHORT[weekdayOf(day)]}
             </span>
           ))}
         </div>
-        <div className="grid grid-cols-7 auto-rows-[minmax(132px,auto)]" style={gridStyle}>
+        <div className="grid grid-cols-7 auto-rows-[minmax(168px,auto)]" style={gridStyle}>
           {days.map((day, i) => {
             const [, m, d] = day.split("-").map(Number);
             const inThisMonth = m - 1 === month0;
@@ -182,7 +182,7 @@ export function MonthGrid({
               {weekNumbers && i % 7 === 0 && (
                 <span
                   data-testid={`week-number-${day}`}
-                  className="border-b border-[#f0f0f2] pt-2.5 text-center text-xs text-muted-foreground tabular-nums"
+                  className="border-b border-[#f0f0f2] pt-3.5 text-center text-xs text-muted-foreground tabular-nums"
                 >
                   {isoWeekNumber(days[i + 3])}
                 </span>
@@ -202,14 +202,14 @@ export function MonthGrid({
                     return;
                   onDayClick(day, e.currentTarget);
                 }}
-                className={`group relative flex min-w-0 cursor-pointer flex-col gap-[3px] border-b border-[#f0f0f2] px-1.5 pt-1.5 pb-2 ${i % 7 < 6 ? "border-r" : ""} ${!inThisMonth ? "bg-[#fafafa]" : Math.floor(i / 7) === todayRow ? "bg-[#fcfdfc]" : ""} ${i === 35 && !weekNumbers ? "rounded-bl-[14px]" : ""} ${i === 41 ? "rounded-br-[14px]" : ""} ${activeDay === day ? "ring-2 ring-ring ring-inset" : ""}`}
+                className={`group relative flex min-w-0 cursor-pointer flex-col gap-1 border-b border-[#f0f0f2] px-1.5 pt-2 pb-2.5 ${i % 7 < 6 ? "border-r" : ""} ${!inThisMonth ? "bg-[#fafafa]" : Math.floor(i / 7) === todayRow ? "bg-[#fcfdfc]" : ""} ${i === 35 && !weekNumbers ? "rounded-bl-[14px]" : ""} ${i === 41 ? "rounded-br-[14px]" : ""} ${activeDay === day ? "ring-2 ring-ring ring-inset" : ""}`}
               >
                 <Link
                   href={`/kalendarz?widok=dzien&data=${day}`}
                   data-testid={`day-number-${day}`}
                   aria-label={`Pokaż dzień ${longDate}`}
                   onClick={onMoreClick}
-                  className={`mb-0.5 grid h-6 min-w-6 place-items-center self-start rounded-full px-1 text-xs font-semibold tabular-nums no-underline outline-none focus-visible:shadow-focus ${
+                  className={`mb-0.5 grid h-7 min-w-7 place-items-center self-start rounded-full px-1 text-[13px] font-semibold tabular-nums no-underline outline-none focus-visible:shadow-focus ${
                     day === today
                       ? "bg-[#18181b] text-white"
                       : `hover:bg-[#f4f4f5] ${inThisMonth ? "text-[#18181b]" : "text-muted-foreground"}`
@@ -225,7 +225,7 @@ export function MonthGrid({
                       e.currentTarget.closest<HTMLElement>("[data-day]");
                     if (cell) onDayClick(day, cell);
                   }}
-                  className="absolute top-1.5 right-1.5 flex size-[22px] after:absolute after:-inset-[3px] cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent text-muted-foreground opacity-0 outline-none group-hover:bg-active group-hover:opacity-100 focus-visible:bg-active focus-visible:opacity-100 focus-visible:shadow-focus"
+                  className="absolute top-2 right-2 flex size-7 after:absolute after:-inset-1.5 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent text-muted-foreground opacity-0 outline-none group-hover:bg-active group-hover:opacity-100 focus-visible:bg-active focus-visible:opacity-100 focus-visible:shadow-focus"
                 >
                   <Plus className="size-3.5" aria-hidden="true" />
                 </button>
@@ -234,7 +234,7 @@ export function MonthGrid({
                     data-testid={`day-summary-${day}`}
                     title={`Zrobione ${summary.done} z ${summary.total} bloków`}
                     aria-label={`Zrobione ${summary.done} z ${summary.total} bloków`}
-                    className={`absolute top-[9px] right-2 font-mono text-xs font-medium tabular-nums ${summary.done === summary.total ? "text-[#2f5239]" : "text-muted-foreground"}`}
+                    className={`absolute top-[13px] right-3 font-mono text-xs font-medium tabular-nums ${summary.done === summary.total ? "text-[#2f5239]" : "text-muted-foreground"}`}
                   >
                     {`${summary.done}/${summary.total}`}
                   </span>
@@ -248,7 +248,7 @@ export function MonthGrid({
                       {...weekLinkProps(day, e.key)}
                       title={e.title}
                       aria-label={isBar ? `Wyjazd ${e.title}, ${longDate}` : `${e.title}, ${longDate}`}
-                      className="box-border flex h-[22px] w-full min-w-0 flex-none items-center rounded-[4px] px-2 text-xs font-medium no-underline outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="box-border flex h-7 w-full min-w-0 flex-none items-center rounded-[4px] px-2 text-xs font-medium no-underline outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       style={isBar ? { background: TRIP_COLOR, color: "#fff" } : { background: color.background, color: color.text }}
                     >
                       <span className="min-w-0 truncate">
@@ -268,7 +268,7 @@ export function MonthGrid({
                       aria-haspopup="dialog"
                       title={`Termin kursu ${t.courseTitle} — tylko podgląd`}
                       onClick={(e) => onTermClick?.(t, e.currentTarget)}
-                      className="box-border flex h-[22px] w-full min-w-0 flex-none cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#fdf6dc] px-2 text-left text-xs font-medium whitespace-nowrap text-[#7a5a06] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="box-border flex h-7 w-full min-w-0 flex-none cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#fdf6dc] px-2 text-left text-xs font-medium whitespace-nowrap text-[#7a5a06] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       style={{ boxShadow: open ? "0 0 0 2px rgba(122,90,6,.3)" : undefined }}
                     >
                       <Flag size={12} aria-hidden="true" className="flex-none" />
@@ -288,7 +288,7 @@ export function MonthGrid({
                       aria-haspopup="dialog"
                       title={p.title}
                       onClick={(e) => onPageDateClick?.(p, e.currentTarget)}
-                      className="box-border flex h-[22px] w-full min-w-0 flex-none cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#eef2fd] px-2 text-left text-xs font-medium whitespace-nowrap text-[#2643a8] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="box-border flex h-7 w-full min-w-0 flex-none cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#eef2fd] px-2 text-left text-xs font-medium whitespace-nowrap text-[#2643a8] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       style={{ boxShadow: open ? "0 0 0 2px rgba(38,67,168,.3)" : undefined }}
                     >
                       <Table2 size={12} aria-hidden="true" className="flex-none" />
@@ -307,7 +307,7 @@ export function MonthGrid({
                       aria-haspopup="dialog"
                       title={`Odnowienie ze strony ${r.pageTitle} — tylko podgląd`}
                       onClick={(e) => onRenewalClick?.(r, e.currentTarget)}
-                      className="box-border flex h-[22px] w-full min-w-0 flex-none cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#f4f4f5] px-2 text-left text-xs font-medium whitespace-nowrap text-[#3f3f46] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="box-border flex h-7 w-full min-w-0 flex-none cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#f4f4f5] px-2 text-left text-xs font-medium whitespace-nowrap text-[#3f3f46] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       style={{ boxShadow: open ? "0 0 0 2px rgba(63,63,70,.3)" : undefined }}
                     >
                       <CreditCard size={11} aria-hidden="true" className="flex-none" />
@@ -331,7 +331,7 @@ export function MonthGrid({
                         {...weekLinkProps(day, tripEntry.key)}
                         title={`${start} ${tripEntry.title}`}
                         aria-label={`${tripEntry.title}, ${WEEKDAYS[weekdayOf(day)]} ${longDate} ${isSkipped ? timeRange(tripEntry.startMin, tripEntry.durationMin) : tripEntry.time}, ${isSkipped ? "Pominięty" : "Wyjazd"}`}
-                        className={`box-border flex h-[22px] w-full min-w-0 flex-none items-center gap-1.5 rounded-[4px] px-1.5 text-xs font-medium no-underline outline-none transition-shadow duration-150 hover:shadow-[0_2px_8px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring${isSkipped ? " opacity-60" : ""}`}
+                        className={`box-border flex h-7 w-full min-w-0 flex-none items-center gap-1.5 rounded-[4px] px-1.5 text-xs font-medium no-underline outline-none transition-shadow duration-150 hover:shadow-[0_2px_8px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring${isSkipped ? " opacity-60" : ""}`}
                         style={{ background: isSkipped ? "#fff" : color.background, border: `1px ${isSkipped ? "dashed" : "solid"} ${color.border}`, color: color.text }}
                       >
                         <span aria-hidden="true" className="size-[7px] flex-none rounded-full" style={{ background: baseColor }} />
@@ -358,7 +358,7 @@ export function MonthGrid({
                         title={`${formatClockTime(Math.floor(i.startMin / 60), i.startMin % 60, clock)} ${i.title}`}
                         aria-label={`${i.title}, ${WEEKDAYS[weekdayOf(day)]} ${longDate} ${timeRange(i.startMin, i.durationMin)}, ${SPORT_STATUS_LABEL[workoutStatus]}, trening`}
                         style={{ border: `1px dashed ${isMissed ? "#a1a1aa" : SPORT_COLOR}`, color: isMissed ? "#52525b" : color.text }}
-                        className={`box-border flex h-[22px] w-full min-w-0 flex-none items-center gap-1.5 rounded-[4px] bg-background px-1.5 text-left text-xs font-medium no-underline outline-none transition-shadow duration-150 hover:shadow-[0_2px_8px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${workoutStatus === "done" || isMissed ? "opacity-[.82]" : ""}`}
+                        className={`box-border flex h-7 w-full min-w-0 flex-none items-center gap-1.5 rounded-[4px] bg-background px-1.5 text-left text-xs font-medium no-underline outline-none transition-shadow duration-150 hover:shadow-[0_2px_8px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${workoutStatus === "done" || isMissed ? "opacity-[.82]" : ""}`}
                       >
                         {isMissed ? (
                           <span aria-hidden="true" className="flex-none text-xs leading-none font-semibold text-[#b42318]">×</span>
@@ -403,7 +403,7 @@ export function MonthGrid({
                         color: color.text,
                         boxShadow: isSelected ? "0 0 0 2px #18181b" : undefined,
                       }}
-                      className={`box-border flex h-[22px] w-full min-w-0 flex-none cursor-pointer items-center gap-1.5 rounded-[4px] px-1.5 text-left text-xs font-medium outline-none transition-shadow duration-150 hover:shadow-[0_2px_8px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${status === "done" || status === "partial" ? "opacity-[.82]" : ""}`}
+                      className={`box-border flex h-7 w-full min-w-0 flex-none cursor-pointer items-center gap-1.5 rounded-[4px] px-1.5 text-left text-xs font-medium outline-none transition-shadow duration-150 hover:shadow-[0_2px_8px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${status === "done" || status === "partial" ? "opacity-[.82]" : ""}`}
                     >
                       {mark ? (
                         <span aria-hidden="true" className={`w-2.5 flex-none text-center text-xs leading-none font-bold ${status === "partial" ? "text-[#8a6a1f]" : mark === "✓" ? "text-[#2f5239]" : "text-[#b42318]"}`}>
@@ -427,7 +427,7 @@ export function MonthGrid({
                   <Link
                     href={`/kalendarz?widok=dzien&data=${day}`}
                     onClick={onMoreClick}
-                    className="self-start rounded-[6px] px-1.5 text-xs font-medium text-[#52525b] no-underline outline-none hover:bg-[#f4f4f5] hover:text-[#18181b] focus-visible:shadow-focus"
+                    className="flex h-7 items-center self-start rounded-[6px] px-2 text-xs font-medium text-[#52525b] no-underline outline-none hover:bg-[#f4f4f5] hover:text-[#18181b] focus-visible:shadow-focus"
                   >
                     {`+${moreCount} więcej`}
                   </Link>

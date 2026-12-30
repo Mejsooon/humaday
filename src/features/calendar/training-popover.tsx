@@ -33,7 +33,7 @@ const STATUS_CLASS: Record<SportStatus, string> = {
   planned: "bg-[#f4f4f5] text-[#52525b]",
 };
 const KIND = { run: "Bieg", gym: "Siłownia", other: "Inna aktywność" };
-const BUTTON = "h-[30px] gap-1.5 rounded-[8px] px-2.5 text-[13px]";
+const BUTTON = "gap-1.5 rounded-[8px] px-3.5";
 
 export function TrainingPopover({
   item,
@@ -101,14 +101,14 @@ export function TrainingPopover({
           // A click on another entry has already opened the next popover: returning the focus would close it at once
           if (connectedAnchor.isConnected && !document.querySelector("[data-slot=popover-content]")) connectedAnchor.focus();
         }}
-        className="relative flex max-h-(--radix-popover-content-available-height) w-[344px] flex-col overflow-y-auto rounded-[8px] border-black/[.07] p-3.5 text-sm shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]"
+        className="relative flex max-h-(--radix-popover-content-available-height) w-[384px] flex-col overflow-y-auto rounded-[8px] border-black/[.07] p-5 text-sm shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]"
       >
         <Button
           variant="ghost"
-          size="icon-xs"
+          size="icon-sm"
           aria-label="Zamknij"
           onClick={onClose}
-          className="absolute top-2.5 right-2.5 size-[26px] rounded-[6px] text-[#52525b] hover:bg-[#f4f4f5]"
+          className="absolute top-3 right-3 rounded-[6px] text-[#52525b] hover:bg-[#f4f4f5]"
         >
           <X className="size-3.5" aria-hidden="true" />
         </Button>
@@ -119,19 +119,19 @@ export function TrainingPopover({
           <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
           Trening
         </Badge>
-        <h3 className="mt-1.5 mb-0.5 pr-7 text-base leading-[22px] font-semibold break-words">
+        <h3 className="mt-2.5 mb-1 pr-7 text-base leading-[22px] font-semibold break-words">
           {item.title}
         </h3>
         <span className="text-[13px] leading-[18px] text-[#52525b] tabular-nums">
           {whenText}
         </span>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
           <Badge className={`h-6 gap-1.5 px-[9px] ${STATUS_CLASS[status]}`}>
             <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
             {SPORT_STATUS_LABEL[status]}
           </Badge>
         </div>
-        <dl className="mt-3 mb-0 grid grid-cols-2 gap-x-3.5 gap-y-2.5 border-t border-[#f0f0f2] pt-3">
+        <dl className="mt-4 mb-0 grid grid-cols-2 gap-x-4 gap-y-3.5 border-t border-[#f0f0f2] pt-4">
           {facts.map((f) => (
             <div key={f.k}>
               <dt className="text-xs text-muted-foreground">{f.k}</dt>
@@ -141,10 +141,10 @@ export function TrainingPopover({
             </div>
           ))}
         </dl>
-        <p className="mt-2.5 mb-0 text-[13px] leading-[18px] text-[#52525b]">
+        <p className="mt-3 mb-0 text-[13px] leading-[18px] text-[#52525b]">
           Szczegóły treningu są w module Sport.
         </p>
-        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#f0f0f2] pt-3">
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-[#f0f0f2] pt-4">
           <Button variant="outline" size="sm" asChild className={BUTTON}>
             <Link href={sportItemHref(item)}>Otwórz trening</Link>
           </Button>

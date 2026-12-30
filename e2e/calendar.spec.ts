@@ -228,11 +228,11 @@ test.describe("calendar (web)", () => {
     ).toBe(true);
     await waitForGrid(page);
     const frame = (await grid.boundingBox())!;
-    // Mockup (CMCalendar .page): under the grid card 14 px of space, the hint and a 32 px page margin. So the grid
+    // Mockup (CMCalendar .page): under the grid card 20 px of space, the hint and a 32 px page margin. So the grid
     // fills the window down to the hint, and the hint ends 32 px above the bottom of the window.
     const hint = (await page.getByText(/^Przeciągnij blok/).boundingBox())!;
     expect(hint.y - (frame.y + frame.height)).toBeGreaterThanOrEqual(0);
-    expect(hint.y - (frame.y + frame.height)).toBeLessThanOrEqual(16);
+    expect(hint.y - (frame.y + frame.height)).toBeLessThanOrEqual(22);
     expect(Math.round(hint.y + hint.height + 32)).toBe(
       page.viewportSize()!.height,
     );

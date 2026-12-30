@@ -15,7 +15,7 @@ import { ReasonField, saveReason, undoBoth } from "@/features/assistant/memory/r
 import { addDays, weekdayOf } from "@/features/calendar/view-range";
 import { showLimit } from "@/features/plan/limits";
 import { hhmm, parseHour } from "@/features/sport/model";
-import { BTN, LBL as LABEL, FERR, FLD, STEP, INPUT, SEGMENT, SportDialog, SwitchRow, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { BTN, LBL as LABEL, FERR, FLD, SEG as SEGMENT, STEP, INPUT, SportDialog, SwitchRow, useSave, useUndoToast } from "@/features/sport/sport-dialog";
 import { CHIP } from "@/features/today/move-dialog";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
@@ -44,7 +44,7 @@ const SCHEDULE_TYPES: [ScheduleType, string][] = [
 const WEEKDAY_NAMES = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"];
 
 const CARD =
-  "h-auto flex-1 shrink flex-col items-start justify-start gap-px rounded-[8px] border border-black/[.07] bg-white px-3.5 py-3 text-left text-sm leading-5 whitespace-normal text-[#18181b] hover:border-[#c4c4cc] hover:bg-white hover:text-[#18181b] data-[state=on]:border-[#18181b] data-[state=on]:bg-[#f6faf7] data-[state=on]:text-[#18181b]";
+  "h-auto flex-1 shrink flex-col items-start justify-start gap-px rounded-[8px] border border-black/[.07] bg-white p-4 text-left text-sm leading-5 whitespace-normal text-[#18181b] hover:border-[#c4c4cc] hover:bg-white hover:text-[#18181b] data-[state=on]:border-[#18181b] data-[state=on]:bg-[#f6faf7] data-[state=on]:text-[#18181b]";
 
 type Props = {
   open: boolean;
@@ -252,13 +252,13 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
       {archivedMatch && (
         <div
           role="status"
-          className="flex flex-none items-center gap-2 rounded-[10px] border border-[#d3ddfa] bg-[#eef2fd] py-2 pr-2 pl-3 text-[13px] leading-[18px] text-[#1d3b8f] motion-safe:animate-[rh-mnin_.2s_ease-out_both]"
+          className="flex flex-none items-center gap-3 rounded-[10px] border border-[#d3ddfa] bg-[#eef2fd] py-3 pr-3 pl-4 text-[13px] leading-[18px] text-[#1d3b8f] motion-safe:animate-[rh-mnin_.2s_ease-out_both]"
         >
           <RotateCcw aria-hidden="true" className="size-[15px] flex-none" />
           <span className="min-w-0 flex-1">{`„${archivedMatch.name}” jest w archiwum: ${archivedMatch.note}. Przywrócony liczy serię dalej.`}</span>
           <Button
             variant="outline"
-            className={cn(BTN, "h-8 px-3 text-[13.5px] text-[#18181b]")}
+            className={cn(BTN, "px-3.5 text-[#18181b]")}
             disabled={pending}
             onClick={() => void restore(archivedMatch)}
           >
@@ -278,14 +278,14 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
             value={icon}
             onValueChange={(v) => v && setIcon(v as HabitIconKey)}
             spacing={1.5}
-            className="grid grid-cols-[repeat(5,34px)]"
+            className="grid grid-cols-[repeat(5,40px)]"
           >
             {HABIT_ICONS.map((i) => (
               <ToggleGroupItem
                 key={i.key}
                 value={i.key}
                 aria-label={i.label}
-                className="size-[34px] min-w-0 rounded-[9px] border border-[#e4e4e7] bg-white p-0 text-[#3f3f46] hover:bg-[#f4f4f5] hover:text-[#3f3f46] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
+                className="size-10 min-w-0 rounded-[9px] border border-[#e4e4e7] bg-white p-0 text-[#3f3f46] hover:bg-[#f4f4f5] hover:text-[#3f3f46] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d={i.d} />
@@ -301,7 +301,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
             aria-label="Kolor"
             value={color}
             onValueChange={(v) => v && setColor(v as HabitColorKey)}
-            spacing={2.5}
+            spacing={3}
             className="pt-1.5"
           >
             {HABIT_PALETTE.map((swatch) => (
@@ -309,7 +309,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
                 key={swatch.key}
                 value={swatch.key}
                 aria-label={swatch.label}
-                className="size-6 min-w-0 rounded-[6px] p-0 transition-[box-shadow,transform] duration-150 hover:scale-[1.08] data-[state=on]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b]"
+                className="size-7 min-w-0 rounded-[6px] p-0 transition-[box-shadow,transform] duration-150 hover:scale-[1.08] data-[state=on]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b]"
                 // An inline color wins over the ToggleGroup "on" background
                 style={{ background: swatch.dot }}
               />
@@ -333,7 +333,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
             </ToggleGroupItem>
           </ToggleGroup>
           {goalMode === "amount" && (
-            <span className="grid grid-cols-[80px_90px] gap-1.5">
+            <span className="grid grid-cols-[84px_100px] gap-2">
               <Input
                 id="habit-amount"
                 aria-label="Ilość"
@@ -397,7 +397,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
                 key={n}
                 value={String(n)}
                 aria-label={WEEKDAY_NAMES[n - 1]}
-                className="h-9 w-full rounded-[8px] px-0 text-[13px] text-[#52525b] hover:bg-white/60 hover:text-[#52525b] data-[state=on]:bg-selected data-[state=on]:text-selected-foreground data-[state=on]:shadow-[0_1px_2px_rgba(0,0,0,.12)]"
+                className="w-full rounded-[8px] px-0 text-[13px] text-[#52525b] hover:bg-white/60 hover:text-[#52525b] data-[state=on]:bg-selected data-[state=on]:text-selected-foreground data-[state=on]:shadow-[0_1px_2px_rgba(0,0,0,.12)]"
               >
                 {WEEKDAYS_SHORT[n - 1]}
               </ToggleGroupItem>
@@ -446,7 +446,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
           aria-label="W planie dnia"
           value={inBlock ? "block" : "list"}
           onValueChange={(v) => v && setInBlock(v === "block")}
-          spacing={2}
+          spacing={2.5}
           className="w-full items-stretch"
         >
           <ToggleGroupItem value="list" className={CARD}>
@@ -459,7 +459,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
           </ToggleGroupItem>
         </ToggleGroup>
         {inBlock && (
-          <ToggleGroup type="single" aria-label="Blok" value={blockId ?? ""} onValueChange={(v) => v && setBlockId(v)} spacing={1.5} className="w-full flex-wrap">
+          <ToggleGroup type="single" aria-label="Blok" value={blockId ?? ""} onValueChange={(v) => v && setBlockId(v)} spacing={2} className="w-full flex-wrap">
             {series.map((s) => (
               <ToggleGroupItem key={s.id} value={s.id} className={cn(CHIP, "max-w-full gap-1.5")}>
                 <i aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: s.color ?? "#a1a1aa" }} />
@@ -528,7 +528,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
       <div
         role="group"
         aria-label="Podgląd w tabeli nawyków"
-        className="grid flex-none grid-cols-[minmax(0,auto)_minmax(108px,1fr)] items-center gap-x-3.5 gap-y-1.5 rounded-[12px] border border-dashed border-[#d4d4d8] bg-[#fafafa] px-3.5 py-3 text-xs leading-4 text-[#52525b]"
+        className="grid flex-none grid-cols-[minmax(0,auto)_minmax(108px,1fr)] items-center gap-x-3.5 gap-y-1.5 rounded-[12px] border border-dashed border-[#d4d4d8] bg-[#fafafa] px-[18px] py-4 text-xs leading-4 text-[#52525b]"
       >
         <span className="col-span-full">Podgląd w tabeli</span>
         <span className="flex min-w-0 items-center gap-2.5">

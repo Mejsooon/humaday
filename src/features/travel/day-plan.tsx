@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Bed, Calendar, CarFront, ChevronDown, Footprints, Landmark, Pencil, Plane, Plus, Route, TrainFront, Utensils, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -263,7 +263,7 @@ export function DayPlan({
           )}
         </span>
       }
-      className={cn("scroll-mt-4 [animation-delay:120ms]", SECTION_LOW_HEADING, ENTRANCE)}
+      className={cn("scroll-mt-4 [animation-delay:120ms]", ENTRANCE)}
     >
       <div className="flex flex-col pt-3 pb-4">
         {visibleDays.map(({ day, date }, i) => {

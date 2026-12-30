@@ -1,6 +1,6 @@
 "use client";
 
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { plPlural } from "@/features/sport/model";
@@ -49,7 +49,7 @@ export function Milestones({
       name="Kamienie milowe"
       meta={`${milestones.filter((item) => item.label === "zrobiony").length}/${milestones.length} zrobione`}
       side={<span className="kk-13 whitespace-nowrap">{range}</span>}
-      className={cn("animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both] [animation-delay:80ms]", SECTION_LOW_HEADING)}
+      className={cn("animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both] [animation-delay:80ms]")}
     >
 
       {projectAxis(p) ? <MilestoneAxis data={data} p={p} milestones={milestones} selected={selected} /> : <NoDates p={p} what="oś kamieni" onEdit={onEdit} />}

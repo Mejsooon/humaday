@@ -67,9 +67,9 @@ const STATUS: Record<OccStatus, { text: string; className: string }> = {
   planned: { text: "Zaplanowane", className: "bg-[#f4f4f5] text-[#52525b]" },
 };
 const BUTTON =
-  "h-[30px] gap-1.5 rounded-[8px] px-2.5 text-[13px] has-[>svg]:px-2.5";
+  "gap-1.5 rounded-[8px] px-3.5 has-[>svg]:px-3.5";
 const CHECKBOX =
-  "size-[18px] rounded-[5px] border-[1.5px] bg-white shadow-none data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] data-[state=checked]:text-white [&_svg]:size-[11px] [&_svg]:stroke-[3]";
+  "size-5 rounded-[5px] border-[1.5px] after:-inset-2.5 bg-white shadow-none data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] data-[state=checked]:text-white [&_svg]:size-[11px] [&_svg]:stroke-[3]";
 const FLASH =
   "animate-[rh-tkfl_1.2s_ease-out] [&_svg]:animate-[rh-pop_.35s_cubic-bezier(.34,1.56,.64,1)]";
 
@@ -313,14 +313,14 @@ export function BlockPopover({
           // A click on another block has already opened the next popover: returning the focus would close it at once
           if (anchor.isConnected && !document.querySelector("[data-slot=popover-content]")) anchor.focus();
         }}
-        className="relative flex max-h-(--radix-popover-content-available-height) w-[344px] flex-col overflow-y-auto rounded-[8px] border-black/[.07] p-3.5 text-sm shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]"
+        className="relative flex max-h-(--radix-popover-content-available-height) w-[384px] flex-col overflow-y-auto rounded-[8px] border-black/[.07] p-5 text-sm shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]"
       >
         <Button
           variant="ghost"
-          size="icon-xs"
+          size="icon-sm"
           aria-label="Zamknij"
           onClick={onClose}
-          className="absolute top-2.5 right-2.5 size-[26px] rounded-[6px] text-[#52525b] hover:bg-[#f4f4f5]"
+          className="absolute top-3 right-3 rounded-[6px] text-[#52525b] hover:bg-[#f4f4f5]"
         >
           <X className="size-3.5" aria-hidden="true" />
         </Button>
@@ -337,7 +337,7 @@ export function BlockPopover({
           />
           {category?.name ?? "Bez kategorii"}
         </Badge>
-        <h3 className="mt-1.5 mb-0.5 pr-7 text-base leading-[22px] font-semibold break-words">
+        <h3 className="mt-2.5 mb-1 pr-7 text-base leading-[22px] font-semibold break-words">
           {o.title}
         </h3>
         <span className="text-[13px] leading-[18px] text-[#52525b] tabular-nums">
@@ -353,7 +353,7 @@ export function BlockPopover({
             <span className="min-w-0 break-words">{project.title} →</span>
           </Link>
         )}
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
           <Badge className={`h-6 gap-1.5 px-[9px] ${STATUS[status].className}`}>
             <span
               aria-hidden="true"
@@ -369,7 +369,7 @@ export function BlockPopover({
         </div>
 
         {blockTasks.length + habits.length > 0 && (
-          <ul className="mt-3 mb-0 flex list-none flex-col gap-0.5 p-0">
+          <ul className="mt-3.5 mb-0 flex list-none flex-col p-0">
             {blockTasks.map((t) => {
               const tempTask = t.id.startsWith(TEMP_PREFIX);
               const milestone = t.project_task_id === null ? null : (projectTasks?.get(t.project_task_id)?.milestone ?? null);
@@ -377,9 +377,9 @@ export function BlockPopover({
               return (
                 <li
                   key={t.id}
-                  className={`group flex items-center gap-1 rounded-[6px] px-1 py-1.5 text-[13px] hover:bg-[#fafafa] ${flashing ? FLASH : ""}`}
+                  className={`group flex min-h-10 items-center gap-1 rounded-[6px] px-1 py-1 text-sm hover:bg-[#fafafa] ${flashing ? FLASH : ""}`}
                 >
-                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
                     <Checkbox
                       checked={t.done}
                       disabled={tempTask}
@@ -403,7 +403,7 @@ export function BlockPopover({
                       title={t.project_task_id === null ? undefined : "Odepnij od bloku, zadanie zostaje w projekcie"}
                       disabled={tempTask}
                       onClick={() => (t.project_task_id === null ? remove(t) : void unpin(t))}
-                      className={`text-muted-foreground focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0 ${t.project_task_id === null ? "hover:text-[#b42318]" : ""}`}
+                      className={`size-8 text-muted-foreground focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0 ${t.project_task_id === null ? "hover:text-[#b42318]" : ""}`}
                     >
                       <X className="size-3.5" aria-hidden="true" />
                     </Button>
@@ -443,8 +443,7 @@ export function BlockPopover({
               return (
                 <li
                   key={habit.id}
-                  // min-h: the height of a task row, which also has ×
-                  className={`flex min-h-9 items-center gap-2 rounded-[6px] px-1 py-1.5 text-[13px] hover:bg-[#fafafa] ${done && flashed === habit.id ? FLASH : ""}`}
+                  className={`flex min-h-10 items-center gap-3 rounded-[6px] px-1 py-1 text-sm hover:bg-[#fafafa] ${done && flashed === habit.id ? FLASH : ""}`}
                 >
                   {hasAmount ? (
                     <HabitQtyPopover
@@ -484,12 +483,12 @@ export function BlockPopover({
           </ul>
         )}
         {blockTasks.length + habits.length === 0 && (
-          <p className="mt-2.5 mb-0 text-[13px] leading-[18px] text-[#52525b]">
+          <p className="mt-3 mb-0 text-[13px] leading-[18px] text-[#52525b]">
             Brak zadań. Dodaj pierwsze.
           </p>
         )}
         {picking === null && (
-          <label className="mt-1 flex items-center gap-2 rounded-[6px] px-1 text-muted-foreground focus-within:shadow-[0_0_0_1px_#3f7350]">
+          <label className="mt-1 flex items-center gap-3 rounded-[6px] px-1 text-muted-foreground focus-within:shadow-[0_0_0_1px_#3f7350]">
           <Plus className="size-[13px] flex-none" aria-hidden="true" />
           <input
             type="text"
@@ -504,7 +503,7 @@ export function BlockPopover({
                 add();
               }
             }}
-            className="h-8 min-w-0 flex-1 border-0 bg-transparent text-[13px] text-[#18181b] outline-none placeholder:text-faint-foreground"
+            className="h-10 min-w-0 flex-1 border-0 bg-transparent text-sm text-[#18181b] outline-none placeholder:text-faint-foreground"
           />
           </label>
         )}
@@ -513,14 +512,14 @@ export function BlockPopover({
             type="button"
             aria-expanded={false}
             onClick={() => setPicking([])}
-            className="mt-0.5 flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-[6px] border-0 bg-transparent px-1 text-left text-[13px] font-medium text-[#2f5239] outline-none hover:bg-[#f3f7f4] focus-visible:shadow-focus"
+            className="mt-0.5 flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-[6px] border-0 bg-transparent px-1 text-left text-sm font-medium text-[#2f5239] outline-none hover:bg-[#f3f7f4] focus-visible:shadow-focus"
           >
             <Plus className="size-[13px]" aria-hidden="true" />
             Dodaj z projektu
           </button>
         )}
         {picking !== null && project && (
-          <div role="group" aria-label="Dodaj z projektu" className="mt-3 border-t border-black/[.07] pt-2.5">
+          <div role="group" aria-label="Dodaj z projektu" className="mt-4 border-t border-black/[.07] pt-4">
             <div className="flex items-baseline justify-between gap-2 text-[13px] font-medium">
               <span className="flex-none">Dodaj z projektu</span>
               <span className="truncate text-xs font-normal text-muted-foreground">{project.title}</span>
@@ -539,7 +538,7 @@ export function BlockPopover({
                 {options ? options.message : "Wczytuję zadania…"}
               </p>
             )}
-            <div className="mt-2.5 flex justify-end gap-1.5">
+            <div className="mt-3 flex justify-end gap-2">
               <Button variant="ghost" size="sm" autoFocus onClick={closePicker} className={BUTTON}>
                 Anuluj
               </Button>
@@ -553,7 +552,7 @@ export function BlockPopover({
         )}
 
         {status === "pending" && (
-          <div className="mt-3 grid grid-cols-2 gap-1.5">
+          <div className="mt-4 grid grid-cols-2 gap-2">
             <Button size="sm" onClick={onConfirm} className={BUTTON}>
               <Check className="size-[13px]" aria-hidden="true" />
               Zrobione
@@ -571,12 +570,12 @@ export function BlockPopover({
         )}
 
         {o.note && (
-          <p className="mt-2.5 mb-0 text-[13px] leading-[18px] break-words whitespace-pre-wrap text-[#52525b]">
+          <p className="mt-3 mb-0 text-[13px] leading-[18px] break-words whitespace-pre-wrap text-[#52525b]">
             {o.note}
           </p>
         )}
 
-        <div hidden={picking !== null} className="mt-3 flex flex-wrap gap-1.5 border-t border-[#f0f0f2] pt-3 [&[hidden]]:hidden">
+        <div hidden={picking !== null} className="mt-4 flex flex-wrap gap-2 border-t border-[#f0f0f2] pt-4 [&[hidden]]:hidden">
           <Button
             variant="outline"
             size="sm"

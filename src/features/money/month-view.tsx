@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -110,7 +110,7 @@ export function MonthView({ data }: { data: MonthData }) {
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading label={`01 · Wydatki · ${monthName} ${data.month.slice(0, 4)} · ${s.past ? "cały miesiąc" : `dzień ${s.day} z ${s.days}`}`} title="Wydatki" after={monthName} spaceBelow>
           <div role="group" aria-label="Miesiąc" className={cn(SEG, "inline-flex")}>
             {arrows.map(({ month, label, title = label, content }, i) =>
@@ -198,7 +198,6 @@ function Categories({
       num="02"
       name="Na co poszło"
       meta={plPlural(used.length, "kategoria", "kategorie", "kategorii")}
-      className={SECTION_LOW_HEADING}
       side={
         <span className="-mr-2 inline-flex items-center gap-1.5">
           {selectedCategory && (
@@ -351,7 +350,7 @@ function Expenses({
       num="03"
       name={category?.name ?? "Wydatki"}
       meta={<b>{matching.length}</b>}
-      className={cn(SECTION_LOW_HEADING, "pb-1")}
+      className={cn("pb-1")}
       side={
         <label className="flex h-8 w-[170px] flex-none items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
           <Search aria-hidden="true" className="size-3.5 flex-none" />

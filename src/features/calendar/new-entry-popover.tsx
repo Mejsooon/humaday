@@ -17,8 +17,8 @@ import { weekdayOf } from "./view-range";
 
 const WEEKDAYS_SHORT = ["", "pn", "wt", "śr", "cz", "pt", "sb", "nd"];
 const OPTION =
-  "h-auto min-h-11 w-full justify-start gap-2 rounded-sm px-2 text-left font-normal text-foreground no-underline hover:bg-accent focus-visible:bg-accent [&_svg:not([class*='size-'])]:size-[15px]";
-const TILE = "grid size-7 flex-none place-items-center rounded-[8px]";
+  "h-auto min-h-14 w-full justify-start gap-3 rounded-sm px-2 text-left font-normal text-foreground no-underline hover:bg-accent focus-visible:bg-accent [&_svg:not([class*='size-'])]:size-[15px]";
+const TILE = "grid size-8 flex-none place-items-center rounded-[8px]";
 
 export function NewEntryPopover({
   anchor,
@@ -68,9 +68,9 @@ export function NewEntryPopover({
           )
             e.preventDefault();
         }}
-        className="flex w-[270px] flex-col gap-px rounded-lg border-border p-1 text-sm shadow-lg"
+        className="flex w-[270px] flex-col gap-px rounded-lg border-border p-2 text-sm shadow-lg"
       >
-        <div className="flex items-center gap-2 pt-1 pr-1 pb-2 pl-2">
+        <div className="flex items-center gap-2 pt-1.5 pr-1 pb-2 pl-2">
           <span className="text-sm font-semibold">Nowy wpis</span>
           <span className="text-xs text-muted-foreground tabular-nums">
             {whenText}
@@ -80,7 +80,7 @@ export function NewEntryPopover({
             size="icon-xs"
             aria-label="Zamknij"
             onClick={onClose}
-            className="ml-auto"
+            className="ml-auto size-8"
           >
             <X className="size-3.5" aria-hidden="true" />
           </Button>

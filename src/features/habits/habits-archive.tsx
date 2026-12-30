@@ -38,10 +38,10 @@ import { restoredNote, streakUnit } from "./text";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 const CRUMB = "rounded-sm text-muted-foreground no-underline outline-none hover:text-foreground focus-visible:shadow-focus";
-const BTN_S = "h-8 px-3 text-[13.5px] has-[>svg]:px-3";
+const BTN_S = "px-3.5 has-[>svg]:px-3.5 max-[1439px]:px-2 max-[1439px]:has-[>svg]:px-2";
 const OUTLINE = "border-black/10 bg-white hover:bg-[#f6f6f6] hover:text-foreground";
-const TH = "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 max-[1439px]:px-2 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-6";
-const TD = "h-11 border-t border-black/[.07] px-3 max-[1439px]:px-2 py-1 align-middle group-first/w:border-t-0 first:pl-6 last:pr-6";
+const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 max-[1439px]:px-2 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-7 max-[1439px]:first:pl-5 max-[1439px]:last:pr-5";
+const TD = "h-15 border-t border-black/[.07] px-3 max-[1439px]:px-2 py-1 align-middle group-first/w:border-t-0 first:pl-7 last:pr-7 max-[1439px]:first:pl-5 max-[1439px]:last:pr-5";
 const NUMBERS = "text-right font-mono text-[12.5px] whitespace-nowrap";
 const SHADES = ["bg-black/[.06]", "bg-[#dce7df]", "bg-[#a9c9b2]", "bg-[#5f9070]", "bg-[#2f5239]"];
 const shadeOf = (dayCount: number) => SHADES[dayCount === 0 ? 0 : dayCount <= 2 ? 1 : dayCount <= 4 ? 2 : dayCount <= 6 ? 3 : 4];
@@ -125,7 +125,7 @@ export function HabitsArchive({
 
   return (
     <div data-testid="web-habits-archive" className="flex min-w-0 flex-col">
-      <header data-ask-keep="" className="flex min-h-14 items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
+      <header data-ask-keep="" className="flex min-h-16 items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
         <nav aria-label="Okruszki" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
           <HeaderSidebarToggle />
           <Link href="/dzis" className={CRUMB}>
@@ -150,7 +150,7 @@ export function HabitsArchive({
         </div>
       </header>
 
-      <div className="box-border flex w-full flex-col gap-9 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-10 px-8 pt-8 pb-14">
         <PageHeading label="01 · Nawyki · archiwum" title="Nawyki" after="archiwum" spaceBelow />
 
         <div className={cn("[animation-delay:30ms]", ENTRANCE)}>
@@ -165,7 +165,7 @@ export function HabitsArchive({
           meta={rows.length}
           className={cn("outline-none [animation-delay:60ms]", ENTRANCE)}
           side={
-            <label className="flex h-9 w-[260px] items-center gap-2 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
+            <label className="flex h-10 w-[260px] items-center gap-2 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
               <SearchIcon aria-hidden="true" className="size-3.5 flex-none" />
               <input
                 type="text"
@@ -173,7 +173,7 @@ export function HabitsArchive({
                 placeholder="Szukaj w archiwum"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full min-w-0 border-0 bg-transparent text-[13px] text-[#18181b] outline-none placeholder:text-[#757575]"
+                className="w-full min-w-0 border-0 bg-transparent text-sm text-[#18181b] outline-none placeholder:text-[#757575]"
               />
             </label>
           }
@@ -265,11 +265,11 @@ export function HabitsArchive({
             </div>
           )}
           {/* Always in the tree, otherwise a screen reader will not announce the text */}
-          <p role="status" className="m-0 px-6 py-4 text-[13px] leading-5 break-words text-[#52525b] empty:p-0">
+          <p role="status" className="m-0 px-7 py-4 text-[13px] leading-5 break-words text-[#52525b] empty:p-0">
             {rows.length > 0 && visible.length === 0 ? `Nic nie pasuje do „${search.trim()}”.` : null}
           </p>
           {rows.length === 0 && (
-            <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+            <div className="flex flex-col items-center gap-2 px-7 py-12 text-center">
               <span className="kk-12">archiwum puste</span>
               <b className="text-sm leading-5 font-bold">Nie masz zarchiwizowanych nawyków</b>
               <span className="text-[13px] leading-5 text-[#52525b]">Nawyk zarchiwizujesz z menu wiersza w tabeli nawyków.</span>
@@ -279,7 +279,7 @@ export function HabitsArchive({
             </div>
           )}
 
-          <p className="m-0 flex items-center border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground">
+          <p className="m-0 flex items-center border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-4 text-muted-foreground">
             <span className="mr-4 inline-flex items-center gap-[3px]">
               <span className="mx-1">mniej</span>
               {SHADES.map((shade) => (

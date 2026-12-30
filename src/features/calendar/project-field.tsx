@@ -12,11 +12,11 @@ const NO_PROJECT = "none";
 // A project on hold or finished is in the list only as the block's current one
 const STATUS = { wip: "w toku", plan: "planowany", hold: "", done: "" };
 export const SELECT_FIELD =
-  "w-full gap-2.5 rounded-[6px] border-black/10 bg-white px-2.5 hover:border-[#c4c4cc] focus-visible:border-[#3f7350] focus-visible:ring-[#3f7350]/15 aria-expanded:border-[#3f7350] aria-expanded:shadow-[0_0_0_3px_rgba(63,115,80,.15)] [&>svg]:size-3.5 [&>svg]:text-muted-foreground [&>svg]:opacity-100";
+  "w-full gap-2.5 rounded-[6px] border-black/10 bg-white px-2.5 data-[size=default]:h-11 hover:border-[#c4c4cc] focus-visible:border-[#3f7350] focus-visible:ring-[#3f7350]/15 aria-expanded:border-[#3f7350] aria-expanded:shadow-[0_0_0_3px_rgba(63,115,80,.15)] [&>svg]:size-3.5 [&>svg]:text-muted-foreground [&>svg]:opacity-100";
 export const LIST =
-  "max-h-[min(270px,var(--radix-select-content-available-height))] w-[340px] rounded-[8px] border-black/[.07] shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)] [&>[data-radix-select-viewport]]:min-w-0";
+  "max-h-[min(340px,var(--radix-select-content-available-height))] w-[340px] rounded-[8px] border-black/[.07] shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)] [&>[data-radix-select-viewport]]:min-w-0";
 export const OPTION =
-  "h-[30px] cursor-pointer rounded-[6px] px-2.5 py-0 text-[13px] focus:bg-[#f4f4f5] data-[state=checked]:bg-selected data-[state=checked]:font-semibold data-[state=checked]:text-selected-foreground [&>[data-slot=select-item-indicator]]:hidden *:[span]:last:min-w-0 *:[span]:last:flex-1 *:[span]:last:justify-between";
+  "h-10 cursor-pointer rounded-[6px] px-2.5 py-0 text-[13px] focus:bg-[#f4f4f5] data-[state=checked]:bg-selected data-[state=checked]:font-semibold data-[state=checked]:text-selected-foreground [&>[data-slot=select-item-indicator]]:hidden *:[span]:last:min-w-0 *:[span]:last:flex-1 *:[span]:last:justify-between";
 
 export function ProjectField({
   options,
@@ -29,7 +29,7 @@ export function ProjectField({
 }) {
   const projectName = value?.title ?? "Bez projektu";
   return (
-    <div className="mb-1.5 flex min-w-0 flex-col gap-1.5">
+    <div className="mb-2 flex min-w-0 flex-col gap-2">
       <span className="block font-mono text-xs font-normal tracking-[.07em] text-muted-foreground uppercase">
         Projekt <span className="font-normal text-[#52525b]">opcjonalnie</span>
       </span>

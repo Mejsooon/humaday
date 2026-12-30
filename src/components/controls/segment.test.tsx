@@ -44,10 +44,10 @@ describe("Segment", () => {
     );
   });
 
-  it("the selected one has bg-white, and a button is 28 px (40 px on a phone)", () => {
+  it("the selected one has bg-white, and a button is 36 px (40 px on a phone)", () => {
     render(<Wrapper />);
     const selected = screen.getByRole("radio", { name: "Pn" });
-    expect(selected).toHaveClass("bg-white", "h-7");
+    expect(selected).toHaveClass("bg-white", "h-9");
     expect(screen.getByRole("radio", { name: "Nd" })).not.toHaveClass(
       "bg-white",
     );

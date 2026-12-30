@@ -140,7 +140,7 @@ export function DaySummaryDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         className={cn(
-          "flex max-h-[calc(100vh-48px)] w-[560px] flex-col gap-2.5 overflow-auto p-6 transition-[width] duration-300 ease-[cubic-bezier(.16,1,.3,1)] sm:max-w-[calc(100vw-48px)]",
+          "flex max-h-[calc(100vh-48px)] w-[624px] flex-col gap-3.5 overflow-auto transition-[width] duration-300 ease-[cubic-bezier(.16,1,.3,1)] sm:max-w-[calc(100vw-48px)]",
           changingKey && "w-[900px]",
         )}
       >
@@ -158,7 +158,7 @@ export function DaySummaryDialog({
               const target = slots[choice.slot];
               const meta = `${formatDay(b.day)} ${time(b.startMin)}–${time(b.startMin + b.durationMin)}${progressLabel(b)}`;
               return (
-                <li key={b.key} className="flex flex-col gap-2 border-t border-black/[.07] py-3 first:border-t-0">
+                <li key={b.key} className="flex flex-col gap-3 border-t border-black/[.07] py-[18px] first:border-t-0">
                   <div className="flex min-w-0 items-baseline gap-2">
                     <i aria-hidden="true" className="size-2 flex-none self-center rounded-[3px]" style={{ background: colorOf(b) }} />
                     <b className="font-medium whitespace-nowrap">{b.title}</b>
@@ -173,14 +173,14 @@ export function DaySummaryDialog({
                       // A single ToggleGroup allows clearing the choice (""), but a status must stay
                       onValueChange={(s) => s && update(b, { s: s as Choice["s"] })}
                     >
-                      <ToggleGroupItem value="done" className="h-8 px-3">
+                      <ToggleGroupItem value="done" className="px-4">
                         Zrobione
                       </ToggleGroupItem>
-                      <ToggleGroupItem value="missed" className="h-8 px-3">
+                      <ToggleGroupItem value="missed" className="px-4">
                         Niezrobione
                       </ToggleGroupItem>
                       {slots.length > 0 && (
-                        <ToggleGroupItem value="move" className="h-8 px-3">
+                        <ToggleGroupItem value="move" className="px-4">
                           Przenieś
                         </ToggleGroupItem>
                       )}
@@ -208,13 +208,13 @@ export function DaySummaryDialog({
                     <div className="flex items-center gap-2 text-[13px]">
                       <span className="kk-12">Na</span>
                       <b className="font-medium whitespace-nowrap tabular-nums">{target.label}</b>
-                      <Button type="button" variant="ghost" size="sm" className="h-8 px-3" onClick={() => setChangingKey(b.key)}>
+                      <Button type="button" variant="ghost" size="sm" className="px-4" onClick={() => setChangingKey(b.key)}>
                         Zmień termin
                       </Button>
                     </div>
                   )}
                   {choice.s === "move" && changingKey === b.key && (
-                    <div role="group" aria-label={`Wolne terminy: ${b.title}`} className="grid grid-cols-3 gap-1.5">
+                    <div role="group" aria-label={`Wolne terminy: ${b.title}`} className="grid grid-cols-3 gap-2">
                       {slots.map((p, i) => (
                         <button
                           key={`${p.date}:${p.startMin}`}
@@ -225,7 +225,7 @@ export function DaySummaryDialog({
                             setChangingKey(null);
                           }}
                           className={cn(
-                            "flex cursor-pointer flex-col items-start gap-0.5 rounded-md border border-black/[.07] bg-white px-2 py-1.5 text-left whitespace-nowrap transition-colors outline-none hover:bg-black/[.03] focus-visible:shadow-focus",
+                            "flex cursor-pointer flex-col items-start gap-0.5 rounded-md border border-black/[.07] bg-white px-3.5 py-3 text-left whitespace-nowrap transition-colors outline-none hover:bg-black/[.03] focus-visible:shadow-focus",
                             i === choice.slot && "border-[#18181b] shadow-[inset_0_0_0_1px_#18181b]",
                           )}
                         >
@@ -245,7 +245,7 @@ export function DaySummaryDialog({
             <span className="kk-12">Posiłki do potwierdzenia</span>
             <ul className="m-0 mt-1 flex list-none flex-col p-0">
               {meals.map((m) => (
-                <li key={m.id} className="flex items-center justify-between gap-3 border-t border-black/[.07] py-2 first:border-t-0">
+                <li key={m.id} className="flex items-center justify-between gap-3 border-t border-black/[.07] py-3 first:border-t-0">
                   <div className="flex min-w-0 items-baseline gap-2">
                     <b className="truncate font-medium">{m.name}</b>
                     <span className="flex-none font-mono text-xs text-muted-foreground tabular-nums">{`${m.meal} · ${m.kcal} kcal`}</span>
@@ -259,10 +259,10 @@ export function DaySummaryDialog({
                     onValueChange={(s) => setMealChoices((p) => ({ ...p, [m.id]: (s || null) as MealChoice["status"] | null }))}
                     className="flex-none"
                   >
-                    <ToggleGroupItem value="eaten" className="h-8 px-3">
+                    <ToggleGroupItem value="eaten" className="px-4">
                       Zjedzone
                     </ToggleGroupItem>
-                    <ToggleGroupItem value="skipped" className="h-8 px-3">
+                    <ToggleGroupItem value="skipped" className="px-4">
                       Pominięte
                     </ToggleGroupItem>
                   </ToggleGroup>

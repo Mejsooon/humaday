@@ -23,13 +23,13 @@ function renderUi(startMin = 600, clock: "24" | "12" = "24") {
 }
 
 describe("NewEntryPopover", () => {
-  it("the look from CToday: .pop with 4 px padding, 44 px items with a 28 px icon tile", () => {
+  it("the look from CToday: .pop with 8 px padding, 56 px items with a 32 px icon tile", () => {
     renderUi();
-    expect(screen.getByRole("dialog", { name: "Nowy wpis" })).toHaveClass("w-[270px]", "p-1", "rounded-lg", "shadow-lg");
+    expect(screen.getByRole("dialog", { name: "Nowy wpis" })).toHaveClass("w-[270px]", "p-2", "rounded-lg", "shadow-lg");
     const block = screen.getByRole("button", { name: /Blok/ });
-    expect(block).toHaveClass("min-h-11", "rounded-sm");
+    expect(block).toHaveClass("min-h-14", "rounded-sm");
     expect(block).toHaveAttribute("data-slot", "button");
-    expect(block.firstElementChild).toHaveClass("size-7", "rounded-[8px]", "bg-success-soft", "text-success");
+    expect(block.firstElementChild).toHaveClass("size-8", "rounded-[8px]", "bg-success-soft", "text-success");
     expect(screen.getByRole("link", { name: /Bieg/ }).firstElementChild).toHaveClass("bg-warning/10", "text-warning-foreground");
   });
 

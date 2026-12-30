@@ -16,7 +16,6 @@ import { setFirstStep, setFirstStepsHidden } from "./actions";
 import type { FirstStepKey, FirstStepsState } from "./first-steps-model";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
-const BTN_S = "h-8 px-3";
 
 // `href` = its page; a step without it opens a dialog on Today
 const STEPS: { k: FirstStepKey; title: string; sub: string; cta: string; href?: string }[] = [
@@ -70,9 +69,9 @@ export function FirstSteps({
 
   if (isHidden) {
     return (
-      <div role="status" className="flex items-start gap-2.5 rounded-lg border border-black/[.07] bg-black/[.02] px-3 py-2.5 text-[13.5px] text-[#3f3f46]">
+      <div role="status" className="flex items-start gap-2.5 rounded-lg border border-black/[.07] bg-black/[.02] py-3 pr-3 pl-[18px] text-sm text-[#3f3f46]">
         <span className="flex-1">Lista „Pierwsze kroki” jest ukryta. Wrócisz do niej z menu Pomoc i opinie.</span>
-        <UiButton variant="outline" size="sm" className={BTN_S} onClick={() => setHidden(false)}>
+        <UiButton variant="outline" size="sm" onClick={() => setHidden(false)}>
           Pokaż
         </UiButton>
       </div>
@@ -93,12 +92,12 @@ export function FirstSteps({
       top={landscape && <LandscapeStrip time="dawn" className="rounded-t-[11px]" />}
       meta={<b>{`${doneCount} z ${steps.length}`}</b>}
       side={
-        <UiButton variant="ghost" size="sm" className={BTN_S} onClick={() => setHidden(true)}>
+        <UiButton variant="ghost" size="sm" onClick={() => setHidden(true)}>
           Ukryj
         </UiButton>
       }
     >
-      <div className="flex flex-col gap-2 px-6 py-4">
+      <div className="flex flex-col gap-2 px-7 py-5">
         <Progress
           aria-label="Postęp pierwszych kroków"
           value={(100 * doneCount) / steps.length}
@@ -112,7 +111,7 @@ export function FirstSteps({
           return (
             <li
               key={s.k}
-              className="grid min-h-14 grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 border-t border-black/[.07] px-6 first:border-t-0"
+              className="grid min-h-[72px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 border-t border-black/[.07] px-7 first:border-t-0"
             >
               <Checkbox
                 checked={checked}
@@ -124,7 +123,7 @@ export function FirstSteps({
                     () => setManual((r) => ({ ...r, [s.k]: checked })),
                   );
                 }}
-                className="size-4 cursor-pointer rounded-[4px] bg-white data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] data-[state=checked]:text-white"
+                className="size-5 cursor-pointer rounded-[4px] bg-white data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] data-[state=checked]:text-white"
               />
               <span className="min-w-0">
                 <b className={`block font-medium ${checked ? "text-muted-foreground" : "text-[#18181b]"}`}>{s.title}</b>
@@ -136,11 +135,11 @@ export function FirstSteps({
                   Zrobione
                 </span>
               ) : s.href ? (
-                <UiButton asChild variant="outline" size="sm" className={BTN_S}>
+                <UiButton asChild variant="outline" size="sm">
                   <Link href={s.href}>{s.cta}</Link>
                 </UiButton>
               ) : (
-                <UiButton variant="outline" size="sm" className={BTN_S} onClick={() => onOpen(s.k as "blok" | "nawyk" | "sen")}>
+                <UiButton variant="outline" size="sm" onClick={() => onOpen(s.k as "blok" | "nawyk" | "sen")}>
                   {s.cta}
                 </UiButton>
               )}

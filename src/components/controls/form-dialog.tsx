@@ -64,9 +64,9 @@ export function FormDialog({
             field.focus();
           }}
           {...(description ? {} : { "aria-describedby": undefined })}
-          className={cn(`fixed z-50 flex flex-col bg-white text-sm text-foreground outline-none top-1/2 left-1/2 max-h-[calc(100%-64px)] ${wide ? "w-[min(560px,calc(100%-32px))]" : "w-[min(460px,calc(100%-32px))]"} -translate-x-1/2 -translate-y-1/2 rounded-[14px] bg-clip-padding border border-border shadow-pop`, contentClassName)}
+          className={cn(`fixed z-50 flex flex-col bg-white text-sm text-foreground outline-none top-1/2 left-1/2 max-h-[calc(100%-64px)] ${wide ? "w-[min(600px,calc(100%-32px))]" : "w-[min(500px,calc(100%-32px))]"} -translate-x-1/2 -translate-y-1/2 rounded-[14px] bg-clip-padding border border-border shadow-pop`, contentClassName)}
         >
-          <div className="flex flex-none items-start justify-between gap-3 px-6 pt-6 pb-4">
+          <div className="flex flex-none items-start justify-between gap-3 px-7 pt-7 pb-4">
             {actions && phoneCancel && (
               <Button
                 type="button"
@@ -106,13 +106,13 @@ export function FormDialog({
             {headerAction && <div className="flex-none">{headerAction}</div>}
             {actions && phoneSubmit && <div className="hidden">{phoneSubmit}</div>}
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-5">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-7 pb-6">
             {children}
           </div>
           {footer && (
             <div
               className={cn(
-                "flex flex-none flex-wrap items-center justify-end gap-2 border-t border-border bg-panel px-6 py-4 rounded-b-[13px]",
+                "flex flex-none flex-wrap items-center justify-end gap-2 border-t border-border bg-panel px-7 py-[18px] rounded-b-[13px]",
                 footerClassName,
               )}
             >

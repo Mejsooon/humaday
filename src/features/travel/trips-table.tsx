@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Ellipsis } from "lucide-react";
 
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -80,7 +80,7 @@ export function TripsTable({
           </TabsList>
         </Tabs>
       }
-      className={cn(SECTION_LOW_HEADING, ENTRANCE, "[animation-delay:120ms]")}
+      className={cn(ENTRANCE, "[animation-delay:120ms]")}
     >
       <div role="group" aria-label="Wyjazdy w miesiącach" className="grid grid-cols-12 gap-1.5 border-b border-black/[.07] px-6 pt-4 pb-5">
         {yearMonths(all, today).map((m) => (

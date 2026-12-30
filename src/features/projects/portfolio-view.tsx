@@ -9,7 +9,7 @@ import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { HEADING_BUTTON, PageHeading } from "@/components/page-heading";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -247,7 +247,7 @@ export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <div className="mb-1">
           <PageHeading label={`01 · Projekty · portfel · tydz. ${week}`} title="Projekty" after="portfel" spaceBelow>
             <AttentionPanel data={data} pending={pending} onPlan={plan} />
@@ -294,7 +294,7 @@ export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
           num="02"
           name="Projekty"
           meta={inArea.length}
-          className={cn("@container/projects [animation-delay:80ms]", SECTION_LOW_HEADING, ENTRANCE)}
+          className={cn("@container/projects [animation-delay:80ms]", ENTRANCE)}
           side={
             <div className="flex min-w-0 items-center gap-2">
               <label className="flex h-8 w-[220px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">

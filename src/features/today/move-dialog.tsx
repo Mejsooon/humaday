@@ -19,13 +19,13 @@ import { MISS_REASONS, type MissReason, type TodayBlock } from "./status-model";
 const DAYS = ["pn", "wt", "śr", "czw", "pt", "sob", "nd"];
 
 export const RGI =
-  "flex cursor-pointer items-start gap-2.5 rounded-lg border border-black/[.07] bg-white px-3 py-2.5 text-left hover:bg-black/[.02] has-focus-visible:shadow-focus has-data-[state=checked]:border-[#18181b]";
+  "flex cursor-pointer items-start gap-3 rounded-lg border border-black/[.07] bg-white px-4 py-3.5 text-left hover:bg-black/[.02] has-focus-visible:shadow-focus has-data-[state=checked]:border-[#18181b]";
 const RGI_B = "block text-sm font-medium whitespace-nowrap";
 const RGI_S = "mt-0.5 block text-[12.5px] whitespace-nowrap text-muted-foreground";
 export const CHIP =
-  "h-[30px] rounded-md border border-black/10 bg-white px-2.5 text-[13px] text-[#3f3f46] shadow-xs hover:bg-black/[.03] hover:text-[#3f3f46] focus-visible:ring-0 focus-visible:shadow-focus data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground";
+  "h-9 rounded-md border border-black/10 bg-white px-3.5 text-sm text-[#3f3f46] shadow-xs hover:bg-black/[.03] hover:text-[#3f3f46] focus-visible:ring-0 focus-visible:shadow-focus data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground";
 // The buttons stay in view while the content of the dialog scrolls (its padding is 24 px)
-export const STICKY_FOOTER = "sticky -bottom-6 -mx-6 mt-2 -mb-6 flex gap-2 border-t border-black/[.07] bg-white px-6 py-3.5";
+export const STICKY_FOOTER = "sticky -bottom-7 -mx-7 mt-3 -mb-7 flex gap-2 border-t border-black/[.07] bg-white px-7 py-[18px]";
 
 export function MoveDialog({
   block,
@@ -122,7 +122,7 @@ export function MoveDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex max-h-[calc(100vh-48px)] w-[560px] flex-col gap-2.5 overflow-auto p-6 sm:max-w-[560px]">
+      <DialogContent className="flex max-h-[calc(100vh-48px)] w-[624px] flex-col gap-3.5 overflow-auto sm:max-w-[624px]">
         <DialogTitle className="text-lg leading-6 font-medium tracking-[-.01em]">{`${block.title} — niezrobione?`}</DialogTitle>
         <DialogPrimitive.Description className="m-0 mb-1.5 font-mono text-sm text-[#6b6b73] tabular-nums">
           {description}
@@ -131,7 +131,7 @@ export function MoveDialog({
           aria-label="Co zrobić z blokiem"
           value={option}
           onValueChange={(v) => setOption(v as "leave" | "move")}
-          className="mb-1.5 gap-1.5"
+          className="mb-1.5 gap-2"
         >
           <label className={RGI}>
             <RadioGroupItem value="leave" className="mt-0.5" />
@@ -182,10 +182,10 @@ export function MoveDialog({
                   onValueChange={(v) => v && setScope(v as "all" | "rest")}
                   className="self-start"
                 >
-                  <ToggleGroupItem value="rest" className="h-8 px-3">
+                  <ToggleGroupItem value="rest" className="px-4">
                     {`Tylko niezrobione zadania (${block.tasksTotal - block.tasksDone})`}
                   </ToggleGroupItem>
-                  <ToggleGroupItem value="all" className="h-8 px-3">
+                  <ToggleGroupItem value="all" className="px-4">
                     Cały blok
                   </ToggleGroupItem>
                 </ToggleGroup>
@@ -196,7 +196,7 @@ export function MoveDialog({
               aria-label="Propozycje terminu"
               value={String(slot)}
               onValueChange={(v) => setSlot(v === "own" ? "own" : Number(v))}
-              className="mb-1.5 gap-1.5"
+              className="mb-1.5 gap-2"
             >
               {proposals.map((p, i) => (
                 <label key={`${p.date}:${p.startMin}`} className={RGI}>

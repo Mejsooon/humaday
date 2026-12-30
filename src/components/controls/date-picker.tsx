@@ -86,7 +86,7 @@ export function DatePicker({
     <ActionPopover
       open={open}
       onOpenChange={changeOpen}
-      width={256}
+      width={300}
       trigger={
         <button
           type="button"
@@ -98,8 +98,8 @@ export function DatePicker({
               : cn(
                   "inline-flex min-w-0 cursor-pointer items-center rounded-md border border-field-border bg-white bg-clip-padding text-left text-foreground tabular-nums shadow-xs outline-none transition-[box-shadow,border-color] duration-150 focus-visible:shadow-focus aria-expanded:border-ring aria-expanded:shadow-halo",
                   size === "sm"
-                    ? "h-7 gap-1.5 px-2 text-xs whitespace-nowrap"
-                    : "h-8 gap-2 px-[11px] text-sm",
+                    ? "h-9 gap-1.5 px-2.5 text-xs whitespace-nowrap"
+                    : "h-10 gap-2 px-[11px] text-sm",
                 ),
             className,
           )}
@@ -169,7 +169,7 @@ export function DatePicker({
               onClick={() => choose(c.date)}
               className={cn(
                 "disabled:cursor-default disabled:text-faint-foreground disabled:hover:bg-transparent",
-                "h-[30px] cursor-pointer rounded-lg border-0 bg-transparent p-0 text-[13px] text-foreground tabular-nums hover:bg-muted",
+                "h-9 cursor-pointer rounded-lg border-0 bg-transparent p-0 text-[13px] text-foreground tabular-nums hover:bg-muted",
                 c.date === currentDay && "bg-black/5 font-semibold",
                 c.date === value && "bg-primary font-semibold text-primary-foreground hover:bg-primary",
                 c.date === value && c.date !== currentDay && "bg-[#e3ede5] text-brand-foreground hover:bg-[#e3ede5]",
@@ -185,13 +185,13 @@ export function DatePicker({
       <div className="mt-2 flex justify-between border-t border-border pt-2">
         <Button
           variant="ghost"
-          size="xs"
+          size="sm"
           disabled={todayOutOfRange}
           onClick={() => choose(today ?? todayIso())}
         >
           Dziś
         </Button>
-        <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => choose(null)}>
+        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => choose(null)}>
           Wyczyść
         </Button>
       </div>

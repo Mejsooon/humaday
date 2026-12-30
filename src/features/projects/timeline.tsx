@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { MONTHS } from "@/components/controls/calendar-math";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { cn } from "@/lib/utils";
 import { axisPct, timeline, timelineAxis, timelineMonths, type Condition, type ProjectsData } from "./model";
 
@@ -22,7 +22,7 @@ export function Timeline({ data, areaId }: { data: ProjectsData; areaId: string 
       num="03"
       name="Oś czasu"
       meta={`${monthText(axis.from)} – ${monthText(axis.to)}`}
-      className={cn("@container/projects", SECTION_LOW_HEADING)}
+      className={cn("@container/projects")}
       side={
         <span className="flex gap-3 font-mono text-xs tracking-[.06em] whitespace-nowrap text-muted-foreground uppercase *:inline-flex *:items-center *:gap-1.5 [&_i]:size-2 [&_i]:rounded-[2px]">
           <span>

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -151,7 +151,7 @@ export function SubsView({
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading label="01 · Wydatki · stałe płatności" title="Wydatki" after="subskrypcje" spaceBelow>
           <SubsPanels
             data={data}
@@ -172,7 +172,7 @@ export function SubsView({
           num="02"
           name="Na co idą pieniądze"
           meta="miesięcznie, roczne / 12"
-          className={cn("[animation-delay:80ms]", ENTRANCE, SECTION_LOW_HEADING)}
+          className={cn("[animation-delay:80ms]", ENTRANCE)}
           side={
             filter.kind !== null ? (
               <Button variant="outline" size="sm" aria-label={`Usuń filtr: ${filter.kind}`} className="gap-1.5 border-black/10 bg-white text-[13px] font-normal hover:bg-[#f6f6f6]" onClick={() => setFilter({ ...filter, kind: null })}>

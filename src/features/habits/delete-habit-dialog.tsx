@@ -87,21 +87,25 @@ export function DeleteHabitDialog({
         </>
       }
     >
-      {consent && (
-        <label className="-mt-2 -mb-2.5 flex cursor-pointer items-center gap-2 self-start text-[13px] leading-5">
-          <Checkbox
-            checked={agreed}
-            disabled={pending}
-            onCheckedChange={(v) => setAgreed(v === true)}
-            className="size-[18px] shadow-none data-[state=checked]:border-[#b42318] data-[state=checked]:bg-[#b42318]"
-          />
-          Rozumiem, historia zniknie
-        </label>
-      )}
-      {error && (
-        <p role="alert" className={cn(FERR, consent && "mt-2.5")}>
-          {error}
-        </p>
+      {(consent || error) && (
+        <>
+          {consent && (
+            <label className="-mt-2.5 -mb-[18px] flex min-h-10 cursor-pointer items-center gap-3 self-start text-[13px] leading-5">
+              <Checkbox
+                checked={agreed}
+                disabled={pending}
+                onCheckedChange={(v) => setAgreed(v === true)}
+                className="size-5 shadow-none data-[state=checked]:border-[#b42318] data-[state=checked]:bg-[#b42318]"
+              />
+              Rozumiem, historia zniknie
+            </label>
+          )}
+          {error && (
+            <p role="alert" className={cn(FERR, consent && "mt-[18px]")}>
+              {error}
+            </p>
+          )}
+        </>
       )}
     </SportDialog>
   );

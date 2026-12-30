@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { HEADING_BUTTON, PageHeading } from "@/components/page-heading";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -202,7 +202,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <div className="mb-1">
           <PageHeading
             label={
@@ -246,7 +246,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
           name="Zadania"
           meta={tasks.length}
           // Many milestones wrap under the title instead of being cut off
-          className={cn("[animation-delay:120ms] [&>div:first-child]:flex-wrap", SECTION_LOW_HEADING, ENTRANCE)}
+          className={cn("[animation-delay:120ms] [&>div:first-child]:flex-wrap", ENTRANCE)}
           side={
             <div className="flex min-w-0 items-center gap-2">
               {p.milestones.length > 0 && (

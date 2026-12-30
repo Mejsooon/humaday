@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
 
 describe("ui/dialog: DialogContent", () => {
-  it("close button from the mockups: 28 px, no border, named \"Zamknij\", 44 px target on a phone", () => {
+  it("close button from the mockups: 36 px, no border, named \"Zamknij\", 44 px target on a phone", () => {
     render(
       <Dialog open>
         <DialogContent aria-describedby={undefined}>
@@ -13,8 +13,8 @@ describe("ui/dialog: DialogContent", () => {
     );
     const closeButton = screen.getByRole("button", { name: "Zamknij" });
     expect(closeButton).toHaveClass(
-      "h-7",
-      "w-7",
+      "h-9",
+      "w-9",
       "border-transparent",
       "bg-transparent",
       "hover:bg-accent",

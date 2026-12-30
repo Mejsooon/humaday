@@ -44,7 +44,7 @@ export function ServerError({ error, retry }: { error: unknown; retry: () => voi
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <header className="box-content flex min-h-9 items-center justify-between gap-3 border-b border-border px-6 py-2.5">
+      <header className="flex min-h-16 items-center justify-between gap-3 border-b border-border px-8 py-2">
         <nav aria-label="Okruszki" className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <HeaderSidebarToggle />
           <span>{APP_NAME}</span>
@@ -55,7 +55,7 @@ export function ServerError({ error, retry }: { error: unknown; retry: () => voi
         </nav>
         <NotificationBell />
       </header>
-      <div className="box-border flex w-full flex-1 flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-1 flex-col gap-6 px-8 pt-8 pb-14">
         <div>
           <span className="kk-13">:: błąd 500</span>
           <h1 className="m-0 mt-1.5 font-[family-name:var(--font-dm-sans)] text-[44px] leading-[46px] font-medium tracking-[-.04em]">
@@ -66,7 +66,7 @@ export function ServerError({ error, retry }: { error: unknown; retry: () => voi
           </p>
         </div>
         <section aria-labelledby="error-next-steps" className="rounded-[12px] border border-black/[.07] bg-white shadow-xs">
-          <div className="flex items-center justify-between gap-3 border-b border-black/[.07] px-6 py-4 kk-12">
+          <div className="flex items-center justify-between min-h-[60px] gap-3 border-b border-black/[.07] px-7 py-[9px] kk-12">
             <h2 id="error-next-steps" className="kk-13 m-0 font-normal">
               :: 01 · <b className="font-medium text-foreground">Co teraz</b>
             </h2>
@@ -74,7 +74,7 @@ export function ServerError({ error, retry }: { error: unknown; retry: () => voi
               próby: <b className="font-medium text-foreground tabular-nums">{attempts}</b>
             </span>
           </div>
-          <div className="flex flex-col gap-3.5 px-6 py-4">
+          <div className="flex flex-col gap-4 px-7 py-6">
             {code && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs tracking-[.07em] text-muted-foreground uppercase">kod błędu</span>
@@ -106,13 +106,13 @@ export function ServerError({ error, retry }: { error: unknown; retry: () => voi
               role="status"
               className={
                 !checking && attempts > 0
-                  ? "rounded-[8px] border border-[#d08a2a]/35 bg-[#d08a2a]/[.07] px-3 py-2.5 text-[13.5px] text-[#3f3f46]"
+                  ? "rounded-[8px] border border-[#d08a2a]/35 bg-[#d08a2a]/[.07] px-[18px] py-3.5 text-sm text-[#3f3f46]"
                   : "sr-only"
               }
             >
               {!checking && attempts > 0 ? `Nadal nie działa (próba ${attempts}). Spróbuj za chwilę.` : ""}
             </div>
-            <div className="rounded-[8px] border border-black/[.07] bg-black/[.02] px-3 py-2.5 text-[13.5px] text-[#3f3f46]">
+            <div className="rounded-[8px] border border-black/[.07] bg-black/[.02] px-[18px] py-3.5 text-sm text-[#3f3f46]">
               To, co zostało zapisane przed błędem, jest bezpieczne. Niezapisane zmiany z tego widoku mogły przepaść.
             </div>
           </div>

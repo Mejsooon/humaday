@@ -212,7 +212,7 @@ export function QuickAddDialog({
             void save();
           }}
         >
-          <div className="flex items-center gap-2.5 border-b border-black/[.07] px-4 py-3.5">
+          <div className="flex items-center gap-3 border-b border-black/[.07] px-[22px] py-5">
             <Plus size={18} aria-hidden="true" className="flex-none text-[#52525b]" />
             <input
               value={text}
@@ -229,12 +229,12 @@ export function QuickAddDialog({
           </div>
 
           {!isEmpty && loading && (
-            <p role="status" className="mx-4 mt-3.5 mb-0 text-[13px] leading-[18px] text-muted-foreground">
+            <p role="status" className="mx-[22px] mt-5 mb-0 text-[13px] leading-[18px] text-muted-foreground">
               Wczytuję…
             </p>
           )}
           {!isEmpty && !loading && (
-            <div data-testid="recognized" role="status" aria-live="polite" className="mx-4 mt-3.5 rounded-lg border border-black/[.07] bg-black/[.02] px-3.5 py-3">
+            <div data-testid="recognized" role="status" aria-live="polite" className="mx-[22px] mt-5 rounded-lg border border-black/[.07] bg-black/[.02] px-5 py-[18px]">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Rozpoznane</span>
                 <StatusBadge tone="green">{name}</StatusBadge>
@@ -274,25 +274,25 @@ export function QuickAddDialog({
             </div>
           )}
           {isEmpty && (
-            <p className="mx-4 mt-3.5 mb-0 text-[13px] leading-[18px] text-muted-foreground">
+            <p className="mx-[22px] mt-5 mb-0 text-[13px] leading-[18px] text-muted-foreground">
               Napisz, co chcesz dodać: {health ? "bieg, trening, blok, sen albo nawyk" : "blok albo nawyk"}. Dzień i godzinę rozpoznamy z tekstu.
             </p>
           )}
           {error && (
-            <p role="alert" className="mx-4 mt-2.5 mb-0 text-[13px] text-destructive-foreground">
+            <p role="alert" className="mx-[22px] mt-3 mb-0 text-[13px] text-destructive-foreground">
               {error}
             </p>
           )}
-          <div className="px-4 pt-3.5">
+          <div className="px-[22px] pt-5">
             <span className="text-xs text-muted-foreground">Przykłady</span>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {EXAMPLES.filter((x) => health || /^(blok|nawyk)/.test(x)).map((x) => (
                 <button
                   key={x}
                   type="button"
                   aria-pressed={x === text}
                   onClick={() => setText(x)}
-                  className="h-7 cursor-pointer rounded-md border border-black/10 bg-white px-2.5 text-[12.5px] font-medium text-[#3f3f46] hover:bg-black/[.04] aria-pressed:bg-black/[.06] aria-pressed:text-foreground"
+                  className="h-9 cursor-pointer rounded-md border border-black/10 bg-white px-3.5 text-[13px] font-medium text-[#3f3f46] hover:bg-black/[.04] aria-pressed:bg-black/[.06] aria-pressed:text-foreground"
                 >
                   {x}
                 </button>
@@ -300,7 +300,7 @@ export function QuickAddDialog({
             </div>
           </div>
 
-          <div className="mt-3.5 flex items-center gap-2.5 border-t border-black/[.07] bg-black/[.02] px-3 py-2.5">
+          <div className="mt-[22px] flex items-center gap-2.5 border-t border-black/[.07] bg-black/[.02] py-3.5 pr-4 pl-3">
             <Button type="button" variant="ghost" size="sm" className="text-[13.5px] hover:bg-black/[.04]" disabled={loading || closed} onClick={() => onFullForm(p.type)}>
               Otwórz pełny formularz
             </Button>

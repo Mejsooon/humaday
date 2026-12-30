@@ -40,12 +40,12 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export const finishTiming = (s: number) =>
   s > 90 ? `${Math.round(s / 60)} min przed czasem` : s < -60 ? `${Math.round(-s / 60)} min po czasie` : "o czasie";
 
-const BTN_S = "h-8 rounded-md px-3 text-sm shadow-xs";
+const BTN_S = "px-4 text-sm shadow-xs";
 export const CK =
-  "relative grid size-4 flex-none cursor-pointer place-content-center rounded-[4px] border border-[#8a8a86] after:absolute after:-inset-1.5 bg-white p-0 text-transparent shadow-xs outline-none focus-visible:border-[#3f7350] focus-visible:shadow-[0_0_0_3px_rgba(63,115,80,.25)] aria-pressed:border-[#3f7350] aria-pressed:bg-[#3f7350] aria-pressed:text-white";
+  "relative grid size-5 flex-none cursor-pointer place-content-center rounded-[4px] border border-[#8a8a86] after:absolute after:-inset-3 bg-white p-0 text-transparent shadow-xs outline-none focus-visible:border-[#3f7350] focus-visible:shadow-[0_0_0_3px_rgba(63,115,80,.25)] aria-pressed:border-[#3f7350] aria-pressed:bg-[#3f7350] aria-pressed:text-white";
 
 // A click on the text checks the item too
-export const CHECK_LABEL = "flex min-h-8 cursor-pointer items-center gap-2 rounded-md pr-2 hover:bg-black/[.04]";
+export const CHECK_LABEL = "-ml-2 flex min-h-10 cursor-pointer items-center gap-3 rounded-md pr-3.5 pl-2 [&_button]:after:inset-0 hover:bg-black/[.04]";
 
 const STATE_ICON: Record<FlowRow["state"], string> = {
   done: "border-[#3f7350] bg-[#3f7350] text-white",
@@ -252,12 +252,12 @@ export function DayFlow({
                 setShowsPast(!pastOpen);
                 applyFilter(null);
               }}
-              className="grid h-12 w-full cursor-pointer grid-cols-[104px_24px_minmax(0,1fr)_auto] items-center gap-x-3 border-0 bg-transparent px-6 text-left outline-none hover:bg-black/[.02] focus-visible:shadow-[inset_0_0_0_2px_#18181b]"
+              className="grid h-16 w-full cursor-pointer grid-cols-[112px_24px_minmax(0,1fr)_auto] items-center gap-x-4 border-0 bg-transparent px-7 text-left outline-none hover:bg-black/[.02] focus-visible:shadow-[inset_0_0_0_2px_#18181b]"
             >
               <span className="font-mono text-[12.5px] whitespace-nowrap text-[#52525b] tabular-nums">do {time(nowMin)}</span>
               <span className="grid place-items-center">
-                <span aria-hidden="true" className={cn("grid size-4 place-content-center rounded-full border", STATE_ICON.done)}>
-                  <Check className="size-2.5" />
+                <span aria-hidden="true" className={cn("grid size-5 place-content-center rounded-full border", STATE_ICON.done)}>
+                  <Check className="size-3" />
                 </span>
               </span>
               <span className="flex min-w-0 items-center gap-2.5">
@@ -286,7 +286,7 @@ export function DayFlow({
             <Button
               variant="outline"
               size="sm"
-              className="h-8 gap-1.5 rounded-md px-3 text-[13px] shadow-xs"
+              className="gap-1.5 px-3 text-[13px] shadow-xs"
               aria-label={`Usuń filtr: ${categoryNameOf(filter)}`}
               onClick={() => applyFilter(null)}
             >
@@ -301,8 +301,8 @@ export function DayFlow({
         </span>
       }
     >
-      <div className="px-6 pt-3.5 pb-1.5">
-        <div role="group" aria-label="Filtr kategorii" className="relative h-2.5 overflow-hidden rounded-full bg-black/5">
+      <div className="px-7 pt-[22px] pb-3">
+        <div role="group" aria-label="Filtr kategorii" className="relative h-3 overflow-hidden rounded-full bg-black/5">
           <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-black/[.04]" style={{ width: `${bar.now}%` }} />
           {bar.segments.map((s, i) => {
             const className = cn(
@@ -338,7 +338,7 @@ export function DayFlow({
           })}
           <b aria-hidden="true" className="pointer-events-none absolute -inset-y-0.5 w-0.5 -translate-x-px bg-[#d0682a]" style={{ left: `${bar.now}%` }} />
         </div>
-        <div aria-hidden="true" className="relative mt-1 h-4 font-mono text-xs text-muted-foreground">
+        <div aria-hidden="true" className="relative mt-2 h-4 font-mono text-xs text-muted-foreground">
           <span className="absolute left-0">06:00</span>
           <span className="absolute left-1/3 -translate-x-1/2">12:00</span>
           <span className="absolute left-2/3 -translate-x-1/2">18:00</span>
@@ -349,7 +349,7 @@ export function DayFlow({
       {banner}
 
       {empty ? (
-        <div className="flex flex-col items-start gap-1.5 px-6 py-5">
+        <div className="flex flex-col items-start gap-1.5 px-7 py-6">
           <span className="kk-12">Nic teraz nie trwa</span>
           <b className="text-[15px] font-semibold">Zaplanuj pierwszy blok</b>
           <p className="m-0 max-w-[520px] text-[13.5px] text-muted-foreground">
@@ -357,7 +357,7 @@ export function DayFlow({
             według godzin.
           </p>
           <div className="mt-1.5 flex items-center gap-2">
-            <Button className="h-9 rounded-md px-4 shadow-none" onClick={onAdd}>
+            <Button className="shadow-none" onClick={onAdd}>
               Dodaj blok
             </Button>
             <span className="text-[13px] text-muted-foreground">
@@ -368,7 +368,7 @@ export function DayFlow({
           </div>
         </div>
       ) : (
-      <ol ref={list} tabIndex={-1} aria-label="Plan dnia w kolejności godzin" className="m-0 list-none px-0 pt-1 pb-2 outline-none">
+      <ol ref={list} tabIndex={-1} aria-label="Plan dnia w kolejności godzin" className="m-0 list-none px-0 pt-1 pb-2.5 outline-none">
         {rows.flatMap((r, index) => {
           const b = r.block;
           const blockTasks = b ? tasksOf(b) : [];
@@ -406,11 +406,11 @@ export function DayFlow({
               aria-hidden={isHidden || undefined}
               {...askMarks(r, doneCount, total)}
               className={cn(
-                "group/r relative grid h-auto grid-cols-[104px_24px_minmax(0,1fr)_120px_48px_232px] grid-rows-[48px_auto] items-center gap-x-3 border-t border-black/[.07] px-6 text-sm transition-[background-color,height,opacity,transform,border-width] duration-[420ms] ease-[cubic-bezier(.16,1,.3,1)] [interpolate-size:allow-keywords] first:border-t-0 hover:bg-black/[.02]",
+                "group/r relative grid h-auto grid-cols-[112px_24px_minmax(0,1fr)_128px_52px_272px] grid-rows-[64px_auto] items-center gap-x-4 border-t border-black/[.07] px-7 text-sm transition-[background-color,height,opacity,transform,border-width] duration-[420ms] ease-[cubic-bezier(.16,1,.3,1)] [interpolate-size:allow-keywords] first:border-t-0 hover:bg-black/[.02]",
                 isHidden
                   ? "pointer-events-none h-0 -translate-y-1.5 overflow-hidden border-t-0 opacity-0"
                   : "animate-[rh-rise_.16s_cubic-bezier(.16,1,.3,1)_both]",
-                isHabit && "grid-rows-[40px_auto]",
+                isHabit && "grid-rows-[56px_auto]",
                 live && "bg-[rgba(208,104,42,.05)] shadow-[inset_3px_0_0_#d0682a] hover:bg-[rgba(208,104,42,.05)]",
                 r.state === "ask" && "bg-[rgba(208,138,42,.04)] shadow-[inset_3px_0_0_#d08a2a]",
               )}
@@ -439,11 +439,11 @@ export function DayFlow({
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "relative grid size-4 place-content-center rounded-full border border-black/10 bg-white text-transparent transition-colors",
+                      "relative grid size-5 place-content-center rounded-full border border-black/10 bg-white text-transparent transition-colors",
                       STATE_ICON[r.state],
                     )}
                   >
-                    {(r.state === "done" || r.state === "sleep" || r.state === "tripPast") && <Check className="size-2.5" />}
+                    {(r.state === "done" || r.state === "sleep" || r.state === "tripPast") && <Check className="size-3" />}
                   </span>
                 )}
               </span>
@@ -472,7 +472,7 @@ export function DayFlow({
                   } else if (expandable) setOpenKey(expanded ? null : r.key);
                 }}
                 className={cn(
-                  "flex min-w-0 cursor-default items-center gap-2.5 border-0 bg-transparent p-0 text-left outline-none focus-visible:shadow-focus",
+                  "flex min-w-0 cursor-default items-center gap-2.5 self-stretch border-0 bg-transparent p-0 text-left outline-none focus-visible:shadow-focus",
                   (expandable || isHabit) && "cursor-pointer",
                 )}
               >
@@ -575,17 +575,17 @@ export function DayFlow({
                   />
                 )}
                 {needsConfirm && b && (
-                  <span className="flex gap-1">
+                  <span className="flex gap-2">
                     <button type="button" className={CONFIRM_BUTTON} aria-label={`Zrobione: ${r.title}`} onClick={() => confirm(b)}>
-                      <Check size={14} aria-hidden="true" className="text-[#2f5239]" />
+                      <Check size={16} aria-hidden="true" className="text-[#2f5239]" />
                     </button>
                     <button type="button" className={CONFIRM_BUTTON} aria-label={`Niezrobione: ${r.title}`} onClick={() => onReject(b)}>
-                      <X size={14} aria-hidden="true" className="text-[#b42318]" />
+                      <X size={16} aria-hidden="true" className="text-[#b42318]" />
                     </button>
                   </span>
                 )}
                 {live && b && (
-                  <span className="flex gap-1.5">
+                  <span className="flex gap-2">
                     <Button
                       size="sm"
                       className={cn(BTN_S, "shadow-none", allDone && "animate-[rh-ring_1s_ease-out_infinite]")}
@@ -595,7 +595,7 @@ export function DayFlow({
                     </Button>
                     <DropdownMenu modal={false}>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="icon-sm" aria-label="Więcej działań" className="size-8 shadow-xs">
+                        <Button variant="outline" size="icon" aria-label="Więcej działań" className="shadow-xs">
                           <Ellipsis size={16} aria-hidden="true" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -624,11 +624,11 @@ export function DayFlow({
                   )}
                 >
                   <div className="min-h-0 overflow-hidden">
-                    <ul className={cn("m-0 flex list-none flex-col p-0 pt-0.5 pb-3", !hasItems && "hidden")}>
+                    <ul className={cn("m-0 flex list-none flex-col p-0 pb-[18px]", !hasItems && "hidden")}>
                       {blockTasks.map((t) => (
                         <li
                           key={t.id}
-                          className={cn("flex items-center gap-2 text-[13px] transition-colors", t.done && "text-muted-foreground line-through")}
+                          className={cn("flex items-center gap-2 text-sm transition-colors", t.done && "text-muted-foreground line-through")}
                         >
                           <label className={CHECK_LABEL}>
                             <button
@@ -655,7 +655,7 @@ export function DayFlow({
                       ))}
                     </ul>
                     {asks && (
-                      <div className="mb-3.5 flex items-center gap-2 rounded-lg border border-[rgba(208,138,42,.35)] bg-[rgba(208,138,42,.07)] py-2 pr-2 pl-3 text-[13px] text-[#7a5a06]">
+                      <div className="mb-5 flex items-center gap-2 rounded-lg border border-[rgba(208,138,42,.35)] bg-[rgba(208,138,42,.07)] py-3 pr-3 pl-[18px] text-sm text-[#7a5a06]">
                         <span className="flex-1">
                           <b className="font-semibold">Sugestia: {suggestion(b).verdict}.</b>{" "}
                           {suggestion(b).detail.charAt(0).toUpperCase() + suggestion(b).detail.slice(1)}.
@@ -672,7 +672,7 @@ export function DayFlow({
                       </div>
                     )}
                     {allDone && b && (
-                      <div className="mb-3.5 flex items-center gap-3 rounded-lg border border-[rgba(63,115,80,.25)] bg-[rgba(63,115,80,.06)] py-2 pr-2 pl-3 text-[13px] text-[#2f5239]">
+                      <div className="mb-5 flex items-center gap-3 rounded-lg border border-[rgba(63,115,80,.25)] bg-[rgba(63,115,80,.06)] py-3 pr-3 pl-[18px] text-sm text-[#2f5239]">
                         <span className="flex-1">
                           {blockHabits.length > 0 ? "Wszystko zrobione." : "Wszystkie zadania zrobione."} Zakończyć blok{" "}
                           {finishTiming(secondsLeft)}?
@@ -704,7 +704,7 @@ export function DayFlow({
       </ol>
       )}
       {skipped && (
-        <p className="m-0 flex justify-between gap-4 border-t border-black/[.07] px-6 py-3 text-[13px] text-muted-foreground">
+        <p className="m-0 flex justify-between gap-4 border-t border-black/[.07] px-7 py-4 text-[13px] text-muted-foreground">
           <span>{`Pominięte na czas wyjazdu: ${skipped.names}`}</span>
           <Link href={skipped.href} className="font-medium text-[#2f5239] no-underline hover:underline">
             Zmień
@@ -757,7 +757,7 @@ function BlockHabit({ item, qty, onToggle }: { item: HabitBlockItem; qty: number
   const { habit, done } = item;
   const goal = habit.goalQty && habit.goalUnit ? { qty: habit.goalQty, unit: habit.goalUnit } : null;
   return (
-    <li className={cn("flex min-h-8 items-center gap-2 text-[13px] transition-colors", done && "text-muted-foreground")}>
+    <li className={cn("flex min-h-10 items-center gap-3 text-sm transition-colors [&_[data-habit-field]]:after:-inset-2.5", done && "text-muted-foreground")}>
       <HabitField name={habit.name} goal={goal} qty={qty} done={done} onToggle={onToggle} />
       <Link
         href={`/nawyki/${habit.id}`}
@@ -778,7 +778,7 @@ function BlockHabit({ item, qty, onToggle }: { item: HabitBlockItem; qty: number
 }
 
 const CONFIRM_BUTTON =
-  "grid size-8 cursor-pointer place-content-center rounded-md border border-black/10 bg-white p-0 shadow-xs transition-colors outline-none hover:bg-[rgba(63,115,80,.08)] focus-visible:shadow-focus";
+  "grid size-10 cursor-pointer place-content-center rounded-[8px] border border-black/10 bg-white p-0 shadow-xs transition-colors outline-none hover:bg-[rgba(63,115,80,.08)] focus-visible:shadow-focus";
 
 function MovePopover({
   block,
@@ -827,7 +827,7 @@ function MovePopover({
           Przenieś
         </Button>
       </PopoverPrimitive.Trigger>
-      <PopoverContent align="end" aria-label="Przenieś blok" className="flex w-auto min-w-72 flex-col gap-1.5 p-3">
+      <PopoverContent align="end" aria-label="Przenieś blok" className="flex w-auto min-w-72 flex-col gap-2 p-4">
         <span className="kk-12 px-1 pb-1">Przenieś · {block.title}</span>
         {proposals.length === 0 && <p className="m-0 px-1 text-[13px] text-muted-foreground">Brak wolnych terminów w 7 dniach.</p>}
         {proposals.map((p, i) => (

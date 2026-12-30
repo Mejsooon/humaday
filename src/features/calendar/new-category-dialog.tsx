@@ -14,8 +14,8 @@ import type { NewCategory } from "@/features/categories/category-dialog";
 import { CATEGORY_COLORS } from "@/features/categories/colors";
 
 const LABEL = "block font-mono text-xs font-normal tracking-[.07em] text-muted-foreground uppercase";
-const BTN = "h-9 rounded-[6px] border-black/10 bg-white px-4 shadow-xs hover:bg-[#f4f4f5] hover:text-foreground";
-const BTN_P = "h-9 rounded-[6px] px-4";
+const BTN = "rounded-[6px] border-black/10 bg-white px-4 shadow-xs hover:bg-[#f4f4f5] hover:text-foreground";
+const BTN_P = "rounded-[6px] px-4";
 
 export function NewCategoryDialog({
   usedColors,
@@ -55,16 +55,16 @@ export function NewCategoryDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className="flex max-h-[calc(100vh-48px)] w-[min(440px,calc(100vw-32px))] flex-col gap-0 rounded-[10px] border-black/[.07] p-0 text-sm shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)] sm:max-w-none">
-        <div className="flex-none px-5 pt-5 pr-14 pb-1">
+      <DialogContent className="flex max-h-[calc(100vh-48px)] w-[min(480px,calc(100vw-32px))] flex-col gap-0 rounded-[10px] border-black/[.07] p-0 text-sm shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)] sm:max-w-none">
+        <div className="flex-none pt-7 pr-[72px] pb-1.5 pl-7">
           <DialogTitle className="m-0 mb-0.5 text-lg leading-6 tracking-[-.01em]">Nowa kategoria</DialogTitle>
           <DialogPrimitive.Description className="m-0 text-[13px] leading-[18px] text-[#52525b]">
             Kolor kropki w kalendarzu i w filtrach.
           </DialogPrimitive.Description>
         </div>
-        <div className="flex min-h-0 flex-col gap-2 overflow-y-auto px-5 py-3.5">
-          <div className="mb-1.5 flex flex-col gap-1.5">
-          <label className="flex flex-col gap-1.5">
+        <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto px-7 pt-4 pb-[22px]">
+          <div className="mb-2 flex flex-col gap-2">
+          <label className="flex flex-col gap-2">
             <span className={LABEL}>Nazwa</span>
             <Input
               value={name}
@@ -74,12 +74,12 @@ export function NewCategoryDialog({
               aria-describedby={duplicate ? "category-name-error" : undefined}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && save()}
-              className="h-9 rounded-[6px] text-sm aria-invalid:border-[#d92d20] aria-invalid:shadow-[0_0_0_3px_rgba(217,45,32,.12)]"
+              className="h-11 rounded-[6px] text-sm aria-invalid:border-[#d92d20] aria-invalid:shadow-[0_0_0_3px_rgba(217,45,32,.12)]"
             />
           </label>
             {duplicate && <span id="category-name-error" className="text-xs text-[#b42318]">Taka kategoria już jest.</span>}
           </div>
-          <div className="mb-1.5 flex flex-col gap-1.5">
+          <div className="mb-2 flex flex-col gap-2">
             <span className={LABEL}>Kolor</span>
             <RadioGroup
               aria-label="Kolor"
@@ -94,7 +94,7 @@ export function NewCategoryDialog({
                     key={c.hex}
                     value={c.hex}
                     aria-label={`Kolor ${c.name.toLowerCase()}${used ? " (już używany)" : ""}`}
-                    className={`size-[30px] cursor-pointer rounded-full border-0 bg-(--swatch) shadow-[0_0_0_2px_#fff] transition-[box-shadow,transform] hover:scale-[1.08] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring focus-visible:ring-0 data-[state=checked]:opacity-100 data-[state=checked]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b] [&_svg]:hidden ${used ? "opacity-[.32]" : ""}`}
+                    className={`size-9 cursor-pointer rounded-full border-0 bg-(--swatch) shadow-[0_0_0_2px_#fff] transition-[box-shadow,transform] hover:scale-[1.08] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring focus-visible:ring-0 data-[state=checked]:opacity-100 data-[state=checked]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b] [&_svg]:hidden ${used ? "opacity-[.32]" : ""}`}
                     style={{ "--swatch": c.hex } as CSSProperties}
                   />
                 );
@@ -102,9 +102,9 @@ export function NewCategoryDialog({
             </RadioGroup>
             <span className="text-xs text-[#52525b]">wyblakłe są już zajęte, ale można je wybrać</span>
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <span className={LABEL}>Podgląd</span>
-            <div className="flex items-center gap-2.5 rounded-[12px] border border-dashed border-[#e4e4e7] bg-[#fafafa] p-3">
+            <div className="flex items-center gap-2.5 rounded-[12px] border border-dashed border-[#e4e4e7] bg-[#fafafa] p-4">
               <span
                 className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-[8px] border px-2.5 py-2 text-xs"
                 style={{
@@ -119,7 +119,7 @@ export function NewCategoryDialog({
                 </b>
                 <small className="text-xs tabular-nums">18:00–19:00</small>
               </span>
-              <span className="inline-flex h-[30px] flex-none items-center gap-1.5 rounded-[6px] border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-xs">
+              <span className="inline-flex h-9 flex-none items-center gap-1.5 rounded-[6px] border border-black/10 bg-white px-3.5 text-[13px] font-medium text-[#3f3f46] shadow-xs">
                 <span aria-hidden="true" className="size-[7px] flex-none rounded-full" style={{ background: color }} />
                 {trimmed || "Nowa kategoria"}
                 <span className="ml-1 font-mono text-[#52525b] tabular-nums">0</span>
@@ -127,7 +127,7 @@ export function NewCategoryDialog({
             </div>
           </div>
         </div>
-        <div className="flex flex-none flex-wrap items-center justify-end gap-2 border-t border-black/[.07] px-5 py-3.5">
+        <div className="flex flex-none flex-wrap items-center justify-end gap-2 border-t border-black/[.07] px-7 py-[18px]">
           {error && (
             <p role="alert" className="mr-auto text-xs text-destructive-foreground">
               {error}

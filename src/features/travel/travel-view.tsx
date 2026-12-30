@@ -91,7 +91,7 @@ export function TravelView({ data: serverData, openNew = false }: { data: Travel
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <div className="mb-1">
           <PageHeading label="01 · Podróże · wyjazdy" title="Podróże" after="wyjazdy" spaceBelow>
             <BudgetPanel split={split} currency={data.currency} />

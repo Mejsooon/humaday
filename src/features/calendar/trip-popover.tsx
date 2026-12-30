@@ -15,7 +15,7 @@ import { tint } from "./time-grid";
 import { TRIP_COLOR, tripWhen, type SkippedItem } from "./trip-model";
 import { weekdayOf } from "./view-range";
 
-const BUTTON = "h-[30px] gap-1.5 rounded-[8px] px-2.5 text-[13px]";
+const BUTTON = "gap-1.5 rounded-[8px] px-3.5";
 const longDay = (d: IsoDate) => `${WEEKDAYS[weekdayOf(d)]}, ${Number(d.slice(8))} ${MONTHS_GENITIVE[Number(d.slice(5, 7)) - 1]}`;
 
 function footnote(e: TripEvent, trip: TripData["trip"]): string {
@@ -103,19 +103,19 @@ export function TripPopover({
           if (!connectedAnchor.isConnected) return document.querySelector<HTMLElement>(`[data-trip-key^="trip:${trip.id}"]`)?.focus();
           if ((focused === null || focused === document.body || content.current?.contains(focused))) connectedAnchor.focus();
         }}
-        className="relative flex max-h-(--radix-popover-content-available-height) w-[300px] flex-col overflow-y-auto rounded-[8px] border-black/[.07] p-3.5 text-sm shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]"
+        className="relative flex max-h-(--radix-popover-content-available-height) w-[384px] flex-col overflow-y-auto rounded-[8px] border-black/[.07] p-5 text-sm shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]"
       >
-        <Button variant="ghost" size="icon-xs" aria-label="Zamknij" onClick={onClose} className="absolute top-2.5 right-2.5 size-[26px] rounded-[6px] text-[#52525b] hover:bg-[#f4f4f5]">
+        <Button variant="ghost" size="icon-sm" aria-label="Zamknij" onClick={onClose} className="absolute top-3 right-3 rounded-[6px] text-[#52525b] hover:bg-[#f4f4f5]">
           <X className="size-3.5" aria-hidden="true" />
         </Button>
         <Badge className="h-6 gap-1.5 px-[9px]" style={{ background: color.background, color: color.text }}>
           <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
           {badge}
         </Badge>
-        <h3 className="mt-1.5 mb-0.5 pr-7 text-base leading-[22px] font-semibold break-words">{title}</h3>
+        <h3 className="mt-2.5 mb-1 pr-7 text-base leading-[22px] font-semibold break-words">{title}</h3>
         <span className="text-[13px] leading-[18px] text-[#52525b] tabular-nums">{whenText}</span>
         {rows.length > 0 && (
-          <dl className="mt-3 mb-0 grid grid-cols-2 gap-x-3.5 gap-y-2.5 border-t border-[#f0f0f2] pt-3">
+          <dl className="mt-4 mb-0 grid grid-cols-2 gap-x-4 gap-y-3.5 border-t border-[#f0f0f2] pt-4">
             {rows.map((row) => (
               <div key={row.k}>
                 <dt className="text-xs text-muted-foreground">{row.k}</dt>
@@ -124,10 +124,10 @@ export function TripPopover({
             ))}
           </dl>
         )}
-        <p className="mt-2.5 mb-0 text-xs text-[#52525b]">
+        <p className="mt-3 mb-0 text-xs text-[#52525b]">
           {e ? footnote(e, trip) : "Pominięty, bo w tym czasie trwa wyjazd. Nie liczy się do statystyk."}
         </p>
-        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#f0f0f2] pt-3">
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-[#f0f0f2] pt-4">
           <Button variant="outline" size="sm" asChild className={BUTTON}>
             <Link href={`/podroze/${trip.id}`}>Otwórz wyjazd</Link>
           </Button>

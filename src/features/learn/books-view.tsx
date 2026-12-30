@@ -123,7 +123,7 @@ export function BooksView({ data: serverData }: { data: LearnData }) {
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading label={`01 · Nauka · książki · wyzwanie ${year}`} title="Nauka" after="książki" spaceBelow>
           <GenresPanel data={data} onEditGenres={() => setDialog({ kind: "genres" })} onFillGenres={() => setDialog({ kind: "fill" })} />
           <RecentPanel data={data} />

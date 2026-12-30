@@ -3,7 +3,7 @@
 import { Check, Moon } from "lucide-react";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { dayState, HabitDayToggle } from "./habit-day-toggle";
@@ -17,6 +17,7 @@ import type { DayValue } from "./use-habits-store";
 // The axis: from −120 min (22:00 yesterday) through 26 hours
 const onAxis = (min: number) => `${(((min + 120) / 1560) * 100).toFixed(2)}%`;
 const TICKS = [-120, 120, 360, 600, 840, 1080, 1320];
+const ROW = 42;
 const STRIPS = "absolute inset-y-0 block";
 
 export function HabitsDayAxis({
@@ -58,7 +59,7 @@ export function HabitsDayAxis({
         aria-checked={a.done}
         aria-label={timeLabel ? `${label} (${timeLabel})` : label}
         className={cn(
-          "pointer-events-auto inline-flex h-[30px] max-w-[300px] cursor-pointer items-center gap-[7px] rounded-md border bg-white pr-2.5 pl-[7px] text-sm whitespace-nowrap text-[#18181b] shadow-[0_1px_2px_rgba(0,0,0,.04)] transition-[background-color,border-color,color,translate] duration-150 outline-none hover:-translate-y-px hover:bg-[#fafafa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3f7350]",
+          "pointer-events-auto inline-flex h-9 max-w-[300px] cursor-pointer items-center gap-[7px] rounded-md border bg-white pr-3 pl-[9px] text-sm whitespace-nowrap text-[#18181b] shadow-[0_1px_2px_rgba(0,0,0,.04)] transition-[background-color,border-color,color,translate] duration-150 outline-none hover:-translate-y-px hover:bg-[#fafafa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3f7350]",
           a.done
             ? "border-[#cfe3d5] bg-[#f1f6f2] text-[#2f5239] hover:bg-[#f1f6f2]"
             : a.late
@@ -84,7 +85,7 @@ export function HabitsDayAxis({
   };
 
   // Many habits around the same time: the field grows so that the highest level fits
-  const height = Math.max(118, ...axis.timed.map((a) => 12 + a.lane * 36 + 34));
+  const height = Math.max(138, ...axis.timed.map((a) => 12 + a.lane * ROW + 40));
   const { sleepFrom, sleepTo } = axis;
 
   return (
@@ -92,7 +93,6 @@ export function HabitsDayAxis({
       num="02"
       name="Dziś"
       meta="oś dnia"
-      className={SECTION_LOW_HEADING}
       side={
         <span aria-hidden="true" className="kk-12 flex gap-3 whitespace-nowrap">
           {(
@@ -110,9 +110,9 @@ export function HabitsDayAxis({
         </span>
       }
     >
-      <div className="px-6 pt-4 pb-5">
+      <div className="px-7 pt-[22px] pb-[26px]">
         {axis.allDay.length > 0 && (
-          <div className="mb-2 flex flex-wrap items-center gap-2">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
             <span className="text-xs leading-4 text-[#52525b]">Cały dzień</span>
             {axis.allDay.map((a) => (
               <span key={a.habit.id} className="flex">
@@ -142,7 +142,7 @@ export function HabitsDayAxis({
               <i
                 aria-hidden="true"
                 className={cn("block w-[1.5px] bg-[#d4d4d8]", a.end ? "-mr-[.75px]" : "-ml-[.75px]")}
-                style={{ height: 12 + a.lane * 36 }}
+                style={{ height: 12 + a.lane * ROW }}
               />
             </span>
           ))}

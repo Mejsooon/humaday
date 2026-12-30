@@ -75,7 +75,7 @@ describe("Button", () => {
     expect(screen.getByRole("button")).toHaveClass("border-input", "bg-white");
   });
 
-  it("xs and lg are 24 and 36 px high", () => {
+  it("xs and lg are 24 and 40 px high", () => {
     render(
       <>
         <Button size="xs">A</Button>
@@ -83,7 +83,7 @@ describe("Button", () => {
       </>,
     );
     expect(screen.getByRole("button", { name: "A" })).toHaveClass("h-6");
-    expect(screen.getByRole("button", { name: "B" })).toHaveClass("h-9");
+    expect(screen.getByRole("button", { name: "B" })).toHaveClass("h-10");
   });
 
   it("icon is square", () => {
@@ -92,6 +92,6 @@ describe("Button", () => {
         ⋯
       </Button>,
     );
-    expect(screen.getByRole("button")).toHaveClass("w-7", "px-0");
+    expect(screen.getByRole("button")).toHaveClass("w-9", "px-0");
   });
 });

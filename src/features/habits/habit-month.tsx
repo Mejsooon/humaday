@@ -28,7 +28,7 @@ const LEGEND = [
   ["poza planem", "size-2.5 bg-[#f4f4f5]"],
   ["notatka", "size-1.5 bg-[#e2b53c]"],
 ];
-const ARROW = "size-8 border-black/10 bg-white hover:bg-black/[.04] aria-disabled:cursor-not-allowed aria-disabled:opacity-35";
+const ARROW = "border-black/10 bg-white hover:bg-black/[.04] aria-disabled:cursor-not-allowed aria-disabled:opacity-35";
 
 export function HabitMonth({
   habit,
@@ -102,18 +102,18 @@ export function HabitMonth({
         </div>
       }
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-8 px-6 pt-4 pb-5">
+      <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-8 px-7 pt-6 pb-7">
         <div>
-          <div aria-hidden="true" className="grid grid-cols-7 gap-1 text-center font-mono text-xs leading-5 tracking-[.07em] text-muted-foreground uppercase">
+          <div aria-hidden="true" className="grid grid-cols-7 gap-1.5 text-center font-mono text-xs leading-5 tracking-[.07em] text-muted-foreground uppercase">
             {(weekStart === "mon" ? [0, 1, 2, 3, 4, 5, 6] : [6, 0, 1, 2, 3, 4, 5]).map((i) => (
               <span key={i} className="pb-1.5">
                 {WEEKDAYS_SHORT[i]}
               </span>
             ))}
           </div>
-          <div key={month} className={cn("grid grid-cols-7 gap-1", animate && "animate-[rh-rise_.35s_cubic-bezier(.16,1,.3,1)_both]")}>
+          <div key={month} className={cn("grid grid-cols-7 gap-1.5", animate && "animate-[rh-rise_.35s_cubic-bezier(.16,1,.3,1)_both]")}>
             {cells.map((cell) => {
-              if (!cell.inMonth) return <span key={cell.date} className="h-12" />;
+              if (!cell.inMonth) return <span key={cell.date} className="h-14" />;
               const state = monthDayState(habit, checks, cell.date, today);
               const day = dayState(habit, checks, progress, cell.date, today);
               const labelParts = [
@@ -132,7 +132,7 @@ export function HabitMonth({
                   aria-label={labelParts.filter(Boolean).join(", ")}
                   onClick={() => onDate(cell.date)}
                   className={cn(
-                    "relative h-12 cursor-pointer rounded-[6px] p-0 font-mono text-[13px] font-medium tabular-nums [transition:translate_.12s,box-shadow_.15s,background-color_.25s] hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3f7350]",
+                    "relative h-14 cursor-pointer rounded-[6px] p-0 font-mono text-[13px] font-medium tabular-nums [transition:translate_.12s,box-shadow_.15s,background-color_.25s] hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3f7350]",
                     SQUARE[state],
                     cell.date === date
                       ? "shadow-[0_0_0_2px_#fff,0_0_0_3.5px_#e2a23b]"
@@ -147,7 +147,7 @@ export function HabitMonth({
               );
             })}
           </div>
-          <div className="mt-4 flex flex-wrap gap-3.5 font-mono text-xs leading-5 tracking-[.04em] text-muted-foreground">
+          <div className="mt-5 flex flex-wrap gap-3.5 font-mono text-xs leading-5 tracking-[.04em] text-muted-foreground">
             {LEGEND.map(([label, className]) => (
               <span key={label} className="inline-flex items-center gap-1.5">
                 <i aria-hidden="true" className={cn("rounded-[2px]", className)} />

@@ -52,7 +52,7 @@ export function ProjectTaskList({ options, selected, onToggle }: { options: Bloc
               role="checkbox"
               aria-checked={on}
               onClick={() => onToggle(o.id)}
-              className="flex w-full cursor-pointer items-start gap-2.5 rounded-[6px] border-0 bg-transparent px-2 py-1.5 text-left text-[13px] leading-[18px] text-[#18181b] outline-none hover:bg-black/[.04] focus-visible:shadow-focus"
+              className="flex w-full cursor-pointer items-start gap-2.5 rounded-[6px] border-0 bg-transparent px-2 py-2.5 text-left text-[13px] leading-[18px] text-[#18181b] outline-none hover:bg-black/[.04] focus-visible:shadow-focus"
             >
               <i
                 aria-hidden="true"
@@ -85,19 +85,19 @@ export function ProjectTaskField({
 }) {
   const text = options.filter((o) => selected.includes(o.id)).map((o) => o.title).join(", ") || "Bez zadań, wybierz z listy";
   return (
-    <div className="mb-1.5 flex min-w-0 flex-col gap-1.5">
+    <div className="mb-2 flex min-w-0 flex-col gap-2">
       <span className="block font-mono text-xs font-normal tracking-[.07em] text-muted-foreground uppercase">
         Zadania z projektu <span className="font-normal text-[#52525b]">opcjonalnie</span>
       </span>
       {/* modal: without it the block dialog blocks wheel scrolling of the list */}
       <Popover modal>
         <PopoverPrimitive.Trigger asChild>
-          <Button type="button" variant="outline" aria-label={`Zadania z projektu: ${text}`} className={cn(SELECT_FIELD, "h-9 justify-between text-sm font-normal shadow-xs has-[>svg]:px-2.5")}>
+          <Button type="button" variant="outline" aria-label={`Zadania z projektu: ${text}`} className={cn(SELECT_FIELD, "h-11 justify-between text-sm font-normal shadow-xs has-[>svg]:px-2.5")}>
             <span className="min-w-0 flex-1 truncate text-left">{text}</span>
             <ChevronDownIcon aria-hidden="true" />
           </Button>
         </PopoverPrimitive.Trigger>
-        <PopoverContent align="start" sideOffset={2} aria-label="Zadania z projektu" className="max-h-[min(300px,var(--radix-popover-content-available-height))] w-[460px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[8px] border-black/[.07] p-1.5">
+        <PopoverContent align="start" sideOffset={2} aria-label="Zadania z projektu" className="max-h-[min(340px,var(--radix-popover-content-available-height))] w-[460px] max-w-[calc(100vw-32px)] overflow-y-auto rounded-[8px] border-black/[.07] p-1.5">
           <ProjectTaskList options={options} selected={selected} onToggle={onToggle} />
         </PopoverContent>
       </Popover>
