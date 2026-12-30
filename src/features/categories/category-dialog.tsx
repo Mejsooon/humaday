@@ -83,7 +83,7 @@ export function CategoryDialog({
         onChange={(e) => setName(e.target.value)}
       />
 
-      <div className="flex flex-col gap-1.5 text-[13px] font-medium">
+      <div className="flex flex-col gap-2 text-[13px] font-medium">
         <span>
           Kolor{" "}
           <span className="font-normal text-muted-foreground text-xs">
@@ -123,10 +123,10 @@ export function CategoryDialog({
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5 text-[13px] font-medium">
+      <div className="flex flex-col gap-2 text-[13px] font-medium">
         Podgląd
-        <div className="flex items-center gap-3 rounded-lg border-[1.5px] border-black/[.14] bg-white p-3 font-normal">
-          <span className="inline-flex h-7 flex-none items-center gap-1.5 rounded-[8px] border border-black/[.18] bg-muted px-[9px] text-sm font-medium whitespace-nowrap text-foreground">
+        <div className="flex items-center gap-3.5 rounded-lg border-[1.5px] border-black/[.14] bg-white p-4 font-normal">
+          <span className="inline-flex h-9 flex-none items-center gap-1.5 rounded-[8px] border border-black/[.18] bg-muted px-3.5 text-sm font-medium whitespace-nowrap text-foreground">
             <span
               aria-hidden="true"
               className="size-2 rounded-full"

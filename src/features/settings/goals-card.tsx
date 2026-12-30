@@ -139,7 +139,7 @@ export function GoalsCard({ saved, food, weightKg }: { saved: GoalsValues; food:
                 { name: "Węgle", figure: `${Math.max(0, carbs)} g`, note: "plus 1 g na 4 kcal treningu" },
               ] as { name: string; field?: "protein" | "fat"; max?: number; figure: string; g?: number; note: string }[]
             ).map(({ name, field, max = 0, figure, g = 0, note }) => (
-              <div key={name} className="flex min-w-0 flex-col gap-1.5 border-l border-black/[.07] px-4 py-3.5 first:border-l-0 first:pl-6">
+              <div key={name} className="flex min-w-0 flex-col gap-2 border-l border-black/[.07] p-5 first:border-l-0 first:pl-7 max-[1439px]:px-3 max-[1439px]:py-[18px] max-[1439px]:first:pl-5">
                 <span className="kk-12">{name}</span>
                 {field && foodValue.ownMacro ? (
                   <Step
@@ -160,13 +160,13 @@ export function GoalsCard({ saved, food, weightKg }: { saved: GoalsValues; food:
           </div>
         )}
         {macro && carbs !== null && carbs < 50 && (
-          <p role="alert" className="m-0 border-t border-black/[.07] bg-[#fdf8e4] px-6 py-2.5 text-[13px] leading-[18px] text-[#5c4608]">
+          <p role="alert" className="m-0 border-t border-black/[.07] bg-[#fdf8e4] px-7 py-3.5 text-[13px] leading-[18px] text-[#5c4608]">
             {carbs < 0
               ? "Białko i tłuszcz mają razem więcej kcal niż cel dnia. Zmniejsz je albo podnieś kcal."
               : `Na węgle zostaje tylko ${carbs} g. Zmniejsz białko albo tłuszcz, jeśli to nie jest celowe.`}
           </p>
         )}
-        <p className="m-0 border-t border-black/[.07] px-6 py-2.5 text-[12.5px] leading-[17px] text-muted-foreground">
+        <p className="m-0 border-t border-black/[.07] px-7 py-3.5 text-[12.5px] leading-[18px] text-muted-foreground">
           Zmiany działają od dziś, minione dni zachowują swoje cele. To ogólne wskaźniki dla zdrowych osób, nie dieta od specjalisty.
         </p>
         </>

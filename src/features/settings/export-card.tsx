@@ -120,8 +120,7 @@ export function ExportCard({ userId }: { userId: string }) {
           {status.kind === "done" ? "Pobierz ponownie" : "Pobierz .json"}
         </Button>
       </Row>
-      <RowError>{status.kind === "error" && "Nie udało się przygotować eksportu. Spróbuj ponownie."}
-        {status.kind === "limit" && "Za dużo eksportów w ciągu godziny. Spróbuj później."}</RowError>
+      <RowError>{status.kind === "error" ? "Nie udało się przygotować eksportu. Spróbuj ponownie." : status.kind === "limit" && "Za dużo eksportów w ciągu godziny. Spróbuj później."}</RowError>
     </Section>
   );
 }

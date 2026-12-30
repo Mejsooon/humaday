@@ -60,7 +60,7 @@ export function HealthCard({
       description="Sen, treningi, posiłki, waga i wzrost. Zapisujemy je tylko za Twoją zgodą."
       meta={<Pill tone={consent ? "ok" : "gray"}>{consent ? "Zgoda udzielona" : "Bez zgody"}</Pill>}
     >
-      <p className="m-0 border-t border-black/[.07] px-6 py-4 text-[13.5px] leading-5 text-[#3f3f46]">{CONSENT_TEXT}</p>
+      <p className="m-0 border-t border-black/[.07] px-7 py-5 text-[13.5px] leading-5 text-[#3f3f46]">{CONSENT_TEXT}</p>
       {!consent && waiting && deletion !== null && (
         <Row title={`Wcześniejsze zapisy skasujemy ${day(deletion)}`} description="Włącz zgodę przed tym dniem, a wrócą na swoje miejsce. Są też w eksporcie danych." />
       )}

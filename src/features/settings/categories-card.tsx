@@ -182,9 +182,9 @@ export function CategoriesCard({
     >
       <ul className="m-0 list-none p-0">
         {list.map((k, i) => (
-          <li key={k.id} aria-label={k.name} className="group flex min-h-14 items-center gap-4 border-t border-black/[.07] px-6 py-2">
+          <li key={k.id} aria-label={k.name} className="group flex min-h-[72px] items-center gap-5 border-t border-black/[.07] px-7 py-3.5">
             <i aria-hidden="true" className={cn("size-3 flex-none rounded-[3px]", k.hidden && "opacity-40")} style={{ background: k.color }} />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               {k.is_system ? (
                 <span className={cn("truncate text-sm leading-5 font-medium", k.hidden && "text-muted-foreground")}>{k.name}</span>
               ) : (
@@ -200,15 +200,15 @@ export function CategoriesCard({
                   {k.name}
                 </button>
               )}
-              <span className="truncate text-[12.5px] leading-[17px] text-muted-foreground tabular-nums">
+              <span className="truncate text-[12.5px] leading-[18px] text-muted-foreground tabular-nums">
                 {[plPlural(blockCounts[k.id] ?? 0, "blok", "bloki", "bloków"), k.is_system && "systemowa", k.hidden && "ukryta"].filter(Boolean).join(" · ")}
               </span>
             </div>
-            <div className="flex flex-none items-center gap-2">
+            <div className="flex flex-none items-center gap-2.5">
               {!k.is_system && (
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   aria-label={`Usuń kategorię: ${k.name}`}
                   className="text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-[#b42318]"
                   onClick={() => {
@@ -219,13 +219,13 @@ export function CategoriesCard({
                   <Trash2 aria-hidden="true" className="size-3.5" />
                 </Button>
               )}
-              <Button variant="ghost" size="icon-sm" aria-label={`${k.name}: w górę`} disabled={i === 0} onClick={() => void move(k.id, -1)}>
+              <Button variant="ghost" size="icon" aria-label={`${k.name}: w górę`} disabled={i === 0} onClick={() => void move(k.id, -1)}>
                 <ArrowUp aria-hidden="true" className="size-3.5" />
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label={`${k.name}: w dół`} disabled={i === list.length - 1} onClick={() => void move(k.id, 1)}>
+              <Button variant="ghost" size="icon" aria-label={`${k.name}: w dół`} disabled={i === list.length - 1} onClick={() => void move(k.id, 1)}>
                 <ArrowDown aria-hidden="true" className="size-3.5" />
               </Button>
-              <Button variant="outline" aria-label={`${k.hidden ? "Pokaż" : "Ukryj"}: ${k.name}`} className={cn(BTN_S, "w-[68px]")} onClick={() => void toggleHidden(k)}>
+              <Button variant="outline" aria-label={`${k.hidden ? "Pokaż" : "Ukryj"}: ${k.name}`} className={cn(BTN_S, "w-[74px]")} onClick={() => void toggleHidden(k)}>
                 {k.hidden ? "Pokaż" : "Ukryj"}
               </Button>
             </div>
@@ -234,13 +234,13 @@ export function CategoriesCard({
       </ul>
       <RowError>{error}</RowError>
       <form
-        className="flex items-start gap-2.5 rounded-b-[12px] border-t border-black/[.07] bg-[#fcfcfb] px-6 py-4"
+        className="flex items-start gap-4 rounded-b-[12px] border-t border-black/[.07] bg-[#fcfcfb] px-7 py-[22px]"
         onSubmit={(e) => {
           e.preventDefault();
           void add();
         }}
       >
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Input
             aria-label="Nowa kategoria"
             placeholder="Nowa kategoria, np. Studia"
@@ -260,7 +260,7 @@ export function CategoriesCard({
             </p>
           )}
         </div>
-        <Button type="submit" variant="outline" disabled={adding} className="h-9 border-black/10 bg-white">
+        <Button type="submit" variant="outline" disabled={adding} className="border-black/10 bg-white">
           <Plus aria-hidden="true" className="size-3.5" />
           Dodaj kategorię
         </Button>

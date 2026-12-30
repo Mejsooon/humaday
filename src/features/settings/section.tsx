@@ -1,6 +1,6 @@
 "use client";
 
-// Shared parts of the settings: a section with a description on the left, a panel with 56 px rows, a footer and
+// Shared parts of the settings: a section with a description on the left, a panel with 72 px rows, a footer and
 // controls.
 import * as React from "react";
 import { ChevronsUpDown, Minus, Plus } from "lucide-react";
@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
-export const BTN_S = "h-8 border-black/10 bg-white px-3 text-[13.5px] hover:bg-[#f6f6f6] hover:text-[#18181b]";
+export const BTN_S = "border-black/10 bg-white px-4 has-[>svg]:px-4 hover:bg-[#f6f6f6] hover:text-[#18181b]";
 export const BTN_DNG = cn(BTN_S, "border-[#f3d4d2] text-[#b42318] hover:bg-[#fef2f2] hover:text-[#b42318]");
 const LINE = "border-black/[.07]";
 
@@ -39,16 +39,16 @@ export function Section({
     <section
       aria-labelledby={id}
       data-testid={testId}
-      className={cn("grid grid-cols-[260px_minmax(0,1fr)] gap-x-10 border-t py-6 first:border-t-0 first:pt-1", LINE)}
+      className={cn("grid grid-cols-[260px_minmax(0,1fr)] gap-x-10 border-t py-8 first:border-t-0 first:pt-2 max-[1439px]:grid-cols-[220px_minmax(0,1fr)] max-[1439px]:gap-x-8", LINE)}
     >
       <div>
-        <h2 id={id} className="m-0 mb-1.5 font-[family-name:var(--font-dm-sans)] text-base leading-[22px] font-medium tracking-[-.01em]">
+        <h2 id={id} className="m-0 mb-2 font-[family-name:var(--font-dm-sans)] text-base leading-[22px] font-medium tracking-[-.01em]">
           {title}
         </h2>
         <p className="m-0 text-[13.5px] leading-5 text-[#52525b]">{description}</p>
       </div>
       <div className={cn("min-w-0 rounded-[12px] border bg-white shadow-xs", LINE)}>
-        <div className="flex min-h-12 items-center justify-between gap-3 px-6 py-2">
+        <div className="flex min-h-[60px] items-center justify-between gap-3 px-7 py-[9px]">
           <span className="kk-13">
             :: {nr} · <b>{name}</b>
           </span>
@@ -81,13 +81,13 @@ export function Row({
   children?: React.ReactNode;
 }) {
   return (
-    <div role={label ? "group" : undefined} aria-label={label} className={cn("flex min-h-14 items-center gap-4 border-t px-6 py-2", LINE)}>
+    <div role={label ? "group" : undefined} aria-label={label} className={cn("flex min-h-[72px] items-center gap-5 border-t px-7 py-3.5", LINE)}>
       {icon}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className={cn("truncate text-sm leading-5 font-medium", muted && "text-muted-foreground")}>{title}</div>
-        {description && <div className={cn("truncate text-[12.5px] leading-[17px] text-muted-foreground", warn && "text-[#b45309]")}>{description}</div>}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className={cn("truncate text-sm leading-5 font-medium max-[1439px]:break-words max-[1439px]:whitespace-normal", muted && "text-muted-foreground")}>{title}</div>
+        {description && <div className={cn("text-[12.5px] leading-[18px] break-words text-muted-foreground", warn && "text-[#b45309]")}>{description}</div>}
       </div>
-      {children && <div className="flex flex-none items-center gap-2">{children}</div>}
+      {children && <div className="flex flex-none items-center gap-2.5">{children}</div>}
     </div>
   );
 }
@@ -98,7 +98,7 @@ export function RowIcon({ color = "#3f3f46", background = "#f4f4f5", children }:
     <span
       aria-hidden="true"
       style={{ color, background }}
-      className="grid size-8 flex-none place-items-center rounded-[6px] font-mono text-xs font-medium tracking-[.02em] [&_svg]:size-4"
+      className="grid size-9 flex-none place-items-center rounded-[6px] font-mono text-xs font-medium tracking-[.02em] [&_svg]:size-4"
     >
       {children}
     </span>
@@ -108,7 +108,7 @@ export function RowIcon({ color = "#3f3f46", background = "#f4f4f5", children }:
 // Mono text on the left, an action on the right
 export function Foot({ text, tone, danger = false, children }: { text: React.ReactNode; tone?: "ok" | "bad"; danger?: boolean; children?: React.ReactNode }) {
   return (
-    <div className={cn("flex min-h-[52px] items-center justify-between gap-3 rounded-b-[12px] border-t bg-[#fafafa] px-6 py-2", LINE, danger && "bg-[#fef6f6]")}>
+    <div className={cn("flex min-h-[68px] items-center justify-between gap-4 rounded-b-[12px] border-t bg-[#fafafa] px-7 py-3.5", LINE, danger && "bg-[#fef6f6]")}>
       <span
         role="status"
         className={cn(
@@ -128,7 +128,7 @@ export function Foot({ text, tone, danger = false, children }: { text: React.Rea
 export function RowError({ children }: { children?: React.ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className={cn("m-0 border-t px-6 py-2.5 text-[13px] leading-[18px] text-[#b42318]", LINE)}>
+    <p role="alert" className={cn("m-0 border-t px-7 py-3.5 text-[13px] leading-[18px] text-[#b42318]", LINE)}>
       {children}
     </p>
   );
@@ -178,7 +178,7 @@ export function Seg<T extends string>({
           key={o.value}
           value={o.value}
           className={cn(
-            "h-8 border-l border-black/10 px-3 text-sm font-medium text-[#52525b] first:border-l-0 hover:bg-black/[.04] hover:text-[#18181b] focus-visible:ring-inset data-[state=on]:bg-black/[.06] data-[state=on]:text-[#18181b]",
+            "h-[38px] border-l border-black/10 px-3.5 text-sm font-medium text-[#52525b] first:border-l-0 hover:bg-black/[.04] hover:text-[#18181b] focus-visible:ring-inset data-[state=on]:bg-black/[.06] data-[state=on]:text-[#18181b]",
             mono && "font-mono text-[12.5px]",
           )}
         >
@@ -207,22 +207,22 @@ export function Step({
   onInc: () => void;
 }) {
   const buttonClass =
-    "grid h-full w-8 cursor-pointer place-items-center border-0 bg-white p-0 text-[#3f3f46] outline-none hover:bg-black/[.04] focus-visible:shadow-focus-inset disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white";
+    "grid h-full w-10 cursor-pointer place-items-center border-0 bg-white p-0 text-[#3f3f46] outline-none hover:bg-black/[.04] focus-visible:shadow-focus-inset disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white";
   return (
-    <span role="group" aria-label={label} className="inline-flex h-8 w-fit items-center overflow-hidden rounded-[6px] border border-black/10 bg-white shadow-xs">
-      <button type="button" aria-label={`${label}: mniej`} disabled={decDisabled} onClick={onDec} className={buttonClass}>
+    <span role="group" aria-label={label} className="inline-flex h-10 w-fit items-center overflow-hidden rounded-[6px] border border-black/10 bg-white shadow-xs">
+      <button type="button" aria-label={`${label}: mniej`} disabled={decDisabled} onClick={onDec} className={cn(buttonClass, narrow && "max-[1439px]:w-8")}>
         <Minus aria-hidden="true" className="size-3.5" />
       </button>
       <b
         aria-live="polite"
         className={cn(
-          "border-x border-black/10 px-2 text-center font-mono text-[12.5px] leading-[30px] font-medium whitespace-nowrap tabular-nums",
-          narrow ? "min-w-[62px]" : "min-w-[104px]",
+          "border-x border-black/10 px-2 text-center font-mono text-[12.5px] leading-[38px] font-medium whitespace-nowrap tabular-nums",
+          narrow ? "min-w-[62px] max-[1439px]:min-w-[58px]" : "min-w-[104px] max-[1439px]:min-w-[88px]",
         )}
       >
         {value}
       </b>
-      <button type="button" aria-label={`${label}: więcej`} disabled={incDisabled} onClick={onInc} className={buttonClass}>
+      <button type="button" aria-label={`${label}: więcej`} disabled={incDisabled} onClick={onInc} className={cn(buttonClass, narrow && "max-[1439px]:w-8")}>
         <Plus aria-hidden="true" className="size-3.5" />
       </button>
     </span>
@@ -254,7 +254,7 @@ export function Pick<T extends string>({
         aria-label={label}
         style={{ width }}
         className={cn(
-          "flex h-8 cursor-pointer items-center justify-between gap-2 rounded-[6px] border border-black/10 bg-white px-2.5 text-[13.5px] text-[#18181b] shadow-xs outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:border-[#a1a1aa]",
+          "flex h-10 cursor-pointer items-center justify-between gap-2 rounded-[6px] border border-black/10 bg-white px-3 text-[13.5px] text-[#18181b] shadow-xs outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:border-[#a1a1aa]",
           mono && "font-mono text-[12.5px] tabular-nums",
           className,
         )}
@@ -264,7 +264,7 @@ export function Pick<T extends string>({
         </span>
         <ChevronsUpDown aria-hidden="true" className="size-3.5 flex-none text-muted-foreground" />
       </SelectPrimitive.Trigger>
-      <SelectContent position="popper" align="end" className="max-h-[260px] rounded-[8px] border-black/[.07]">
+      <SelectContent position="popper" align="end" className="max-h-[300px] rounded-[8px] border-black/[.07] [&>[data-radix-select-viewport]]:p-2">
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} className={cn("rounded-[6px] text-[13.5px]", mono && "font-mono text-[12.5px] tabular-nums")}>
             <span className="flex flex-col">
@@ -278,7 +278,7 @@ export function Pick<T extends string>({
   );
 }
 
-// A square 36 × 20 switch
+// A square 40 × 22 switch
 export function Toggle({ label, checked, disabled = false, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
     <Switch
@@ -286,7 +286,7 @@ export function Toggle({ label, checked, disabled = false, onChange }: { label: 
       checked={checked}
       disabled={disabled}
       onCheckedChange={onChange}
-      className="rounded-[6px] border-2 shadow-none data-[size=default]:h-5 data-[size=default]:w-9 data-[state=checked]:bg-[#3f7350] data-[state=unchecked]:bg-[#d4d4d8] [&>[data-slot=switch-thumb]]:rounded-[4px] [&>[data-slot=switch-thumb]]:shadow-xs [&>[data-slot=switch-thumb]]:data-[state=checked]:translate-x-4"
+      className="rounded-[6px] border-2 shadow-none data-[state=checked]:bg-[#3f7350] data-[state=unchecked]:bg-[#d4d4d8] [&>[data-slot=switch-thumb]]:rounded-[4px] [&>[data-slot=switch-thumb]]:shadow-xs [&>[data-slot=switch-thumb]]:data-[state=checked]:translate-x-[18px]"
     />
   );
 }
@@ -294,7 +294,7 @@ export function Toggle({ label, checked, disabled = false, onChange }: { label: 
 // How much of a monthly limit is gone
 export function Used({ used, text = String(used), max, what, warn = false }: { used: number; text?: string; max: number; what: string; warn?: boolean }) {
   return (
-    <div className="flex flex-col gap-2.5 px-6 pb-4">
+    <div className="flex flex-col gap-3.5 px-7 pb-6">
       <p className="m-0">
         <b className="font-mono text-[30px] leading-[34px] font-semibold tracking-[-.03em] tabular-nums">{text}</b>
         <small className="ml-1.5 text-[13px] text-muted-foreground">{`/ ${max} ${what} w tym miesiącu`}</small>

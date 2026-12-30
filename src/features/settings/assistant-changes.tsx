@@ -32,13 +32,13 @@ function ChangeRow({ change, clock, ...callbacks }: { change: ChangeView; clock:
         )}
       </Row>
       {message && (
-        <div className="flex flex-wrap items-center justify-end gap-2 bg-[#fafaf9] px-6 py-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 bg-[#fafaf9] px-7 py-3.5">
           <p role={problem ? "alert" : undefined} className={cn("m-0 flex-[1_1_240px] text-[12.5px] leading-[18px]", problem ? "text-[#7a271a]" : "text-[#52525b]")}>
             {message}
           </p>
           {problem?.isConflict && (
             <>
-              <Button variant="ghost" className="h-8 px-3 text-[13.5px]" onClick={() => void click("force")}>
+              <Button variant="ghost" onClick={() => void click("force")}>
                 Cofnij mimo to
               </Button>
               <Button variant="outline" className={BTN_S} onClick={leave}>

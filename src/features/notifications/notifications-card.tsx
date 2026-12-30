@@ -86,7 +86,7 @@ export function NotificationsTab({
         <RowError>{error}</RowError>
         {groups.map((g) => (
           <div key={g.module} role="group" aria-label={g.module}>
-            <div className="flex h-9 items-center justify-between border-t border-black/[.07] bg-[#fafafa] px-6">
+            <div className="flex h-12 items-center justify-between border-t border-black/[.07] bg-[#fafafa] px-7">
               <span className="kk-12">
                 <b>{g.module}</b>
               </span>
