@@ -77,7 +77,7 @@ jobs:
         run: |
           docker run -d --name web --network host --memory 1g --memory-swap 1g \
             -e SUPABASE_SECRET_KEY -e RECOVERY_COOKIE_SECRET -e GEO_DISABLED=1 -e LINKS_DISABLED=1 \
-            -e ASSISTANT_MOCK=1 -e ASSISTANT_IN_APP=1 -e MCP_ENABLED=1 -e MCP_SECRET=e2e humaday-web:latest
+            -e ASSISTANT_MOCK=1 -e ASSISTANT_IN_APP=1 -e MCP_ENABLED=1 -e MCP_SECRET=e2e -e DESKTOP_AI_ENABLED=1 humaday-web:latest
           until curl -sf -o /dev/null http://localhost:3000/sw.js; do sleep 1; done
           group=/sys/fs/cgroup$(cut -d: -f3 "/proc/$(docker inspect -f '{{.State.Pid}}' web)/cgroup")
           # Without the file cache, which the system gives back when memory runs out

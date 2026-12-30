@@ -1,6 +1,7 @@
 // The conversations as the screen has them, the same in the browser and in the phone app: no React, no Next, and what
 // differs between the two comes in as the host.
 import type { IsoDate } from "@/components/controls/calendar-math";
+import type { AiTrouble } from "@/lib/desktop";
 import type * as Actions from "./actions";
 import { spoken } from "./changes/card-texts";
 import type { ChangeView } from "./changes/change-store";
@@ -17,8 +18,9 @@ import type { AnswerEvent } from "./answer-store";
 import { MAX_NOTE_SECONDS } from "./voice/wav";
 
 // failure: known only to the tab that asked; after a reload an error has no details. steps: of the answer that is being
-// made, also only in that tab; the finished one has them in its details.
-export type ChatMessage = Message & { failure?: { code: "provider" | "source" | "credit"; refunded: boolean }; steps?: LiveStep[] };
+// made, also only in that tab; the finished one has them in its details. trouble, unsaved: of an answer from the desktop
+// app; the text of an unsaved one is only here.
+export type ChatMessage = Message & { failure?: { code: "provider" | "source" | "credit"; refunded: boolean }; steps?: LiveStep[]; trouble?: AiTrouble; unsaved?: true };
 export type ChatConversation = { title: string; sources: SourceKey[]; messages: ChatMessage[]; changes: ChangeView[] } & ChatNotes;
 // editing: the question that this text will replace. voice: how many seconds of it were dictated
 export type Draft = { text: string; editing: string | null; voice?: number };
@@ -29,7 +31,15 @@ export type LoadedChat = { conversation: Conversation; usage: AssistantUsage };
 // serverNow: the clock of this computer may be wrong
 export type LoadedList = { conversations: ConversationSummary[]; serverNow: number };
 
+// ended: the only end of an answer that the page itself asked for in the desktop app, also of a stopped or failed one,
+// which could have changed something before
+export type ChatEvent = AnswerEvent | { t: "ended"; message: ChatMessage; changes: ChangeView[] };
+
 export type ChatHost = {
+  // The address of a new conversation; the others are under it
+  home: string;
+  // Who answers, "Asystent" by default
+  name?: string;
   // One question. Throws when the connection broke before the reply.
   ask: (question: object) => Promise<Pick<Response, "ok" | "headers" | "body" | "json">>;
   // "missing" = no such conversation, null = it could not be read now
@@ -37,6 +47,10 @@ export type ChatHost = {
   readList: () => Promise<LoadedList | null>;
   // They throw when the connection breaks
   actions: Pick<typeof Actions, "deleteConversation" | "openConversation" | "rateAnswer" | "setConversationSources" | "stopAnswer"> & NoteActions;
+  // Ends the running answer, which then comes with "ended"; resolves when it is saved. Without it the server is asked to stop.
+  stop?: () => Promise<void>;
+  // The message for a refusal of its own, null when it has been handled, undefined for the common ones
+  refused?: (code: string) => string | null | undefined;
   // The typed text of a conversation waits there for the return
   keepsDrafts?: true;
   showError: (message: string) => void;
@@ -66,7 +80,6 @@ type Run = { key: string; messageId: string | null; stopRequested: boolean; stop
 type Question = { from: "field" | "suggestion" | "again" | "retry"; body: object; messages: ChatMessage[] };
 
 export const NEW = "new";
-export const HOME = "/rozmowy";
 const POLL_MS = 3000;
 // A conversation opened again sooner than this is not read once more
 const FRESH_MS = 5000;
@@ -110,7 +123,7 @@ export function answerProblem({ status, failure }: ChatMessage): string | null {
 }
 
 // The complete lines of every chunk. Throws when the connection breaks or a line is not JSON.
-async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<AnswerEvent[]> {
+async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<ChatEvent[]> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let rest = "";
@@ -119,13 +132,13 @@ async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<Ans
     if (done) return;
     const lines = (rest + decoder.decode(value, { stream: true })).split("\n");
     rest = lines.pop()!;
-    yield lines.filter(Boolean).map((line) => JSON.parse(line) as AnswerEvent);
+    yield lines.filter(Boolean).map((line) => JSON.parse(line) as ChatEvent);
   }
 }
 
 // Outside React, because an answer outlives the conversation on screen, and the screen itself when <Activity> hides it
 export function createChat(initial: Pick<State, "openId" | "entries" | "usage">, host: ChatHost, today: IsoDate) {
-  const { refresh, showError, address } = host;
+  const { home, refresh, showError, address } = host;
   const { actions } = host;
   let state: State = { ...initial, conversations: {}, failedLoads: {}, running: null, drafts: {}, newSources: [], announcement: "" };
   const listeners = new Set<() => void>();
@@ -141,6 +154,8 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let sayTimer: ReturnType<typeof setTimeout> | undefined;
   let localIds = 0;
+  // The host of the desktop app knows by itself which pending answers are still written
+  const abandonedAt = () => (host.stop ? Infinity : Date.now() + ABANDONED_AFTER_MS);
 
   // A change of data was carried out, undone or redone: the other screens show the old plan
   function changed() {
@@ -204,7 +219,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     const { title, sources, returns, memories } = conversation;
     toTop({ id, title, sources, lastMessageAt: new Date().toISOString(), preview: plainAnswer(message.text), isNew: !isOnScreen(id), returnsOn: returnDayOf(returns, today) });
     if (isOnScreen(id)) markOpened(id);
-    say(`Asystent odpowiedział: ${[
+    say(`${host.name ?? "Asystent"} odpowiedział: ${[
       plainAnswer(message.text),
       change && spoken(change),
       ...returns.filter((r) => r.messageId === message.id && r.kind === "agreement").map((r) => `Ustalenie: ${r.text}.`),
@@ -222,7 +237,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     const moves = text && (isOpen || !draftOf(NEW).text);
     set({ drafts: { ...without(state.drafts, id), ...(moves && { [NEW]: { ...NO_DRAFT, text, voice } }) }, ...(isOpen && { openId: null }) });
     if (!isOpen) return;
-    if (visible) address?.replace(HOME);
+    if (visible) address?.replace(home);
   }
 
   function applySources(id: string, sources: SourceKey[]) {
@@ -247,11 +262,16 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
   function showLoaded(id: string, { conversation: { title, sources: loadedSources, messages, changes, returns, memories }, usage }: LoadedChat, until: number) {
     const sources = (unsavedSources.has(id) && state.conversations[id]?.sources) || loadedSources;
     const known = state.conversations[id]?.changes;
-    const failures = new Map(state.conversations[id]?.messages.map((m) => [m.id, m.failure]));
+    const shown = new Map(state.conversations[id]?.messages.map((m) => [m.id, m]));
+    const withFailure = (m: Message): ChatMessage => {
+      const { failure, trouble, unsaved } = shown.get(m.id) ?? {};
+      if (unsaved && m.status !== "done") return shown.get(m.id)!;
+      return failure || trouble ? { ...m, failure, trouble } : m;
+    };
     set({
       usage,
       failedLoads: without(state.failedLoads, id),
-      conversations: { ...state.conversations, [id]: { title, sources, loadedAt: Date.now(), changes, returns, memories, messages: messages.map((m) => (failures.get(m.id) ? { ...m, failure: failures.get(m.id) } : m)) } },
+      conversations: { ...state.conversations, [id]: { title, sources, loadedAt: Date.now(), changes, returns, memories, messages: messages.map(withFailure) } },
       entries: withReturn(id, { returns }),
     });
     const last = messages.at(-1);
@@ -277,7 +297,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     }, POLL_MS);
   }
 
-  function load(id: string, until = Date.now() + ABANDONED_AFTER_MS): Promise<void> {
+  function load(id: string, until = abandonedAt()): Promise<void> {
     const started = loading.get(id) ?? loadNow(id, until).finally(() => loading.delete(id));
     loading.set(id, started);
     return started;
@@ -320,7 +340,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
   }
 
   function openNew() {
-    if (address && address.read() !== HOME) address.push(HOME);
+    if (address && address.read() !== home) address.push(home);
     show(null);
     set({ newSources: [] });
   }
@@ -336,7 +356,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     void loadAgain(id);
   }
 
-  function onEvent(current: Run, question: Question, event: AnswerEvent) {
+  function onEvent(current: Run, question: Question, event: ChatEvent) {
     if (event.t === "start") {
       const { conversationId: id, title, userMessageId, messageId } = event;
       const { [current.key]: conversation, ...others } = state.conversations;
@@ -364,7 +384,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       });
       toTop({ id, title, sources: conversation.sources, lastMessageAt: new Date().toISOString(), preview: `Ty: ${messages.at(-2)!.text}`, isNew: false, returnsOn: returnDayOf(returns, today) });
       // Not router.replace: the answer has to survive the new address
-      if (isFirst && onScreen) address?.replace(`${HOME}/${id}`);
+      if (isFirst && onScreen) address?.replace(`${home}/${id}`);
       if (current.stopRequested) void stopNow(id, messageId);
       return;
     }
@@ -390,6 +410,15 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
         if (event.change.state !== "open") changed();
       }
       answered(key, event.message, event.change);
+    } else if (event.t === "ended") {
+      const { message, changes } = event;
+      current.ended = true;
+      if (isRunning(messageId)) set({ running: null });
+      patchMessage(key, messageId, () => message);
+      mergeChanges(key, changes);
+      if (changes.some((c) => c.state !== "open")) changed();
+      if (message.status === "done") answered(key, message, changes.at(-1));
+      else if (message.status === "stopped") say("Odpowiedź zatrzymana.");
     } else if (event.t === "error") {
       current.ended = true;
       if (isRunning(messageId)) set({ running: null });
@@ -465,7 +494,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
         // Not by the title, which the model may have renamed already. Newest first; another window may have started one too.
         for (const candidate of list.conversations.filter((e) => !knownConversations.has(e.id)).slice(0, 2)) {
           const found = await host.readConversation(candidate.id);
-          if (found && found !== "missing" && isThisQuestion(found.conversation.messages[0], list.serverNow - (Date.now() - askedAt))) {
+          if (found && found !== "missing" && isThisQuestion(found.conversation.messages.find((m) => m.role === "user"), list.serverNow - (Date.now() - askedAt))) {
             [stored, loaded] = [candidate, found];
             break;
           }
@@ -481,9 +510,9 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
           drafts: onScreen ? { ...without(state.drafts, NEW), [stored.id]: draftOf(NEW) } : state.drafts,
           ...(onScreen && { openId: stored.id }),
         });
-        if (onScreen) address?.replace(`${HOME}/${stored.id}`);
+        if (onScreen) address?.replace(`${home}/${stored.id}`);
         if (onScreen && stored.isNew) markOpened(stored.id);
-        return showLoaded(stored.id, loaded, Date.now() + ABANDONED_AFTER_MS);
+        return showLoaded(stored.id, loaded, abandonedAt());
       }
       const loaded = await host.readConversation(key);
       if (current.stopped) return;
@@ -492,7 +521,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       const arrived = (messages: Message[]) => messages.some((m) => !knownIds.has(m.id)) && messages.findLast((m) => m.role === "user")?.text === text;
       if (!loaded || loaded === "missing" || !arrived(loaded.conversation.messages)) return takeBack(OFFLINE);
       run = null;
-      showLoaded(key, loaded, Date.now() + ABANDONED_AFTER_MS);
+      showLoaded(key, loaded, abandonedAt());
     }
 
     let response: Awaited<ReturnType<ChatHost["ask"]>>;
@@ -520,7 +549,8 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
         if (!current.stopped) setDraft(key, { ...draftOf(key), editing: null });
         return loadAgain(key);
       }
-      takeBack(REFUSED[code ?? "server"] ?? REFUSED.server);
+      const own = code ? host.refused?.(code) : undefined;
+      takeBack(own === undefined ? (REFUSED[code ?? "server"] ?? REFUSED.server) : own);
       // The screen still shows an older consent
       if (code === "consent") refresh();
       return;
@@ -542,12 +572,15 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
   // The ones on the screen: a source that may not be read now is not shown there
   const sourcesOf = (key: string) => (state.conversations[key]?.sources ?? state.newSources).filter((source) => allowedSources?.includes(source) ?? true);
 
+  // Of a failed answer from the desktop app also the written part and the cards stay
+  const staysIn = (key: string) => (m: ChatMessage) => isKept(m) || (host.stop !== undefined && (m.text !== "" || (state.conversations[key]?.changes.some((c) => c.messageId === m.id) ?? false)));
+
   function repeat(from: "again" | "retry") {
     const key = viewKey();
     const messages = state.conversations[key]?.messages ?? [];
     const last = messages.findLastIndex((m) => m.role === "user");
     if (state.running || last < 0) return;
-    void ask(key, { from, body: { kind: "again", conversationId: key, sources: sourcesOf(key), lastMessageId: messages.at(-1)!.id }, messages: messages.filter((m, i) => i <= last || (m.status !== "done" && isKept(m))) });
+    void ask(key, { from, body: { kind: "again", conversationId: key, sources: sourcesOf(key), lastMessageId: messages.at(-1)!.id }, messages: messages.filter((m, i) => i <= last || (m.status !== "done" && staysIn(key)(m))) });
   }
 
   return {
@@ -568,13 +601,18 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       set({ usage, entries: entries.map((e) => (e.id === pathId ? { ...e, isNew: false } : e)) });
     },
     receive(conversation: Conversation) {
-      if (!state.conversations[conversation.id]) showLoaded(conversation.id, { conversation, usage: state.usage }, Date.now() + ABANDONED_AFTER_MS);
+      if (!state.conversations[conversation.id]) showLoaded(conversation.id, { conversation, usage: state.usage }, abandonedAt());
     },
     open(id: string) {
-      if (id !== state.openId) address?.push(`${HOME}/${id}`);
+      if (id !== state.openId) address?.push(`${home}/${id}`);
       show(id);
     },
     openNew,
+    // The new conversation starts with a message that nobody asked for
+    greet(title: string, text: string) {
+      if (state.conversations[NEW] || state.running) return;
+      set({ conversations: { ...state.conversations, [NEW]: { title, sources: [], loadedAt: Date.now(), changes: [], returns: [], memories: [], messages: [{ ...local("assistant", text), status: "done" }] } } });
+    },
     // A ready request with its sources, in a new conversation. show() drops the typed text of the one that is left.
     startPlan(text: string, sources: SourceKey[]) {
       if (state.running) return;
@@ -649,6 +687,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     async remove(id: string) {
       const entry = state.entries.find((e) => e.id === id);
       const conversation = state.conversations[id];
+      if (state.running?.conversationId === id) void host.stop?.();
       if (run?.key === id) {
         run.stopped = true;
         run = null;
@@ -661,7 +700,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
         drafts: without(state.drafts, id),
         ...(state.running?.conversationId === id && { running: null }),
       });
-      if (isOpen) address?.replace(HOME);
+      if (isOpen) address?.replace(home);
       const result = await actions.deleteConversation(id).catch(() => null);
       if (result?.ok) return void host.showNote("Rozmowa usunięta");
       showError(result?.message ?? DELETE_ERROR);
@@ -702,9 +741,9 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       const note = suggestion === undefined && dictated ? { voice: Math.min(dictated, MAX_NOTE_SECONDS) } : {};
       void ask(key, {
         from: suggestion === undefined ? "field" : "suggestion",
-        body: { kind: "new", ...(key !== NEW ? { conversationId: key } : about && { about }), text, sources: sourcesOf(key), ...note },
+        body: { kind: "new", ...(key !== NEW ? { conversationId: key } : about && { about }), ...(key === NEW && messages.length > 0 && { greeted: true }), text, sources: sourcesOf(key), ...note },
         // The server deletes failed answers too
-        messages: [...messages.filter(isKept), { ...local("user", text), ...note }],
+        messages: [...messages.filter(staysIn(key)), { ...local("user", text), ...note }],
       });
     },
     again: () => repeat("again"),
@@ -712,7 +751,12 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     retry: () => repeat("retry"),
     stop() {
       const { running } = state;
-      if (running?.conversationId && running.messageId) void stopNow(running.conversationId, running.messageId);
+      if (host.stop) {
+        const saved = host.stop();
+        // Asked by an earlier screen, so its end does not come here
+        if (!run && running?.conversationId) void saved.then(() => loadAgain(running.conversationId!));
+      }
+      else if (running?.conversationId && running.messageId) void stopNow(running.conversationId, running.messageId);
       else if (run) run.stopRequested = true;
     },
   };

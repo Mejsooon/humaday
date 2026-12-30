@@ -3,7 +3,7 @@ productName: Humaday
 directories:
   output: release
 files:
-  - dist/*.{js,cjs}
+  - dist/**/*.{js,cjs}
   - assets/**
   - package.json
 publish:

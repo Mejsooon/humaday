@@ -158,6 +158,16 @@ describe("AppSidebar", () => {
     expect(within(nav).getByRole("link", { name: "Kosz" })).toHaveAttribute("href", "/ustawienia/kosz");
   });
 
+  it("Asystent shows only in the desktop app that can run an AI", () => {
+    const { unmount } = render(<AppSidebar user={account} desktopAi />);
+    expect(screen.queryByRole("link", { name: "Asystent" })).toBeNull();
+    unmount();
+    vi.stubGlobal("rhytmDesktop", { ai: {} });
+    render(<AppSidebar user={account} desktopAi />);
+    expect(screen.getByRole("link", { name: "Asystent" })).toHaveAttribute("href", "/asystent");
+    vi.unstubAllGlobals();
+  });
+
   it("Rozmowy shows only with the assistant, also in the rail, and stays current inside a conversation", () => {
     pathname = "/rozmowy/c1";
     const { rerender } = render(<AppSidebar user={account} />);

@@ -7,15 +7,17 @@ import { startContext } from "@/features/assistant/context/load-context";
 import { startTargets, type TargetList } from "@/features/assistant/changes/targets";
 import { sourceReader } from "@/features/assistant/simple/read-source";
 import { foodsSchema, readSchema, simpleTools, type SimpleDeps } from "@/features/assistant/simple/tools";
+import type { AnswerDetails } from "@/features/assistant/load-conversations";
 import { MODULES, SOURCES, type SourceKey } from "@/features/assistant/sources";
 import { loadFood } from "@/features/food/load-food";
 import { APP_NAME } from "@/lib/brand";
 import { loadTripProfile } from "@/features/travel/load-travel";
 import { addChangeTools, OPTIONS } from "./changes";
-import type { Connection } from "./connection";
+import type { Connection, Reach } from "./connection";
+import type { ProgramRules } from "./program-rules";
 import { takeRead } from "./usage";
 
-export function instructionsFor({ changeModules }: Pick<Connection, "changeModules">): string {
+export function instructionsFor({ changeModules }: Pick<Connection, "changeModules">, isProgram = false): string {
   const changes =
     changeModules.length === 0
       ? [`Dane można tu tylko czytać. Gdy ta osoba prosi o zmianę, powiedz, że zrobi ją w aplikacji ${APP_NAME}.`]
@@ -24,7 +26,9 @@ export function instructionsFor({ changeModules }: Pick<Connection, "changeModul
           "Zmieniaj dane tylko wtedy, gdy ta osoba o to prosi. Pytanie o plan nie jest prośbą o zmianę. Gdy pod jej słowa pasują dwie różne rzeczy, na przykład dwa zaplanowane biegi, nie wybieraj bliższej: najpierw zapytaj, o którą chodzi. Tak samo zapytaj, zanim zmienisz całą serię, która wypada w kilka dni tygodnia.",
           "Przed zmianą przeczytaj moduł: na końcu wyniku są numery rzeczy dla change i pola akcji dla act. Wszystkie zmiany z jednej prośby podaj w jednym wywołaniu.",
           "Nie zgaduj liczb, których ta osoba nie podała: ciężarów, powtórzeń, kwot ani kalorii. Zapytaj o nie. Nowemu blokowi daj istniejącą kategorię, gdy któraś wyraźnie pasuje.",
-          "Usunięcie i duża zmiana najpierw tylko się przygotowują. Powiedz tej osobie, co się zmieni, i wywołaj confirm dopiero po jej wyraźnej zgodzie.",
+          isProgram
+            ? "Usunięcie i duża zmiana tylko się przygotowują. Ta osoba dostaje pod odpowiedzią kartę z przyciskiem i sama decyduje. Powiedz jej, co się zmieni po kliknięciu, i nie mów, że to już zrobione."
+            : "Usunięcie i duża zmiana najpierw tylko się przygotowują. Powiedz tej osobie, co się zmieni, i wywołaj confirm dopiero po jej wyraźnej zgodzie.",
           "O wyniku mów zgodnie z tym, co odpisało narzędzie. Gdy nic się nie zmieniło, powiedz to wprost.",
         ];
   return `${APP_NAME} to plan dnia jednej osoby: kalendarz, treningi, sen, nawyki, projekty, wydatki i subskrypcje, nauka, podróże i jedzenie.
@@ -38,17 +42,32 @@ const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
 const answer = (text: string, isError = false) => ({ content: [{ type: "text" as const, text }], isError });
 const off = (source: SourceKey) => answer(`${SOURCES[source].short}: brak dostępu. Ta osoba nie udostępniła tego modułu przy łączeniu, ma go wyłączonego w ${APP_NAME} albo nie zgodziła się tam na dane o zdrowiu. Nie wiadomo, co z tego, więc nie zgaduj.`, true);
 const TOO_MANY = "Dzisiejszy limit odczytów się skończył. Spróbuj jutro.";
+const CLOSED = {
+  closed: "Ta osoba zakończyła połączenie z programem albo zamknęła konto. Niczego nie odczytano.",
+  ended: "Ta odpowiedź została już zakończona. Niczego nie odczytano.",
+};
 const FAILED = `Nie udało się odczytać danych. Spróbuj ponownie za chwilę. Gdy to się powtarza, ta osoba mogła jeszcze ani razu nie otworzyć tego modułu w ${APP_NAME}.`;
 
 const CHANGEABLE: SourceKey[] = ["calendar", "sport", "habits", "projects"];
 
-// One request of a connected app. The consent and the account were checked a moment ago, in this request.
-export function addTools(server: McpServer, connection: Connection) {
+// One request of a connected app, or with rules of the desktop app. The consent and the account were checked a moment ago,
+// in this request.
+export function addTools(server: McpServer, connection: Reach, rules?: ProgramRules) {
   const { supabase, userId, sources: allowed, changeModules, weightKg } = connection;
+  // What this request has read, and what else it has seen on the way
+  const readSources: SourceKey[] = [];
+  const used: SourceKey[] = [];
+  const counts: AnswerDetails["counts"] = [];
   const run = async (source: SourceKey, work: (now: Date) => Promise<string>) => {
     if (!allowed.includes(source)) return off(source);
     try {
-      return (await takeRead(userId)) ? answer(await work(new Date())) : answer(TOO_MANY, true);
+      const taken = rules ? await rules.take("read") : null;
+      if (taken ? !taken.ok : !(await takeRead(userId))) return answer(taken && !taken.ok && taken.reason !== "day" ? CLOSED[taken.reason] : TOO_MANY, true);
+      const text = await work(new Date());
+      // "": given together with another module, so there is no count to show
+      const given = [...used.map((other): AnswerDetails["counts"][number] => [other, ""]), ...counts];
+      if (rules && !(await rules.note([...readSources, ...used], given))) return answer(CLOSED.ended, true);
+      return answer(text);
     } catch (error) {
       // Without the message, which can hold the person's data
       console.error("MCP tool failed", source, (error as Error)?.name);
@@ -59,11 +78,15 @@ export function addTools(server: McpServer, connection: Connection) {
   // What the tools shared with our assistant need. shown: whose things can be changed after this call.
   const makeDeps = async (now: Date, shown: SourceKey[] = CHANGEABLE): Promise<Omit<SimpleDeps, "apply">> => {
     const { today, nowMin } = await loadTripProfile(supabase, userId, now);
-    const env = { supabase, userId, clock: { today, nowMin }, mayUse: (other: SourceKey) => allowed.includes(other) };
+    const env = { supabase, userId, clock: { today, nowMin }, mayUse: (other: SourceKey) => allowed.includes(other) && (used.push(other), true) };
     let list: Promise<TargetList> | null = null;
     return {
-      read: sourceReader({ env, readContext: startContext(supabase, userId, now), checkAccess: async () => ({ sources: allowed }), weightKg, sources: [], counts: [] }),
-      targets: () => (list ??= startTargets(supabase, userId, { changeModules, now, stableIds: true })(shown.filter((source) => allowed.includes(source)))),
+      read: sourceReader({ env, readContext: startContext(supabase, userId, now), checkAccess: async () => ({ sources: allowed }), weightKg, sources: readSources, counts }),
+      targets: () => {
+        const open = shown.filter((source) => allowed.includes(source));
+        used.push(...open);
+        return (list ??= startTargets(supabase, userId, { changeModules, now, stableIds: true })(open));
+      },
       env: async () => env,
       changeModules,
       stableIds: true,
@@ -100,8 +123,12 @@ export function addTools(server: McpServer, connection: Connection) {
       inputSchema: foodsSchema,
       annotations: READ_ONLY,
     },
-    ({ foods }) => run("food", async (now) => foodsText(foods, await loadFood(supabase, userId, { now }))),
+    ({ foods }) =>
+      run("food", async (now) => {
+        used.push("food");
+        return foodsText(foods, await loadFood(supabase, userId, { now }));
+      }),
   );
 
-  if (changeModules.length > 0) addChangeTools(server, connection, () => makeDeps(new Date()));
+  if (changeModules.length > 0) addChangeTools(server, connection, () => makeDeps(new Date()), rules && { ...rules, used });
 }

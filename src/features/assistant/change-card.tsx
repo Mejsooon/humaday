@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { buttonsOf, isWorking, statusOf, titleOf, withoutNothingYet } from "./changes/card-texts";
+import { buttonsOf, isDeletion, isWorking, statusOf, titleOf, withoutNothingYet } from "./changes/card-texts";
 import type { ChangeView } from "./changes/change-store";
 import { GAP_SOURCES, readDraft, type Draft } from "./changes/fill-draft";
 import { useChange } from "./changes/use-change";
@@ -19,7 +19,14 @@ import { SOURCES } from "./sources";
 
 export const ChangeCard = (props: CardProps) => (props.change.menu ? <MenuChangeCard {...props} /> : props.change.plan ? <MadePlanCard {...props} /> : <PlanChangeCard {...props} />);
 
-function PlanChangeCard({ change, above, chat, clock }: CardProps) {
+// What the desktop app says instead of the common texts
+function programTexts({ card, state, isExpired }: ChangeView): { title?: string; status?: [string, "gray"] } {
+  if (state === "open" && !isExpired) return { status: ["czeka na Ciebie", "gray"] };
+  if (state !== "declined") return {};
+  return { status: ["bez zmian", "gray"], ...(card.type === "change" && card.openTitle.startsWith("Usunąć blok") && { title: "Blok zostaje w planie" }) };
+}
+
+function PlanChangeCard({ change, above, chat, clock, inProgram = false }: CardProps) {
   const { boxRef, pending, problem, click, leave } = useChange(change, { onResult: chat.putChanges, reload: chat.reloadChanges, say: chat.say });
   const { card, state, canUndo, isExpired } = change;
   // Here and not in the rows, which are gone while another card is shown in their place
@@ -27,21 +34,22 @@ function PlanChangeCard({ change, above, chat, clock }: CardProps) {
   const [isReopened, setIsReopened] = useState(false);
   const fill = card.type === "fill" && !isExpired && (state !== "declined" || isReopened) ? card : null;
   const { values, isBroken } = readDraft(draft);
-  const [status, tone] = pending ? (["zapisuję…", "gray"] as const) : statusOf(fill && state === "declined" ? { ...change, state: "open" } : change);
-  const title = titleOf(change);
+  const own = inProgram ? programTexts(change) : {};
+  const [status, tone] = pending ? (["zapisuję…", "gray"] as const) : own.status ?? statusOf(fill && state === "declined" ? { ...change, state: "open" } : change);
+  const title = own.title ?? titleOf(change);
   const rows = card.type === "change" ? card.rows : [];
   const isOff = state === "declined" || state === "undone" || (state === "failed" && !canUndo);
   const source = card.type === "fill" ? GAP_SOURCES[card.gap] : card.modules[0];
 
   const isOpen = state === "open" && !isExpired;
-  const buttons = problem?.isConflict ? [] : buttonsOf(change);
+  const buttons = problem?.isConflict || (inProgram && (state === "declined" || state === "undone")) ? [] : buttonsOf(change);
   const reason = change.note ?? (state === "open" ? withoutNothingYet(change.text) : null);
   const notes = [
     ...(fill ? [`${card.type === "fill" && card.total > card.rows.length ? `Pokazane ${card.rows.length} z ${card.total}. ` : ""}${isBroken ? "Wpisz obie godziny, np. 23:30 i 7:00, albo wyczyść pole." : "Puste zostaną bez zmian."}`] : []),
     ...(problem ? [] : reason && !above.includes(reason) ? [reason] : []),
     ...(card.type === "choice" && isOpen ? card.options.flatMap(({ label, note }) => (note ? [`${label}: ${note}`] : [])) : []),
   ];
-  const link = card.type === "change" && state === "applied" && !problem ? card.link : null;
+  const link = card.type === "change" && (state === "applied" || (inProgram && isOpen)) && !problem ? card.link : null;
 
   return (
     <div ref={boxRef} role="group" aria-label={title} aria-busy={pending || isWorking(change)} tabIndex={-1} className={CARD_BOX}>
@@ -110,7 +118,7 @@ function PlanChangeCard({ change, above, chat, clock }: CardProps) {
             </Button>
           )}
           {buttons.map(({ label, kind, look }) => (
-            <Button key={label} type="button" size="sm" variant={look === "quiet" ? "ghost" : look === "main" ? "default" : "outline"} disabled={pending} onClick={() => void click(kind)} className={cn("h-auto min-h-8 py-1 text-[13.5px] whitespace-normal", !look && "bg-white")}>
+            <Button key={label} type="button" size="sm" variant={look === "quiet" ? "ghost" : look === "main" ? "default" : "outline"} disabled={pending} onClick={() => void click(kind)} className={cn("h-auto min-h-8 py-1 text-[13.5px] whitespace-normal", !look && "bg-white", inProgram && isOpen && kind === "apply" && isDeletion(change) && "border-[#b42318] bg-[#b42318] text-white hover:bg-[#971b12] hover:text-white")}>
               {label}
             </Button>
           ))}

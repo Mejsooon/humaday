@@ -1,0 +1,33 @@
+// What the page and the routes of /api/program send each other
+import { z } from "zod";
+
+import type { ChangeView } from "@/features/assistant/changes/change-store";
+import type { ChatMessage } from "@/features/assistant/chat-core";
+import { MAX_QUESTION_CHARS } from "@/features/assistant/instructions";
+import type { AiKey, AiTurn } from "@/lib/desktop";
+
+export const AI_KEYS = ["chatgpt", "claude", "gemini"] as const satisfies readonly AiKey[];
+// Another site cannot add it to a request without asking first
+export const PROGRAM_HEADER = "x-humaday-program";
+// The answer that the AI is writing now
+export const MESSAGE_HEADER = "x-humaday-message";
+
+// Postgres cannot store these
+const clean = (text: string) => text.replaceAll("\u0000", "").toWellFormed();
+const id = z.uuid();
+
+export const questionBody = z.discriminatedUnion("kind", [
+  // greeted: the greeting was on the screen above the first question. The server writes its text itself.
+  z.object({ kind: z.literal("new"), ai: z.enum(AI_KEYS), text: z.string().transform(clean).pipe(z.string().trim().min(1).max(MAX_QUESTION_CHARS)), conversationId: id.optional(), greeted: z.literal(true).optional() }),
+  z.object({ kind: z.literal("again"), conversationId: id }),
+]);
+export type QuestionBody = z.infer<typeof questionBody>;
+// text: the question as saved, needed for "again". history: what came before it, the oldest first
+export type QuestionReply = { conversationId: string; title: string; userMessageId: string; messageId: string; text: string; history: AiTurn[] };
+
+export const answerBody = z.object({ messageId: id, text: z.string().transform(clean), status: z.enum(["done", "stopped", "error"]) });
+export type AnswerBody = z.infer<typeof answerBody>;
+export type AnswerReply = { message: ChatMessage; changes: ChangeView[] };
+
+export type RefusalCode = "signed-out" | "not-connected" | "not-adult" | "off" | "missing" | "invalid" | "too-long" | "failed";
+export type Refusal = { code: RefusalCode };

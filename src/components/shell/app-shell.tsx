@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
@@ -9,7 +9,9 @@ import { getAvatarUrl } from "@/features/profile/avatar-url";
 import { CommandMenu } from "@/features/search/command-menu";
 import { VaultProvider } from "@/features/vault/vault-provider";
 import { DesktopNotifications } from "@/features/notifications/desktop-notifications";
+import { isDesktopAiFor } from "@/features/desktop-ai/switch";
 import { createClient } from "@/lib/supabase/server";
+import { isAiApp } from "@/lib/user-agent";
 import { AppSidebar } from "./app-sidebar";
 import { DesktopCommands } from "./desktop-commands";
 import { SECTIONS_COOKIE } from "./sidebar-section";
@@ -90,6 +92,7 @@ async function Shell({
   // Read on the server so that a collapsed sidebar does not flash after a reload
   const cookieStore = await cookies();
   const collapsed = cookieStore.get("rhytm_sidebar")?.value === "collapsed";
+  const desktopAi = isDesktopAiFor(user.id) && isAiApp((await headers()).get("user-agent"));
   const closed = cookieStore.get(SECTIONS_COOKIE)?.value.split(".") ?? [];
   const screens = (
     <>
@@ -103,6 +106,7 @@ async function Shell({
         habits={sidebar.habits}
         today={sidebar.today}
         assistant={sidebar.assistant}
+        desktopAi={desktopAi}
         closedSections={closed}
       />
       <main id="tresc" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none bg-[#fafafa]">

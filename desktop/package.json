@@ -1,7 +1,7 @@
 {
   "name": "humaday-desktop",
   "productName": "Humaday",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Humaday",
   "author": "Humaday Labs",
@@ -10,7 +10,7 @@
   "scripts": {
     "build": "tsc",
     "start": "tsc && electron .",
-    "test": "tsc && playwright test app",
+    "test": "tsc && playwright test app.spec ai.spec",
     "test:packaged": "playwright test packaged",
     "dist": "tsc && electron-builder --publish never"
   },

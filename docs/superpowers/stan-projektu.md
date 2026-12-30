@@ -1,6 +1,6 @@
 # Stan projektu rhytm (aktualizuj na koniec każdego etapu)
 
-Ostatnia aktualizacja: 2026-12-30 (makiety trzech AI w programie; wcześniej Wydatki i Subskrypcje zamiast Pieniędzy, wyjście z Vercela, telefon wstrzymany). Skrócony 23.12: pełna historia etapów jest w dziennikach i w gicie (`git show 8658ab86:docs/superpowers/stan-projektu.md`).
+Ostatnia aktualizacja: 2026-12-30 (Claude w programie, część 1 na gałęzi; makiety trzech AI w programie; wcześniej Wydatki i Subskrypcje zamiast Pieniędzy, wyjście z Vercela, telefon wstrzymany). Skrócony 23.12: pełna historia etapów jest w dziennikach i w gicie (`git show 8658ab86:docs/superpowers/stan-projektu.md`).
 
 ## Gdzie jesteśmy
 
@@ -16,6 +16,7 @@ Ostatnia aktualizacja: 2026-12-30 (makiety trzech AI w programie; wcześniej Wyd
 
 ## W toku
 
+- **Claude w programie, część 1** (PR 317, nie scalony): łączenie z Claude Code i rozmowa w Asystencie, tylko w programie na Windows od 0.8.0. Za wyłącznikiem `DESKTOP_AI_ENABLED`, domyślnie wyłączone. Kolejność: zielone CI, migracja `20270128100000_desktop_ai` (przed scaleniem), wyłącznik na konto Mejsona, scalenie, próba z programem z kodu (`pnpm start`), wydanie. Projekt: `specs/2026-12-30-claude-w-programie-design.md`. Część 2 (moduły, Ustawienia, pierwsze uruchomienie) po sprawdzeniu części 1.
 - Makiety nowego cennika (scalone, PR 314, zaakceptowane 29.12, na kanwie): Pro 19 zł, 190 zł za rok, Free bez limitów, bez planu Ultra, „Połączenia” w Pro, a na Macu też we Free do 250 zmian miesięcznie, dopóki nie ma programu na Maca. Pytania otwarte dla kodu: czy po powrocie do Pro zapytać ponownie o dostęp do danych o zdrowiu; czy zmiany zrobione w Pro w tym samym miesiącu liczą się do 250; po czym rozpoznajemy osobę z Makiem (np. po systemie urządzenia aktywnego na koncie) i co się dzieje z połączeniem i licznikiem, gdy przejdzie na Windows. Pokazują stan po uruchomieniu płatności, więc aplikacja się od nich różni: ma 29 zł, limity i 25 zmian. Kodu nie zmieniać przed płatnościami.
 - Jedno urządzenie we Free: makiety zaakceptowane 29.12 (18 plansz na kanwie i w `docs/design/mockups`). Kod nie jest zaczęty. Mac we Free: zob. makiety nowego cennika.
 - Tabela tygodnia (scalona, PR 311): godziny w blokach są pod siatką tygodnia w Kalendarzu, a nie na „Dziś”. Bez migracji.
