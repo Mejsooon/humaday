@@ -106,7 +106,7 @@ test("connects Claude, changes the plan in a conversation and deletes only with 
     return `${response.status} ${await response.text()}`;
   }, id);
   const lastId = last.data!.id as string;
-  expect(await readWith(lastId)).toBe('404 {"code":"missing"}');
+  expect(await readWith(lastId)).toContain("Ta odpowiedź została już zakończona. Niczego nie odczytano.");
 
   // Disconnecting in Settings ends the access
   await page.goto("/ustawienia/polaczenia");
