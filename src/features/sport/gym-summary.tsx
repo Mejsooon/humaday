@@ -313,7 +313,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
               </>
             }
             ask={{ detail: records.map((c) => `${c.name} ${c.description}`).join(", ") }}
-            className="w-[440px]"
+            className="w-[440px] [&>div:first-child]:px-5"
           >
             <ul className="m-0 list-none px-5 pt-1 pb-2">
               {records.map((c) => (
@@ -337,7 +337,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
               </>
             }
             ask={{ detail: data.next ? shortDay(data.next.date) : "" }}
-            className="w-[440px]"
+            className="w-[440px] [&>div:first-child]:px-5"
           >
             <div className="flex flex-col gap-1.5 px-5 pt-4 pb-5">
               {target && (

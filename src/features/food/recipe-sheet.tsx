@@ -23,9 +23,9 @@ import { itemGrams, mealOf, recipeMacro, times, type EntryOp, type FoodData, typ
 import { FavButton, ingredients } from "./recipes-table";
 import { MacroName, MealSeg, PortionStepper } from "./to-today-dialog";
 
-const ROW = "grid h-10 grid-cols-[16px_minmax(0,1fr)_auto_48px] items-center gap-2.5 border-t border-black/[.07] px-3";
+const ROW = "grid h-[42px] grid-cols-[18px_minmax(0,1fr)_auto_48px] items-center gap-3 border-t border-black/[.07] px-4";
 const NUMBER = "text-right font-mono text-[12.5px] whitespace-nowrap tabular-nums";
-const SEGMENT = "h-8 flex-1 shrink px-1 text-[12.5px]";
+const SEGMENT = "flex-1 shrink px-1 text-[12.5px]";
 
 export function RecipeSheet({
   data,
@@ -69,31 +69,31 @@ export function RecipeSheet({
           e.preventDefault();
           (e.target as HTMLElement).focus();
         }}
-        className="w-[480px] border-black/[.07] bg-white text-sm leading-5 text-[#18181b]"
+        className="w-[540px] border-black/[.07] bg-white text-sm leading-5 text-[#18181b] [&>button]:top-5 [&>button]:right-5 [&>button]:size-9"
       >
-        <div className="flex flex-none items-center gap-3.5 border-b border-black/[.07] px-6 pt-5 pb-4">
+        <div className="flex flex-none items-center gap-4 border-b border-black/[.07] pt-5 pr-[152px] pb-[18px] pl-7">
           <MealTile meal={r.meal} tone="soft" size={48} />
           <div className="min-w-0 flex-1">
-            <span className="kk-12 block pr-28">{`:: przepis · ${mealOf(r.meal).label}`}</span>
+            <span className="kk-12 block">{`:: przepis · ${mealOf(r.meal).label}`}</span>
             <SheetTitle className="m-0 mt-1 mb-0.5 font-[family-name:var(--font-dm-sans)] text-xl leading-[26px] tracking-[-.02em] break-words">{r.name}</SheetTitle>
             <SheetDescription className="m-0 font-mono text-xs leading-5 text-muted-foreground">
               {`${r.timeMin} min · gotowane ${r.cooked}× ${inMonth(data.today.slice(0, 7))} · ${ingredients(r.items.length)}`}
             </SheetDescription>
           </div>
-          <span className="absolute top-2.5 right-12 flex items-center gap-1">
+          <span className="absolute top-5 right-16 flex items-center gap-2">
             <FavButton on={r.favorite} label={r.favorite ? "Usuń z ulubionych" : "Dodaj do ulubionych"} onClick={onFavorite} />
             {/* modal={false}: a modal menu would block the edit dialog that opens from it */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="Więcej akcji przepisu" className="size-8 rounded-[6px]">
+                <Button variant="ghost" size="icon-sm" aria-label="Więcej akcji przepisu" className="rounded-[6px]">
                   <Ellipsis aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={6} className={cn(MENU, "w-[160px]")}>
-                <DropdownMenuItem className={MENU_ITEM} onSelect={onEdit}>
+              <DropdownMenuContent align="end" sideOffset={6} className={cn(MENU, "p-2 w-[160px]")}>
+                <DropdownMenuItem className={cn(MENU_ITEM, "px-2.5")} onSelect={onEdit}>
                   Edytuj
                 </DropdownMenuItem>
-                <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={onDelete}>
+                <DropdownMenuItem className={cn(MENU_ITEM, "px-2.5 text-[#b42318] focus:text-[#b42318]")} onSelect={onDelete}>
                   Usuń
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -101,7 +101,7 @@ export function RecipeSheet({
           </span>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-4 pb-5">
+        <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-7 pt-5 pb-6">
           <div className="grid flex-none grid-cols-4 rounded-[8px] border border-black/[.07]">
             {(
               [
@@ -111,7 +111,7 @@ export function RecipeSheet({
                 ["węgle", m.c, "g", MACRO_COLORS.c],
               ] as const
             ).map(([name, v, u, color]) => (
-              <span key={name} className="flex min-w-0 flex-col gap-1 border-l border-black/[.07] px-3 py-2.5 first:border-l-0">
+              <span key={name} className="flex min-w-0 flex-col gap-1.5 border-l border-black/[.07] px-4 py-3.5 first:border-l-0">
                 <b className="font-mono text-xl leading-6 font-semibold tracking-[-.02em] whitespace-nowrap">
                   <NumberTicker value={Math.round(v)} format={fmt} />
                   <small className="ml-0.5 text-xs font-normal text-muted-foreground">{u}</small>
@@ -126,7 +126,7 @@ export function RecipeSheet({
             <PortionStepper label="Liczba porcji" less="Mniej porcji" more="Więcej porcji" min={1} max={8} value={servings} onChange={setServings} />
           </div>
           <ul className="m-0 flex-none list-none rounded-[8px] border border-black/[.07] p-0">
-            <li aria-hidden="true" className={cn(ROW, "h-8 rounded-t-[8px] border-t-0 bg-[#fafafa] font-mono text-xs tracking-[.07em] text-muted-foreground uppercase")}>
+            <li aria-hidden="true" className={cn(ROW, "h-9 rounded-t-[8px] border-t-0 bg-[#fafafa] font-mono text-xs tracking-[.07em] text-muted-foreground uppercase")}>
               <span />
               <span>produkt</span>
               <span>ilość</span>
@@ -144,7 +144,7 @@ export function RecipeSheet({
                     checked={had}
                     aria-label={`Mam: ${name}`}
                     onCheckedChange={() => setHave(had ? have.filter((id) => id !== i.productId) : [...have, i.productId])}
-                    className="cursor-pointer bg-white data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] [&_svg]:size-[10px] [&_svg]:stroke-[3.5]"
+                    className="size-[18px] cursor-pointer bg-white after:-inset-3 data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] [&_svg]:size-[10px] [&_svg]:stroke-[3.5]"
                   />
                   <span title={name} className={cn("truncate text-[13.5px]", had && "text-muted-foreground line-through")}>
                     {name}
@@ -164,7 +164,7 @@ export function RecipeSheet({
 
           <span className="kk-12 flex-none">Przygotowanie</span>
           {r.steps.length > 0 ? (
-            <ol className="m-0 flex flex-none list-none flex-col gap-2.5 p-0">
+            <ol className="m-0 flex flex-none list-none flex-col gap-3.5 p-0">
               {r.steps.map((step, i) => (
                 <li key={i} className="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-2.5 text-[13.5px] leading-5">
                   <b aria-hidden="true" className="grid h-5 w-6 place-items-center rounded-[4px] bg-[#f4f4f5] font-mono text-xs font-medium">
@@ -179,8 +179,8 @@ export function RecipeSheet({
           )}
         </div>
 
-        <div className="flex flex-none flex-col gap-2.5 border-t border-black/[.07] px-6 pt-3.5 pb-4">
-          <div className="grid grid-cols-[minmax(0,1fr)_132px] items-center gap-2.5">
+        <div className="flex flex-none flex-col gap-2.5 border-t border-black/[.07] px-7 pt-3.5 pb-4">
+          <div className="grid grid-cols-[minmax(0,1fr)_144px] items-center gap-3">
             <MealSeg label="Posiłek" value={meal} onChange={setMeal} className="w-full" item={SEGMENT} />
             <Button
               className="gap-1.5 px-0"
@@ -196,7 +196,7 @@ export function RecipeSheet({
               Dodaj do dziś
             </Button>
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_132px] items-center gap-2.5">
+          <div className="grid grid-cols-[minmax(0,1fr)_144px] items-center gap-3">
             <ToggleGroup type="single" aria-label="Dzień planu" value={day} onValueChange={(v) => v && setDay(v)} className={cn(SEG, "w-full")}>
               {days.map((d) => (
                 <ToggleGroupItem key={d} value={d} aria-label={`${DAYS[weekdayOf(d)]} ${d.slice(8)}.${d.slice(5, 7)}`} className={cn(SEG_ITEM, SEGMENT)}>

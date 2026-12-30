@@ -106,16 +106,16 @@ export function AmountField({ product: p, value, onChange, label, className }: {
           value={value.text}
           onChange={(e) => onChange({ ...value, text: e.target.value })}
           onFocus={(e) => e.target.select()}
-          className={cn("h-8 rounded-[6px] border-black/10 text-right font-mono text-[13px]", !p.measure && "pr-8")}
+          className={cn("rounded-[6px] border-black/10 text-right font-mono text-[13px]", !p.measure && "pr-8")}
         />
         {!p.measure && <i className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-mono text-xs text-muted-foreground not-italic">{p.unit}</i>}
       </span>
       {p.measure && (
         <ToggleGroup type="single" aria-label={`Jednostka: ${p.name}`} value={value.inMeasure ? "m" : "g"} onValueChange={(v) => v && unitLabel(v === "m")} className={cn(SEG, "flex-none")}>
-          <ToggleGroupItem value="g" className={cn(SEG_ITEM, "h-[30px] px-2 text-[12.5px]")}>
+          <ToggleGroupItem value="g" className={cn(SEG_ITEM, "px-3 text-[12.5px]")}>
             {p.unit}
           </ToggleGroupItem>
-          <ToggleGroupItem value="m" className={cn(SEG_ITEM, "h-[30px] px-2 text-[12.5px]")}>
+          <ToggleGroupItem value="m" className={cn(SEG_ITEM, "px-3 text-[12.5px]")}>
             {p.measure}
           </ToggleGroupItem>
         </ToggleGroup>

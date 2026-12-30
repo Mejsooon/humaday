@@ -18,7 +18,7 @@ import { SUB_KINDS, subscriptionFields, subsTotals, upcomingRenewals, type Subsc
 const NUMBER = "text-right font-mono text-sm font-medium whitespace-nowrap";
 
 // The heading of these blocks is wider than the shared 20 px, like their content
-const PANEL = "w-[440px] [&>div:first-child]:px-6";
+const PANEL = "w-[440px]";
 
 // The blocks under the buttons beside the title of Subscriptions: "Najbliższe", "Kalendarz" and "Wniosek" (CMMoneySubs)
 export function SubsPanels({

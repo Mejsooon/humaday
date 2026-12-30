@@ -63,7 +63,7 @@ export function UpcomingPanel({
         </Link>
       }
       ask={{ detail: upcoming.map((i) => `${i.title} ${shortDay(i.date)}`).join(", ") }}
-      className="w-[480px]"
+      className="w-[480px] [&>div:first-child]:px-5"
     >
       <ol className="m-0 flex list-none flex-col px-3 pt-2 pb-3">
         {upcoming.map((i, n) => (
@@ -132,7 +132,7 @@ export function RecordsPanel({ items, data: details, clock: { today } }: { items
         </>
       }
       ask={{ detail: records.map((r) => `${r.value} ${lowerFirst(r.label)}`).join(", ") }}
-      className="w-[480px]"
+      className="w-[480px] [&>div:first-child]:px-5"
     >
       <ul className="m-0 flex list-none flex-col gap-[18px] px-5 pt-[18px] pb-[22px]">
         {records.map((r) => {

@@ -57,7 +57,7 @@ export function ProductsTable({
 
   return (
     <section aria-labelledby="pr-t" className={cn(PANEL, ENTRANCE, "[animation-delay:120ms]")}>
-      <div className="flex min-h-14 items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5">
+      <div className="flex min-h-[60px] items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]">
         <h2 id="pr-t" className="kk-13 m-0 font-normal whitespace-nowrap">
           {":: 03 · "}
           <b>Produkty</b>
@@ -97,10 +97,10 @@ export function ProductsTable({
           </table>
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-1.5 px-6 py-7 text-center">
+        <div className="flex flex-col items-center gap-1.5 px-7 py-7 text-center">
           <b>Nie ma takiego produktu</b>
           <span className="text-[13px] leading-[18px] text-[#52525b]">Dodaj go do bazy — kcal i makro z etykiety.</span>
-          <Button size="sm" variant="outline" className="mt-1 max-w-full border-black/10 bg-white text-[13.5px]" onClick={() => onNew(capitalize(query))}>
+          <Button size="sm" variant="outline" className="mt-1 max-w-full border-black/10 bg-white" onClick={() => onNew(capitalize(query))}>
             <span className="truncate">{`+ Nowy produkt „${query}”`}</span>
           </Button>
         </div>
@@ -110,7 +110,7 @@ export function ProductsTable({
         {(hasMore || state.pages > 0) && (
           <Button
             variant="ghost"
-            className="h-[26px] flex-none rounded-[6px] px-2 font-sans text-[12.5px] text-[#18181b]"
+            className="h-[34px] flex-none rounded-[6px] px-3 font-sans text-[12.5px] text-[#18181b]"
             onClick={() => setState({ ...state, pages: hasMore ? state.pages + 1 : 0 })}
           >
             {hasMore ? "Pokaż więcej" : "Pokaż mniej"}
@@ -136,12 +136,12 @@ const Row = memo(function Row({
 }) {
   const dot = dominant(p.per100);
   const measure = measureHint(p);
-  const td = cn(TD, "h-12", isNew && HIGHLIGHT);
+  const td = cn(TD, "h-14", isNew && HIGHLIGHT);
   return (
     // The name and "do dziś" have no handler of their own: the click goes to the row
     <tr onClick={() => onToday(p)} className={cn("group/row cursor-pointer transition-colors hover:bg-[#fcfcfb]", isNew && ENTRANCE)}>
       <td className={td}>
-        <span className="flex min-w-0 items-center gap-2.5">
+        <span className="flex min-w-0 items-center gap-3">
           <i title={dot.title} className="size-2 flex-none rounded-[2px]" style={{ background: dot.color }} />
           <button type="button" title={p.name} className={NAME_BUTTON}>
             {p.name}
@@ -163,7 +163,7 @@ const Row = memo(function Row({
             size="icon-sm"
             aria-label={`Edytuj: ${p.name}`}
             title="Edytuj produkt"
-            className="size-8 rounded-[6px] text-[#18181b]"
+            className="rounded-[6px] text-[#18181b]"
             onClick={(e) => {
               e.stopPropagation();
               onEdit(p);

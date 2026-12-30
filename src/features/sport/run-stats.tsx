@@ -130,7 +130,7 @@ export function RunStats({ data }: { data: SportData }) {
               </>
             }
             ask={{ detail: nextRun ? `${nextRun.title} ${shortDay(nextRun.date)}` : "brak w planie" }}
-            className="w-[440px]"
+            className="w-[440px] [&>div:first-child]:px-5"
           >
             <div className="flex flex-col gap-2.5 px-5 pt-4 pb-5">
               {nextRun && <b className="text-base font-semibold">{`${nextRun.title}${nextRun.distanceKm ? ` · plan ${formatNumber(nextRun.distanceKm)} km` : ""}`}</b>}
@@ -163,7 +163,7 @@ export function RunStats({ data }: { data: SportData }) {
               </>
             }
             ask={{ detail: stat.records.map((r) => `${r.label}: ${r.value}`).join(", ") }}
-            className="w-[440px]"
+            className="w-[440px] [&>div:first-child]:px-5"
           >
             <table className="w-full border-collapse text-sm">
               <tbody className="[&_td]:h-[52px] [&_td]:border-b [&_td]:border-black/[.07] [&_td]:px-2 [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_tr:last-child_td]:border-b-0">
@@ -188,7 +188,7 @@ export function RunStats({ data }: { data: SportData }) {
               </>
             }
             ask={{ detail: stat.kinds.map((k) => `${k.label} ${formatKm(k.km)} km`).join(", ") }}
-            className="w-[440px]"
+            className="w-[440px] [&>div:first-child]:px-5"
           >
             <div className="px-5 pt-4 pb-5">
               {stat.kinds.map((k) => (

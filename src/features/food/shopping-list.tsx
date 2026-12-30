@@ -44,7 +44,7 @@ export function ShoppingList({ data, rows, period, periodText, onPeriod, onShop 
 
   return (
     <section id="shopping-list" tabIndex={-1} aria-labelledby="sl-t" className={cn(PANEL, "scroll-mt-4 outline-none [animation-delay:90ms]", ENTRANCE)}>
-      <div className="flex min-h-14 items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5">
+      <div className="flex min-h-[60px] items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]">
         <h2 id="sl-t" className="kk-13 m-0 font-normal">
           {":: 03 · "}
           <b>Lista zakupów</b>
@@ -52,10 +52,10 @@ export function ShoppingList({ data, rows, period, periodText, onPeriod, onShop 
         </h2>
         <span className="kk-12 whitespace-nowrap">{`${toBuy.length} do kupienia`}</span>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[.07] px-7 py-3.5">
         <ToggleGroup type="single" aria-label="Okres zakupów" value={period} onValueChange={(v) => v && onPeriod(v as Period)} className={SEG}>
           {periods.map(([k, t]) => (
-            <ToggleGroupItem key={k} value={k} className={cn(SEG_ITEM, "text-sm")}>
+            <ToggleGroupItem key={k} value={k} className={SEG_ITEM}>
               {t}
             </ToggleGroupItem>
           ))}
@@ -64,10 +64,10 @@ export function ShoppingList({ data, rows, period, periodText, onPeriod, onShop 
       </div>
 
       {aisles.length ? (
-        <div className="columns-3 gap-10 px-6 pt-2 pb-4">
+        <div className="columns-3 gap-10 px-7 pt-3.5 pb-[26px]">
           {aisles.map((a) => (
-            <div key={a.key} role="group" aria-label={a.label} className="break-inside-avoid pt-2.5">
-              <div className="flex h-7 items-center justify-between border-b border-black/[.07]">
+            <div key={a.key} role="group" aria-label={a.label} className="break-inside-avoid pt-4">
+              <div className="flex h-9 items-center justify-between border-b border-black/[.07]">
                 <span className="kk-12">
                   <b>{a.label}</b>
                 </span>
@@ -80,23 +80,23 @@ export function ShoppingList({ data, rows, period, periodText, onPeriod, onShop 
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-1.5 px-6 py-7 text-center">
+        <div className="flex flex-col items-center gap-1.5 px-7 py-7 text-center">
           <b>Nic do kupienia</b>
           <span className="text-[13px] leading-[18px] text-[#52525b]">Dodaj przepisy do planu albo przywróć pozycje z „Mam w domu”.</span>
         </div>
       )}
 
       {atHomeCount.length > 0 && (
-        <div role="group" aria-label="Mam w domu" className="border-t border-black/[.07] px-6 pt-1 pb-4">
-          <div className="flex h-10 items-center justify-between">
+        <div role="group" aria-label="Mam w domu" className="border-t border-black/[.07] px-7 pt-2.5 pb-6">
+          <div className="flex h-12 items-center justify-between">
             <span className="kk-12">
               <b>Mam w domu</b> · nie trafia na listę
             </span>
             <span className="kk-12">{atHomeCount.length}</span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {atHomeCount.map((r) => (
-              <span key={r.product.id} className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-black/10 bg-[#fafafa] pr-1 pl-2.5 text-[13px] whitespace-nowrap text-[#52525b]">
+              <span key={r.product.id} className="inline-flex h-[38px] items-center gap-2 rounded-[6px] border border-black/10 bg-[#fafafa] pr-[5px] pl-3.5 text-[13px] whitespace-nowrap text-[#52525b]">
                 {r.product.name}
                 <span className="font-mono text-xs text-muted-foreground">{buyText(r.product, r.need)}</span>
                 <button
@@ -104,7 +104,7 @@ export function ShoppingList({ data, rows, period, periodText, onPeriod, onShop 
                   aria-label={`Wróć na listę: ${r.product.name}`}
                   title="Wróć na listę"
                   onClick={() => onShop(r.product.id, { atHome: false }, `${r.product.name} wraca na listę zakupów`)}
-                  className="relative grid size-5 after:absolute after:-inset-1 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.06] hover:text-[#18181b] focus-visible:shadow-[0_0_0_2px_#3f7350]"
+                  className="relative grid size-7 after:absolute after:-inset-1 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.06] hover:text-[#18181b] focus-visible:shadow-[0_0_0_2px_#3f7350]"
                 >
                   <Undo2 aria-hidden="true" className="size-3" />
                 </button>
@@ -114,9 +114,9 @@ export function ShoppingList({ data, rows, period, periodText, onPeriod, onShop 
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-black/[.07] px-6 py-3">
+      <div className="flex items-center justify-between gap-3 border-t border-black/[.07] px-7 py-4">
         <span className="kk-12">{`${items(rows.length)} · kupione ${toBuy.filter((r) => r.done).length} · w domu ${atHomeCount.length}`}</span>
-        <Button variant="outline" size="sm" disabled={!toBuy.length} title={toBuy.length ? undefined : "Lista zakupów jest pusta"} className="border-black/10 bg-white text-[13.5px]" onClick={copyList}>
+        <Button variant="outline" size="sm" disabled={!toBuy.length} title={toBuy.length ? undefined : "Lista zakupów jest pusta"} className="h-9 border-black/10 bg-white has-[>svg]:px-3.5" onClick={copyList}>
           <Copy aria-hidden="true" className="size-3.5" />
           Kopiuj listę
         </Button>
@@ -129,7 +129,7 @@ function Row({ r, onShop }: { r: ShoppingRow; onShop: Shop }) {
   const tooltipId = useId();
   const { product: p } = r;
   return (
-    <div className="group/item relative flex h-9 items-center gap-2.5 border-b border-black/[.07] last:border-b-0">
+    <div className="group/item relative flex h-12 items-center gap-3 border-b border-black/[.07] last:border-b-0">
       <Checkbox
         checked={r.done}
         aria-label={`Kupione: ${p.name}`}
@@ -137,7 +137,7 @@ function Row({ r, onShop }: { r: ShoppingRow; onShop: Shop }) {
         // We save as much as is needed now (together with meals before this period); when the plan grows the list shows
         // "jeszcze …". Unticking leaves the purchase for earlier days.
         onCheckedChange={(v) => onShop(p.id, { boughtQty: v ? r.reserved + r.need : r.reserved }, v ? null : `Niekupione: ${p.name}`)}
-        className="cursor-pointer data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350]"
+        className="cursor-pointer after:-inset-3 data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350]"
       />
       <span className={cn("min-w-0 flex-1 truncate text-sm", r.done && "text-muted-foreground line-through")}>{p.name}</span>
       <span className={cn("font-mono text-xs whitespace-nowrap text-[#52525b]", r.done && "text-muted-foreground")}>{count(r)}</span>
@@ -146,7 +146,7 @@ function Row({ r, onShop }: { r: ShoppingRow; onShop: Shop }) {
         aria-label={`Mam w domu: ${p.name}`}
         title="Mam w domu"
         onClick={() => onShop(p.id, { atHome: true }, `${p.name} → Mam w domu`)}
-        className="grid size-[26px] flex-none cursor-pointer place-items-center rounded-[5px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-[0_0_0_2px_#3f7350]"
+        className="grid size-9 flex-none cursor-pointer place-items-center rounded-[5px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-[0_0_0_2px_#3f7350]"
       >
         <House aria-hidden="true" className="size-3.5" />
       </button>

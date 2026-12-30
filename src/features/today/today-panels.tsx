@@ -66,6 +66,7 @@ function InsightPanel({ data, blocks, nowMin, busy, onMove }: Parameters<typeof 
   return (
     <HeadingPanel
       label="Wniosek"
+      className="[&>div:first-child]:px-5 [&>div:first-child]:py-4"
       emptyReason={
         insight.ready
           ? undefined
@@ -142,6 +143,7 @@ function RenewalsPanel({ renewals: { due, hasAny }, currency }: { renewals: NonN
   return (
     <HeadingPanel
       label="Odnowienia"
+      className="[&>div:first-child]:px-5 [&>div:first-child]:py-4"
       count={due.length}
       emptyReason={due.length ? undefined : hasAny ? "Brak odnowień z przypomnieniem dziś i jutro" : "Pojawią się, gdy dodasz subskrypcje"}
       title={
