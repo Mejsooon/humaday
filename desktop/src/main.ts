@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, Notification, powerMonitor, session, shell, Tray, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from "electron";
 
+import { findClaude } from "./ai/claude.js";
+import { createAi, readAiKey, readQuestion } from "./ai/run.js";
 import { APP_ORIGIN } from "./config.js";
 import { externalUrl, isAppUrl, isSignInUrl, signInReturnPath } from "./navigation.js";
 import { mayUse } from "./permissions.js";
@@ -57,6 +59,27 @@ let waitingCommand: { command: Command; at: number } | null = null;
 const secret = createSecretClipboard(clipboard);
 // A notification that nothing refers to would no longer react to a click
 const notifications: Notification[] = [];
+
+const ai = createAi({
+  // The other program is only for tests; an installed one must not start what the environment says
+  find: () => findClaude(app.isPackaged ? undefined : process.env.HUMADAY_CLAUDE),
+  online: () => net.isOnline(),
+  forward: (messageId) => (body, headers, signal) =>
+    session.defaultSession
+      .fetch(`${APP_ORIGIN}/api/program/mcp`, {
+        method: "POST",
+        body,
+        signal,
+        credentials: "include",
+        redirect: "error",
+        headers: { ...headers, "content-type": "application/json", origin: APP_ORIGIN, "x-humaday-program": "1", "x-humaday-message": messageId },
+      })
+      // To the sign-in page
+      .catch((error: Error) => {
+        if (/redirect/i.test(error.message)) return new Response(null, { status: 401 });
+        throw error;
+      }),
+});
 
 type Command = "add-block" | "log-run";
 
@@ -178,6 +201,7 @@ function keepPage() {
 function recoverFromCrash(window: BrowserWindow) {
   window.webContents.on("render-process-gone", (_event, { reason }) => {
     if (reason === "clean-exit") return;
+    ai.stop();
     // The page can no longer clear the clipboard itself
     void secret.clear();
     readyForCommands = false;
@@ -307,10 +331,10 @@ const fromApp = (event: IpcMainEvent | IpcMainInvokeEvent) =>
   event.senderFrame !== null && event.senderFrame === event.sender.mainFrame && isAppUrl(event.senderFrame.url, APP_ORIGIN);
 
 function answerPage() {
-  const handle = (channel: string, answer: (value: unknown) => unknown) =>
+  const handle = (channel: string, answer: (value: unknown, event: IpcMainInvokeEvent) => unknown) =>
     ipcMain.handle(channel, (event, value: unknown) => {
       if (!fromApp(event)) throw new Error("Not allowed");
-      return answer(value);
+      return answer(value, event);
     });
   // Also false when the person turned it off in the system settings
   const startsWithSystem = () => {
@@ -339,6 +363,16 @@ function answerPage() {
   });
   handle("secret-copied", () => secret.copied());
   handle("clear-secret", () => secret.clear());
+  handle("ai-check", (value) => ai.check(readAiKey(value)));
+  handle("ai-sign-in", (value) => ai.signIn(readAiKey(value)));
+  handle("ai-ask", (value, event) => {
+    const frame = event.senderFrame!;
+    // A frame that is gone is no longer the main one, so nothing is asked of it
+    return ai.ask(readQuestion(value), (change) => {
+      if (!event.sender.isDestroyed() && fromApp(event)) frame.send("ai-event", change);
+    });
+  });
+  handle("ai-stop", () => ai.stop());
   ipcMain.on("ready-for-commands", (event) => {
     if (!fromApp(event)) return;
     readyForCommands = true;
@@ -380,6 +414,7 @@ function showOfflineScreen(contents: WebContents) {
     // A new page has no listeners yet, and it no longer remembers to clear the clipboard
     refreshing = false;
     readyForCommands = false;
+    ai.stop();
     void secret.clear();
   });
 }
@@ -508,6 +543,7 @@ function createWindow(url: string, hidden: boolean) {
   });
   mainWindow = window;
   window.on("closed", () => {
+    ai.stop();
     if (mainWindow === window) mainWindow = null;
   });
   window.on("close", (event) => {
@@ -574,6 +610,7 @@ if (app.requestSingleInstanceLock()) {
     void secret.clear().finally(() => app.quit());
   });
   app.on("quit", (_event, exitCode) => {
+    ai.close();
     if (updateReady && exitCode === 0) installUpdate(restartAfterUpdate);
   });
   void app.whenReady().then(() => {
