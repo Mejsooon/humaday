@@ -25,7 +25,7 @@
 4. Przeładowanie strony w trakcie odpowiedzi: proces Claude się kończy, a pytanie zostaje (3).
 5. Konto zmienione w oknie: rozmowa i most nie działają dla poprzedniej osoby (2).
 
-## Zadanie 1: wspólne typy
+## Task 1: wspólne typy
 
 **Plik:** `src/lib/desktop.ts`. Tak samo w `desktop/src/ai/types.ts`.
 
@@ -47,7 +47,7 @@ export type AiBridge = {
 };
 ```
 
-## Zadanie 2: baza i serwer
+## Task 2: baza i serwer
 
 **Migracja** `supabase/migrations/20270128100000_desktop_ai.sql`, test `supabase/tests/desktop_ai.test.sql`, typy w `src/types/database.ts`:
 - `profiles.adult_confirmed_at timestamptz`; wyzwalacz wpisuje `now()` i nie pozwala cofnąć.
@@ -74,7 +74,7 @@ export type AiBridge = {
 
 **Testy:** wyłącznik, brak sesji, obcy `Origin`, brak nagłówka, token z `client_id`, brak wieku, zakończona wiadomość, brak narzędzia `confirm`, usunięcie tylko przygotowane, cofnięta zgoda usuwa odpowiedzi z historii, `/api/mcp` bez zmian. pgTAP: limity, `ended`, uprawnienia funkcji, wiek nie do cofnięcia, limit 25 nietknięty.
 
-## Zadanie 3: program
+## Task 3: program
 
 **Pliki:** `desktop/src/ai/{types,bridge,claude,run}.ts`, `preload.cts`, `main.ts`, wersja 0.8.0, `desktop/e2e/ai.spec.ts` z udawanym Claude.
 - `bridge.ts`: `startBridge({ forward })` według próby: `127.0.0.1`, losowy port, token na jedno pytanie, 401 przy złym tokenie, hoście albo dowolnym `Origin`, tylko `POST /mcp`, do 1 MB.
@@ -85,7 +85,7 @@ export type AiBridge = {
 
 **Testy:** most; pytanie z odczytem; wygasła sesja; limit; brak programu; stop; przeładowanie; obce narzędzie; złe wartości ze strony.
 
-## Zadanie 4: ekrany
+## Task 4: ekrany
 
 **Pliki:** `src/features/desktop-ai/screens/*`, strony `/asystent`, `/asystent/[id]`, `/asystent/polacz` (pełny ekran), pasek boczny, małe zmiany w `chat-core.ts`.
 - `chat-core.ts`: adres domowy z hosta; `host.stop?()` kończy odpowiedź wcześniej; zdarzenie `done` może mieć `changes`; nowe kody kłopotów. Dawny asystent działa jak dotąd.
@@ -96,7 +96,7 @@ export type AiBridge = {
 
 **Testy:** wiek poniżej 18 zatrzymuje; bez zgody na zdrowie nie połączy; odpowiedź i karta po `done`; stop zapisuje część; wylogowanie prowadzi do logowania; usunięcie wymaga przycisku.
 
-## Zadanie 5: całość
+## Task 5: całość
 
 - `e2e/asystent-w-programie.spec.ts`: udawany most w przeglądarce, prawdziwy serwer i baza: połączenie, dodanie bloku przez `/api/program/mcp`, „Cofnij”, usunięcie przyciskiem, zapis rozmowy.
 - `DESKTOP_AI_ENABLED` w `.env.example`, `deploy.yml` (nieobowiązkowy), `container.yml`, `docs/setup.md`.

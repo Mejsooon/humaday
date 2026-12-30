@@ -1,6 +1,6 @@
 # Claude w programie na Windows
 
-**Stan:** projekt z 30.12.2026, czeka na zgodę Mejsona. Wygląd: plansze `CMDesktopAI*` (PR 315).
+**Stan:** projekt z 30.12.2026, zaakceptowany przez Mejsona 30.12.2026. Wygląd: plansze `CMDesktopAI*` (PR 315).
 
 ## Cel
 
