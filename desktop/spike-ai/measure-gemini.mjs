@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { startHumadayBridge } from "./chatgpt.mjs";
 import { AGY, startGemini } from "./gemini.mjs";
 
 const [folder, repeats = "3", ...chosen] = process.argv.slice(2);
@@ -30,13 +31,14 @@ async function settled(seconds) {
   return seen;
 }
 
+const bridge = await startHumadayBridge();
 let before = (await settled(12)).at(-1)[1];
 console.log("start", before);
 // Round by round, so that the time of day and the cache do not favour one model
 for (let round = 1, first = true; round <= Number(repeats); round++) for (const model of MODELS) {
   if (before < STOP_BELOW) { console.log("stopped: limit below half"); process.exit(); }
   const events = [];
-  const gemini = startGemini({ model, readOnly: true, onEvent: (event) => events.push(event), extra: ["--log-file", path.join(folder, `${model}-${round}.log`)] });
+  const gemini = startGemini({ bridge, model, readOnly: true, onEvent: (event) => events.push(event), extra: ["--log-file", path.join(folder, `${model}-${round}.log`)] });
   const answers = [];
   try {
     for (const question of QUESTIONS) {

@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import { homedir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { startBridge } from "./bridge.mjs";
 
 const MCP = "https://humaday.app/api/mcp";
 const PORT = 8123;
@@ -67,7 +68,7 @@ async function humadayServer() {
 
 async function loginHumaday() {
   const server = await humadayServer();
-  const { client_id } = await json(server.registration_endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client_name: "Humaday Desktop (próba ChatGPT)", redirect_uris: [`http://127.0.0.1:${PORT}/humaday/callback`], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) });
+  const { client_id } = await json(server.registration_endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client_name: "Humaday Desktop (próba)", redirect_uris: [`http://127.0.0.1:${PORT}/humaday/callback`], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) });
   save({ humaday: await signIn({ authorize: server.authorization_endpoint, token: server.token_endpoint, pathname: "/humaday/callback", params: { client_id, resource: MCP } }) });
 }
 
@@ -91,6 +92,9 @@ async function accessToken(name) {
   save({ [name]: { ...saved, ...fresh, expiresAt: Date.now() + fresh.expires_in * 1000 } });
   return fresh.access_token;
 }
+
+// The bridge to the real Humaday, for the AI programs that keep their own sign-in
+export const startHumadayBridge = (options) => startBridge({ target: MCP, accessToken: () => accessToken("humaday"), ...options });
 
 let calls = 0;
 async function mcp(method, params = {}) {

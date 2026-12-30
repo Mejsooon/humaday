@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { startHumadayBridge } from "./chatgpt.mjs";
 
 export const AGY = process.env.HUMADAY_AGY ?? path.join(homedir(), "humaday-proba", "agy", "agy.exe");
 // Two locks: the agent below gets only the tool that calls MCP servers, and these rules refuse the rest anyway
@@ -24,12 +25,14 @@ tools:
 ${SYSTEM} Serwer MCP nazywa się „humaday”.
 `;
 
-export function startGemini({ model, readOnly = false, extra = [], onEvent = () => {} } = {}) {
+export function startGemini({ bridge, model = "gemini-helium-low", readOnly = false, extra = [], onEvent = () => {} }) {
   const cwd = mkdtempSync(path.join(tmpdir(), "humaday-ai-"));
   mkdirSync(path.join(cwd, ".agents", "agents"), { recursive: true });
   writeFileSync(path.join(cwd, ".agents", "agents", "humaday.md"), AGENT);
+  // Only in this folder, which is deleted at the end, so nothing stays in the person's own settings
+  writeFileSync(path.join(cwd, ".agents", "mcp_config.json"), JSON.stringify({ mcpServers: { humaday: { url: bridge.url, headers: { Authorization: bridge.authorization } } } }), { mode: 0o600 });
   const args = ["--agent", "humaday", "--input-format", "stream-json", "--output-format", "stream-json", "--no-server", "--new-project",
-    "--disable-slash-commands", "--settings", lock(readOnly), ...(model ? ["--model", model] : []), ...extra];
+    "--disable-slash-commands", "--settings", lock(readOnly), "--model", model, ...extra];
   const child = spawn(AGY, args, { cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
   let waiting = null;
   let rest = "";
@@ -62,7 +65,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const questions = process.argv.slice(2);
   const model = questions[0] === "--model" ? questions.splice(0, 2)[1] : undefined;
   let asked = Date.now();
-  const gemini = startGemini({ model, onEvent: (event) => {
+  const bridge = await startHumadayBridge();
+  const gemini = startGemini({ bridge, model, onEvent: (event) => {
     if (process.env.RAW) console.log(`  ${((Date.now() - asked) / 1000).toFixed(1)} s`, JSON.stringify(event).slice(0, 700));
     if (event.event === "init") console.log("agent:", event.init.agent);
     const step = event.step_update;
@@ -74,4 +78,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     console.log(`\n> ${question}\n${result.response}${result.error ?? ""}\n[${((Date.now() - asked) / 1000).toFixed(1)} s, turns ${result.num_turns}, tokens ${JSON.stringify(result.usage)}]`);
   }
   gemini.stop();
+  bridge.stop();
 }
