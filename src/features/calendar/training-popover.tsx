@@ -23,6 +23,7 @@ import {
 } from "@/features/sport/model";
 import { formatClockTime } from "@/lib/time/timezones";
 import { WEEKDAYS, MONTHS_GENITIVE } from "./pl";
+import { usePopoverAnchor } from "./use-popover-anchor";
 import { weekdayOf } from "./view-range";
 
 const STATUS_CLASS: Record<SportStatus, string> = {
@@ -59,6 +60,7 @@ export function TrainingPopover({
   align?: "start" | "end";
 }) {
   const connectedAnchor = anchor?.isConnected ? anchor : null;
+  const popoverAnchor = usePopoverAnchor(connectedAnchor, side);
   useEffect(() => {
     if (!connectedAnchor) onClose();
   });
@@ -83,7 +85,7 @@ export function TrainingPopover({
 
   return (
     <Popover open onOpenChange={(open) => !open && onClose()}>
-      <PopoverAnchor virtualRef={{ current: connectedAnchor }} />
+      <PopoverAnchor virtualRef={popoverAnchor} />
       <PopoverContent
         role="dialog"
         aria-label={`Trening ${item.title}`}

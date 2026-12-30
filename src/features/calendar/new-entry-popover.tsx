@@ -13,6 +13,7 @@ import {
 import { formatClockTime } from "@/lib/time/timezones";
 import { useHealthConsent } from "@/features/health/health-gate";
 import { askSport } from "@/features/sport/link-request";
+import { usePopoverAnchor } from "./use-popover-anchor";
 import { weekdayOf } from "./view-range";
 
 const WEEKDAYS_SHORT = ["", "pn", "wt", "śr", "cz", "pt", "sb", "nd"];
@@ -42,6 +43,7 @@ export function NewEntryPopover({
   onClose: () => void;
 }) {
   const health = useHealthConsent();
+  const popoverAnchor = usePopoverAnchor(anchor, side);
   if (!anchor) return null;
 
   const [, month, day] = date.split("-");
@@ -52,7 +54,7 @@ export function NewEntryPopover({
 
   return (
     <Popover open onOpenChange={(open) => !open && onClose()}>
-      <PopoverAnchor virtualRef={{ current: anchor }} />
+      <PopoverAnchor virtualRef={popoverAnchor} />
       <PopoverContent
         role="dialog"
         aria-label="Nowy wpis"
