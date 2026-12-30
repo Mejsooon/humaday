@@ -63,14 +63,14 @@ export function UpcomingPanel({
         </Link>
       }
       ask={{ detail: upcoming.map((i) => `${i.title} ${shortDay(i.date)}`).join(", ") }}
-      className="w-[440px]"
+      className="w-[480px]"
     >
       <ol className="m-0 flex list-none flex-col px-3 pt-2 pb-3">
         {upcoming.map((i, n) => (
           <li
             key={i.key}
             className={cn(
-              "group grid grid-cols-[40px_30px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[10px] p-2 hover:bg-[#fafafa]",
+              "group grid grid-cols-[40px_30px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[10px] px-2 py-3 hover:bg-[#fafafa]",
               n === 0 && "bg-[#fdf8e4] hover:bg-[#fdf8e4]",
             )}
           >
@@ -132,9 +132,9 @@ export function RecordsPanel({ items, data: details, clock: { today } }: { items
         </>
       }
       ask={{ detail: records.map((r) => `${r.value} ${lowerFirst(r.label)}`).join(", ") }}
-      className="w-[440px]"
+      className="w-[480px]"
     >
-      <ul className="m-0 flex list-none flex-col gap-3 px-5 pt-3.5 pb-[18px]">
+      <ul className="m-0 flex list-none flex-col gap-[18px] px-5 pt-[18px] pb-[22px]">
         {records.map((r) => {
           const item = items.find((i) => i.key === r.itemKey);
           const href =

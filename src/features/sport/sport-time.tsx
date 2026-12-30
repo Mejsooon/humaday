@@ -47,7 +47,7 @@ export function SportTime({
         </Link>
       }
     >
-      <div className="grid grid-cols-[360px_minmax(0,1fr)] items-start gap-12 px-6 pt-5 pb-6">
+      <div className="grid grid-cols-[360px_minmax(0,1fr)] items-start gap-12 px-7 pt-7 pb-[30px]">
         <div>
           <div
             role="img"
@@ -75,17 +75,17 @@ export function SportTime({
                     key={s.name}
                     className="border-t border-black/[.07] first:border-t-0"
                   >
-                    <td className="h-10 pr-2">
+                    <td className="h-12 pr-2">
                       <i
                         className="mr-2.5 inline-block size-2 rounded-[3px] align-[1px]"
                         style={{ background: mutedColor(s.color) }}
                       />
                       {s.name}
                     </td>
-                    <td className="h-10 px-2 text-right font-mono text-sm tabular-nums">
+                    <td className="h-12 px-2 text-right font-mono text-sm tabular-nums">
                       {formatMinutes(s.minutes)}
                     </td>
-                    <td className="h-10 pl-2 text-right font-mono text-sm text-[#52525b] tabular-nums">
+                    <td className="h-12 pl-2 text-right font-mono text-sm text-[#52525b] tabular-nums">
                       {s.pct}%
                     </td>
                   </tr>
@@ -97,7 +97,7 @@ export function SportTime({
               W tym miesiącu nie ma jeszcze zrobionych treningów.
             </p>
           )}
-          <dl className="m-0 mt-4 grid grid-cols-2 overflow-hidden rounded-lg border border-black/[.07]">
+          <dl className="m-0 mt-5 grid grid-cols-2 overflow-hidden rounded-lg border border-black/[.07]">
             {[
               ["Średnio na tydzień", avgMin === null ? "—" : hoursText(avgMin)],
               [
@@ -107,7 +107,7 @@ export function SportTime({
             ].map(([k, v]) => (
               <div
                 key={k}
-                className="border-l border-black/[.07] px-3 py-2.5 first:border-l-0"
+                className="border-l border-black/[.07] px-4 py-3.5 first:border-l-0"
               >
                 <dt className="kk-12 tracking-[.01em]">{k}</dt>
                 <dd className="m-0 mt-1 font-mono text-[13px] whitespace-nowrap tabular-nums">
@@ -122,7 +122,7 @@ export function SportTime({
           <div
             role="img"
             aria-label={`Czas treningów w ostatnich 8 tygodniach: ${weeks.map((w) => `${w.current ? "ten tydzień" : w.label} ${hoursText(w.minutes)}`).join(", ")}`}
-            className="grid h-[210px] grid-cols-8 items-end gap-2.5 border-b border-black/[.07] pt-2"
+            className="grid h-[240px] grid-cols-8 items-end gap-2.5 border-b border-black/[.07] pt-2"
           >
             {weeks.map((w, i) => (
               <div

@@ -39,7 +39,7 @@ export function NewExerciseRow({ label, hint, hintClass = "text-xs leading-4 tex
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full flex-none cursor-pointer items-center gap-2.5 rounded-[8px] border-0 bg-transparent px-2 py-[7px] text-left outline-none hover:bg-[#f4f4f5] focus-visible:shadow-[inset_0_0_0_2px_#3f7350]"
+      className="flex w-full flex-none cursor-pointer items-center gap-2.5 rounded-[8px] border-0 bg-transparent min-h-14 px-2.5 py-[9px] text-left outline-none hover:bg-[#f4f4f5] focus-visible:shadow-[inset_0_0_0_2px_#3f7350]"
     >
       <span aria-hidden="true" className="grid size-7 flex-none place-items-center rounded-[8px] bg-[#f4f4f5] text-xs font-bold text-[#52525b]">
         +
@@ -91,7 +91,7 @@ export function ExercisePickDialog({
         </Button>
       }
     >
-      <label className="flex h-9 flex-none items-center gap-1.5 rounded-[8px] border border-[#e4e4e7] px-2.5 text-muted-foreground focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
+      <label className="flex h-10 flex-none items-center gap-1.5 rounded-[8px] border border-[#e4e4e7] px-2.5 text-muted-foreground focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
         <Search aria-hidden="true" className="size-[15px] flex-none" />
         <input
           type="search"
@@ -99,7 +99,7 @@ export function ExercisePickDialog({
           onChange={(e) => setQ(e.target.value)}
           placeholder="Szukaj ćwiczenia…"
           aria-label="Szukaj ćwiczenia"
-          className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-foreground outline-none"
+          className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-foreground outline-none"
         />
       </label>
       <ToggleGroup type="single" aria-label="Partia mięśni" value={filter} onValueChange={(v) => v && setFilter(v)} spacing={1.5} className="flex-none flex-wrap">
@@ -125,7 +125,7 @@ export function ExercisePickDialog({
                 if (!added) onSelect(checked ? selected.filter((n) => n !== p.name) : [...selected, p.name]);
               }}
               className={cn(
-                "flex w-full flex-none items-center gap-2.5 rounded-[8px] border-0 bg-transparent px-2 py-[7px] text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_#3f7350]",
+                "flex w-full flex-none items-center gap-2.5 rounded-[8px] border-0 bg-transparent min-h-14 px-2.5 py-[9px] text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_#3f7350]",
                 checked && "bg-[#f6faf7]",
                 added ? "cursor-default opacity-55" : "cursor-pointer hover:bg-[#f4f4f5]",
               )}
@@ -216,14 +216,14 @@ export function FinishDialog({
     >
       <div className="grid flex-none grid-cols-[repeat(5,auto)] gap-px overflow-hidden rounded-[12px] border border-[#f0f0f2] bg-[#f0f0f2]">
         {stats.map(([k, v]) => (
-          <div key={k} className="flex flex-col gap-0.5 bg-[#fafafa] px-3 py-2.5">
+          <div key={k} className="flex flex-col gap-0.5 bg-[#fafafa] px-4 py-3.5">
             <span className="text-xs leading-4 text-[#52525b]">{k}</span>
             <b className="text-lg leading-6 font-semibold tracking-[-.01em] whitespace-nowrap tabular-nums">{v}</b>
           </div>
         ))}
       </div>
       {records.map((r) => (
-        <div key={r} className="flex flex-none items-start gap-2 rounded-[10px] bg-[#fdf6dc] px-3 py-2.5 text-[13px] leading-[18px] text-[#5c4605]">
+        <div key={r} className="flex flex-none items-start gap-2 rounded-[10px] bg-[#fdf6dc] px-4 py-3.5 text-[13px] leading-[18px] text-[#5c4605]">
           <Trophy aria-hidden="true" className="mt-px size-[15px] flex-none" />
           <span>
             <b className="font-semibold">Nowy rekord</b> · {r}

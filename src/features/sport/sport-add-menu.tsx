@@ -19,10 +19,10 @@ import type { IsoDate, SportItem } from "./model";
 import { SportIcon } from "./sport-icon";
 import { shortDay } from "./week-model";
 
-const MENU_ITEM = "gap-2.5 rounded-lg px-2 py-[7px] text-foreground focus:bg-[#f4f4f5]";
-const LABEL = "px-2 pt-1.5 pb-1 text-xs leading-4 font-medium text-muted-foreground";
-const TEMPLATE = "h-[30px] cursor-pointer rounded-md border border-black/10 bg-white px-2.5 py-0 text-[13px] font-medium text-[#3f3f46] shadow-xs focus:bg-black/[.04]";
-const SEPARATOR = "-mx-1.5 my-1 bg-[#f0f0f2]";
+const MENU_ITEM = "gap-2.5 rounded-lg py-2 text-foreground focus:bg-[#f4f4f5]";
+const LABEL = "px-2.5 pt-2 pb-1 text-xs leading-4 font-medium text-muted-foreground";
+const TEMPLATE = "h-9 min-h-0 cursor-pointer rounded-md border border-black/10 bg-white px-3.5 py-0 text-[13px] font-medium text-[#3f3f46] shadow-xs focus:bg-black/[.04]";
+const SEPARATOR = "bg-[#f0f0f2]";
 
 function MenuText({ title, description }: { title: string; description: string }) {
   return (
@@ -58,7 +58,7 @@ export function SportAddMenu({
           <ChevronDown aria-hidden="true" className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="flex w-[320px] flex-col gap-0.5 rounded-lg border-black/[.07] p-1.5 shadow-lg">
+      <DropdownMenuContent align="end" sideOffset={6} className="flex w-[320px] flex-col gap-0.5 rounded-lg border-black/[.07] p-2 shadow-lg">
         <DropdownMenuLabel className={LABEL}>Zapisz trening</DropdownMenuLabel>
         <DropdownMenuItem className={MENU_ITEM} onSelect={onRun}>
           <SportIcon kind="run" />
@@ -74,7 +74,7 @@ export function SportAddMenu({
         </DropdownMenuItem>
         <DropdownMenuSeparator className={SEPARATOR} />
         <DropdownMenuLabel className={LABEL}>Z szablonu siłowni</DropdownMenuLabel>
-        <div className="flex flex-wrap gap-1.5 px-2 pb-1.5">
+        <div className="flex flex-wrap gap-2 px-2.5 pb-1.5">
           {templates.map((t) => (
             <DropdownMenuItem key={t.id} onSelect={() => onTemplate(t.id)} className={TEMPLATE}>
               {t.name}
@@ -133,7 +133,7 @@ export function DayAddMenu({
           // Distance from the left edge of the day (without the 6 px gap), before the menu opens
           onPointerDown={(e) => setLeftOffset(e.currentTarget.offsetLeft - 6)}
           onKeyDown={(e) => setLeftOffset(e.currentTarget.offsetLeft - 6)}
-          className="absolute top-1.5 right-1.5 grid size-[22px] after:absolute after:-inset-[3px] cursor-pointer place-items-center rounded-md text-[#52525b] opacity-0 transition-[opacity,background-color] duration-150 group-hover/day:opacity-100 hover:bg-black/[.06] hover:text-[#18181b] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#18181b] aria-expanded:bg-black/[.06] aria-expanded:text-[#18181b] aria-expanded:opacity-100"
+          className="absolute top-2 right-2 grid size-7 after:absolute after:-inset-1 cursor-pointer place-items-center rounded-md text-[#52525b] opacity-0 transition-[opacity,background-color] duration-150 group-hover/day:opacity-100 hover:bg-black/[.06] hover:text-[#18181b] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#18181b] aria-expanded:bg-black/[.06] aria-expanded:text-[#18181b] aria-expanded:opacity-100"
         >
           <Plus aria-hidden="true" className="size-3.5" />
         </button>
@@ -143,7 +143,7 @@ export function DayAddMenu({
         sideOffset={row < 3 ? 4 : 2}
         align={alignLeft ? "start" : "end"}
         alignOffset={alignLeft ? -leftOffset : 0}
-        className="flex w-[208px] flex-col gap-0.5 rounded-lg border-black/[.07] p-1.5 shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
+        className="flex w-[208px] flex-col gap-0.5 rounded-lg border-black/[.07] p-2 shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
       >
         <DropdownMenuLabel className={LABEL}>{`${what} · ${shortDay(date)}`}</DropdownMenuLabel>
         {(

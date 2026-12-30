@@ -25,7 +25,7 @@ const DURATIONS = [45, 60, 75, 90, 120];
 
 function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
-    <ToggleGroup type="single" aria-label="Kolor sportu" value={value} onValueChange={(v) => v && onChange(v)} spacing={2}>
+    <ToggleGroup type="single" aria-label="Kolor sportu" value={value} onValueChange={(v) => v && onChange(v)} spacing={2.5}>
       {ACTIVITY_COLORS.map((c, i) => (
         <ToggleGroupItem
           key={c}
@@ -197,7 +197,7 @@ export function ActivitySteps({
     >
       {step === 1 && view !== "custom" && (
         <>
-          <ToggleGroup type="single" aria-label="Sport" value={view === "colors" ? painted.name : (sport ?? "")} spacing={2} className="grid w-full flex-none grid-cols-3">
+          <ToggleGroup type="single" aria-label="Sport" value={view === "colors" ? painted.name : (sport ?? "")} spacing={2.5} className="grid w-full flex-none grid-cols-3">
             {allKinds.map((k) => (
               <ToggleGroupItem
                 key={k.name}
@@ -228,7 +228,7 @@ export function ActivitySteps({
             )}
           </ToggleGroup>
           {view === "colors" && (
-            <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-2.5 rounded-[12px] bg-[#fafafa] px-3 py-2.5">
+            <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-2.5 rounded-[12px] bg-[#fafafa] px-4 py-3.5">
               <span className={LBL}>{painted.name}</span>
               <ColorPicker value={painted.color} onChange={(c) => void changeColor(painted, c)} />
               <span className="text-xs text-muted-foreground">w kalendarzu i na liście</span>
@@ -241,7 +241,7 @@ export function ActivitySteps({
           <label className={FLD}>
             <span className={LBL}>Nazwa</span>
             <Input
-              className="h-9 rounded-[6px] border-black/10 px-2.5"
+              className="rounded-[6px] border-black/10 px-2.5"
               maxLength={40}
               placeholder="np. Kalistenika"
               autoComplete="off"
@@ -282,7 +282,7 @@ export function ActivitySteps({
               </label>
             )}
             {startMin !== null && seconds !== null && (
-              <span className="font-mono text-[13px] leading-9 text-muted-foreground tabular-nums">{`do ${hhmm((startMin + seconds / 60) % 1440)}`}</span>
+              <span className="font-mono text-[13px] leading-10 text-muted-foreground tabular-nums">{`do ${hhmm((startMin + seconds / 60) % 1440)}`}</span>
             )}
           </div>
           <ToggleGroup

@@ -124,13 +124,13 @@ export function SportNow({ items, queue, details, clock, busy, onResult, onMisse
       <span className={cn("flex-none font-mono text-[13px] font-medium whitespace-nowrap", live ? "text-[#a8430a]" : "text-[#7a5a06]")}>
         {live ? `zostało ${formatMinutes(item.durationMin - elapsed)}` : "do potwierdzenia"}
       </span>
-      <Button size="sm" className="text-[13.5px]" disabled={busy} onClick={() => onResult(item, "save")}>
+      <Button size="sm" disabled={busy} onClick={() => onResult(item, "save")}>
         Zapisz wynik
       </Button>
       <Button
         size="sm"
         variant="outline"
-        className="border-black/10 bg-white text-[13.5px] text-[#b42318] hover:bg-[#f6f6f6] hover:text-[#b42318]"
+        className="border-black/10 bg-white text-[#b42318] hover:bg-[#f6f6f6] hover:text-[#b42318]"
         disabled={busy}
         onClick={() => onMissed(item)}
       >
@@ -153,7 +153,7 @@ export function SportNow({ items, queue, details, clock, busy, onResult, onMisse
 
 function Row({ label, icon, title, meta, className, children }: { label: string; icon: ReactNode; title: string; meta: string; className: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} data-ask="row" data-ask-label={title} data-ask-detail={`${label} · ${meta}`} className={cn("relative mx-6 mt-4 flex items-center gap-3.5 overflow-hidden rounded-lg border px-4 py-3", className)}>
+    <div role="group" aria-label={label} data-ask="row" data-ask-label={title} data-ask-detail={`${label} · ${meta}`} className={cn("relative mx-7 mt-[18px] flex items-center gap-4 overflow-hidden rounded-lg border px-[18px] py-3.5", className)}>
       {icon}
       <span className="flex min-w-0 flex-1 flex-col">
         <b className="truncate text-[15px] leading-5 font-semibold">{title}</b>

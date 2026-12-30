@@ -28,12 +28,12 @@ import { shortDay, formatNumber, weekModel, type ExtendableRun } from "./week-mo
 
 const CARD = "rounded-[12px] border border-black/[.07] bg-white shadow-xs";
 // Both charts have the same header height, with a legend and with a switch
-const CHART = "[&>div:first-child]:min-h-[68px]";
+const CHART = "[&>div:first-child]:min-h-[72px]";
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 // Transition after the "Spokojne" switch (rsSw); whole class names so that Tailwind finds them
 const TRANSITION =
   "[&_line]:animate-[rh-rise_.5s_cubic-bezier(.16,1,.3,1)_both] [&_path]:animate-[rh-rise_.5s_cubic-bezier(.16,1,.3,1)_both] [&>span]:animate-[rh-rise_.5s_cubic-bezier(.16,1,.3,1)_both] [&>span]:[animation-delay:.08s]";
-const BTN_S = "h-8 px-3 text-[13.5px]";
+const BTN_S = "px-3";
 const BADGE = "inline-flex h-[22px] items-center gap-1.5 rounded-[4px] px-2 text-xs font-medium whitespace-nowrap before:size-1.5 before:rounded-[2px] before:bg-current";
 const COLOR = "#c2410c";
 
@@ -119,7 +119,7 @@ export function RunStats({ data }: { data: SportData }) {
     <div data-testid="web-run" className="flex min-w-0 flex-col">
       <ModuleHeader ask title="Bieg" webParent="Sport" webParentHref="/sport" />
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading label={`01 · Sport · bieg · ${monthLabel} ${today.slice(0, 4)}`} title="Bieg" after="statystyki" spaceBelow>
           <HeadingPanel
             label="Następny bieg"
@@ -130,7 +130,7 @@ export function RunStats({ data }: { data: SportData }) {
               </>
             }
             ask={{ detail: nextRun ? `${nextRun.title} ${shortDay(nextRun.date)}` : "brak w planie" }}
-            className="w-[400px]"
+            className="w-[440px]"
           >
             <div className="flex flex-col gap-2.5 px-5 pt-4 pb-5">
               {nextRun && <b className="text-base font-semibold">{`${nextRun.title}${nextRun.distanceKm ? ` · plan ${formatNumber(nextRun.distanceKm)} km` : ""}`}</b>}
@@ -163,7 +163,7 @@ export function RunStats({ data }: { data: SportData }) {
               </>
             }
             ask={{ detail: stat.records.map((r) => `${r.label}: ${r.value}`).join(", ") }}
-            className="w-[400px]"
+            className="w-[440px]"
           >
             <table className="w-full border-collapse text-sm">
               <tbody className="[&_td]:h-[52px] [&_td]:border-b [&_td]:border-black/[.07] [&_td]:px-2 [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_tr:last-child_td]:border-b-0">
@@ -188,11 +188,11 @@ export function RunStats({ data }: { data: SportData }) {
               </>
             }
             ask={{ detail: stat.kinds.map((k) => `${k.label} ${formatKm(k.km)} km`).join(", ") }}
-            className="w-[400px]"
+            className="w-[440px]"
           >
             <div className="px-5 pt-4 pb-5">
               {stat.kinds.map((k) => (
-                <div key={k.label} className="grid h-9 grid-cols-[90px_minmax(0,1fr)_64px] items-center gap-2.5 text-sm">
+                <div key={k.label} className="grid h-11 grid-cols-[90px_minmax(0,1fr)_64px] items-center gap-2.5 text-sm">
                   <span>{k.label}</span>
                   <span className="relative block h-2 overflow-hidden rounded-full bg-[rgba(194,65,12,.15)]">
                     <i className="block h-full rounded-full" style={{ width: `${(k.km / monthKm) * 100}%`, background: COLOR }} />
@@ -210,7 +210,7 @@ export function RunStats({ data }: { data: SportData }) {
         </PageHeading>
 
         {noRuns ? (
-          <section aria-label="Brak biegów" className={cn(CARD, "flex flex-col items-center gap-3 px-6 py-16 text-center", ENTRANCE)}>
+          <section aria-label="Brak biegów" className={cn(CARD, "flex flex-col items-center gap-3 px-7 py-16 text-center", ENTRANCE)}>
             <b className="text-base font-medium">Nie ma jeszcze zapisanych biegów</b>
             <p className="m-0 max-w-[420px] text-sm leading-5 text-[#52525b]">
               Po pierwszym biegu pojawią się tu kilometry z tygodni, tempo, tabela miesiąca i rekordy.
@@ -225,7 +225,7 @@ export function RunStats({ data }: { data: SportData }) {
               <KpiRow label="Odczyt biegów" items={stat.kpis} />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-6">
               <SectionCard
                 num="02"
                 name="Kilometry"
@@ -249,7 +249,7 @@ export function RunStats({ data }: { data: SportData }) {
                 }
                 className={cn(CHART, "[animation-delay:80ms]", ENTRANCE)}
               >
-                <div className="px-6 py-4">
+                <div className="px-7 py-6">
                   <div
                     role="img"
                     aria-label={`Kilometry tygodniowo: ${stat.weeks.map((w) => `${w.current ? "ten tydzień" : w.label} ${formatKm(w.km)}${w.plannedKm > 0 ? `, w planie ${formatKm(w.plannedKm)}` : ""}`).join("; ")}`}
@@ -307,7 +307,7 @@ export function RunStats({ data }: { data: SportData }) {
                           setEasyOnly(e);
                           setToggles((n) => n + 1);
                         }}
-                        className="h-8 cursor-pointer border-0 border-l border-input bg-white px-3 text-[13.5px] text-[#52525b] outline-none transition-[background,color,box-shadow] duration-200 first:border-l-0 focus-visible:shadow-focus aria-pressed:bg-black/[.06] aria-pressed:font-medium aria-pressed:text-[#18181b]"
+                        className="h-[38px] cursor-pointer border-0 border-l border-input bg-white px-3.5 text-sm text-[#52525b] outline-none transition-[background,color,box-shadow] duration-200 first:border-l-0 focus-visible:shadow-focus aria-pressed:bg-black/[.06] aria-pressed:font-medium aria-pressed:text-[#18181b]"
                       >
                         {t}
                       </button>
@@ -316,7 +316,7 @@ export function RunStats({ data }: { data: SportData }) {
                 }
                 className={cn(CHART, "[animation-delay:120ms]", ENTRANCE)}
               >
-                <div className="px-6 py-4">
+                <div className="px-7 py-6">
                   {os ? (
                     <>
                       <div className="grid h-[200px] grid-cols-[40px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2">
@@ -420,7 +420,7 @@ export function RunStats({ data }: { data: SportData }) {
               {stat.rows.length > 0 ? (
                 <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="[&_th]:h-10 [&_th]:border-b [&_th]:border-black/[.07] [&_th]:px-2 [&_th]:text-left [&_th]:font-medium [&_th.r]:text-right [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
+                    <tr className="[&_th]:h-12 [&_th]:border-b [&_th]:border-black/[.07] [&_th]:px-2 [&_th]:text-left [&_th]:font-medium [&_th.r]:text-right [&_th:first-child]:pl-7 [&_th:last-child]:pr-7">
                       <th>Data</th>
                       <th>Bieg</th>
                       <th className="r">Dystans</th>
@@ -429,7 +429,7 @@ export function RunStats({ data }: { data: SportData }) {
                       <th className="r">Wysiłek</th>
                     </tr>
                   </thead>
-                  <tbody className="[&_td]:h-12 [&_td]:border-b [&_td]:border-black/[.07] [&_td]:px-2 [&_td.m]:font-mono [&_td.m]:text-[12.5px] [&_td.r]:text-right [&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_tr:last-child_td]:border-b-0">
+                  <tbody className="[&_td]:h-14 [&_td]:border-b [&_td]:border-black/[.07] [&_td]:px-2 [&_td.m]:font-mono [&_td.m]:text-[12.5px] [&_td.r]:text-right [&_td:first-child]:pl-7 [&_td:last-child]:pr-7 [&_tr:last-child_td]:border-b-0">
                     {stat.rows.map((i) => {
                       const st = status(i);
                       const live = st === "live" || st === "toConfirm";
@@ -448,7 +448,7 @@ export function RunStats({ data }: { data: SportData }) {
                                 e.stopPropagation();
                                 setDialog({ kind: "edit", item: i });
                               }}
-                              className="mr-2 cursor-pointer rounded-sm border-0 bg-transparent p-0 font-[inherit] text-[inherit] font-medium outline-none focus-visible:shadow-focus"
+                              className="mr-2 min-h-10 cursor-pointer rounded-sm border-0 bg-transparent p-0 font-[inherit] text-[inherit] font-medium outline-none focus-visible:shadow-focus"
                             >
                               {i.title}
                             </button>
@@ -469,7 +469,7 @@ export function RunStats({ data }: { data: SportData }) {
                   </tbody>
                 </table>
               ) : (
-                <p className="m-0 px-6 py-8 text-center text-sm text-[#52525b]">W tym miesiącu nie ma jeszcze biegów.</p>
+                <p className="m-0 px-7 py-8 text-center text-sm text-[#52525b]">W tym miesiącu nie ma jeszcze biegów.</p>
               )}
             </SectionCard>
           </TooltipProvider>

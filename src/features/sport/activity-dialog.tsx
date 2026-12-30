@@ -16,7 +16,7 @@ import { DateField, FERR, FLD, LBL, INPUT, RpeScale, SportDialog, useSave, useUn
 import { shortDay, formatNumber } from "./week-model";
 
 const GYM_WIDE =
-  "h-9 w-full justify-start gap-2 rounded-[10px] border border-[#e4e4e7] bg-white px-2.5 text-[13px] font-medium text-[#18181b] hover:border-[#c4c4cc] hover:bg-white hover:text-[#18181b] focus-visible:ring-0 focus-visible:shadow-focus data-[state=on]:border-[#18181b] data-[state=on]:bg-white data-[state=on]:shadow-[0_0_0_1px_#18181b]";
+  "h-10 w-full justify-start gap-2 rounded-[10px] border border-[#e4e4e7] bg-white px-2.5 text-[13px] font-medium text-[#18181b] hover:border-[#c4c4cc] hover:bg-white hover:text-[#18181b] focus-visible:ring-0 focus-visible:shadow-focus data-[state=on]:border-[#18181b] data-[state=on]:bg-white data-[state=on]:shadow-[0_0_0_1px_#18181b]";
 
 export function ActivityDialog({
   item,
@@ -255,7 +255,7 @@ export function ActivityDialog({
           </label>
           <div className={FLD}>
             <span className={LBL}>Śr. prędkość</span>
-            <b className="font-mono text-sm leading-9 font-semibold tabular-nums">{distance && seconds ? `${formatNumber(distance / (seconds / 3600))} km/h` : "—"}</b>
+            <b className="font-mono text-sm leading-10 font-semibold tabular-nums">{distance && seconds ? `${formatNumber(distance / (seconds / 3600))} km/h` : "—"}</b>
           </div>
         </div>
       )}
@@ -279,7 +279,7 @@ export function ActivityDialog({
           Notatka <span className="text-[#52525b]">opcjonalnie</span>
         </span>
         <Input
-          className="h-9 rounded-[6px] border-black/10 px-2.5"
+          className="rounded-[6px] border-black/10 px-2.5"
           placeholder={name === "Tenis" ? "z kim, wynik, co poprawić" : "jak poszło, co poprawić"}
           autoComplete="off"
           maxLength={1000}

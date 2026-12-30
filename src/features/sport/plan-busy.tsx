@@ -24,7 +24,7 @@ export function useDayBusy(day: IsoDate, excludeKey: string | null): BusyItem[] 
 
 export function ClashNote({ item }: { item: BusyItem }) {
   return (
-    <div role="status" className="flex flex-none items-start gap-2 rounded-[10px] bg-[#fdf8e4] px-3 py-2.5 text-[13px] leading-[18px] text-[#5c4605]">
+    <div role="status" className="flex flex-none items-start gap-2 rounded-[10px] bg-[#fdf8e4] px-4 py-3.5 text-[13px] leading-[18px] text-[#5c4605]">
       <TriangleAlert aria-hidden="true" className="mt-px size-[15px] flex-none" />
       <span>{`O tej porze masz już „${item.title}” (${hhmm(item.startMin)}–${hhmm(item.endMin)}). Możesz zapisać mimo to.`}</span>
     </div>

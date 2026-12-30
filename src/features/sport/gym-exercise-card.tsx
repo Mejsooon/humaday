@@ -31,10 +31,10 @@ import {
 import { INPUT } from "./sport-dialog";
 import { isTempId, type DraftField, type GymExercise, type GymStore } from "./use-gym-store";
 
-const BTN_S = "h-8 border-black/10 bg-white px-3 text-[13.5px] hover:bg-[#f6f6f6] hover:text-foreground has-[>svg]:px-3";
+const BTN_S = "border-black/10 bg-white hover:bg-[#f6f6f6] hover:text-foreground has-[>svg]:px-3";
 const BADGE = "inline-flex h-5 items-center gap-1.5 rounded-[4px] px-2 text-xs font-medium whitespace-nowrap";
-const TH = "h-9 px-2 text-left text-[13px] font-medium text-muted-foreground";
-const MENU_ITEM = "cursor-pointer rounded-[8px] px-2 py-1.5 text-sm font-medium";
+const TH = "h-11 px-2 text-left text-[13px] font-medium text-muted-foreground";
+const MENU_ITEM = "cursor-pointer rounded-[8px] text-sm font-medium";
 const TYPE_COLOR: Record<string, string> = {
   W: "border-[#ecd77d] bg-[#fdf4d7] text-[#7a5a06]",
   D: "border-[#c9d5f7] bg-[#eef2fd] text-[#2643a8]",
@@ -117,7 +117,7 @@ export function ExerciseCard({
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        className={cn(INPUT, "ml-auto h-[30px] w-[84px] text-right text-[13px] placeholder:font-normal placeholder:text-[#737373] placeholder:italic md:text-[13px]")}
+        className={cn(INPUT, "ml-auto w-[84px] text-right placeholder:font-normal placeholder:text-[#737373] placeholder:italic")}
       />
     );
   }
@@ -128,7 +128,7 @@ export function ExerciseCard({
       className={cn("rounded-[12px] border border-black/[.07] bg-white shadow-xs", className)}
       style={{ animationDelay: `${120 + index * 50}ms` }}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-black/[.07] px-6 py-4">
+      <div className="flex items-center min-h-[60px] justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]">
         <span className="kk-13 flex min-w-0 items-baseline whitespace-pre">
           {`:: ${String(index + 2).padStart(2, "0")} · `}
           <b id={headerId} className="min-w-0 truncate font-sans text-[15px] leading-5 tracking-[-.01em] normal-case">
@@ -158,7 +158,7 @@ export function ExerciseCard({
                 <MoreHorizontal aria-hidden="true" className="size-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={6} className="w-[210px] rounded-[12px] border-black/10 p-1.5 shadow-lg">
+            <DropdownMenuContent align="end" sideOffset={6} className="w-[210px] rounded-[12px] border-black/10 p-2 shadow-lg">
               <DropdownMenuItem asChild className={MENU_ITEM}>
                 <Link href={`/sport/cwiczenia/${id}`}>Historia i rekordy</Link>
               </DropdownMenuItem>
@@ -177,7 +177,7 @@ export function ExerciseCard({
         </span>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-x-10 px-6 pt-3 pb-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-x-10 px-7 pt-3.5 pb-2.5">
         <div className="min-w-0">
           <table className="w-full table-fixed border-collapse text-sm">
             <thead>
@@ -209,7 +209,7 @@ export function ExerciseCard({
                 const waiting = isTempId(s.id);
                 return (
                   <Fragment key={s.id}>
-                    <tr className="border-t border-black/[.07] [&>td]:h-11">
+                    <tr className="border-t border-black/[.07] [&>td]:h-[54px]">
                       <td className="pr-2">
                         <button
                           type="button"
@@ -218,7 +218,7 @@ export function ExerciseCard({
                           aria-label={`${label}, typ: ${SET_TYPES[typeIndex]?.name ?? "robocza"}, kliknij, żeby zmienić`}
                           onClick={() => void store.setType(s.id, SET_TYPES[(typeIndex + 1) % SET_TYPES.length].value)}
                           className={cn(
-                            "grid h-6 w-7 cursor-pointer place-items-center rounded-[4px] border border-black/10 bg-white p-0 text-xs font-medium text-[#3f3f46] tabular-nums outline-none focus-visible:shadow-focus",
+                            "grid size-9 cursor-pointer place-items-center rounded-[4px] border border-black/10 bg-white p-0 text-xs font-medium text-[#3f3f46] tabular-nums outline-none focus-visible:shadow-focus",
                             TYPE_COLOR[s.set_type],
                           )}
                         >
@@ -232,7 +232,7 @@ export function ExerciseCard({
                           title="Skopiuj poprzednią serię"
                           aria-label={previousText ? `Wpisz poprzedni wynik ${previousText} do: ${label}` : `${label}, brak poprzedniego wyniku`}
                           onClick={() => store.copyPrevious(s.id, p, kind)}
-                          className="-ml-1.5 rounded-[6px] border-0 bg-transparent px-1.5 py-1 text-[12.5px] leading-5 text-muted-foreground tabular-nums outline-none enabled:cursor-pointer enabled:hover:bg-[#f4f4f5] enabled:hover:text-[#18181b] focus-visible:shadow-focus"
+                          className="-ml-2.5 min-h-10 rounded-[6px] border-0 bg-transparent px-2.5 text-[12.5px] leading-5 text-muted-foreground tabular-nums outline-none enabled:cursor-pointer enabled:hover:bg-[#f4f4f5] enabled:hover:text-[#18181b] focus-visible:shadow-focus"
                         >
                           {previousText ?? "—"}
                         </button>
@@ -279,13 +279,13 @@ export function ExerciseCard({
             value={store.noteOf(id)}
             onChange={(e) => store.setNote(id, e.target.value)}
             onBlur={() => void store.commitNote(id)}
-            className={cn(INPUT, "h-8 border-black/[.07] bg-[#fafafa] font-sans text-[13px] md:text-[13px]")}
+            className={cn(INPUT, "border-black/[.07] bg-[#fafafa] font-sans")}
           />
           {store.failed.has(id) && <Unsaved what="Notatka się nie zapisała." onRetry={() => void store.commitNote(id)} />}
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-black/[.07] px-6 py-3">
+      <div className="flex items-center justify-between gap-3 border-t border-black/[.07] px-7 py-3.5">
         <Button variant="outline" className={BTN_S} disabled={isNew} onClick={() => void store.addSet(id)}>
           <Plus aria-hidden="true" className="size-3.5" />
           Dodaj serię

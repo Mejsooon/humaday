@@ -281,7 +281,7 @@ export function RunDialog({
       )}
 
       <TooltipProvider>
-        <div className="mt-1.5 grid flex-none grid-cols-3 divide-x divide-[#f0f0f2] rounded-[12px] border border-[#f0f0f2] bg-[#fafafa] [&>div]:flex [&>div]:flex-col [&>div]:gap-0.5 [&>div]:px-3 [&>div]:py-2.5">
+        <div className="mt-1.5 grid flex-none grid-cols-3 divide-x divide-[#f0f0f2] rounded-[12px] border border-[#f0f0f2] bg-[#fafafa] [&>div]:flex [&>div]:flex-col [&>div]:gap-0.5 [&>div]:px-4 [&>div]:py-3.5">
           <div>
             <span className="text-xs text-muted-foreground">Tempo</span>
             <span className="inline-flex items-center gap-2">
@@ -338,7 +338,7 @@ export function RunDialog({
           Notatka <span className="text-[#52525b]">opcjonalnie</span>
         </span>
         <Input
-          className="h-9 rounded-[6px] border-black/10 px-2.5"
+          className="rounded-[6px] border-black/10 px-2.5"
           placeholder="trasa, pogoda, samopoczucie"
           autoComplete="off"
           maxLength={1000}

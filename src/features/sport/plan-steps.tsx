@@ -214,12 +214,12 @@ export function PlanSteps({
     >
       {step === 1 && (
         <>
-          <ToggleGroup type="single" aria-label="Rodzaj treningu" value={kind ?? ""} spacing={2} className="grid w-full flex-none grid-cols-3">
+          <ToggleGroup type="single" aria-label="Rodzaj treningu" value={kind ?? ""} spacing={2.5} className="grid w-full flex-none grid-cols-3">
             {KINDS.map(([k, title, description]) => (
               <ToggleGroupItem
                 key={k}
                 value={k}
-                className={cn(TILE, "p-4 [&_b]:text-[15px]")}
+                className={cn(TILE, "p-5 [&_b]:text-[15px]")}
                 onClick={() => {
                   setKind(k);
                   goTo(2);
@@ -234,7 +234,7 @@ export function PlanSteps({
           {recent.length > 0 && (
             <>
               <span className={cn(LBL, "mt-2")}>Powtórz ostatni</span>
-              <div className="flex flex-none flex-wrap gap-1.5">
+              <div className="flex flex-none flex-wrap gap-2">
                 {recent.map((i) => (
                   <Button key={i.key} variant="outline" className={CHIP} onClick={() => repeat(i)}>
                     {`${i.title}${i.kind === "run" ? ` · ${formatNumber(i.distanceKm ?? 0)} km` : ""}`}
@@ -247,8 +247,8 @@ export function PlanSteps({
       )}
 
       {step === 2 && kind === "gym" && (
-        <div className="grid flex-none grid-cols-2 gap-2">
-          <ToggleGroup type="single" aria-label="Szablon treningu" value={templateId === undefined ? "" : (templateId ?? "pusty")} spacing={2} className="contents">
+        <div className="grid flex-none grid-cols-2 gap-2.5">
+          <ToggleGroup type="single" aria-label="Szablon treningu" value={templateId === undefined ? "" : (templateId ?? "pusty")} spacing={2.5} className="contents">
             {[null, ...templates].map((t) => (
               <ToggleGroupItem
                 key={t?.id ?? "pusty"}
@@ -280,7 +280,7 @@ export function PlanSteps({
 
       {step === 2 && kind === "other" && (
         <>
-          <ToggleGroup type="single" aria-label="Sport" value={sport} spacing={2} className="grid w-full flex-none grid-cols-3">
+          <ToggleGroup type="single" aria-label="Sport" value={sport} spacing={2.5} className="grid w-full flex-none grid-cols-3">
             {sportKinds.map((k) => (
               <ToggleGroupItem
                 key={k.name}
@@ -302,7 +302,7 @@ export function PlanSteps({
 
       {showRun && (
         <>
-          <ToggleGroup type="single" aria-label="Rodzaj biegu" value={runKind} onValueChange={(v) => v && setRunKind(v as RunKind)} spacing={2} className="grid w-full flex-none grid-cols-4">
+          <ToggleGroup type="single" aria-label="Rodzaj biegu" value={runKind} onValueChange={(v) => v && setRunKind(v as RunKind)} spacing={2.5} className="grid w-full flex-none grid-cols-4">
             {RUN_KINDS.map(([k, label]) => (
               <ToggleGroupItem key={k} value={k} className={TILE_ROW}>
                 <b>{label}</b>
@@ -330,7 +330,7 @@ export function PlanSteps({
             </label>
             <div className={FLD}>
               <span className={LBL}>Wyjdzie</span>
-              <b data-testid="estimated-time" className="font-mono text-lg leading-9 font-semibold tabular-nums">
+              <b data-testid="estimated-time" className="font-mono text-lg leading-10 font-semibold tabular-nums">
                 {runMin !== null ? durationLabel(runMin) : "—"}
               </b>
             </div>
@@ -358,12 +358,12 @@ export function PlanSteps({
           />
           <span className={LBL}>Wolne w Kalendarzu</span>
           {slots.length > 0 ? (
-            <ToggleGroup type="single" aria-label="Godzina" value={manual ? "" : String(suggestedStart)} spacing={2} className="grid w-full flex-none grid-cols-3">
+            <ToggleGroup type="single" aria-label="Godzina" value={manual ? "" : String(suggestedStart)} spacing={2.5} className="grid w-full flex-none grid-cols-3">
               {slots.map((t) => (
                 <ToggleGroupItem
                   key={t.label}
                   value={String(t.startMin)}
-                  className={cn(TILE, "px-3 py-2.5 [&_b]:text-[15px]")}
+                  className={cn(TILE, "p-3.5 [&_b]:text-[15px]")}
                   onClick={() => {
                     setManual(null);
                     setFreeStart(t.startMin);

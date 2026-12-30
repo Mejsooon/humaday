@@ -23,14 +23,14 @@ export const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 // .lbl, .inp, .ferr, .fld, .seg, .btn from the mockup
 export const LBL = "block font-mono text-xs leading-4 font-normal tracking-[.07em] text-muted-foreground uppercase";
 export const INPUT =
-  "h-9 rounded-[6px] border-black/10 px-2.5 font-mono text-sm tabular-nums aria-[invalid=true]:border-[#d92d20] aria-[invalid=true]:shadow-[0_0_0_3px_rgba(217,45,32,.12)]";
+  "rounded-[6px] border-black/10 px-2.5 font-mono text-sm tabular-nums aria-[invalid=true]:border-[#d92d20] aria-[invalid=true]:shadow-[0_0_0_3px_rgba(217,45,32,.12)]";
 export const FERR = "m-0 text-xs leading-4 text-[#b42318]";
-export const FLD = "flex min-w-0 flex-col gap-1.5";
-export const SEG = "h-8 px-3 text-sm font-medium text-[#52525b] data-[state=on]:bg-black/[.06] data-[state=on]:text-[#18181b]";
+export const FLD = "flex min-w-0 flex-col gap-2";
+export const SEG = "h-[38px] px-3.5 text-sm font-medium text-[#52525b] data-[state=on]:bg-black/[.06] data-[state=on]:text-[#18181b]";
 // Dialogs of habits (CMHabits) have a tighter .seg button than Sport
-export const SEGMENT = cn(SEG, "h-[34px] text-[13.3px]");
-export const STEP = "size-8 rounded-[8px] border-[#e4e4e7] p-0 text-base font-normal shadow-none hover:bg-[#f4f4f5]";
-export const BTN = "h-9 border-black/10 bg-white px-4 hover:bg-[#f4f4f5] hover:text-foreground";
+export const SEGMENT = cn(SEG, "text-[13.3px]");
+export const STEP = "size-10 rounded-[8px] border-[#e4e4e7] p-0 text-base font-normal shadow-none hover:bg-[#f4f4f5]";
+export const BTN = "border-black/10 bg-white px-4 hover:bg-[#f4f4f5] hover:text-foreground";
 
 // Undo calls the server and refreshes the screen; without `undo` only the message. `extra`: another button beside undo;
 // `id`: the next call replaces the same message
@@ -126,11 +126,11 @@ export function SportDialog({
         {...(!description && { "aria-describedby": undefined })}
         className={cn(
           "flex max-h-[calc(100vh-48px)] flex-col gap-0 rounded-[10px] border-black/[.07] p-0 text-sm sm:max-w-none",
-          alert || narrow ? "w-[min(440px,calc(100vw-32px))]" : wide ? "w-[min(680px,calc(100vw-32px))]" : "w-[min(540px,calc(100vw-32px))]",
+          alert || narrow ? "w-[min(480px,calc(100vw-32px))]" : wide ? "w-[min(680px,calc(100vw-32px))]" : "w-[min(580px,calc(100vw-32px))]",
           className,
         )}
       >
-        <div className="flex-none px-5 pt-5 pb-1">
+        <div className="flex-none px-7 pt-7 pb-1.5">
           {kk && <span className={"kk-12 mt-1 block"}>{kk}</span>}
           <DialogTitle className="m-0 mb-0.5 pr-9 font-[family-name:var(--font-dm-sans)] text-lg leading-6 font-medium tracking-[-.01em]">{title}</DialogTitle>
           {description && (
@@ -139,8 +139,8 @@ export function SportDialog({
             </DialogPrimitive.Description>
           )}
         </div>
-        {children && <div className="flex min-h-0 flex-col gap-2 overflow-y-auto px-5 py-3.5">{children}</div>}
-        <div className={cn("flex flex-none flex-wrap items-center justify-end gap-2 border-t border-black/[.07] px-5 py-3.5", alert && "mt-3")}>
+        {children && <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto px-7 pt-4 pb-[22px]">{children}</div>}
+        <div className={cn("flex flex-none flex-wrap items-center justify-end gap-2 border-t border-black/[.07] px-7 py-[18px]", alert && "mt-3")}>
           {info}
           {cancelLabel !== null && (
             <Button variant="outline" className={BTN} disabled={pending} onClick={onCancel}>
@@ -212,7 +212,7 @@ export function DateField({
           aria-invalid={invalid}
           aria-describedby={describedBy}
           className={cn(
-            "aria-[invalid=true]:border-[#d92d20] aria-[invalid=true]:shadow-[0_0_0_3px_rgba(217,45,32,.12)] h-9 justify-start gap-2 rounded-[6px] border-black/10 bg-white px-2.5 hover:border-[#c4c4cc] hover:bg-white aria-expanded:border-[#3f7350] aria-expanded:shadow-[0_0_0_3px_rgba(63,115,80,.15)] has-[>svg]:px-2.5",
+            "aria-[invalid=true]:border-[#d92d20] aria-[invalid=true]:shadow-[0_0_0_3px_rgba(217,45,32,.12)] justify-start gap-2 rounded-[6px] border-black/10 bg-white px-2.5 hover:border-[#c4c4cc] hover:bg-white aria-expanded:border-[#3f7350] aria-expanded:shadow-[0_0_0_3px_rgba(63,115,80,.15)] has-[>svg]:px-2.5",
             className,
           )}
         >
@@ -232,7 +232,7 @@ export function DateField({
           onSelect={(d) =>
             d && pick(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)
           }
-          className="p-0"
+          className="p-0 [--cell-size:--spacing(9)]"
           classNames={{ today: "rounded-md font-semibold text-[#2f5239] shadow-[inset_0_0_0_1px_#3f7350]" }}
         />
         {shortcuts.length > 0 && (
@@ -273,7 +273,7 @@ export function RpeScale({
       aria-describedby={describedBy}
       value={value === null ? "" : String(value)}
       onValueChange={(v) => onChange(v ? Number(v) : null)}
-      spacing={1}
+      spacing={1.5}
       className="grid w-full grid-cols-10"
     >
       {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
@@ -281,7 +281,7 @@ export function RpeScale({
           key={n}
           value={String(n)}
           className={cn(
-            "h-8 w-full rounded-[8px] border border-black/10 bg-white px-0 text-[13px] font-medium text-[#52525b] hover:bg-[#f4f4f5] hover:text-[#52525b] data-[state=on]:text-white",
+            "h-10 w-full rounded-[8px] border border-black/10 bg-white px-0 text-[13px] font-medium text-[#52525b] hover:bg-[#f4f4f5] hover:text-[#52525b] data-[state=on]:text-white",
             invalid && "border-[#d1453b]",
             n >= 8
               ? "data-[state=on]:border-[#c2410c] data-[state=on]:bg-[#c2410c]"
@@ -321,7 +321,7 @@ export function SwitchRow({
   return (
     <label
       className={cn(
-        "flex w-full flex-none cursor-pointer items-center gap-2.5 rounded-[12px] border border-[#f0f0f2] bg-white px-3 py-2.5 hover:bg-[#fafafa] has-aria-disabled:cursor-not-allowed",
+        "flex w-full flex-none cursor-pointer items-center gap-2.5 rounded-[12px] border border-[#f0f0f2] bg-white px-4 py-3.5 hover:bg-[#fafafa] has-aria-disabled:cursor-not-allowed",
         end && "flex-row-reverse justify-between",
       )}
     >
