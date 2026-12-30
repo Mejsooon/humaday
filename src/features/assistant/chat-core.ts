@@ -47,8 +47,8 @@ export type ChatHost = {
   readList: () => Promise<LoadedList | null>;
   // They throw when the connection breaks
   actions: Pick<typeof Actions, "deleteConversation" | "openConversation" | "rateAnswer" | "setConversationSources" | "stopAnswer"> & NoteActions;
-  // Ends the running answer, which then comes with "ended". Without it the server is asked to stop.
-  stop?: () => void;
+  // Ends the running answer, which then comes with "ended"; resolves when it is saved. Without it the server is asked to stop.
+  stop?: () => Promise<void>;
   // The message for a refusal of its own, null when it has been handled, undefined for the common ones
   refused?: (code: string) => string | null | undefined;
   // The typed text of a conversation waits there for the return
@@ -154,6 +154,8 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let sayTimer: ReturnType<typeof setTimeout> | undefined;
   let localIds = 0;
+  // The host of the desktop app knows by itself which pending answers are still written
+  const abandonedAt = () => (host.stop ? Infinity : Date.now() + ABANDONED_AFTER_MS);
 
   // A change of data was carried out, undone or redone: the other screens show the old plan
   function changed() {
@@ -295,7 +297,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     }, POLL_MS);
   }
 
-  function load(id: string, until = Date.now() + ABANDONED_AFTER_MS): Promise<void> {
+  function load(id: string, until = abandonedAt()): Promise<void> {
     const started = loading.get(id) ?? loadNow(id, until).finally(() => loading.delete(id));
     loading.set(id, started);
     return started;
@@ -510,7 +512,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
         });
         if (onScreen) address?.replace(`${home}/${stored.id}`);
         if (onScreen && stored.isNew) markOpened(stored.id);
-        return showLoaded(stored.id, loaded, Date.now() + ABANDONED_AFTER_MS);
+        return showLoaded(stored.id, loaded, abandonedAt());
       }
       const loaded = await host.readConversation(key);
       if (current.stopped) return;
@@ -519,7 +521,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       const arrived = (messages: Message[]) => messages.some((m) => !knownIds.has(m.id)) && messages.findLast((m) => m.role === "user")?.text === text;
       if (!loaded || loaded === "missing" || !arrived(loaded.conversation.messages)) return takeBack(OFFLINE);
       run = null;
-      showLoaded(key, loaded, Date.now() + ABANDONED_AFTER_MS);
+      showLoaded(key, loaded, abandonedAt());
     }
 
     let response: Awaited<ReturnType<ChatHost["ask"]>>;
@@ -599,7 +601,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       set({ usage, entries: entries.map((e) => (e.id === pathId ? { ...e, isNew: false } : e)) });
     },
     receive(conversation: Conversation) {
-      if (!state.conversations[conversation.id]) showLoaded(conversation.id, { conversation, usage: state.usage }, Date.now() + ABANDONED_AFTER_MS);
+      if (!state.conversations[conversation.id]) showLoaded(conversation.id, { conversation, usage: state.usage }, abandonedAt());
     },
     open(id: string) {
       if (id !== state.openId) address?.push(`${home}/${id}`);
@@ -685,8 +687,8 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     async remove(id: string) {
       const entry = state.entries.find((e) => e.id === id);
       const conversation = state.conversations[id];
+      if (state.running?.conversationId === id) void host.stop?.();
       if (run?.key === id) {
-        host.stop?.();
         run.stopped = true;
         run = null;
       }
@@ -749,7 +751,11 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     retry: () => repeat("retry"),
     stop() {
       const { running } = state;
-      if (host.stop) host.stop();
+      if (host.stop) {
+        const saved = host.stop();
+        // Asked by an earlier screen, so its end does not come here
+        if (!run && running?.conversationId) void saved.then(() => loadAgain(running.conversationId!));
+      }
       else if (running?.conversationId && running.messageId) void stopNow(running.conversationId, running.messageId);
       else if (run) run.stopRequested = true;
     },

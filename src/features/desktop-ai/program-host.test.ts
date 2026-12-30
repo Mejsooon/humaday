@@ -54,10 +54,12 @@ describe("a question to the program", () => {
   });
 
   it("asked again uses the text that the server has", async () => {
-    await host().ask({ kind: "again", conversationId: "c1" });
+    const response = await host().ask({ kind: "again", conversationId: "c1" });
     expect(openQuestion).toHaveBeenCalledWith({ kind: "again", conversationId: "c1" });
     await asked();
     expect(ask.mock.calls[0][0].text).toBe("Co jutro?");
+    finish({ ok: true, text: "Nic." });
+    await eventsOf(response);
   });
 
   it("stopped saves the text until then and keeps the card of a change that is made", async () => {
@@ -109,6 +111,6 @@ it("a refusal without a connection opens connecting", () => {
 });
 
 it("an answer that nobody writes any more is loaded as broken off", () => {
-  const messages = [{ id: "q1", role: "user", status: "done" }, { id: "a1", role: "assistant", status: "pending" }];
+  const messages = [{ id: "q1", role: "user", status: "done" }, { id: "a9", role: "assistant", status: "pending" }];
   expect(settled({ messages } as never).messages.map((m) => m.status)).toEqual(["done", "error"]);
 });

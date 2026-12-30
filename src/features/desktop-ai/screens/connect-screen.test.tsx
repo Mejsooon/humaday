@@ -1,3 +1,4 @@
+import { Activity } from "react";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -80,4 +81,40 @@ it("in a browser leaves for today", () => {
   vi.stubGlobal("rhytmDesktop", undefined);
   render(<ConnectScreen data={data} />);
   expect(router.replace).toHaveBeenCalledWith("/dzis");
+});
+
+it("each visit starts from the beginning", async () => {
+  const user = userEvent.setup();
+  const screenIn = (mode: "visible" | "hidden") => (
+    <Activity mode={mode}>
+      <ConnectScreen data={{ ...data, isAdult: false }} />
+    </Activity>
+  );
+  const { rerender } = render(screenIn("visible"));
+  await user.click(screen.getByRole("radio", { name: "16 albo 17 lat" }));
+  await user.click(button("Dalej"));
+  await heading("Claude połączysz po 18. urodzinach");
+  rerender(screenIn("hidden"));
+  rerender(screenIn("visible"));
+  await heading("Ile masz lat?");
+  expect(button("Dalej")).toBeDisabled();
+
+  check.mockReturnValue(new Promise(() => {}));
+  await user.click(screen.getByRole("radio", { name: "18 lat albo więcej" }));
+  await user.click(button("Dalej"));
+  await heading("Łączę z Claude Code");
+  rerender(screenIn("hidden"));
+  rerender(screenIn("visible"));
+  await heading("Ile masz lat?");
+});
+
+it("a connection without the confirmed age is made again, so that the age is saved", async () => {
+  const user = userEvent.setup();
+  render(<ConnectScreen data={{ ...data, connected: true, isAdult: false, read: ["calendar"] }} />);
+  await user.click(screen.getByRole("radio", { name: "18 lat albo więcej" }));
+  await user.click(button("Dalej"));
+  await heading("Co AI może zobaczyć?");
+  await user.click(button("Połącz"));
+  await heading("Claude jest połączony");
+  expect(connectProgram).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ adult: true, read: ["calendar"] }));
 });

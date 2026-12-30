@@ -174,9 +174,10 @@ describe("a conversation", () => {
   it("starts with a greeting of the server, which the model sees too", async () => {
     const { status, body } = await start({ greeted: true });
     expect(status).toBe(200);
-    expect(body).toMatchObject({ title: "Co mam w piątek?", text: "Co mam w piątek?", history: [{ role: "assistant", text: "Cześć, Adam. Co ostatnio najbardziej Cię męczy?" }] });
+    expect(body).toMatchObject({ title: "Pierwsza rozmowa", text: "Co mam w piątek?", history: [{ role: "assistant", text: "Cześć, Adam. Co ostatnio najbardziej Cię męczy?" }] });
     expect(messages().filter((m) => m.conversation_id === body.conversationId).map((m) => [m.role, m.status])).toEqual([["assistant", "done"], ["user", "done"], ["assistant", "pending"]]);
-    expect(rows("assistant_conversations").at(-1)).toMatchObject({ ai: "claude", user_id: USER });
+    expect(rows("assistant_conversations").at(-1)).toMatchObject({ ai: "claude", user_id: USER, title: "Pierwsza rozmowa" });
+    expect((await start()).body.title).toBe("Co mam w piątek?");
   });
 
   it("goes on with the history, and a new question ends the older answer", async () => {

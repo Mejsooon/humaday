@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { ArrowLeft, Check, ExternalLink } from "lucide-react";
@@ -27,18 +27,21 @@ const MAIN = "disabled:border-[#e4e4e7] disabled:bg-[#f4f4f5] disabled:text-[#6b
 
 export function ConnectScreen({ data }: { data: ConnectData }) {
   const bridge = useAiBridgeOrLeave();
-  return bridge && <Connect data={data} bridge={bridge} ai={CLAUDE} />;
+  // <Activity> keeps the left screen, and the next visit has to start from the beginning
+  const [visit, setVisit] = useState(0);
+  useLayoutEffect(() => () => setVisit((n) => n + 1), []);
+  return bridge && <Connect key={visit} data={data} bridge={bridge} ai={CLAUDE} />;
 }
 
 function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai: AiInfo }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>(data.isAdult ? "wait" : "age");
+  // "ready": the AI answers. Read with the data of now, which may be newer than those the check began with
+  const [found, setStep] = useState<Step | "ready">(data.isAdult ? "wait" : "age");
+  const step = found !== "ready" ? found : data.connected && data.isAdult ? "done" : "access";
   const [isAdult, setIsAdult] = useState<boolean | null>(null);
   const [isFound, setIsFound] = useState(false);
   const [access, setAccess] = useState<Access>({ read: data.read, change: data.change, agreed: false });
   const [error, setError] = useState("");
-  // Connecting refreshes the data, and then the way back to the choice has to stay
-  const [wasConnected] = useState(data.connected);
   const [saving, startSaving] = useTransition();
   // A result of an earlier try, or one that comes after leaving, changes nothing
   const tries = useRef(0);
@@ -56,7 +59,7 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
       if (isLate()) return;
     }
     // A used up limit says that the person is signed in
-    setStep(state === "ready" || state === "limit" ? (data.connected ? "done" : "access") : state);
+    setStep(state === "ready" || state === "limit" ? "ready" : state);
   }
   function start() {
     setIsFound(false);
@@ -245,7 +248,7 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
                 {BACK}
               </Link>
             </Button>
-          ) : wasConnected ? (
+          ) : found === "ready" ? (
             <span />
           ) : (
             <Button type="button" variant="ghost" onClick={() => setStep("access")}>

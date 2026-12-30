@@ -25,9 +25,27 @@ function stepText(tool: string, reads: string[]): string {
 // A stopped text ends in the middle of a sentence
 const cutText = (text: string) => text.trimEnd() && text.trimEnd().replace(/[,.]*$/, "…");
 
-// This window writes the answers, so a pending one that it reads is not being written any more
+// Outside the host: Next unmounts a screen left long ago, but its answer goes on, and the next screen has to know of it.
+// The last question of this window; ended: resolves when its answer is saved or the question was refused
+type Asked = { stopped: boolean; isOver: boolean; ended: Promise<void> };
+let current: Asked | null = null;
+// Of the last stopped one: until then the server still has it as pending
+let stopping = Promise.resolve();
+// Answers that this window writes or has saved. Read as pending, they were only read too early.
+const own = new Set<string>();
+
+function stopCurrent(bridge: AiBridge): Promise<void> {
+  if (current && !current.isOver) {
+    current.stopped = true;
+    stopping = current.ended;
+    void bridge.stop().catch(() => null);
+  }
+  return stopping;
+}
+
+// Only this window writes the answers, so after a reload a pending one is not being written any more
 export function settled(conversation: ChatConversation): ChatConversation {
-  return { ...conversation, messages: conversation.messages.map((m) => (m.status === "pending" ? { ...m, status: "error" } : m)) };
+  return { ...conversation, messages: conversation.messages.map((m) => (m.status === "pending" && !own.has(m.id) ? { ...m, status: "error" } : m)) };
 }
 
 const post = (path: string, body: QuestionBody | AnswerBody) => fetch(path, { method: "POST", headers: { "content-type": "application/json", [PROGRAM_HEADER]: "1" }, body: JSON.stringify(body) });
@@ -54,10 +72,8 @@ async function save(body: AnswerBody): Promise<AnswerReply | null> {
 }
 
 export function programHost({ bridge, ai, refresh, openConnect, address, showError, showNote }: { bridge: AiBridge; ai: AiInfo; openConnect: () => void } & Pick<ChatHost, "refresh" | "address" | "showError" | "showNote">): ChatHost {
-  // The last question, on its way or being answered
-  let current = { stopped: false };
-
-  async function answer({ conversationId, title, userMessageId, messageId, text, history }: QuestionReply, asked: { stopped: boolean }, send: (event: ChatEvent) => void) {
+  async function answer({ conversationId, title, userMessageId, messageId, text, history }: QuestionReply, asked: Asked, send: (event: ChatEvent) => void) {
+    own.add(messageId);
     send({ t: "start", conversationId, title, userMessageId, messageId, used: 0, max: 0 });
     let steps = 0;
     let reads: string[] | null = null;
@@ -83,6 +99,7 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
     const status = reason === null ? "done" : reason === "stopped" ? "stopped" : "error";
     const written = status === "stopped" ? cutText(end.text) : end.text;
     const saved = await save({ messageId, text: written, status });
+    if (!saved) own.delete(messageId);
     const message: ChatMessage = saved?.message ?? { id: messageId, role: "assistant", status, text: written, sources: [], details: null, rating: null, createdAt: new Date().toISOString(), unsaved: true };
     send({ t: "ended", message: reason && reason !== "stopped" ? { ...message, trouble: reason } : message, changes: saved?.changes ?? [] });
   }
@@ -91,26 +108,41 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
     home: PROGRAM_HOME,
     name: ai.name,
     async ask(question) {
-      const asked = { stopped: false };
+      // The program answers one question at a time, and an earlier screen could have asked one
+      const older = stopCurrent(bridge);
+      let resolve!: () => void;
+      const asked: Asked = { stopped: false, isOver: false, ended: new Promise<void>((r) => (resolve = r)) };
+      const end = () => {
+        asked.isOver = true;
+        resolve();
+      };
       current = asked;
+      await older;
       const { kind, conversationId, text = "", greeted } = question as { kind: string; conversationId?: string; text?: string; greeted?: true };
-      const response = await post(API, kind === "new" ? { kind, ai: ai.key, text, conversationId, greeted } : { kind: "again", conversationId: conversationId! });
-      // A refusal, or the sign-in page
-      if (!response.ok || !response.headers.get("content-type")?.startsWith("application/json")) return response;
-      const opened = (await response.json()) as QuestionReply;
+      let response: Response;
+      let opened: QuestionReply;
+      try {
+        response = await post(API, kind === "new" ? { kind, ai: ai.key, text, conversationId, greeted } : { kind: "again", conversationId: conversationId! });
+        // A refusal, or the sign-in page
+        if (!response.ok || !response.headers.get("content-type")?.startsWith("application/json")) {
+          end();
+          return response;
+        }
+        opened = (await response.json()) as QuestionReply;
+      } catch (error) {
+        end();
+        throw error;
+      }
       const encoder = new TextEncoder();
       const body = new ReadableStream<Uint8Array>({
         async start(controller) {
-          await answer(opened, asked, (event) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`)));
+          await answer(opened, asked, (event) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))).finally(end);
           controller.close();
         },
       });
       return new Response(body, { headers: { "content-type": "application/x-ndjson" } });
     },
-    stop() {
-      current.stopped = true;
-      void bridge.stop().catch(() => null);
-    },
+    stop: () => stopCurrent(bridge),
     refused(code) {
       if (code === "not-connected" || code === "not-adult") {
         openConnect();
@@ -121,6 +153,7 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
       return code === "too-long" ? "To pytanie jest za długie. Skróć je i wyślij jeszcze raz." : undefined;
     },
     async readConversation(id) {
+      await stopping;
       const loaded = await read<ChatConversation>(`${API}/${id}`);
       return loaded && loaded !== "missing" ? ({ conversation: { id, ...settled(loaded.value) }, usage: NO_USAGE } satisfies LoadedChat) : loaded;
     },

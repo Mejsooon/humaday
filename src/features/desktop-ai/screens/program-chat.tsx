@@ -18,6 +18,7 @@ import type { ConversationSummary } from "@/features/assistant/load-conversation
 import { currentText } from "@/features/assistant/step-lines";
 import { useAssistantChat, windowAddress, type AssistantChat } from "@/features/assistant/use-assistant-chat";
 import type { AiBridge } from "@/lib/desktop";
+import { FIRST_TITLE } from "../greeting";
 import { CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, settled } from "../program-host";
 import { CLAUDE } from "./ai-info";
 import { AiTile } from "./ai-tile";
@@ -86,7 +87,10 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
     conversations,
     usage: NO_USAGE,
     today: clock.today,
-    makeHost: (refresh) => programHost({ bridge, ai, refresh, openConnect: () => router.push(CONNECT_HREF), address: windowAddress, showError: (text) => void toast.error(text), showNote: (text) => void toast(text) }),
+    makeHost: (refresh) => programHost({ bridge, ai, refresh, openConnect: () => {
+          // The answer can come after the person has gone to another screen
+          if (window.location.pathname.startsWith(PROGRAM_HOME)) router.push(CONNECT_HREF);
+        }, address: windowAddress, showError: (text) => void toast.error(text), showNote: (text) => void toast(text) }),
   });
   const { openId, conversation, entries, greet, receive } = chat;
   const fieldRef = useRef<HTMLTextAreaElement>(null);
@@ -97,7 +101,7 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
 
   const isFirst = entries.length === 0 && !openId;
   useLayoutEffect(() => {
-    if (isFirst && !conversation) greet("Pierwsza rozmowa", greeting);
+    if (isFirst && !conversation) greet(FIRST_TITLE, greeting);
   }, [isFirst, conversation, greet, greeting]);
   const [receiveSettled] = useState(() => (loaded: ChatConversation & { id: string }) => receive({ ...loaded, ...settled(loaded) }));
 

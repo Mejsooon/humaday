@@ -10,7 +10,7 @@ import { titleOf } from "@/features/assistant/store-question";
 import type { Reach } from "@/features/mcp/connection";
 import { loadTripProfile } from "@/features/travel/load-travel";
 import type { AiTurn } from "@/lib/desktop";
-import { greetingFor } from "./greeting";
+import { FIRST_TITLE, greetingFor } from "./greeting";
 import type { AnswerBody, AnswerReply, QuestionBody, QuestionReply } from "./protocol";
 
 const MAX_HISTORY_CHARS = 24_000;
@@ -46,7 +46,7 @@ export async function startQuestion({ supabase, changer, userId, sources }: Reac
     // From here the tools of the older answer do nothing. Its text can still come (finishAnswer).
     check("older answer not ended", (await messages().update({ status: "stopped" }).eq("conversation_id", data.id).eq("user_id", userId).eq("status", "pending")).error);
   } else if (body.kind === "new") {
-    conversation = { id: crypto.randomUUID(), title: titleOf(body.text) };
+    conversation = { id: crypto.randomUUID(), title: body.greeted ? FIRST_TITLE : titleOf(body.text) };
     check("conversation not saved", (await changer.from("assistant_conversations").insert({ ...conversation, user_id: userId, ai: body.ai, sources: [], last_message_at: now, opened_at: now })).error);
   } else return null;
 
