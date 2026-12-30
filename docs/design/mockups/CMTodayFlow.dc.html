@@ -301,7 +301,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 @keyframes popin{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes zoom{from{opacity:0;transform:translate(-50%,-50%) scale(.95)}to{opacity:1;transform:translate(-50%,-50%)}}
-@keyframes gone{0%{opacity:1;max-height:48px}60%{opacity:0;max-height:48px}100%{opacity:0;max-height:0;min-height:0;padding-top:0;padding-bottom:0;border-top-width:0}}
+@keyframes gone{0%{opacity:1;max-height:64px}60%{opacity:0;max-height:64px}100%{opacity:0;max-height:0;min-height:0;padding-top:0;padding-bottom:0;border-top-width:0}}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 .lg-sum{transition:color .2s}
 .lg-o{padding:14px 24px 6px}
@@ -336,12 +336,12 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .lg-r.cfo,.ready .lg-r.cfo{animation:cfo .42s cubic-bezier(.16,1,.3,1) both}
 .lg-r.cfi,.ready .lg-r.cfi{animation:cfi .42s cubic-bezier(.16,1,.3,1) backwards;overflow:hidden}
 .lg-r.cfo,.lg-r.cfi{animation-delay:0s !important}
-/* wiersze nawyków (.lg-r.h) mają 40 px i własne min-height */
+/* wiersze nawyków (.lg-r.h) mają 56 px i własne min-height */
 .lg-r.cf:not(.cfo){height:0 !important;min-height:0 !important}
 .lg-r.h.cfo,.ready .lg-r.h.cfo{animation-name:cfoh}
 .lg-r.h.cfi,.ready .lg-r.h.cfi{animation-name:cfih}
-@keyframes cfoh{from{height:40px;min-height:40px;border-top-width:1px;opacity:1;transform:none}to{height:0;min-height:0;border-top-width:0;opacity:0;transform:translateY(-6px)}}
-@keyframes cfih{from{height:0;min-height:0;border-top-width:0;opacity:0;transform:translateY(-6px)}to{height:40px;min-height:40px;border-top-width:1px;opacity:1;transform:none}}
+@keyframes cfoh{from{height:56px;min-height:56px;border-top-width:1px;opacity:1;transform:none}to{height:0;min-height:0;border-top-width:0;opacity:0;transform:translateY(-6px)}}
+@keyframes cfih{from{height:0;min-height:0;border-top-width:0;opacity:0;transform:translateY(-6px)}to{height:56px;min-height:56px;border-top-width:1px;opacity:1;transform:none}}
 /* height:auto w klatkach działa dzięki interpolate-size (Chrome 129+), więc wyższe wiersze też zwijają się bez skoku */
 .lg-r{interpolate-size:allow-keywords}
 @keyframes cfo{from{height:auto;border-top-width:1px;opacity:1;transform:none}to{height:0;min-height:0;border-top-width:0;opacity:0;transform:translateY(-6px)}}
@@ -791,6 +791,50 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 .sky.dzien{background-image:url(/_blob/1121927d211dca4e2387a7ecbafd8983)}.sky.noc{background-image:url(/_blob/b6c55e122628c9a1fd5b7b2b331fd799)}
 .ban{overflow:hidden}.ban .sky{margin:-14px -16px 14px}
 .ai-fi{background:none}
+/* ===== 30.12: więcej oddechu (wariant A). Ten sam blok mają CMTodayFlow, CMEmptyToday, CMFeedback i CMServerError ===== */
+.page{padding:32px 32px 56px;gap:24px}.dz,.col{gap:24px}.mh{margin-bottom:4px}
+.top{min-height:64px;padding-left:32px;padding-right:32px}
+.btn,.ak-sw{height:40px}.btn.ic{width:40px}
+.pn .btn.s,.hp-p .btn.s,.dlg .btn.s,.alrt .btn.s{height:40px;padding:0 16px;font-size:14px}.pn .btn.s.ic{width:40px;padding:0}
+.pn-h{min-height:60px;padding:0 28px}.pn-h>.btn.s.g{margin-right:-16px}
+.pn-h a.kk{display:inline-flex;align-items:center;height:40px;padding:0 12px;margin-right:-12px;border-radius:6px}.pn-h a.kk:hover{background:rgba(0,0,0,.04)}
+.kpi.kpi .ro-c{padding:26px 28px 28px}.kpi.kpi .kpi-l{margin-top:8px}.kpi .kpi-d{margin-top:6px}
+.lg-o{padding:22px 28px 12px}.lg-bar{height:12px}.lg-hr{margin-top:8px}
+/* pole wyboru 20 px, obszar kliknięcia 44 px */
+.ck{width:20px;height:20px}.ck::before{inset:-12px}
+.sb-i,.sb-p{height:36px}.sb-search{height:38px}.sb-g{padding-top:20px}
+.ad-sp .btn.ad-v{width:40px}.ad-m{width:256px}.ad-m a,.ad-m button,.lg-menu button,.sb-pm button{min-height:40px;padding:0 12px}
+.lg{padding:4px 0 10px}
+.lg-r{grid-template-columns:112px 24px minmax(0,1fr) 128px 52px 272px;grid-template-rows:64px auto;min-height:64px;padding:0 28px;column-gap:16px}
+.lg-r.h{grid-template-rows:56px;min-height:56px}
+/* klika się cała wysokość wiersza, nie tylko napis */
+.lg-n{align-self:stretch}
+.lg-i .lg-more.btn.s{width:40px}.lg-fin+.lg-more{margin-left:-8px}
+.lg-r.pend:not(.gone) .lg-i .pb{gap:8px}
+.lg-r .pb .ok,.lg-r .pb .no{width:40px;height:40px;border-radius:8px}.lg-r .pb svg{width:16px;height:16px}
+.lst{width:20px;height:20px}
+.lg-tl{padding:0 0 18px}.lg-tl .ck::before,.dlg-l .ck::before{inset:0}
+.ck-l{min-height:40px;gap:12px;padding:0 14px 0 8px;margin-left:-8px;font-size:14px}
+.lg-ask,.lg-hint{padding:12px 12px 12px 18px;margin:0 0 20px;font-size:14px}
+.dz .hb td{padding-top:16px;padding-bottom:16px}.dz .hb th{height:48px}
+.hb th:first-child,.hb td:first-child{padding-left:28px}.hb th:last-child,.hb td:last-child{padding-right:28px}
+.hb th:nth-child(1),.hb td:nth-child(1){width:64px}.dz .hb .nm small{margin-top:2px}
+.dz .wd i,.dz .d7 i{width:22px}.dz .d7 i{height:22px}.dz .hb-f{padding:18px 28px 22px}
+.gt{padding:16px 16px 16px 24px}
+/* spokojny i podsumowany dzień */
+.ban{margin:4px 28px 16px;padding:20px}.ban .sky{margin:-20px -20px 20px}.ban-k{margin:20px 0 8px}.ban-i{min-height:60px}
+/* wyjazd */
+.tc-g>div{padding:24px 28px}.tc-p{min-height:40px}.tc-g .tc-l>li,.tc-l>li{min-height:52px}.tc-i{height:40px;padding:0 12px}.tc-pc{height:36px;padding:0 12px}.tc-pl{margin-top:14px}.tc-sk{padding:16px 28px}
+.tc-m{margin:16px 0 10px}.tc-x{grid-template-columns:minmax(0,1fr) 72px auto}
+/* okienka i okna */
+.hp-h{padding:16px 20px}.hp-r{padding:20px}
+.lg-slot{padding:12px 14px}.lg-cal{min-height:40px;padding:0 4px}
+.dlg{padding:28px;gap:14px}.dlg-mv,.dlg-sum{width:624px}.dlg .bp-c{top:16px;right:16px;width:40px;height:40px}
+.rg{gap:8px}.rgi{padding:14px 16px;gap:12px}
+.tg button{height:40px;padding:0 16px;font-size:14px}.chips{gap:8px}.chip{height:36px;padding:0 14px}.chip.free{padding-left:24px}.chip.free::before{left:11px}
+.sm-r{gap:12px;padding:18px 0}.sm-m{padding:12px 0}.tp-l li{min-height:32px}
+.dlg-sum .dlg-b,.dlg-mv .dlg-b{bottom:-28px;margin:12px -28px -28px;padding:18px 28px}
+.toast{padding:12px 12px 12px 20px}.toast .tb{height:36px;padding:0 14px}
 </style>
 </helmet>
 <div class="{{rootC}}">
@@ -1071,7 +1115,7 @@ class Component extends DCLogic {
     const st = this.state || {};
     const set = (o) => this.setState(o);
     // wyjazd: 'soon' = 3 dni przed, 'fly' = dzień wylotu, 'on' = w trakcie
-    const TRP = { soon: { i: 1, h1: 'Wtorek 09.02', d: 'dzień 2 z 7' }, fly: { i: 4, h1: 'Piątek 12.02', d: 'dzień 5 z 7', now: 5 + 10 / 60, clk: '05:10' }, on: { i: 6, h1: 'Niedziela 14.02', d: 'dzień 7 z 7', now: 11 + 20 / 60, clk: '11:20' } }, TM = TRP[(this.props || {}).trip] ? this.props.trip : '', TD = TRP[TM] || null, AWAY = TM === 'fly' || TM === 'on', TDI = TD ? TD.i : 1;
+    const TRP = { soon: { i: 1, h1: 'Wtorek 09.02' }, fly: { i: 4, h1: 'Piątek 12.02', now: 5 + 10 / 60, clk: '05:10' }, on: { i: 6, h1: 'Niedziela 14.02', now: 11 + 20 / 60, clk: '11:20' } }, TM = TRP[(this.props || {}).trip] ? this.props.trip : '', TD = TRP[TM] || null, AWAY = TM === 'fly' || TM === 'on', TDI = TD ? TD.i : 1;
     const H0 = 6, SPAN = 18, NOW = AWAY ? TD.now : ({ ended: 17 + 5 / 60, evening: 22 + 5 / 60 })[(this.props || {}).mode] || 16 + 20 / 60;
     const pos = (a, b) => 'left:' + ((a - H0) / SPAN * 100).toFixed(2) + '%;width:' + ((b - a) / SPAN * 100).toFixed(2) + '%';
     const at = (h) => 'left:' + ((Math.max(h, H0) - H0) / SPAN * 100).toFixed(2) + '%';
@@ -1493,7 +1537,7 @@ const akOn = st.ak !== undefined ? !!st.ak : ['on', 'limit', 'act', 'sent', 'lin
       pinR: pinD.map((h) => { const i = h[2], off = i === null, on = !off && !!hb[i]; return { t: h[0], s: off ? 'nie dziś' : habits[i].s, sC: 'sb-ps num' + (off ? ' no' : ''), off, fl: !off, on: on ? 'true' : 'false', a: off ? 'Dziś nie wypada' : on ? 'Zrobione dziś' : 'Do zrobienia dziś', tog: off ? () => {} : () => set({ hb: Object.assign({}, hb, { [i]: !on }), fl: 'h' + i, flAt: Date.now() }) }; }),
       nhOn: NH, nhOff: !NH, roS: 'animation-delay:40ms' + (NH ? ';grid-template-columns:repeat(3,minmax(0,1fr))' : ''),
       ...flowVals,
-      TC, tcSoon: TM === 'soon', tcAway: AWAY, skT: TM === 'fly' ? 'Klient — strona, Siłownia — klatka' : 'Planowanie tygodnia', noTrip: !TD, sgOn: !AWAY && MODE !== 'free' && BL[4][2] === 'Nauka do kolokwium' && mvd[4] === undefined && (bs[4] || BL[4][4]) !== 'done', h1T: TD ? TD.h1 : 'Wtorek 17.11', kT: TD ? 'tydz. 6 · ' + TD.d : 'tydz. 47 · dzień 2 z 7', wkB: TD ? '8–14 lut' : '16–22 lis', calH: TD ? 'CMCalendarTrip.dc.html' : 'CMCalendar.dc.html', tzT: TM === 'on' ? 'Lizbona, −1 h' : 'Warszawa',
+      TC, tcSoon: TM === 'soon', tcAway: AWAY, skT: TM === 'fly' ? 'Klient — strona, Siłownia — klatka' : 'Planowanie tygodnia', noTrip: !TD, sgOn: !AWAY && MODE !== 'free' && BL[4][2] === 'Nauka do kolokwium' && mvd[4] === undefined && (bs[4] || BL[4][4]) !== 'done', h1T: TD ? TD.h1 : 'Wtorek 17.11', kT: TD ? 'tydz. 6' : 'tydz. 47', wkB: TD ? '8–14 lut' : '16–22 lis', calH: TD ? 'CMCalendarTrip.dc.html' : 'CMCalendar.dc.html', tzT: TM === 'on' ? 'Lizbona, −1 h' : 'Warszawa',
       ...ovVals,
       ...modeVals,
       rootC: 'cm' + flowVals.rdy, clk: modeVals.CLK, habDone: String(habDone),

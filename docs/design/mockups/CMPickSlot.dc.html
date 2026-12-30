@@ -62,6 +62,12 @@ body{margin:0;background:#fafafa}
 .ps-bt.p{border-color:#dcbfb2;background:#f1e2db;color:#2a1a14!important}
 .ps-bt.p:hover{background:#ead6cc}
 .ps-bt:disabled{opacity:.45;cursor:not-allowed}
+/* ===== 30.12: więcej oddechu (wariant A), jak w Kalendarzu ===== */
+.ps-h{padding:24px 24px 18px 28px}.ps-f{gap:12px;padding:18px 24px 18px 28px}
+.ps-nav button{height:38px;min-width:40px}.ps-c{width:40px;height:40px}.ps-bt,.ps-f input{height:40px}
+.ps-dh{height:56px}.ps-dh b{min-width:32px;height:32px}
+.ps-hr{height:56px}.ps-co{background-image:repeating-linear-gradient(to bottom,#ececef 0 1px,transparent 1px 56px)}
+.ps-b,.ps-p,.ps-o{padding:6px 10px}.ps-b.sh{padding:3px 10px}
 </style>
 </helmet>
 <div class="ps">
@@ -102,13 +108,13 @@ body{margin:0;background:#fafafa}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"select","options":["move","dup"],"default":"move"},"clash":{"editor":"boolean","default":false},"full":{"editor":"boolean","default":false},"item":{"editor":null,"default":null},"onClose":{"editor":null,"default":null},"onPick":{"editor":null,"default":null},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  componentDidMount() { this.sc = Math.max(0, Math.min(8, this.it().s - 5)) * 44 - 6; this.keep(); }
+  componentDidMount() { this.sc = Math.max(0, Math.min(11, this.it().s - 5)) * 56 - 6; this.keep(); }
   componentDidUpdate() { this.keep(); }
   // makieta potrafi podmienić element listy przy zmianie stanu, więc przewinięcie wraca na swoje miejsce
   keep() { const el = document.querySelector('[data-ps-scroll]'); if (!el || el === this.el) return; this.el = el; el.scrollTop = this.sc; el.addEventListener('scroll', () => { this.sc = el.scrollTop; }); }
   it() { return this.props.item || { t: 'Siłownia — nogi', d: 18, s: 18.5, e: 20, wo: true }; }
   renderVals() {
-    const P = this.props, dup = P.mode === 'dup', it = this.it(), len = it.e - it.s, RH = 44, TODAY = 17, NOW = it.now || 16 + 1 / 3;
+    const P = this.props, dup = P.mode === 'dup', it = this.it(), len = it.e - it.s, RH = 56, TODAY = 17, NOW = it.now || 16 + 1 / 3;
     // dni liczone od 1 listopada 2026; dalej niż 30 to grudzień
     const W = ['pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.', 'niedz.'], num = (d) => d > 30 ? d - 30 : d, mm = (d) => d > 30 ? 12 : 11, wd = (d) => W[(d - 16 + 70) % 7];
     const f = (h) => { const m = Math.round(h * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
