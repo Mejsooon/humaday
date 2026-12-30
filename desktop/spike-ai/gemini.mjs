@@ -6,11 +6,11 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const AGY = process.env.HUMADAY_AGY ?? path.join(homedir(), "humaday-proba", "agy", "agy.exe");
+export const AGY = process.env.HUMADAY_AGY ?? path.join(homedir(), "humaday-proba", "agy", "agy.exe");
 // Two locks: the agent below gets only the tool that calls MCP servers, and these rules refuse the rest anyway
-const LOCK = JSON.stringify({ permissions: {
-  allow: ["mcp(humaday/*)"],
-  deny: ["command(*)", "read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)", "download_url(*)"],
+const lock = (readOnly) => JSON.stringify({ permissions: {
+  allow: readOnly ? ["mcp(humaday/read)", "mcp(humaday/find_foods)"] : ["mcp(humaday/*)"],
+  deny: [...(readOnly ? ["mcp(humaday/change)", "mcp(humaday/act)", "mcp(humaday/confirm)"] : []), "command(*)", "read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)", "download_url(*)"],
 } });
 const SYSTEM = "Rozmawiasz z jedną osobą w programie Humaday, po polsku, krótko i na „Ty”. Dane czytasz i zmieniasz tylko narzędziami Humaday.";
 
@@ -24,12 +24,12 @@ tools:
 ${SYSTEM} Serwer MCP nazywa się „humaday”.
 `;
 
-export function startGemini({ model, extra = [], onEvent = () => {} } = {}) {
+export function startGemini({ model, readOnly = false, extra = [], onEvent = () => {} } = {}) {
   const cwd = mkdtempSync(path.join(tmpdir(), "humaday-ai-"));
   mkdirSync(path.join(cwd, ".agents", "agents"), { recursive: true });
   writeFileSync(path.join(cwd, ".agents", "agents", "humaday.md"), AGENT);
   const args = ["--agent", "humaday", "--input-format", "stream-json", "--output-format", "stream-json", "--no-server", "--new-project",
-    "--disable-slash-commands", "--settings", LOCK, ...(model ? ["--model", model] : []), ...extra];
+    "--disable-slash-commands", "--settings", lock(readOnly), ...(model ? ["--model", model] : []), ...extra];
   const child = spawn(AGY, args, { cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
   let waiting = null;
   let rest = "";
