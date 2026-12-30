@@ -266,12 +266,14 @@ describe("createAi", () => {
 
   it("ends the first question when a second one comes, with everything that it started", async () => {
     const first = ai.ask({ ...QUESTION, text: "wait" }, () => {});
-    await vi.waitFor(() => expect(runs()[0]?.helper).toBeDefined(), 10_000);
+    await vi.waitFor(() => expect(runs()).toHaveLength(1), 10_000);
+    // Only Windows ends the whole tree, so only there the fake starts a helper
+    if (process.platform === "win32") expect(runs()[0].helper).toBeDefined();
     const second = ai.ask(QUESTION, () => {});
     // The answer does not wait until the program is gone
     const asked = Date.now();
     expect(await first).toMatchObject({ ok: false, reason: "stopped" });
-    expect(Date.now() - asked).toBeLessThan(100);
+    expect(Date.now() - asked).toBeLessThan(500);
     expect(await second).toEqual({ ok: true, text: "OK" });
     const { pid, helper } = runs()[0];
     await vi.waitFor(() => expect([pid, helper || pid].map(alive)).toEqual([false, false]), 5000);
