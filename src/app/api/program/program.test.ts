@@ -47,10 +47,11 @@ const rpc = async (name: string, args: Row) => {
   const message = pending(args);
   if (name === "note_desktop_read") {
     if (message && !(message.sources as string[]).includes(args.p_source as string)) message.sources = [...(message.sources as string[]), args.p_source];
-    if (message && args.p_count) message.details = { ...(message.details as Row), counts: [...((message.details as { counts: unknown[] }).counts ?? []), [args.p_source, args.p_count]] };
+    if (message && args.p_count !== null) message.details = { ...(message.details as Row), counts: [...((message.details as { counts: unknown[] }).counts ?? []), [args.p_source, args.p_count]] };
     return { data: Boolean(message), error: null };
   }
   if (name !== "use_desktop_ai") throw new Error(`Unexpected ${name}`);
+  if (!rows("mcp_connections").some((c) => c.id === args.p_connection && !c.ended_at)) return { data: { ok: false, reason: "closed" }, error: null };
   if (!message) return { data: { ok: false, reason: "ended" }, error: null };
   if (limit) return { data: { ok: false, reason: "day" }, error: null };
   counted[args.p_kind as "read"]++;
@@ -219,6 +220,42 @@ describe("a conversation", () => {
     expect(await tool(next.messageId, "read", { module: "calendar" })).toMatchObject({ isError: true, text: expect.not.stringContaining("Fryzjer") });
   });
 
+  it("nights read among habits go with the consent to health data, also when the habits stay", async () => {
+    const { conversationId, messageId } = (await start()).body;
+    expect((await tool(messageId, "read", { module: "habits", from: "2026-11-10", to: "2026-11-17" })).text).toContain("Noc z pobudką");
+    const { message } = await end(messageId, "Spałeś 8 godzin.");
+    expect(message.sources).toEqual(expect.arrayContaining(["habits", "sleep"]));
+    expect(message.details.counts).toEqual(expect.arrayContaining([["sleep", ""]]));
+    profile().health_consent = false;
+    expect(JSON.stringify((await start({ conversationId, text: "A dalej?" })).body.history)).not.toContain("8 godzin");
+  });
+
+  it("an answer that repeats an older one goes with the sources of that one, but does not claim to have read them", async () => {
+    const { conversationId, messageId } = (await start()).body;
+    await tool(messageId, "read", { module: "calendar" });
+    await end(messageId, "Fryzjer o 15:30.");
+    const second = (await start({ conversationId, text: "Powtórz" })).body;
+    const { message } = await end(second.messageId, "Mówiłem: Fryzjer.");
+    expect([message.sources, message.details.counts]).toEqual([expect.arrayContaining(["calendar"]), []]);
+    // Asked again, the new answer has the same history
+    const again = (await start({ kind: "again", conversationId })).body;
+    await end(again.messageId, "Jeszcze raz: Fryzjer.");
+    link().read_modules = ["habits"];
+    const { history } = (await start({ conversationId, text: "A dalej?" })).body;
+    expect(history).toEqual([{ role: "user", text: "Co mam w piątek?" }, { role: "user", text: "Powtórz" }]);
+  });
+
+  it("the card of a change goes with its module, also from the history of the same question", async () => {
+    const { conversationId, messageId } = (await start()).body;
+    await tool(messageId, "change", { changes: [{ kind: "move_block", id: await numberOf(messageId, "Fryzjer"), start: "18:00" }] });
+    await end(messageId, "", "stopped");
+    const again = (await start({ kind: "again", conversationId })).body;
+    expect(JSON.stringify(again.history)).toContain("Fryzjer");
+    expect(messages().find((m) => m.id === again.messageId)!.sources).toContain("calendar");
+    link().read_modules = ["habits"];
+    expect(JSON.stringify((await start({ kind: "again", conversationId })).body.history)).not.toContain("Fryzjer");
+  });
+
   it("has a limit of the question, of the body and of the history", async () => {
     expect(await start({ text: "a".repeat(3001) })).toEqual({ status: 413, body: { code: "too-long" } });
     expect(await start({ text: "a".repeat(40_000) })).toEqual({ status: 413, body: { code: "too-long" } });
@@ -262,7 +299,8 @@ describe("the tools", () => {
     expect((await tool(messageId, "read", { module: "calendar" })).text).toContain("Fryzjer");
     const { message } = await end(messageId, "Fryzjer.");
     expect(message.sources).toContain("calendar");
-    expect(message.details.counts).toEqual([["calendar", expect.any(String)]]);
+    // The list of what can be changed names the workouts too
+    expect(message.details.counts).toEqual([["calendar", expect.stringMatching(/\d/)], ["sport", ""]]);
     expect(counted).toEqual({ read: 1, change: 0 });
   });
 
@@ -306,6 +344,19 @@ describe("the tools", () => {
     link().change_modules = ["habits"];
     expect(await tool(messageId, "change", { changes: [{ kind: "add_block", title: "Test", date: FRI, start: "10:00" }] })).toMatchObject({ isError: true });
     expect(rows("assistant_changes")).toEqual([]);
+  });
+
+  it("a consent ended during a call stops it, and the text says so", async () => {
+    const { messageId } = (await start()).body;
+    const id = await numberOf(messageId, "Fryzjer");
+    mocks.secret.mockReturnValue({ rpc: async (name: string, args: Row) => (name === "use_desktop_ai" && args.p_kind === "change" && (link().ended_at = "2026-11-17"), rpc(name, args)) });
+    expect(await tool(messageId, "change", { changes: [{ kind: "move_block", id, start: "18:00" }] })).toEqual({ isError: true, text: expect.stringContaining("zakończyła połączenie z programem") });
+    expect(rows("blocks").find((b) => b.id === uid("Fryzjer"))!.start_local).toBe(`${FRI}T15:30:00`);
+  });
+
+  it("a body over 1 MB is not read", async () => {
+    const { messageId } = (await start()).body;
+    expect(await rpcCall(messageId, "tools/list", { x: "a".repeat(1_000_000) })).toEqual({ status: 413, body: { code: "too-long" } });
   });
 
   it("the limit stops them before anything is read", async () => {

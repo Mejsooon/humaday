@@ -38,7 +38,8 @@ const StepLine = ({ ai, children }: { ai: AiInfo; children: string }) => (
 function ReadData({ message }: { message: ChatMessage }) {
   const [open, setOpen] = useState(false);
   const counts = new Map(message.details?.counts);
-  const sources = [...new Set([...message.sources, ...counts.keys()])];
+  // message.sources also has what the history was made of, for the consent
+  const sources = [...counts.keys()];
   if (sources.length === 0) return null;
   return (
     <div className="flex flex-col">
@@ -54,7 +55,7 @@ function ReadData({ message }: { message: ChatMessage }) {
               <li key={source} className="flex items-center gap-2">
                 <i aria-hidden="true" className="size-[7px] rounded-[2px]" style={{ background: SOURCES[source].color }} />
                 {SOURCES[source].short}
-                {counts.has(source) && <span className="text-muted-foreground">{counts.get(source)}</span>}
+                {counts.get(source) && <span className="text-muted-foreground">{counts.get(source)}</span>}
               </li>
             ))}
           </ul>

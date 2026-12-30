@@ -27,6 +27,8 @@ const LIMITS = {
   ended: `Ta odpowiedź została już zakończona. ${NOTHING}`,
   month: `Limit 25 zmian na miesiąc w planie Free się skończył. ${NOTHING} Zmianę można zrobić samemu w ${APP_NAME}.`,
 };
+// closed: in the desktop app also after the person has disconnected it
+const PROGRAM_LIMITS = { ...LIMITS, closed: `Ta osoba zakończyła połączenie z programem albo zamknęła konto. ${NOTHING}` };
 const TOO_MANY = `Dzisiejszy limit wywołań się skończył. ${NOTHING} Spróbuj jutro.`;
 const FAILED = "Nie udało się sprawdzić, czy zmiana weszła. Przeczytaj ten moduł, zanim spróbujesz jeszcze raz.";
 const GONE = `Nie ma takiej przygotowanej zmiany. ${NOTHING} Przygotuj ją jeszcze raz.`;
@@ -48,11 +50,12 @@ export function addChangeTools(server: McpServer, connection: Reach, makeDeps: (
   const { id: connectionId, changer, userId, sources, changeModules } = connection;
   // The person clicks the card of the conversation, so the desktop app has no confirm
   const waits = rules ? "czeka na kliknięcie tej osoby" : "czeka na confirm";
+  const limits = rules ? PROGRAM_LIMITS : LIMITS;
 
   // One request for a change. It counts only when something has changed.
   async function carryOut(getRow: () => Promise<ChangeRow>): Promise<Answer> {
     const taken = rules ? await rules.take("change") : await takeChange(userId);
-    if (!taken.ok) return refused(LIMITS[taken.reason]);
+    if (!taken.ok) return refused(limits[taken.reason]);
     let row: ChangeRow | null = null;
     try {
       const outcome = await runApply(changer, userId, await getRow(), sources);
@@ -83,7 +86,7 @@ export function addChangeTools(server: McpServer, connection: Reach, makeDeps: (
             await finishOld();
             return work();
           })
-        : refused(taken.reason === "day" ? TOO_MANY : LIMITS[taken.reason]);
+        : refused(taken.reason === "day" ? TOO_MANY : limits[taken.reason]);
     } catch (error) {
       // Without the message, which can hold the person's data
       console.error("MCP tool failed", name, (error as Error)?.name);

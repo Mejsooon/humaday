@@ -4134,7 +4134,7 @@ export type Database = {
         Returns: undefined;
       };
       use_desktop_ai: {
-        Args: { p_kind: string; p_message: string; p_user: string };
+        Args: { p_connection: string; p_kind: string; p_message: string; p_user: string };
         Returns: Json;
       };
       use_mcp: {

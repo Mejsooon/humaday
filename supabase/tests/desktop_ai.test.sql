@@ -1,5 +1,5 @@
 begin;
-select plan(47);
+select plan(50);
 
 -- A: everything given. B: no confirmed age of 18. C: marked for deletion later.
 insert into auth.users (id, email)
@@ -7,8 +7,8 @@ values ('00000000-0000-0000-0000-0000000da001', 'desk1@test.pl'),
        ('00000000-0000-0000-0000-0000000da002', 'desk2@test.pl'),
        ('00000000-0000-0000-0000-0000000da003', 'desk3@test.pl');
 update public.profiles as p set age_confirmed_at = now() where p.user_id::text like '00000000-0000-0000-0000-0000000da00%';
-insert into public.mcp_connections (user_id, client_id, client_name, read_modules, change_modules, consent_version)
-select ('00000000-0000-0000-0000-0000000da00' || n.i)::uuid, '5f0d3c1e-8a47-4b6e-9d21-7c3be5a80f14', 'Program', '{calendar,sport}', '{calendar}', 1
+insert into public.mcp_connections (id, user_id, client_id, client_name, read_modules, change_modules, consent_version)
+select ('00000000-0000-0000-0000-0000000dd00' || n.i)::uuid, ('00000000-0000-0000-0000-0000000da00' || n.i)::uuid, '5f0d3c1e-8a47-4b6e-9d21-7c3be5a80f14', 'Program', '{calendar,sport}', '{calendar}', 1
 from generate_series(1, 3) as n (i);
 insert into public.assistant_conversations (id, user_id, title, ai)
 values ('00000000-0000-0000-0000-0000000db001', '00000000-0000-0000-0000-0000000da001', 'A', 'claude'),
@@ -24,17 +24,18 @@ values ('00000000-0000-0000-0000-0000000dc001', '00000000-0000-0000-0000-0000000
        ('00000000-0000-0000-0000-0000000dc006', '00000000-0000-0000-0000-0000000db001', '00000000-0000-0000-0000-0000000da001', 'user', 'pending', now()),
        ('00000000-0000-0000-0000-0000000dc007', '00000000-0000-0000-0000-0000000db004', '00000000-0000-0000-0000-0000000da002', 'assistant', 'pending', now());
 
-create function pg_temp.take(p_user text, p_message text, p_kind text) returns jsonb language sql as $$
-  select public.use_desktop_ai(('00000000-0000-0000-0000-0000000da00' || p_user)::uuid, ('00000000-0000-0000-0000-0000000dc00' || p_message)::uuid, p_kind);
+-- p_connection: without it the one of the same person
+create function pg_temp.take(p_user text, p_message text, p_kind text, p_connection text default null) returns jsonb language sql as $$
+  select public.use_desktop_ai(('00000000-0000-0000-0000-0000000da00' || p_user)::uuid, ('00000000-0000-0000-0000-0000000dd00' || coalesce(p_connection, p_user))::uuid, ('00000000-0000-0000-0000-0000000dc00' || p_message)::uuid, p_kind);
 $$;
 create function pg_temp.note(p_user text, p_message text, p_source text, p_count text) returns boolean language sql as $$
   select public.note_desktop_read(('00000000-0000-0000-0000-0000000da00' || p_user)::uuid, ('00000000-0000-0000-0000-0000000dc00' || p_message)::uuid, p_source, p_count);
 $$;
 
 -- ---------- Who may call ----------
-select ok(not has_function_privilege('authenticated', 'public.use_desktop_ai(uuid, uuid, text)', 'execute'), 'a person does not count');
-select ok(not has_function_privilege('anon', 'public.use_desktop_ai(uuid, uuid, text)', 'execute'), 'nor a guest');
-select ok(has_function_privilege('service_role', 'public.use_desktop_ai(uuid, uuid, text)', 'execute'), 'the server counts');
+select ok(not has_function_privilege('authenticated', 'public.use_desktop_ai(uuid, uuid, uuid, text)', 'execute'), 'a person does not count');
+select ok(not has_function_privilege('anon', 'public.use_desktop_ai(uuid, uuid, uuid, text)', 'execute'), 'nor a guest');
+select ok(has_function_privilege('service_role', 'public.use_desktop_ai(uuid, uuid, uuid, text)', 'execute'), 'the server counts');
 select ok(not has_function_privilege('authenticated', 'public.note_desktop_read(uuid, uuid, text, text)', 'execute'), 'a person does not note');
 select ok(not has_function_privilege('anon', 'public.note_desktop_read(uuid, uuid, text, text)', 'execute'), 'nor a guest');
 select ok(has_function_privilege('service_role', 'public.note_desktop_read(uuid, uuid, text, text)', 'execute'), 'the server notes');
@@ -78,6 +79,7 @@ select is(pg_temp.take('2', '7', 'read'), '{"ok": false, "reason": "closed"}', '
 select ok((pg_temp.take('3', '5', 'read') ->> 'ok')::boolean, 'another account of an adult');
 update public.profiles as p set deletion_requested_at = now() where p.user_id = '00000000-0000-0000-0000-0000000da003';
 select is(pg_temp.take('3', '5', 'read'), '{"ok": false, "reason": "closed"}', 'an account marked for deletion');
+select is(pg_temp.take('1', '1', 'read', '3'), '{"ok": false, "reason": "closed"}', 'the consent of somebody else');
 
 -- ---------- Counters ----------
 select ok((pg_temp.take('1', '1', 'change') ->> 'ok')::boolean, 'a change');
@@ -100,17 +102,21 @@ select ok((pg_temp.take('1', '1', 'change') ->> 'ok')::boolean, 'which does not 
 -- ---------- What the answer was given ----------
 select ok(pg_temp.note('1', '1', 'calendar', '23 bloki'), 'a source is noted');
 select ok(pg_temp.note('1', '1', 'calendar', '5 bloków'), 'again');
-select ok(pg_temp.note('1', '1', 'sport', null), 'one seen on the way');
+select ok(pg_temp.note('1', '1', 'sleep', null), 'one of a change');
+select ok(pg_temp.note('1', '1', 'sport', ''), 'one given together with another');
 select ok(pg_temp.note('1', '1', 'sport', '2 treningi'), 'and then read');
 select results_eq(
   $$select m.sources, m.details -> 'counts' from public.assistant_messages as m where m.id = '00000000-0000-0000-0000-0000000dc001'$$,
-  $$values (array['calendar', 'sport'], '[["calendar", "23 bloki"], ["sport", "2 treningi"]]'::jsonb)$$, 'each source once');
+  $$values (array['calendar', 'sleep', 'sport'], '[["calendar", "23 bloki"], ["sport", ""], ["sport", "2 treningi"]]'::jsonb)$$, 'each source once, and the count that comes later');
 select ok(not pg_temp.note('1', '2', 'calendar', null), 'not with an answer that has ended');
 select ok(not pg_temp.note('3', '1', 'calendar', null), 'nor with one of somebody else');
 
 -- ---------- After the consent ----------
 update public.mcp_connections as c set ended_at = now() where c.user_id = '00000000-0000-0000-0000-0000000da001';
 select is(pg_temp.take('1', '1', 'read'), '{"ok": false, "reason": "closed"}', 'a withdrawn consent closes everything at once');
+insert into public.mcp_connections (id, user_id, client_id, client_name, read_modules, change_modules, consent_version)
+values ('00000000-0000-0000-0000-0000000dd009', '00000000-0000-0000-0000-0000000da001', '5f0d3c1e-8a47-4b6e-9d21-7c3be5a80f14', 'Program', '{calendar}', '{}', 1);
+select is(pg_temp.take('1', '1', 'read'), '{"ok": false, "reason": "closed"}', 'a new consent does not open the old one');
 select ok((public.use_mcp('00000000-0000-0000-0000-0000000da001', 'read') ->> 'ok')::boolean, 'connected apps go on');
 
 select * from finish();

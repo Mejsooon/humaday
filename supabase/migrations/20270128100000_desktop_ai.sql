@@ -36,8 +36,9 @@ alter table public.mcp_usage
   add column desktop_reads integer not null default 0 check (desktop_reads >= 0),
   add column desktop_changes integer not null default 0 check (desktop_changes >= 0);
 
--- Takes one read or one request for a change before it runs. p_user comes from the server after it checks the session.
-create function public.use_desktop_ai(p_user uuid, p_message uuid, p_kind text)
+-- Takes one read or one request for a change before it runs. p_user and p_connection come from the
+-- server after it checks the session. A consent given again is another row: a request that began with the old one stops.
+create function public.use_desktop_ai(p_user uuid, p_connection uuid, p_message uuid, p_kind text)
 returns jsonb
 language plpgsql
 security definer
@@ -59,7 +60,7 @@ begin
     join public.mcp_connections as c on c.user_id = p.user_id
     where p.user_id = p_user and p.deletion_requested_at is null
       and p.age_confirmed_at is not null and p.adult_confirmed_at is not null
-      and c.client_id = '5f0d3c1e-8a47-4b6e-9d21-7c3be5a80f14' and c.ended_at is null
+      and c.id = p_connection and c.client_id = '5f0d3c1e-8a47-4b6e-9d21-7c3be5a80f14' and c.ended_at is null
   ) then
     return jsonb_build_object('ok', false, 'reason', 'closed');
   end if;
@@ -88,8 +89,8 @@ begin
   return jsonb_build_object('ok', true, 'day', v_today);
 end;
 $$;
-revoke execute on function public.use_desktop_ai(uuid, uuid, text) from public, anon, authenticated;
-grant execute on function public.use_desktop_ai(uuid, uuid, text) to service_role;
+revoke execute on function public.use_desktop_ai(uuid, uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.use_desktop_ai(uuid, uuid, uuid, text) to service_role;
 
 -- A request that changed nothing does not count. p_day is the day that use_desktop_ai() gave.
 create function public.return_desktop_change(p_user uuid, p_day date)
@@ -118,7 +119,7 @@ begin
     details = case
       when p_count is null or exists (
         select 1 from jsonb_array_elements(coalesce(m.details -> 'counts', '[]'::jsonb)) as c (pair)
-        where c.pair ->> 0 = p_source
+        where c.pair ->> 0 = p_source and (c.pair ->> 1 <> '' or p_count = '')
       ) then m.details
       else jsonb_set(
         m.details, '{counts}',

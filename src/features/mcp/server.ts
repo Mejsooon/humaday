@@ -43,7 +43,7 @@ const answer = (text: string, isError = false) => ({ content: [{ type: "text" as
 const off = (source: SourceKey) => answer(`${SOURCES[source].short}: brak dostępu. Ta osoba nie udostępniła tego modułu przy łączeniu, ma go wyłączonego w ${APP_NAME} albo nie zgodziła się tam na dane o zdrowiu. Nie wiadomo, co z tego, więc nie zgaduj.`, true);
 const TOO_MANY = "Dzisiejszy limit odczytów się skończył. Spróbuj jutro.";
 const CLOSED = {
-  closed: "Ta osoba zakończyła połączenie z programem. Niczego nie odczytano.",
+  closed: "Ta osoba zakończyła połączenie z programem albo zamknęła konto. Niczego nie odczytano.",
   ended: "Ta odpowiedź została już zakończona. Niczego nie odczytano.",
 };
 const FAILED = `Nie udało się odczytać danych. Spróbuj ponownie za chwilę. Gdy to się powtarza, ta osoba mogła jeszcze ani razu nie otworzyć tego modułu w ${APP_NAME}.`;
@@ -64,7 +64,9 @@ export function addTools(server: McpServer, connection: Reach, rules?: ProgramRu
       const taken = rules ? await rules.take("read") : null;
       if (taken ? !taken.ok : !(await takeRead(userId))) return answer(taken && !taken.ok && taken.reason !== "day" ? CLOSED[taken.reason] : TOO_MANY, true);
       const text = await work(new Date());
-      if (rules && !(await rules.note([...readSources, ...used], counts))) return answer(CLOSED.ended, true);
+      // "": given together with another module, so there is no count to show
+      const given = [...used.map((other): AnswerDetails["counts"][number] => [other, ""]), ...counts];
+      if (rules && !(await rules.note([...readSources, ...used], given))) return answer(CLOSED.ended, true);
       return answer(text);
     } catch (error) {
       // Without the message, which can hold the person's data

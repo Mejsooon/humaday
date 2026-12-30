@@ -20,12 +20,16 @@ const check = (what: string, error: { code: string } | null) => {
 };
 
 // allowed: what the consent opens now, so an answer made of data withdrawn since then is left out. A stopped or failed
-// answer counts too: what it has changed is real.
-export function historyFor(messages: StoredMessage[], allowed: SourceKey[]): AiTurn[] {
-  const history = historyForModel(messages.map((m) => (m.role === "assistant" && m.status !== "pending" ? { ...m, status: "done" } : m)), allowed);
+// answer counts too: what it has changed is real. sources: whose data the history holds.
+export function historyFor(messages: StoredMessage[], allowed: SourceKey[]): { history: AiTurn[]; sources: string[] } {
+  const ended = messages.map((m) => (m.role === "assistant" && m.status !== "pending" ? { ...m, status: "done" } : m));
+  const history = historyForModel(ended, allowed);
   let chars = 0;
   const first = history.findLastIndex(({ text }) => (chars += text.length) > MAX_HISTORY_CHARS);
-  return history.slice(first + 1);
+  const sent = history.slice(first + 1);
+  // Each message that fits gives one turn, and the newest are sent
+  const rows = sent.length === 0 ? [] : ended.filter((m) => historyForModel([m], allowed).length > 0).slice(-sent.length);
+  return { history: sent, sources: [...new Set(rows.flatMap((m) => m.sources))] };
 }
 
 // Saves the question and starts its answer. null = no such conversation, or nothing to answer again.
@@ -83,13 +87,16 @@ export async function startQuestion({ supabase, changer, userId, sources }: Reac
     if (error) console.error("Desktop AI older answers not deleted", error.code);
   }
   const before: StoredMessage[] = [...earlier, ...(changed.length > 0 ? [{ role: "user", status: "done", text: question.text, sources: [] }, ...changed] : [])];
+  const { history, sources: earlierSources } = historyFor(withChanges(before, changes, (createdAt) => localDate(createdAt, timezone)), sources);
+  // The answer can repeat what is there, so it has to go together with it. Nothing else can write them yet: the tools need the id.
+  if (earlierSources.length > 0) check("sources not saved", (await messages().update({ sources: earlierSources }).eq("id", messageId).eq("user_id", userId)).error);
   return {
     conversationId: conversation.id,
     title: conversation.title,
     userMessageId: question.id,
     messageId,
     text: question.text,
-    history: historyFor(withChanges(before, changes, (createdAt) => localDate(createdAt, timezone)), sources),
+    history,
   };
 }
 
