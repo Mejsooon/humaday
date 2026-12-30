@@ -16,6 +16,7 @@ Ostatnia aktualizacja: 2026-12-29 (Wydatki i Subskrypcje zamiast Pieniędzy, wyj
 
 ## W toku
 
+- Próba własnego AI w programie (gałąź `feat/proba-ai-w-programie`, bez pull requestu, nie scalać): Claude, ChatGPT i Gemini czytają i zapisują dane przez MCP. Wynik i „Do decyzji” w `.agents/proba-ai-w-programie.md`, skrót w dzienniku z 30.12.
 - Makiety nowego cennika (scalone, PR 314, zaakceptowane 29.12, na kanwie): Pro 19 zł, 190 zł za rok, Free bez limitów, bez planu Ultra, „Połączenia” w Pro, a na Macu też we Free do 250 zmian miesięcznie, dopóki nie ma programu na Maca. Pytania otwarte dla kodu: czy po powrocie do Pro zapytać ponownie o dostęp do danych o zdrowiu; czy zmiany zrobione w Pro w tym samym miesiącu liczą się do 250; po czym rozpoznajemy osobę z Makiem (np. po systemie urządzenia aktywnego na koncie) i co się dzieje z połączeniem i licznikiem, gdy przejdzie na Windows. Pokazują stan po uruchomieniu płatności, więc aplikacja się od nich różni: ma 29 zł, limity i 25 zmian. Kodu nie zmieniać przed płatnościami.
 - Jedno urządzenie we Free: makiety zaakceptowane 29.12 (18 plansz na kanwie i w `docs/design/mockups`). Kod nie jest zaczęty. Mac we Free: zob. makiety nowego cennika.
 - Tabela tygodnia (scalona, PR 311): godziny w blokach są pod siatką tygodnia w Kalendarzu, a nie na „Dziś”. Bez migracji.
