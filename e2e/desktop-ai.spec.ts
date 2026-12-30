@@ -112,6 +112,8 @@ test("connects Claude, changes the plan in a conversation and deletes only with 
   await page.goto("/ustawienia/polaczenia");
   await page.getByRole("button", { name: /^Rozłącz Program/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Rozłącz" }).click();
+  // The open dialog hides the page behind it, so the button below counts as hidden before the access has ended
+  await expect(page.getByRole("alertdialog")).toBeHidden();
   await expect(page.getByRole("button", { name: /^Rozłącz Program/ })).toBeHidden();
   expect(await readWith(lastId)).toBe('403 {"code":"not-connected"}');
   await page.goto("/asystent");
