@@ -128,7 +128,7 @@ export async function deleteConversation(id: string): Promise<ActionResult> {
 
 export async function deleteAllConversations(): Promise<ActionResult> {
   const { supabase, userId } = await session();
-  return finish(await supabase.from("assistant_conversations").delete().eq("user_id", userId), DELETE_ERROR);
+  return finish(await supabase.from("assistant_conversations").delete().eq("user_id", userId).is("ai", null), DELETE_ERROR);
 }
 
 type Decision = "same" | "changed" | "not-agreed" | { consent_version?: number; read_modules?: ReadModule[]; change_modules?: ChangeModule[]; web_search?: boolean };

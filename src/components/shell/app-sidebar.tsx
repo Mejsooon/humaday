@@ -35,9 +35,10 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { useAiBridge } from "@/features/desktop-ai/screens/use-ai-bridge";
 import { AccountPopover, type SidebarUser } from "./account-popover";
 import type { SidebarData } from "./load-sidebar";
-import { CHAT_ITEM, NAV_MODULES } from "./nav-items";
+import { CHAT_ITEM, NAV_MODULES, PROGRAM_CHAT_ITEM } from "./nav-items";
 import { SECTIONS_COOKIE, SectionList, SectionToggle } from "./sidebar-section";
 
 const ITEM =
@@ -77,6 +78,7 @@ export function AppSidebar({
   closedSections = NO_CLOSED,
   modules = MODULE_KEYS,
   assistant = false,
+  desktopAi = false,
 }: {
   user: SidebarUser;
   pages?: PageSummary[];
@@ -91,9 +93,12 @@ export function AppSidebar({
   modules?: AccountModule[];
   // The account may use the assistant
   assistant?: boolean;
+  // The account may use its own AI, and the server sees the desktop app that can ask it
+  desktopAi?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const canAskAi = useAiBridge() !== null;
   const [closed, setClosed] = React.useState(closedSections);
   function toggleSection(section: "moduly" | "strony") {
     const next = closed.includes(section) ? closed.filter((k) => k !== section) : [...closed, section];
@@ -268,7 +273,7 @@ export function AppSidebar({
     return `${Math.min(due, Math.max(0, done + unsaved))}/${due}`;
   };
   const moneyIndex = NAV_MODULES.findIndex((m) => m.key === "pieniadze");
-  const topModules = [...NAV_MODULES.slice(0, moneyIndex), ...(assistant ? [CHAT_ITEM] : [])];
+  const topModules = [...NAV_MODULES.slice(0, moneyIndex), ...(assistant ? [CHAT_ITEM] : []), ...(canAskAi && desktopAi ? [PROGRAM_CHAT_ITEM] : [])];
   const onAccount = (key: string) => !(MODULE_KEYS as string[]).includes(key) || (modules as string[]).includes(key);
   const accountModules = NAV_MODULES.slice(moneyIndex).filter((m) => onAccount(m.key));
 

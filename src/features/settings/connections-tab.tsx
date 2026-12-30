@@ -24,9 +24,11 @@ const LINE = "border-t border-black/[.07]";
 const DETAIL = "text-[12.5px] leading-[17px] text-muted-foreground [&_b]:font-medium [&_b]:text-[#3f3f46]";
 const FAILED = "Nie udało się rozłączyć. Spróbuj ponownie.";
 
-const LOOK: Record<AppName, { short: string; color: string; background: string }> = {
-  Claude: { short: "CL", color: "#8a4b22", background: "#f6ece4" },
-  ChatGPT: { short: "GP", color: "#10694f", background: "#e7f3ee" },
+// from: where it works; keeper: who keeps what it has read
+const LOOK: Record<ConnectedApp["name"], { short: string; color: string; background: string; from: string; keeper: string }> = {
+  Claude: { short: "CL", color: "#8a4b22", background: "#f6ece4", from: APPS.Claude.host, keeper: `w firmie ${APPS.Claude.company}` },
+  ChatGPT: { short: "GP", color: "#10694f", background: "#e7f3ee", from: APPS.ChatGPT.host, keeper: `w firmie ${APPS.ChatGPT.company}` },
+  Program: { short: "PR", color: "#3f3f46", background: "#f4f4f5", from: `rozmowa z AI w programie ${APP_NAME}`, keeper: "w firmie, której AI odpowiadało" },
 };
 
 // The buttons have the names from the help pages of Claude and ChatGPT
@@ -43,7 +45,7 @@ const HOW: Record<AppName, { steps: string[]; hint: string; href: string }> = {
   },
 };
 
-function Connected({ apps }: { apps: ConnectedApp[] }) {
+function Connected({ apps, canConnect }: { apps: ConnectedApp[]; canConnect: boolean }) {
   const [gone, setGone] = React.useState<string[]>([]);
   const [asked, setAsked] = React.useState<ConnectedApp | null>(null);
   const [isOpen, setIsOpen] = React.useState(false);
@@ -70,12 +72,12 @@ function Connected({ apps }: { apps: ConnectedApp[] }) {
       description="Czytają i zmieniają tylko to, na co pozwolisz przy łączeniu. Dane trafiają do firmy, która prowadzi aplikację, i obowiązują tam jej zasady."
       meta={shown.length === 0 ? "brak połączeń" : plPlural(shown.length, "połączona", "połączone", "połączonych")}
     >
-      {shown.length === 0 && <Row title="Nic nie jest połączone" description="Adres i kroki są niżej. Potem zapytasz Claude o wszystko, na co pozwolisz." />}
+      {shown.length === 0 && <Row title="Nic nie jest połączone" description={canConnect && "Adres i kroki są niżej. Potem zapytasz Claude o wszystko, na co pozwolisz."} />}
       {shown.map((app) => {
-        const { short, ...colors } = LOOK[app.name];
+        const { short, from, color, background } = LOOK[app.name];
         return (
           <div key={app.id} role="group" aria-label={app.name} className={`flex items-start gap-4 px-6 py-3.5 ${LINE}`}>
-            <RowIcon {...colors}>{short}</RowIcon>
+            <RowIcon color={color} background={background}>{short}</RowIcon>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="text-sm leading-5 font-medium">{app.name}</div>
               <div className={DETAIL}>
@@ -86,7 +88,7 @@ function Connected({ apps }: { apps: ConnectedApp[] }) {
               </div>
               {app.closed.length > 0 && <div className="text-[12.5px] leading-[17px] text-[#b45309]">Bez dostępu do danych o zdrowiu: {app.closed.join(", ")}. {app.needsConsent ? `Włącz zgodę w zakładce Konto, a potem rozłącz ${app.name} i połącz jeszcze raz.` : `Rozłącz ${app.name} i połącz jeszcze raz, żeby je udostępnić.`}</div>}
               <div className={DETAIL}>
-                {APPS[app.name].host} · połączono {app.since}
+                {from} · połączono {app.since}
               </div>
             </div>
             <Button
@@ -110,7 +112,7 @@ function Connected({ apps }: { apps: ConnectedApp[] }) {
           open={isOpen}
           onOpenChange={setIsOpen}
           title={`Rozłączyć ${asked.name}?`}
-          description={`${asked.name} od razu straci dostęp do ${APP_NAME}. To, co już przeczytał, zostaje w firmie ${APPS[asked.name].company}. Zrobione zmiany zostają i nadal możesz je cofnąć.`}
+          description={`${asked.name} od razu straci dostęp do ${APP_NAME}. To, co już przeczytał, zostaje ${LOOK[asked.name].keeper}. Zrobione zmiany zostają i nadal możesz je cofnąć.`}
           confirmLabel="Rozłącz"
           hasTrash={false}
           pending={pending}
@@ -209,12 +211,13 @@ function Limit({ plan, used, resetsOn }: Pick<Connections, "plan" | "used" | "re
   );
 }
 
-export function ConnectionsTab({ apps, address, changes, clock, ...limit }: Connections & { address: string; changes: ChangeView[]; clock: Pick<ChatClock, "timezone" | "today" | "clock"> }) {
+// address: null = only the desktop app can connect here
+export function ConnectionsTab({ apps, address, changes, clock, ...limit }: Connections & { address: string | null; changes: ChangeView[]; clock: Pick<ChatClock, "timezone" | "today" | "clock"> }) {
   return (
     <>
-      <Connected apps={apps} />
-      <Connect address={address} />
-      <Limit {...limit} />
+      <Connected apps={apps} canConnect={address !== null} />
+      {address && <Connect address={address} />}
+      {address && <Limit {...limit} />}
       <RecentChanges changes={changes} clock={clock} by="apps" />
     </>
   );

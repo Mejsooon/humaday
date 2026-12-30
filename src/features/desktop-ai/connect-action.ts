@@ -1,0 +1,57 @@
+"use server";
+
+import { unstable_rethrow } from "next/navigation";
+
+import type { ChangeModule, ReadModule } from "@/features/assistant/sources";
+import { connectModules, pickModules } from "@/features/mcp/consent";
+import type { ActionResult } from "@/lib/action-result";
+import { createClient } from "@/lib/supabase/server";
+import { PROGRAM_CLIENT_ID, PROGRAM_CONSENT_VERSION, PROGRAM_NAME } from "./consent";
+import { isDesktopAiFor } from "./switch";
+
+const FAILED = { ok: false, message: "Nie udało się połączyć. Spróbuj ponownie." } as const;
+const LIST_CHANGED = { ok: false, message: "Lista modułów się zmieniła. Odśwież stronę i zaznacz je jeszcze raz." } as const;
+const NOT_ADULT = { ok: false, message: "Potwierdź, że masz ukończone 18 lat." } as const;
+const ENDED = { ok: false, message: "Nie udało się połączyć, a poprzednia zgoda została zakończona. Spróbuj ponownie." } as const;
+
+// The consent to the conversation with the person's own AI in the desktop app. A new one ends the one before.
+export async function connectProgram(input: { read: ReadModule[]; change: ChangeModule[]; health: boolean; adult: boolean }): Promise<ActionResult> {
+  if (!input) return FAILED;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user || !isDesktopAiFor(user.id)) return FAILED;
+    const profile = await supabase.from("profiles").select("modules, health_consent, adult_confirmed_at").eq("user_id", user.id).maybeSingle();
+    if (!profile.data) return FAILED;
+    const picked = pickModules(connectModules(profile.data), input);
+    if (!picked) return LIST_CHANGED;
+    if (!profile.data.adult_confirmed_at) {
+      if (input.adult !== true) return NOT_ADULT;
+      const adult = await supabase.from("profiles").update({ adult_confirmed_at: new Date().toISOString() }).eq("user_id", user.id).select("user_id");
+      if (adult.error || adult.data.length === 0) return FAILED;
+    }
+
+    const before = await supabase.from("mcp_connections").update({ ended_at: new Date().toISOString() }).eq("client_id", PROGRAM_CLIENT_ID).eq("user_id", user.id).is("ended_at", null).select("id");
+    if (before.error) return FAILED;
+    const added = await supabase
+      .from("mcp_connections")
+      .insert({ client_id: PROGRAM_CLIENT_ID, client_name: PROGRAM_NAME, read_modules: picked.read, change_modules: picked.change, consent_version: PROGRAM_CONSENT_VERSION })
+      .select("id")
+      .single();
+    if (added.error) return before.data.length > 0 ? ENDED : FAILED;
+
+    // The AI only reads until a change is planned, so the starting categories have to exist before the first dictated expense
+    if (picked.read.includes("money")) {
+      const { error } = await supabase.rpc("ensure_money", { p_month: `${new Date().toISOString().slice(0, 7)}-01` });
+      if (error) console.error("Starting money categories not created", error.code);
+    }
+    return { ok: true, id: added.data.id };
+  } catch (error) {
+    // A closed account is sent to its own screen
+    unstable_rethrow(error);
+    console.error("Desktop AI connect", (error as Error)?.name);
+    return FAILED;
+  }
+}

@@ -63,6 +63,8 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           MCP_SECRET: ${{ secrets.MCP_SECRET }}
           MCP_ENABLED: ${{ secrets.MCP_ENABLED }}
+          # May be missing: then it is off. A deploy keeps a value that is left out, so it has to be said
+          DESKTOP_AI_ENABLED: ${{ secrets.DESKTOP_AI_ENABLED || '0' }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT: https://humaday.app
           WRANGLER_SEND_METRICS: "false"
@@ -71,7 +73,7 @@ jobs:
           # Derived, so it stays the same between deploys without one more secret to keep
           export RECOVERY_COOKIE_SECRET=$(printf 'recovery-cookie' | openssl dgst -sha256 -hmac "$SUPABASE_SECRET_KEY" -r | cut -d' ' -f1)
           trap 'rm -f secrets.json' EXIT
-          jq -n '$ENV | {SUPABASE_SECRET_KEY, RECOVERY_COOKIE_SECRET, CRON_SECRET, MCP_SECRET, MCP_ENABLED, VAPID_PRIVATE_KEY, VAPID_SUBJECT} | map_values(gsub("^\\s+|\\s+$"; ""))' > secrets.json
+          jq -n '$ENV | {SUPABASE_SECRET_KEY, RECOVERY_COOKIE_SECRET, CRON_SECRET, MCP_SECRET, MCP_ENABLED, DESKTOP_AI_ENABLED, VAPID_PRIVATE_KEY, VAPID_SUBJECT} | map_values(gsub("^\\s+|\\s+$"; "")) | with_entries(select(.value != ""))' > secrets.json
           # The routes are set in the dashboard, and a deploy leaves them alone. The schedule keeps the app awake.
           npx --yes wrangler@4.177.0 deploy --triggers "*/5 * * * *" --secrets-file secrets.json
       - name: The app answers

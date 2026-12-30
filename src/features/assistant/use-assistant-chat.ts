@@ -9,7 +9,7 @@ import { chosenModel } from "./chosen-model";
 import type { AssistantUsage, ConversationSummary } from "./load-conversations";
 import type { SourceKey } from "./sources";
 
-const idFromPath = (path: string) => /^\/rozmowy\/([^/]+)$/.exec(path)?.[1] ?? null;
+const idFromPath = (path: string, home: string) => (path.startsWith(`${home}/`) && /^[^/]+$/.exec(path.slice(home.length + 1))?.[0]) || null;
 
 // "missing" = no such conversation, null = it could not be read now
 async function fetchConversation(id: string): Promise<LoadedChat | "missing" | null> {
@@ -33,8 +33,16 @@ async function fetchList(): Promise<LoadedList | null> {
   }
 }
 
+// Not the router: the answer has to survive the new address
+export const windowAddress: ChatHost["address"] = {
+  read: () => window.location.pathname,
+  push: (path) => window.history.pushState(null, "", path),
+  replace: (path) => window.history.replaceState(null, "", path),
+};
+
 // routed: the address shows the open conversation
 const webHost = (refresh: () => void, routed: boolean): ChatHost => ({
+  home: "/rozmowy",
   ask: (question) => fetch("/api/rozmowy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...question, model: chosenModel() }) }),
   readConversation: fetchConversation,
   readList: fetchList,
@@ -42,18 +50,12 @@ const webHost = (refresh: () => void, routed: boolean): ChatHost => ({
   showError: (message) => void toast.error(message),
   showNote: (message) => void toast(message),
   refresh,
-  // Not the router: the answer has to survive the new address
-  address: routed
-    ? {
-        read: () => window.location.pathname,
-        push: (path) => window.history.pushState(null, "", path),
-        replace: (path) => window.history.replaceState(null, "", path),
-      }
-    : null,
+  address: routed ? windowAddress : null,
 });
 
 // The chat of one account: the list, the open conversation and at most one running answer. routed: needs the address
-// /rozmowy or /rozmowy/<id>; otherwise (the "Zapytaj" bubble) the address is neither read nor changed.
+// /rozmowy or /rozmowy/<id>; otherwise (the "Zapytaj" bubble) the address is neither read nor changed. makeHost: other
+// than the server of the old assistant, used once.
 export function useAssistantChat({
   conversations,
   usage,
@@ -61,6 +63,7 @@ export function useAssistantChat({
   allowed,
   routed = true,
   onChange,
+  makeHost = (refresh) => webHost(refresh, routed),
 }: {
   conversations: ConversationSummary[];
   usage: AssistantUsage;
@@ -69,11 +72,13 @@ export function useAssistantChat({
   allowed?: SourceKey[];
   routed?: boolean;
   onChange?: () => void;
+  makeHost?: (refresh: () => void) => ChatHost;
 }) {
   const path = usePathname();
-  const pathId = routed ? idFromPath(path) : null;
   const { refresh } = useRouter();
-  const [chat] = useState(() => createChat({ openId: pathId, entries: conversations, usage }, webHost(refresh, routed), today));
+  const [host] = useState(() => makeHost(refresh));
+  const pathId = routed ? idFromPath(path, host.home) : null;
+  const [chat] = useState(() => createChat({ openId: pathId, entries: conversations, usage }, host, today));
   const state = useSyncExternalStore(chat.subscribe, chat.getState, chat.getState);
 
   // Order matters: show() needs the visible screen and the current list

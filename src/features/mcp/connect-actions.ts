@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { mcpOrigin } from "./config";
 import { appAt } from "./connect-path";
 import { readConnectRequest } from "./connect-request";
-import { MCP_CONSENT_VERSION } from "./consent";
+import { MCP_CONSENT_VERSION, pickModules } from "./consent";
 
 export type ConnectResult = { ok: true; address: string } | { ok: false; message: string };
 const LIST_CHANGED = { ok: false, message: "Lista modułów się zmieniła. Odśwież stronę i zaznacz je jeszcze raz." } as const;
@@ -16,26 +16,19 @@ const EXPIRED = { ok: false, message: "Ta prośba o połączenie jest już niewa
 
 const failedAfter = (hadOne: boolean) => (hadOne ? ({ ok: false, message: "Nie udało się połączyć, a poprzednie połączenie zostało zakończone. Zacznij łączenie jeszcze raz w aplikacji." } as const) : FAILED);
 
-const isList = (value: unknown): value is string[] => Array.isArray(value) && value.length <= 8 && value.every((key) => typeof key === "string");
-
 // The browser sends only the id and the modules; who asks and where it goes back is read again from Supabase
 export async function approveConnection(input: { id: string; read: ReadModule[]; change: ReadModule[]; health: boolean }): Promise<ConnectResult> {
-  if (!input || !isList(input.read) || !isList(input.change)) return FAILED;
+  if (!input) return FAILED;
   if (!(await mcpOrigin({ headers: await headers() }))) return FAILED;
   try {
     const supabase = await createClient();
     const request = await readConnectRequest(supabase, input.id);
     if (request.kind !== "ask") return EXPIRED;
 
-    const open = request.modules.filter(({ closed }) => !closed).map(({ key }) => key);
-    const read = open.filter((key) => input.read.includes(key));
-    const change = read.filter((key) => input.change.includes(key));
-    // Something not on the screen any more, for example a module turned off in another tab
-    if (read.length === 0 || new Set(input.read).size !== read.length || new Set(input.change).size !== change.length)
-      return LIST_CHANGED;
-
-    // The form asks for it itself. Here only when the account got its health consent after the screen was opened.
-    if (input.health !== true && request.modules.some(({ key, health }) => health && read.includes(key))) return LIST_CHANGED;
+    // The form asks for the health consent itself, so it is missing only when the account got its own after the screen was opened
+    const picked = pickModules(request.modules, input);
+    if (!picked) return LIST_CHANGED;
+    const { read, change } = picked;
 
     // The connection comes first: the app calls the moment it is approved. A new consent ends the ones before.
     // By name: Claude registers as a new client each time it is added, so the old one would keep its modules.

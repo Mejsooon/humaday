@@ -13,6 +13,7 @@
     "src/features/assistant",
     "src/features/auth",
     "src/features/calendar",
+    "src/features/desktop-ai",
     "src/features/categories",
     "src/features/food",
     "src/features/habits",
