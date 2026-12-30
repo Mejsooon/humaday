@@ -39,7 +39,7 @@ async function addBridge(page: Page) {
         if (verb === "czytaj") return { ok: true, text: (await call("read", { module: "calendar" })).slice(0, 200) };
         if (verb !== "usuń") return { ok: true, text: "Jasne." };
         const line = (await call("read", { module: "calendar" })).split("\n").find((l) => l.startsWith("[") && l.includes(title));
-        return { ok: true, text: await call("change", { changes: [{ kind: "delete", id: /^\[(\w+)\]/.exec(line ?? "")?.[1] }] }) };
+        return { ok: true, text: await call("change", { changes: [{ kind: "delete_block", id: /^\[(\w+)\]/.exec(line ?? "")?.[1] }] }) };
       },
     };
     Object.assign(window, { rhytmDesktop: { platform: "win32", ai, onCommand: () => () => {}, getInfo: async () => ({ version: "0.8.0", startWithSystem: false }), secretCopied: async () => {}, clearSecret: async () => false, setStartWithSystem: async () => false } });
