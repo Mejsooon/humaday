@@ -18,13 +18,13 @@ const EMPTY_TEXT: Record<Course["status"], string> = {
   plan: "Nie masz planowanych kursów.",
   fin: "Jeszcze żaden kurs nie jest ukończony.",
 };
-const MENU_ITEM = "gap-2.5 rounded-lg px-2 py-1.5 text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
+const MENU_ITEM = "gap-2.5 rounded-lg text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
 const TH =
-  "h-10 border-b border-black/[.07] bg-[#fafafa] px-2 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-4";
-const TD = "h-12 border-t border-black/[.07] px-2 py-0 whitespace-nowrap group-first/k:border-t-0 first:pl-6 last:pr-4";
+  "h-12 border-b border-black/[.07] bg-[#fafafa] px-2 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-5";
+const TD = "h-[60px] border-t border-black/[.07] px-2 py-0 whitespace-nowrap group-first/k:border-t-0 first:pl-7 last:pr-5";
 // A narrow card: the tile shows the platform and the sheet the next lesson, and the buttons must fit
 const WIDE_ONLY = "@max-[700px]/courses:hidden";
-const BUTTON = "h-7 gap-1.5 border-black/10 bg-white px-2.5 text-[13px] hover:bg-[#f6f6f6] has-[>svg]:px-2.5";
+const BUTTON = "h-[38px] border-black/10 bg-white hover:bg-[#f6f6f6] has-[>svg]:px-3";
 
 function next(c: Course): string {
   if (c.status === "fin") return c.finishedOn ? formatDatePl(c.finishedOn) : "—";
@@ -70,13 +70,13 @@ export function CoursesTable({
 
   return (
     <section aria-labelledby="mk-t" className="@container/courses min-w-0 rounded-[12px] border border-black/[.07] bg-white shadow-xs">
-      <div className="flex min-h-14 items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5">
+      <div className="flex min-h-[60px] items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]">
         <h2 id="mk-t" className="kk-13 m-0 font-normal whitespace-nowrap">
           {":: 03 · "}
           <b>Moje kursy</b>
           {` · ${all}`}
         </h2>
-        <label className="flex h-8 w-[220px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
+        <label className="flex h-10 w-[220px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
           <Search aria-hidden="true" className="size-3.5 flex-none" />
           <input
             placeholder="Szukaj kursu"
@@ -89,13 +89,13 @@ export function CoursesTable({
       </div>
 
       <Tabs value={tab} onValueChange={(v) => onTab(v as Course["status"])} className="gap-0">
-        <div className="border-b border-black/[.07] px-6 py-3">
-          <TabsList aria-label="Status kursów" className="h-auto! justify-start gap-0.5 rounded-[9px] bg-[#f0f0f2]">
+        <div className="border-b border-black/[.07] px-7 py-4">
+          <TabsList aria-label="Status kursów" className="justify-start gap-0.5 rounded-[9px] bg-[#f0f0f2]">
             {STATUSES.map((s) => (
               <TabsTrigger
                 key={s}
                 value={s}
-                className="h-7 flex-none cursor-pointer rounded-[7px] border-0 px-2.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
+                className="h-[34px] flex-none cursor-pointer rounded-[7px] border-0 px-3.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
               >
                 {`${COURSE_STATUS[s]} `}
                 <span className="ml-0.5 font-mono text-xs text-muted-foreground">{data.courses.filter((c) => c.status === s).length}</span>
@@ -106,26 +106,26 @@ export function CoursesTable({
 
         <TabsContent value={tab}>
           {shown.length === 0 ? (
-            <div className="flex flex-col items-center gap-1.5 px-6 py-7 text-center">
+            <div className="flex flex-col items-center gap-1.5 px-7 py-7 text-center">
               <b>Nic tu nie ma</b>
               <span className="text-[13px] leading-[18px] text-[#52525b]">{query ? `Brak kursów pasujących do „${query}”.` : EMPTY_TEXT[tab]}</span>
               {all === 0 && (
-                <Button size="sm" variant="outline" className="mt-1 border-black/10 bg-white text-[13.5px]" onClick={onAdd}>
+                <Button size="sm" variant="outline" className="mt-1 border-black/10 bg-white px-3.5" onClick={onAdd}>
                   Dodaj kurs
                 </Button>
               )}
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[440px] table-fixed border-collapse text-sm">
+              <table className="w-full min-w-[460px] table-fixed border-collapse text-sm">
                 <thead>
                   <tr>
                     <th className={TH}>Nazwa</th>
-                    <th className={cn(TH, WIDE_ONLY, "w-[136px]")}>Platforma</th>
-                    <th className={cn(TH, "w-[220px]")}>Postęp</th>
-                    <th className={cn(TH, WIDE_ONLY, "w-[228px]")}>{tab === "fin" ? "Ukończony" : tab === "plan" ? "Start" : "Następna lekcja"}</th>
+                    <th className={cn(TH, WIDE_ONLY, "w-[136px] @max-[1040px]/courses:w-[112px]")}>Platforma</th>
+                    <th className={cn(TH, "w-[220px] @max-[1040px]/courses:w-[184px]")}>Postęp</th>
+                    <th className={cn(TH, WIDE_ONLY, "w-[228px] @max-[1040px]/courses:w-[176px]")}>{tab === "fin" ? "Ukończony" : tab === "plan" ? "Start" : "Następna lekcja"}</th>
                     <th className={cn(TH, "w-[80px]")}>Termin</th>
-                    <th className={cn(TH, "w-[138px]")}>
+                    <th className={cn(TH, "w-[158px]")}>
                       <span className="sr-only">Akcje</span>
                     </th>
                   </tr>
@@ -148,7 +148,7 @@ export function CoursesTable({
                           >
                             <span
                               aria-hidden="true"
-                              className="grid size-7 flex-none place-items-center rounded-md text-xs font-bold tracking-[-.02em] text-white"
+                              className="grid size-8 flex-none place-items-center rounded-md text-xs font-bold tracking-[-.02em] text-white"
                               style={{ background: PLATFORM_ICON[c.platform].color }}
                             >
                               {courseInitials(c)}
@@ -202,14 +202,14 @@ export function CoursesTable({
                             {/* modal={false}: "Otwórz kurs" and "Edytuj" open a dialog, and a modal menu would block the clicks under it */}
                             <DropdownMenu modal={false}>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon-sm" aria-label={`Akcje: ${c.title}`} className="size-7 flex-none rounded-md text-[#18181b]">
+                                <Button variant="ghost" size="icon-sm" aria-label={`Akcje: ${c.title}`} className="size-[38px] flex-none rounded-md text-[#18181b]">
                                   <Ellipsis aria-hidden="true" />
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent
                                 align="end"
                                 sideOffset={6}
-                                className="flex w-[210px] flex-col gap-0.5 rounded-[12px] border-[#e4e4e7] p-1.5 shadow-[0_16px_40px_rgba(16,24,40,.16)] data-[state=closed]:pointer-events-none data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
+                                className="flex w-[210px] flex-col gap-0.5 rounded-[12px] border-[#e4e4e7] p-2 shadow-[0_16px_40px_rgba(16,24,40,.16)] data-[state=closed]:pointer-events-none data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
                               >
                                 <DropdownMenuItem className={MENU_ITEM} onSelect={() => onOpen(c)}>
                                   Otwórz kurs
@@ -217,7 +217,7 @@ export function CoursesTable({
                                 <DropdownMenuItem className={MENU_ITEM} onSelect={() => onEdit(c)}>
                                   Edytuj
                                 </DropdownMenuItem>
-                                <DropdownMenuLabel className="px-2 pt-1.5 pb-0.5 text-xs leading-4 font-normal text-[#52525b]">Przenieś do</DropdownMenuLabel>
+                                <DropdownMenuLabel className="px-2.5 pt-1.5 pb-0.5 text-xs leading-4 font-normal text-[#52525b]">Przenieś do</DropdownMenuLabel>
                                 {(["active", "plan"] as const)
                                   .filter((s) => s !== c.status)
                                   .map((s) => (
@@ -225,7 +225,7 @@ export function CoursesTable({
                                       {COURSE_STATUS[s]}
                                     </DropdownMenuItem>
                                   ))}
-                                <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
+                                <DropdownMenuSeparator className="-mx-2 my-1 bg-[#f0f0f2]" />
                                 <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => onChange(c, { kind: "delete" })}>
                                   Usuń kurs
                                 </DropdownMenuItem>
@@ -243,7 +243,7 @@ export function CoursesTable({
         </TabsContent>
       </Tabs>
 
-      <p className="m-0 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground">
+      <p className="m-0 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground">
         {`${shown.length} z ${all} ${all === 1 ? "kursu" : "kursów"} · ${COURSE_STATUS[tab].toLowerCase()}${query ? ` · szukasz „${query}”` : ""}`}
       </p>
     </section>

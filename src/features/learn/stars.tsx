@@ -6,7 +6,11 @@ import { useId } from "react";
 
 import { cn } from "@/lib/utils";
 
-const FIELD = { sm: "size-4", md: "size-[18px]", lg: "size-8" };
+const FIELD = {
+  sm: "size-4 before:absolute before:inset-x-0 before:-inset-y-[7px]",
+  md: "size-[18px] before:absolute before:inset-x-0 before:-inset-y-[7px]",
+  lg: "size-10",
+};
 
 export function Stars({ value, onChange, label, size }: { value: number; onChange: (n: number) => void; label: string; size: keyof typeof FIELD }) {
   const name = useId();

@@ -47,18 +47,18 @@ const SORTS = {
 };
 
 const MENU =
-  "flex flex-col gap-0.5 rounded-[12px] border-[#e4e4e7] p-1.5 shadow-[0_16px_40px_rgba(16,24,40,.16)] data-[state=closed]:pointer-events-none data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!";
-const MENU_ITEM = "gap-2.5 rounded-lg px-2 py-1.5 text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
+  "flex flex-col gap-0.5 rounded-[12px] border-[#e4e4e7] p-2 shadow-[0_16px_40px_rgba(16,24,40,.16)] data-[state=closed]:pointer-events-none data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!";
+const MENU_ITEM = "gap-2.5 rounded-lg text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
 const TH =
-  "h-10 border-b border-black/[.07] bg-[#fafafa] px-2.5 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-4";
-const TD = "h-12 border-t border-black/[.07] px-2.5 py-0 whitespace-nowrap group-first/k:border-t-0 first:pl-6 last:pr-4";
+  "h-12 border-b border-black/[.07] bg-[#fafafa] px-2.5 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-5";
+const TD = "h-[60px] border-t border-black/[.07] px-2.5 py-0 whitespace-nowrap group-first/k:border-t-0 first:pl-7 last:pr-5";
 const NUMBER = "font-mono text-[12.5px] tabular-nums";
 
-export function StatusPill({ status }: { status: BookStatus }) {
+export function StatusPill({ status, className }: { status: BookStatus; className?: string }) {
   const { label, bg, fg } = BOOK_STATUS[status];
   return (
     <span
-      className="inline-flex h-5 items-center gap-1.5 rounded-[4px] px-[7px] font-mono text-xs font-medium tracking-[.02em] whitespace-nowrap"
+      className={cn("inline-flex h-5 items-center gap-1.5 rounded-[4px] px-[7px] font-mono text-xs font-medium tracking-[.02em] whitespace-nowrap", className)}
       style={{ background: bg, color: fg }}
     >
       <i aria-hidden="true" className="size-1.5 rounded-[2px] bg-current" />
@@ -85,7 +85,7 @@ function BookMenu({ b, actions, className }: { b: Book; actions: BookActions; cl
     // modal={false}: "Edytuj" and "Przeczytane" open a dialog, and a modal menu would block the clicks under it
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`Akcje: ${b.title}`} className={cn("flex-none rounded-md text-[#18181b]", className)}>
+        <Button variant="ghost" size="icon" aria-label={`Akcje: ${b.title}`} className={cn("flex-none rounded-md text-[#18181b]", className)}>
           <Ellipsis aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
@@ -110,7 +110,7 @@ function BookMenu({ b, actions, className }: { b: Book; actions: BookActions; cl
             {BOOK_STATUS[s].label}
           </DropdownMenuItem>
         ))}
-        <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
+        <DropdownMenuSeparator className="-mx-2 my-1 bg-[#f0f0f2]" />
         <DropdownMenuItem className={MENU_ITEM} onSelect={() => actions.onEdit(b)}>
           Edytuj
         </DropdownMenuItem>
@@ -136,14 +136,14 @@ const BookCard = memo(function BookCard({ b, added, actions }: ItemProps) {
         added ? "animate-[rh-rise_.4s_cubic-bezier(.16,1,.3,1)_both,rh-hl_1.6s_ease-out]" : "animate-[rh-rise_.4s_cubic-bezier(.16,1,.3,1)_both]",
       )}
     >
-      <div className="relative mb-2.5 transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] group-hover/bk:-translate-y-[3px]">
+      <div className="relative mb-3.5 transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] group-hover/bk:-translate-y-[3px]">
         <div className={cn("flex", b.status === "drop" && "opacity-60 grayscale-[.8]")}>
           <BookCover book={b} size="shelf" />
         </div>
         <BookMenu
           b={b}
           actions={actions}
-          className="absolute top-1.5 right-1.5 z-2 size-8 bg-white/92 opacity-0 transition-opacity duration-150 group-hover/bk:opacity-100 hover:bg-white focus-visible:opacity-100 aria-expanded:opacity-100"
+          className="absolute top-1.5 right-1.5 z-2 bg-white/92 opacity-0 transition-opacity duration-150 group-hover/bk:opacity-100 hover:bg-white focus-visible:opacity-100 aria-expanded:opacity-100"
         />
       </div>
       {b.status === "now" && (
@@ -155,8 +155,8 @@ const BookCard = memo(function BookCard({ b, added, actions }: ItemProps) {
         {b.title}
       </b>
       <span className="truncate text-xs leading-4 text-[#52525b]">{b.author || NO_AUTHOR}</span>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <StatusPill status={b.status} />
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <StatusPill status={b.status} className="px-1.5 tracking-[-.03em]" />
         {b.status === "read" && <Stars size="md" value={b.rating} onChange={(n) => actions.onRate(b, n)} label={`Ocena: ${b.title}`} />}
       </div>
     </article>
@@ -204,7 +204,7 @@ const TableRow = memo(function TableRow({ b, added, actions }: ItemProps) {
       <td className={cn(TD, NUMBER, "text-[#52525b]")}>
         {finishedOn(b) ? `${formatDatePl(finishedOn(b)).slice(0, 6)}${finishedOn(b).slice(2, 4)}` : "—"}
       </td>
-      <td className={cn(TD, "text-right")}>
+      <td className={cn(TD, "text-right last:pr-1.5")}>
         <BookMenu b={b} actions={actions} className="align-middle" />
       </td>
     </tr>
@@ -265,7 +265,7 @@ export function Library({
 
   return (
     <section aria-labelledby="lib-t" className="@container/library min-w-0 rounded-[12px] border border-black/[.07] bg-white shadow-xs">
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-black/[.07] px-6 py-2.5">
+      <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-black/[.07] px-7 py-[9px]">
         <h2 id="lib-t" className="kk-13 m-0 font-normal whitespace-nowrap">
           {":: 04 · "}
           <b>Biblioteka</b>
@@ -275,7 +275,7 @@ export function Library({
         <div className="flex items-center gap-2">
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="outline" className="border-black/10 bg-white text-[13.5px] hover:bg-[#f6f6f6] has-[>svg]:px-3">
+              <Button size="sm" variant="outline" className="border-black/10 bg-white hover:bg-[#f6f6f6] has-[>svg]:px-3.5">
                 <ArrowUpDown aria-hidden="true" className="size-3.5" />
                 {SORTS[sort].t}
               </Button>
@@ -297,10 +297,10 @@ export function Library({
             </DropdownMenuContent>
           </DropdownMenu>
           <ToggleGroup type="single" aria-label="Widok biblioteki" value={view} onValueChange={(v) => v && setView(v as typeof view)} className={SEG}>
-            <ToggleGroupItem value="shelf" className={cn(SEG_ITEM, "h-7 text-[13px]")}>
+            <ToggleGroupItem value="shelf" className={SEG_ITEM}>
               Półka
             </ToggleGroupItem>
-            <ToggleGroupItem value="table" className={cn(SEG_ITEM, "h-7 text-[13px]")}>
+            <ToggleGroupItem value="table" className={SEG_ITEM}>
               Tabela
             </ToggleGroupItem>
           </ToggleGroup>
@@ -308,20 +308,20 @@ export function Library({
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="gap-0">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-black/[.07] px-6 py-3 @min-[740px]/library:flex-nowrap">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-black/[.07] px-7 py-4 @min-[740px]/library:flex-nowrap">
           <TabsList aria-label="Status" className="h-auto! flex-none flex-wrap justify-start gap-0.5 rounded-[9px] bg-[#f0f0f2]">
             {TABS.map(([k, t]) => (
               <TabsTrigger
                 key={k}
                 value={k}
-                className="h-7 flex-none cursor-pointer rounded-[7px] border-0 px-[9px] py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
+                className="h-[34px] flex-none cursor-pointer rounded-[7px] border-0 px-3.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
               >
                 {`${t} `}
                 <span className="ml-0.5 font-mono text-xs text-muted-foreground">{k === "all" ? data.books.length : data.books.filter((b) => b.status === k).length}</span>
               </TabsTrigger>
             ))}
           </TabsList>
-          <label className="flex h-8 w-[170px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
+          <label className="flex h-10 w-[170px] min-w-0 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
             <Search aria-hidden="true" className="size-3.5 flex-none" />
             <input
               placeholder="Tytuł lub autor"
@@ -335,20 +335,20 @@ export function Library({
 
         <TabsContent value={tab}>
           {shown.length === 0 ? (
-            <div className="flex flex-col items-center gap-1.5 px-6 py-7 text-center">
+            <div className="flex flex-col items-center gap-1.5 px-7 py-7 text-center">
               <b>Brak książek</b>
               <span className="text-[13px] leading-[18px] text-[#52525b]">
                 {data.books.length === 0 ? "Dodaj pierwszą, a pojawi się tutaj." : "Zmień zakładkę albo wyszukiwanie."}
               </span>
               {data.books.length === 0 && (
-                <Button size="sm" variant="outline" className="mt-1 border-black/10 bg-white text-[13.5px]" onClick={onAdd}>
+                <Button size="sm" variant="outline" className="mt-1 border-black/10 bg-white has-[>svg]:px-3.5" onClick={onAdd}>
                   <Plus aria-hidden="true" className="size-3.5" />
                   Dodaj książkę
                 </Button>
               )}
             </div>
           ) : view === "shelf" ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-x-5 gap-y-6 px-6 pt-5 pb-6">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-x-[22px] gap-y-9 px-7 pt-7 pb-8 max-[1440px]:gap-x-4">
               {shown.map((b) => (
                 <BookCard key={b.id} b={b} added={b.id === addedId} actions={actions} />
               ))}
@@ -379,7 +379,7 @@ export function Library({
         </TabsContent>
       </Tabs>
 
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 border-t border-black/[.07] px-6 font-mono text-xs leading-5 text-muted-foreground">
+      <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-3 border-t border-black/[.07] px-7 font-mono text-xs leading-5 text-muted-foreground">
         <span>{`widoczne ${shown.length} z ${data.books.length} · ${thousands(shown.reduce((a, b) => a + (b.pages ?? 0), 0))} str.`}</span>
         <span>ocena gwiazdkami tylko dla przeczytanych</span>
       </div>

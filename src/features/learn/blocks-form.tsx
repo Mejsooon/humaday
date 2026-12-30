@@ -62,7 +62,7 @@ export function BlocksForm({
   const badTime = tried && !validTime(value);
 
   return (
-    <div className="flex flex-none flex-col gap-3 rounded-[8px] border border-black/[.07] p-3.5">
+    <div className="flex flex-none flex-col gap-3.5 rounded-[8px] border border-black/[.07] p-[18px]">
       <div className={FLD}>
         <span className={LABEL}>Dni</span>
         <ToggleGroup
@@ -72,10 +72,10 @@ export function BlocksForm({
           aria-describedby={noDays ? `${DAYS_ID}-error` : undefined}
           value={value.days.map(String)}
           onValueChange={(v) => onChange({ ...value, days: v.map(Number).sort((a, b) => a - b) })}
-          spacing={1.5}
+          spacing={2}
         >
           {(weekStart === "sun" ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]).map((d) => (
-            <ToggleGroupItem key={d} value={String(d)} aria-label={WEEKDAYS[d].toLowerCase()} className={cn(DIALOG_CHIP, "w-10 px-0")}>
+            <ToggleGroupItem key={d} value={String(d)} aria-label={WEEKDAYS[d].toLowerCase()} className={cn(DIALOG_CHIP, "w-11 px-0")}>
               {capitalize(WEEKDAYS_SHORT[d])}
             </ToggleGroupItem>
           ))}
@@ -111,7 +111,7 @@ export function BlocksForm({
             aria-label="Długość bloku"
             value={String(value.durationMin)}
             onValueChange={(v) => v && onChange({ ...value, durationMin: Number(v) })}
-            spacing={1.5}
+            spacing={2}
             className="flex-wrap"
           >
             {BLOCK_MINUTES.map((n) => (
@@ -129,7 +129,7 @@ export function BlocksForm({
       )}
 
       {plan && (
-        <div aria-live="polite" className="flex flex-col gap-3">
+        <div aria-live="polite" className="flex flex-col gap-3.5">
           <p className="m-0 text-[13px] leading-5 font-medium">
             {`${capitalize(planLabel(plan, clock))}–${time(plan.startMin + plan.durationMin)} · ${weekly} tygodniowo · ${
               starts === "now" ? `od ${formatDatePl(firstPlanDay(plan, today, nowMin)).slice(0, 5)}` : "od startu kursu"

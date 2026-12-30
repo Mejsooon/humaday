@@ -26,7 +26,7 @@ export function Challenge({ data, onGoal }: { data: LearnData; onGoal: (n: numbe
 
   return (
     <section aria-labelledby="bh-t" className="rounded-[12px] border border-black/[.07] bg-white shadow-xs">
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-black/[.07] px-6 py-2.5">
+      <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-black/[.07] px-7 py-[9px]">
         <h2 id="bh-t" className="kk-13 m-0 font-normal whitespace-nowrap">
           {":: 02 · "}
           <b>{`Wyzwanie ${year}`}</b>
@@ -38,11 +38,11 @@ export function Challenge({ data, onGoal }: { data: LearnData; onGoal: (n: numbe
         </h2>
         <span role="group" aria-label="Cel na rok" className="inline-flex items-center gap-2.5">
           <span className="kk-13 whitespace-nowrap">Cel na rok</span>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <Button variant="outline" aria-label="Zmniejsz cel" disabled={goal <= 1} onClick={() => onGoal(goal - 1)} className={GOAL_STEP}>
               −
             </Button>
-            <b aria-live="polite" className="min-w-7 text-center font-mono text-sm font-medium tabular-nums">
+            <b aria-live="polite" className="min-w-8 text-center font-mono text-sm font-medium tabular-nums">
               {goal}
             </b>
             {/* An imported goal may be above 60; the button does not raise it further */}
@@ -53,7 +53,7 @@ export function Challenge({ data, onGoal }: { data: LearnData; onGoal: (n: numbe
         </span>
       </div>
 
-      <div className="flex items-center justify-between gap-3 px-6 pt-4">
+      <div className="flex items-center justify-between gap-3 px-7 pt-[22px]">
         <span className="truncate text-[13px] leading-[18px] text-[#52525b]">
           {done
             ? "Możesz podnieść poprzeczkę na przyszły rok."
@@ -61,7 +61,7 @@ export function Challenge({ data, onGoal }: { data: LearnData; onGoal: (n: numbe
         </span>
         <span
           className={cn(
-            "inline-flex h-6 flex-none items-center rounded-md border px-2 font-mono text-xs font-medium whitespace-nowrap transition-colors duration-300",
+            "inline-flex h-7 flex-none items-center rounded-md border px-2.5 font-mono text-xs font-medium whitespace-nowrap transition-colors duration-300",
             done
               ? "border-[#1d3527] bg-[#1d3527] text-[#f6e7a6]"
               : missing > 0
@@ -75,13 +75,13 @@ export function Challenge({ data, onGoal }: { data: LearnData; onGoal: (n: numbe
 
       <TooltipProvider>
         {/* Above 24 slots the spines would be too narrow: the shelf scrolls inside the card */}
-        <div className={cn("px-6 pt-[34px] pb-1.5", slots > 24 && "overflow-x-auto")}>
+        <div className={cn("px-7 pt-[38px] pb-1.5", slots > 24 && "overflow-x-auto")}>
           <div
             role="group"
             aria-label={`Półka ${year}`}
-            className="relative flex h-[150px] items-end gap-1.5 px-1.5"
+            className="relative flex h-[150px] items-end gap-2 px-1.5"
             // With a small goal a spine does not get wider than a book
-            style={{ maxWidth: slots * 110, minWidth: slots > 24 ? slots * 31 : undefined }}
+            style={{ maxWidth: slots * 110, minWidth: slots > 24 ? slots * 33 : undefined }}
           >
             {Array.from({ length: slots }, (_, i) => {
               const b = read.at(i);
@@ -160,13 +160,13 @@ export function Challenge({ data, onGoal }: { data: LearnData; onGoal: (n: numbe
         </div>
       </TooltipProvider>
 
-      <ol aria-label="Przeczytane w miesiącach" className="m-0 grid list-none grid-cols-12 gap-1.5 px-6 pt-[18px] pb-5">
+      <ol aria-label="Przeczytane w miesiącach" className="m-0 grid list-none grid-cols-12 gap-2 px-7 pt-6 pb-7">
         {months.map((books, m) => (
           <li
             key={m}
             title={`${MONTHS[m]}: ${books.map((b) => b.title).join(", ") || (m > current ? "przed Tobą" : "nic nie skończone")}`}
             className={cn(
-              "flex flex-col items-center gap-0.5 rounded-md border border-black/[.07] bg-[#fcfcfb] pt-1.5 pb-[5px]",
+              "flex flex-col items-center gap-0.5 rounded-md border border-black/[.07] bg-[#fcfcfb] pt-[11px] pb-2.5",
               m === current && "border-[#cfe3d5] bg-[#eef5f0]",
               m > current && "border-dashed bg-transparent",
             )}
