@@ -37,7 +37,7 @@ export function ProjectsBoard({
   }
 
   return (
-    <div className="grid grid-cols-4 items-start gap-3 px-6 py-4">
+    <div className="grid grid-cols-4 gap-4 px-7 py-6">
       {(Object.keys(COLUMNS) as ProjectStatus[]).map((status) => {
         const cards = projects.filter((p) => p.status === status);
         return (
@@ -57,11 +57,11 @@ export function ProjectsBoard({
               if (p && p.status !== status) onDrop(p, status);
             }}
             className={cn(
-              "flex min-h-[380px] min-w-0 flex-col gap-2 rounded-[8px] border border-dashed border-transparent bg-[#f6f6f5] p-2 transition-colors duration-150",
+              "flex min-h-[380px] min-w-0 flex-col gap-3 rounded-[8px] border border-dashed border-transparent bg-[#f6f6f5] p-3 transition-colors duration-150",
               over === status && "border-[#93bb9e] bg-[#ecf5ee]",
             )}
           >
-            <header className="flex h-7 items-center gap-2 px-1 text-[13px]">
+            <header className="flex h-8 items-center gap-2 px-1 text-[13px]">
               <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: COLUMNS[status].color }} />
               <b className="truncate font-semibold">{COLUMNS[status].label}</b>
               <span className="font-mono text-xs text-muted-foreground">{cards.length}</span>
@@ -82,13 +82,13 @@ export function ProjectsBoard({
                   }}
                   onDragEnd={endDrag}
                   className={cn(
-                    "flex min-w-0 cursor-grab animate-[rh-rise_.35s_cubic-bezier(.16,1,.3,1)_backwards] flex-col gap-2 rounded-[8px] border border-black/[.07] bg-white px-3 py-2.5 shadow-xs hover:shadow-[0_4px_12px_rgba(0,0,0,.07)]",
+                    "flex min-w-0 cursor-grab animate-[rh-rise_.35s_cubic-bezier(.16,1,.3,1)_backwards] flex-col gap-3 rounded-[8px] border border-black/[.07] bg-white px-4 py-3.5 shadow-xs hover:shadow-[0_4px_12px_rgba(0,0,0,.07)]",
                     draggedId === p.id && "opacity-40",
                   )}
                 >
-                  <div className="-mr-1.5 flex h-6 items-center justify-between gap-1.5">
+                  <div className="-mr-1.5 flex h-8 items-center justify-between gap-1.5">
                     <span className="truncate font-mono text-xs tracking-[.06em] text-muted-foreground uppercase">{data.areas.find((a) => a.id === p.areaId)?.name}</span>
-                    <ProjectMenu p={p} onChange={onChange} className="size-6 [&_svg]:size-3.5!" />
+                    <ProjectMenu p={p} onChange={onChange} className="size-8 [&_svg]:size-3.5!" />
                   </div>
                   {/* The link is draggable by itself and would take the dragging away from the card */}
                   <Link
@@ -108,7 +108,7 @@ export function ProjectsBoard({
                     </span>
                     <span className="ml-auto">{due ? dm(due) : "bez terminu"}</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2.5">
                     <Progress aria-hidden="true" value={c.total ? Math.round((c.done / c.total) * 100) : 0} className={BAR} />
                     <span className="font-mono text-xs leading-5 text-[#52525b] tabular-nums">{`${c.done}/${c.total}`}</span>
                   </div>
@@ -116,7 +116,7 @@ export function ProjectsBoard({
               );
             })}
             {cards.length === 0 && (
-              <div className="grid h-16 place-items-center rounded-[8px] border border-dashed border-black/[.12] text-center text-xs text-muted-foreground">Przeciągnij tutaj</div>
+              <div className="grid h-20 place-items-center rounded-[8px] border border-dashed border-black/[.12] text-center text-xs text-muted-foreground">Przeciągnij tutaj</div>
             )}
           </section>
         );

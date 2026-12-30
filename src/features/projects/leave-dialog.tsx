@@ -26,7 +26,7 @@ function Choice({ label, value, onChange, options }: { label: string; value: boo
   return (
     <div className={cn(FLD, "flex-none")}>
       <span className={LABEL}>{label}</span>
-      <RadioGroup aria-label={label} value={String(value)} onValueChange={(v) => onChange(v === "true")} className="flex flex-col gap-2">
+      <RadioGroup aria-label={label} value={String(value)} onValueChange={(v) => onChange(v === "true")} className="flex flex-col gap-2.5">
         {options.map((o) => (
           <label key={o.t} className={cn(OPT, "has-data-[state=checked]:bg-[#f6faf7]")}>
             <RadioGroupItem value={String(o.v)} className={RD} />
@@ -69,7 +69,7 @@ export function LeaveDialog({
     <SportDialog
       title={t.title(p.title)}
       description={mode === "done" && q.open > 0 ? `Zostało ${plPlural(q.open, "otwarte zadanie", "otwarte zadania", "otwartych zadań")} z ${total}.` : t.description}
-      className="w-[min(460px,calc(100vw-32px))]"
+      className="w-[min(500px,calc(100vw-32px))]"
       pending={false}
       onClose={onCancel}
       actions={

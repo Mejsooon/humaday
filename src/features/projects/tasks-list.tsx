@@ -8,8 +8,8 @@ import { blockLabel } from "./blocks-model";
 import { dm, type Milestone, type Project, type Task, type TaskStatus } from "./model";
 import { PRIORITY, TASK_STATUS, TaskCheck, TaskDue, TaskMenu, TaskName, byDue, type TaskHandlers } from "./tasks-board";
 
-const TH = "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-6";
-const TD = "h-11 border-t border-black/[.07] px-3 py-0 whitespace-nowrap first:pl-6 last:pr-6";
+const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-5";
+const TD = "h-[54px] border-t border-black/[.07] px-3 py-0 whitespace-nowrap first:pl-7 last:pr-5";
 const ORDER: Record<TaskStatus, number> = { doing: 0, todo: 1, done: 2 };
 const BADGE: Record<TaskStatus, string> = { todo: "bg-[#f4f4f5] text-[#52525b]", doing: "bg-[#eef2fd] text-[#2643a8]", done: "bg-[#ecf5ee] text-[#2f5239]" };
 
@@ -28,7 +28,7 @@ export function TasksList({
     ...(milestone ? [milestone] : p.milestones).map((m) => ({ id: m.id, name: m.name, dates: ` · ${dm(m.from)}–${dm(m.to)}`, tasks: p.tasks.filter((t) => t.milestoneId === m.id) })),
     ...(!milestone && withoutMilestone.length > 0 ? [{ id: "none", name: "Bez kamienia", dates: "", tasks: withoutMilestone }] : []),
   ];
-  if (groups.length === 0) return <p className="m-0 px-6 py-7 text-center text-[13px] leading-[18px] text-[#52525b]">Projekt nie ma jeszcze zadań.</p>;
+  if (groups.length === 0) return <p className="m-0 px-7 py-7 text-center text-[13px] leading-[18px] text-[#52525b]">Projekt nie ma jeszcze zadań.</p>;
 
   return (
     <div className="overflow-x-auto">
@@ -40,7 +40,7 @@ export function TasksList({
                 {n}
               </th>
             ))}
-            <th scope="col" className={cn(TH, "w-11")}>
+            <th scope="col" className={cn(TH, "w-15")}>
               <span className="sr-only">Akcje</span>
             </th>
           </tr>
@@ -52,7 +52,7 @@ export function TasksList({
                 <th
                   scope="rowgroup"
                   colSpan={6}
-                  className={cn("h-9 bg-[#fafafa] px-6 text-left font-mono text-xs font-normal tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase", i > 0 && "border-t border-black/[.07]")}
+                  className={cn("h-11 bg-[#fafafa] px-7 text-left font-mono text-xs font-normal tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase", i > 0 && "border-t border-black/[.07]")}
                 >
                   <b className="font-medium text-[#18181b]">{g.name}</b>
                   {` · ${g.tasks.filter((t) => t.status === "done").length}/${g.tasks.length}${g.dates}`}
@@ -66,9 +66,9 @@ export function TasksList({
                     <tr key={t.id} className="hover:bg-[#fcfcfb]">
                       {/* max-w-0: a long name is truncated instead of pushing the menu out of the table */}
                       <td className={cn(TD, "w-[26%] max-w-0")}>
-                        <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex min-w-0 items-center gap-3.5">
                           <TaskCheck task={t} onStatus={actions.onStatus} />
-                          <TaskName task={t} skipped={skipped} onOpen={actions.onOpen} />
+                          <TaskName task={t} skipped={skipped} onOpen={actions.onOpen} className="h-8" />
                         </span>
                       </td>
                       <td className={TD}>
@@ -94,7 +94,7 @@ export function TasksList({
                         )}
                       </td>
                       <td className={cn(TD, "text-right")}>
-                        <TaskMenu task={t} {...actions} className="size-7" />
+                        <TaskMenu task={t} {...actions} />
                       </td>
                     </tr>
                   );

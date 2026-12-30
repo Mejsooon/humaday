@@ -14,7 +14,7 @@ import { deleteArea, saveArea, undoDeleteArea } from "./area-actions";
 import { AreaForm, LABEL } from "./area-field";
 import type { Area, ProjectsData } from "./model";
 
-const ICON = "size-7 rounded-md text-muted-foreground hover:bg-[#f4f4f5]";
+const ICON = "rounded-md text-muted-foreground hover:bg-[#f4f4f5]";
 const projectsLabel = (n: number) => plPlural(n, "projekt", "projekty", "projektów");
 
 export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: () => void }) {
@@ -74,7 +74,7 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
 
   return (
     <SportDialog
-      narrow
+      className="w-[min(500px,calc(100vw-32px))]"
       title={moving ? `Usunąć „${moving.area.name}”?` : "Obszary"}
       description={moving ? `Ma ${projectsLabel(n)}. Wybierz, dokąd ${n === 1 ? "go" : "je"} przenieść.` : "Każdy projekt ma jeden obszar. Puste nie pokazują się w filtrze."}
       pending={pending}
@@ -113,7 +113,7 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
             aria-label="Przenieś do"
             value={moving.to}
             onValueChange={(to) => to && setMoving({ ...moving, to })}
-            spacing={1.5}
+            spacing={2}
             className="w-full flex-wrap"
           >
             {others.map((a) => (
@@ -135,7 +135,7 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
                       <AreaForm areas={data.areas} area={a} onSaved={handleSaved} onCancel={close} />
                     </div>
                   ) : (
-                    <div className="flex min-h-11 items-center gap-2.5">
+                    <div className="flex min-h-13 items-center gap-2.5">
                       <b className="min-w-0 flex-1 truncate text-sm font-medium" title={a.name}>
                         {a.name}
                       </b>
@@ -177,7 +177,7 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
             <Button
               size="sm"
               variant="outline"
-              className="flex-none self-start border-black/10 bg-white text-[13.5px] has-[>svg]:px-3"
+              className="flex-none self-start border-black/10 bg-white has-[>svg]:px-3.5"
               autoFocus={closedForm === "new"}
               onClick={() => open("new")}
             >
