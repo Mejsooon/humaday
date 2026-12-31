@@ -9,6 +9,7 @@ import { useBlockSaves } from "@/features/calendar/block-saves";
 import { expandOccurrences } from "@/features/calendar/occurrences";
 import { HABITS_SCOPE } from "@/features/habits/habit-saves";
 import type { HabitsPageData } from "@/features/habits/load-habits";
+import { archivedSince } from "@/features/habits/model";
 import { applyChange, saveDay, toChecks, type DayValue, type DayQueue } from "@/features/habits/use-habits-store";
 import type { ActionResult } from "@/lib/action-result";
 import { useSaves } from "@/lib/saves";
@@ -31,7 +32,7 @@ type State = {
 type HabitsPart = Pick<HabitsPageData, "today" | "habits" | "checks" | "progress" | "sleepLogs" | "todayCount">;
 function applyHabitSave(d: TodayData, { change }: { change: unknown }): TodayData {
   const checks = [...d.checks].flatMap(([habitId, dates]) => [...dates].map((date) => ({ habitId, date })));
-  const part: HabitsPart = { today: d.today, habits: d.habits, checks, progress: d.progress ?? [], sleepLogs: d.sleepLogs, todayCount: 0 };
+  const part: HabitsPart = { today: d.today, habits: d.habits, checks, progress: d.progress ?? [], sleepLogs: d.sleepLogs, todayCount: d.habits.filter((h) => h.showOnToday && archivedSince(h, d.today) === null).length };
   const next = (change as (data: HabitsPart) => HabitsPart)(part);
   return { ...d, habits: next.habits, checks: toChecks(next.checks), progress: next.progress, sleepLogs: next.sleepLogs };
 }
@@ -119,8 +120,9 @@ export function useTodayStore(initial: TodayData) {
     [],
   );
 
-  const own = current.pending.reduce((d, o) => o.change(d), current.base);
-  const merged = useSaves(HABITS_SCOPE, initial, useBlockSaves(initial, own), applyHabitSave);
+  // A click on this screen is newer than what the Habits screens are still saving
+  const own = current.pending.reduce((d, o) => o.change(d), useSaves(HABITS_SCOPE, initial, current.base, applyHabitSave));
+  const merged = useBlockSaves(initial, own);
   const { blocks, exceptions, range } = merged;
   const blocksChanged = blocks !== initial.blocks || exceptions !== initial.exceptions;
   const changedOccurrences = useMemo(() => (blocksChanged ? expandOccurrences(blocks, exceptions, range.from, range.to) : null), [blocksChanged, blocks, exceptions, range]);

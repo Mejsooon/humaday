@@ -194,6 +194,20 @@ describe("missed workout", () => {
     await act(async () => finish({ ok: true, id: "s9", before: null }));
     expect(m.restoreToPlan).toHaveBeenCalledWith("s9");
   });
+
+  it("a newer change takes \"Cofnij\" away from the older one", async () => {
+    let finish: (r: unknown) => void = () => {};
+    m.markMissed.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    m.restoreToPlan.mockReturnValueOnce(new Promise(() => {}));
+    renderView();
+    await userEvent.click(tile(/^Push, czw\. 19\.11/));
+    await userEvent.click(screen.getByRole("button", { name: "Pomiń" }));
+    await userEvent.click(tile(/^Push, czw\. 19\.11, niezrobiony/));
+    await userEvent.click(screen.getByRole("button", { name: "Przywróć do planu" }));
+    await act(async () => finish({ ok: true, id: "s9", before: null }));
+    expect(m.toast).toHaveBeenLastCalledWith("Pominięto „Push” · czw. 19.11", expect.objectContaining({ action: undefined }));
+  });
+
   it("a past template day without a log asks about a move or a result and creates no log on its own", async () => {
     const data = weekData();
     const push = data.items.find((i) => i.sessionId === null)!;

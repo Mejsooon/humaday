@@ -146,7 +146,7 @@ async function run(key: string, queue: Save[]) {
         s.end();
         s.finish(false);
       });
-      toast.error(message);
+      if (!showLimit(result)) toast.error(message);
       continue;
     }
     // Otherwise the later changes counted on this one, so they wait for "Ponów" together and in order: an

@@ -135,12 +135,12 @@ export const saveFinishedBook = (book: Book, i: Parameters<typeof finishBook>[1]
 export const saveBookGenre = (book: Book, genreId: string | null) => void saveBookFields(book, { ...book, genreId }, () => patchBook(book.id, { genreId }));
 
 export const moveBook = (book: Book, status: Book["status"]) =>
-  void once(book.id, () =>
+  void once(`${book.id}|${status}`, () =>
     saveBookFields(book, { ...book, status }, () => patchBook(book.id, { status }), `„${book.title}” → ${BOOK_STATUS[status].label}`),
   );
 
 export const trashBook = (book: Book) =>
-  void once(book.id, () =>
+  void once(`${book.id}|trash`, () =>
     save({
       scope,
       key: book.id,

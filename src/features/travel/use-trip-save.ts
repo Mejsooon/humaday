@@ -104,8 +104,8 @@ export function applyBooking(d: TripData, input: BookingInput): TripData {
 export const useTripData = (server: unknown, trips: TripData[]) => useSaves<TripData[]>(SCOPE, server, trips);
 
 // One change of a trip. All of them share the key of the trip, because undo restores the whole trip (`before`). message
-// null = no toast and no undo.
-export function saveTripChange(before: TripData, patch: (d: TripData) => TripData, send: () => Promise<TripResult>, message: string | null, creates = false): Promise<boolean> {
+// null = no toast and no undo. A refused addition must not take the other changes of the trip with it, so none `creates`.
+export function saveTripChange(before: TripData, patch: (d: TripData) => TripData, send: () => Promise<TripResult>, message: string | null): Promise<boolean> {
   const { id } = before.trip;
   const toastId = nextTripToast();
   const change = (next: (d: TripData) => TripData) => (trips: TripData[]) => trips.map((t) => (t.trip.id === id ? next(t) : t));
@@ -113,7 +113,6 @@ export function saveTripChange(before: TripData, patch: (d: TripData) => TripDat
   return save({
     scope: SCOPE,
     key: id,
-    creates,
     change: change(patch),
     send: () => {
       tries++;
@@ -139,11 +138,11 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
   // The running action: a second click on the same thing is dropped
   const lastAction = useRef("");
 
-  function run(action: unknown[], patch: (d: TripData) => TripData, send: () => Promise<TripResult>, message: string | null, creates = false) {
+  function run(action: unknown[], patch: (d: TripData) => TripData, send: () => Promise<TripResult>, message: string | null) {
     const actionKey = JSON.stringify(action);
     if (lastAction.current === actionKey) return;
     lastAction.current = actionKey;
-    void saveTripChange(data, patch, send, message, creates).then(() => {
+    void saveTripChange(data, patch, send, message).then(() => {
       if (lastAction.current === actionKey) lastAction.current = "";
     });
   }
@@ -168,7 +167,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
       run(["point", input, pay], (before) => {
         const d = pay === undefined ? before : withPointPayment(before, input, pay);
         return d.points.some((p) => p.id === input.id) ? { ...d, points: d.points.map((p) => (p.id === input.id ? { ...p, ...input, travel: samePlace(p, input) ? p.travel : null } : p)) } : { ...d, points: [...d.points, { ...input, createdAt: new Date().toISOString() }] };
-      }, () => savePoint(id, input, pay), message, !data.points.some((p) => p.id === input.id)),
+      }, () => savePoint(id, input, pay), message),
     payPoint: (point: Pick<TripPoint, "id" | "title">, pay: PointPayInput | null, message: string | null) =>
       run(["pay point", point.id, pay], (d) => withPointPayment(d, point, pay), () => payPoint(id, point.id, pay), message),
     deletePoint: (pointId: string, keep: boolean, message: string | null) =>
@@ -184,7 +183,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
       run(["travel", pointIds, travel], (d) => ({ ...d, points: d.points.map((p) => (pointIds.includes(p.id) ? { ...p, travel } : p)) }), () => setTravel(id, pointIds, travel), message),
 
     saveBooking: (input: BookingInput, message: string | null) =>
-      run(["booking", input], (d) => applyBooking(d, input), () => saveBooking(id, input), message, !data.bookings.some((b) => b.id === input.id)),
+      run(["booking", input], (d) => applyBooking(d, input), () => saveBooking(id, input), message),
     deleteBooking: (bookingId: string, keep: boolean, message: string | null) =>
       run(["booking-", bookingId, keep], (d) => ({
         ...d,
@@ -213,7 +212,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
       run(["expense", input], (d) => ({
         ...d,
         payments: [...d.payments, withCreatedAt({ id: input.id, bookingId: null, amount: input.amount, date: input.date ?? page.today, description: input.description })],
-      }), () => addTripExpense(id, input), message, true),
+      }), () => addTripExpense(id, input), message),
     deleteExpense: (paymentId: string, message: string | null) =>
       run(["expense-", paymentId], (d) => ({ ...d, payments: d.payments.filter((p) => p.id !== paymentId) }), () => deleteTripExpense(id, paymentId), message),
 
@@ -221,7 +220,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
       run(["item", itemId, done], (d) => ({ ...d, items: d.items.map((i) => (i.id === itemId ? { ...i, done } : i)) }), () => toggleItem(id, itemId, done), message),
     addItem: (grp: PackGroup, title: string, message: string | null = null) => {
       const item = { id: crypto.randomUUID(), grp, title: title.trim() };
-      run(["item+", grp, title], (d) => ({ ...d, items: [...d.items, { ...item, done: false, fromTemplate: false, position: 2000 }] }), () => addItem(id, item), message, true);
+      run(["item+", grp, title], (d) => ({ ...d, items: [...d.items, { ...item, done: false, fromTemplate: false, position: 2000 }] }), () => addItem(id, item), message);
     },
     uncheckItems: (message: string | null) => run(["uncheck"], (d) => ({ ...d, items: d.items.map((i) => ({ ...i, done: false })) }), () => uncheckItems(id), message),
     markPackingSeen: () => run(["seen"], (d) => ({ ...d, trip: { ...d.trip, packingSeen: true } }), () => markPackingSeen(id), null),

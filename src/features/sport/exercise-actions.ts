@@ -172,7 +172,10 @@ export async function deleteExercise(id: string): Promise<ActionResult> {
   ]);
   if (exercise.error || sets.error || items.error) return { ok: false, message: SAVE_ERROR };
   // Already gone, for example when the answer of the first try was lost
-  if (!exercise.data) return { ok: true };
+  if (!exercise.data) {
+    refreshApp();
+    return { ok: true };
+  }
   if (isLibrary(exercise.data)) return { ok: false, message: "Gotowe ćwiczenie możesz tylko ukryć." };
   if (sets.data?.length || items.data?.length) return { ok: false, message: "To ćwiczenie jest w treningu albo szablonie, więc możesz je tylko ukryć." };
 

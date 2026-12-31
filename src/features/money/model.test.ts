@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Kpi } from "@/components/kpi-row";
-import { formatMoney, monthKpis, monthStats, parseAmount, subsKpis, type MoneyData } from "./model";
+import { changeExpense, formatMoney, monthKpis, monthStats, parseAmount, subsKpis, type MoneyData } from "./model";
 import { readSubscriptions } from "./subscriptions";
 import { FIELDS, moneyData, monthData, octoberData, SUB_ROWS, TIME_ZONE } from "./test-data";
 
@@ -19,6 +19,16 @@ describe("amounts", () => {
   it("parseAmount", () => {
     expect(["1 234,5", "1 234,56", "-12.50", "−3", "0", "19,99"].map(parseAmount)).toEqual([123450, 123456, -1250, -300, 0, 1999]);
     expect(["1e3", "", "1,234", "abc", "-", "1.234,56"].map(parseAmount)).toEqual([null, null, null, null, null, null]);
+    // More than the database takes
+    expect(["9999999,99", "10000000"].map(parseAmount)).toEqual([999_999_999, null]);
+  });
+
+  it("changeExpense: data that already has the change does not count it again", () => {
+    const d = monthData();
+    const expense = d.expenses.find((e) => e.categoryId)!;
+    const removed = changeExpense(d, expense, null);
+    expect(removed.counts[expense.categoryId!]).toBe(d.counts[expense.categoryId!] - 1);
+    expect(changeExpense(removed, expense, null).counts).toEqual(removed.counts);
   });
 });
 

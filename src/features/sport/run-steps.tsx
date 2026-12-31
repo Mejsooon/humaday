@@ -16,7 +16,8 @@ import { DISTANCE_ERROR, formatDuration, formatPace, hhmm, isRunKm, parseDuratio
 import { KINDS, PaceBadge } from "./run-dialog";
 import { runInputSchema } from "./schemas";
 import { FERR, FLD, LBL, INPUT } from "./sport-dialog";
-import { addRun, inputError } from "./sport-saves";
+import { inputError } from "@/lib/input-error";
+import { addRun } from "./sport-saves";
 import type { PlanPrefill } from "./sport-week";
 import { DayPicker, HowFields, TILE_ROW, INPUT_UNIT, WeekAfter, MUTED_BUTTON } from "./steps";
 import { shortDay, formatNumber } from "./week-model";

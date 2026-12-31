@@ -30,7 +30,10 @@ export async function saveProduct(selected: string | null, input: ProductInput, 
     const { data, error } = await supabase.from("food_products").select("id").eq("user_id", userId).eq("library_key", previousEntries.key).is("deleted_at", null).maybeSingle();
     if (error) return { ok: false, message: SAVE_ERROR };
     // Under this id = a repeated save whose first answer was lost
-    if (data && data.id === newId) return { ok: true, id: data.id, recipes: 0, undo: { id: data.id, before: null } };
+    if (data && data.id === newId) {
+      refreshApp();
+      return { ok: true, id: data.id, recipes: 0, undo: { id: data.id, before: null } };
+    }
     if (data) id = data.id;
   }
 
@@ -43,13 +46,17 @@ export async function saveProduct(selected: string | null, input: ProductInput, 
       .insert({ ...(newId && { id: newId }), library_key: previousEntries?.key ?? null, aisle: previousEntries?.aisle ?? guessAisle(p.name), ...row })
       .select("id")
       .single();
-    if (error?.message.includes("row_limit")) return { ok: false, message: "Możesz mieć najwyżej 2000 własnych produktów." };
-    if (error?.code === "23505") {
+    if (error) {
+      // Any error, not only 23505: the row limit is checked before the duplicate id
       const saved = newId === undefined ? "none" : await rowState(supabase, userId, "food_products", newId);
-      if (newId !== undefined && saved === "live") return { ok: true, id: newId, recipes: 0, undo: { id: newId, before: null } };
-      return { ok: false, message: saved === "error" ? SAVE_ERROR : NAME_TAKEN };
+      if (newId !== undefined && saved === "live") {
+        refreshApp();
+        return { ok: true, id: newId, recipes: 0, undo: { id: newId, before: null } };
+      }
+      if (saved === "error") return { ok: false, message: SAVE_ERROR };
+      if (error.message.includes("row_limit")) return { ok: false, message: "Możesz mieć najwyżej 2000 własnych produktów." };
+      return { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
     }
-    if (error) return { ok: false, message: SAVE_ERROR };
     refreshApp();
     return { ok: true, id: data.id, recipes: 0, undo: { id: data.id, before: null } };
   }
@@ -98,7 +105,10 @@ export async function deleteProduct(id: string): Promise<ActionResult> {
     if (error.code === "23503") return { ok: false, message: "Produkt jest w przepisie albo w planie. Najpierw usuń go stamtąd (także z przepisów w Koszu)." };
     if (error.code !== "P0002") return { ok: false, message: SAVE_ERROR };
     const state = await rowState(supabase, userId, "food_products", id);
-    if (state === "trashed") return { ok: true };
+    if (state === "trashed") {
+      refreshApp();
+      return { ok: true };
+    }
     return { ok: false, message: state === "none" ? PRODUCT_NOT_FOUND : SAVE_ERROR };
   }
   refreshApp();

@@ -146,7 +146,10 @@ export async function undoProject(undo: Json): Promise<ActionResult> {
     if (["project_changed", "project_not_found"].includes(error.message)) {
       const undone = await alreadyUndone(supabase, userId, parsed.data);
       if (undone === null) return { ok: false, message: SAVE_ERROR };
-      if (undone) return { ok: true };
+      if (undone) {
+        refreshApp();
+        return { ok: true };
+      }
     }
     const message = error.message === "project_changed" ? "Dane są nowsze, nie można cofnąć." : error.message === "project_not_found" ? PROJECT_NOT_FOUND : SAVE_ERROR;
     return limitResult(error) ?? { ok: false, message };

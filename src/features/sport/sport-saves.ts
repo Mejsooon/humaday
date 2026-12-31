@@ -1,7 +1,7 @@
 "use client";
 
 // Saves of workouts: the change shows at once and the save runs in the background
-import type { z } from "zod";
+import { toast } from "sonner";
 
 import type { Slot } from "@/features/calendar/slot-model";
 import type { ActionResult } from "@/lib/action-result";
@@ -43,8 +43,6 @@ export async function deleteWorkouts(items: SportItem[]): Promise<ActionResult> 
   });
 }
 
-// The first problem the server would report, "" = none
-export const inputError = (schema: z.ZodType, input: unknown) => schema.safeParse(input).error?.issues[0]?.message ?? "";
 
 const updated = (item: SportItem, update: (item: SportItem) => SportItem | null) => (d: SportData) => ({
   ...d,
@@ -52,8 +50,20 @@ const updated = (item: SportItem, update: (item: SportItem) => SportItem | null)
 });
 
 // The id of the answer may differ: a plan takes over the unfinished log of its template day (splitId)
+// Only the newest change of a workout can be undone: an older "Cofnij" would overwrite it
+const newestToast = new Map<string, string>();
+let toasts = 0;
+function nextToast(key: string) {
+  const previous = newestToast.get(key);
+  if (previous) toast.dismiss(previous);
+  const toastId = `workout-${++toasts}`;
+  newestToast.set(key, toastId);
+  return toastId;
+}
+
 function addWorkout(item: SportItem, send: (id: string) => Promise<Answer>, { text, flush, onSaved }: NewOptions) {
   const id = item.sessionId!;
+  const toastId = nextToast(id);
   const flushed = flush?.();
   void save<SportData, Answer>({
     scope: SCOPE,
@@ -65,17 +75,20 @@ function addWorkout(item: SportItem, send: (id: string) => Promise<Answer>, { te
       await flushed;
       return send(id);
     },
-    onSaved: ({ before = null }) =>
-      onSaved
-        ? onSaved()
-        : savedToast(text, () =>
-            save({
-              scope: SCOPE,
-              key: id,
-              change: updated(item, () => null),
-              send: (saved) => (item.planned ? undoSession(saved, before) : deleteItems({ sessionIds: [saved], occurrences: [] })),
-            }),
-          ),
+    onSaved: ({ id: savedId, before }) => {
+      if (savedId && newestToast.get(id) === toastId) newestToast.set(savedId, toastId);
+      if (onSaved) return onSaved();
+      const undo = () =>
+        save({
+          scope: SCOPE,
+          key: id,
+          change: updated(item, () => null),
+          send: (saved) => (item.planned ? undoSession(saved, before ?? null) : deleteItems({ sessionIds: [saved], occurrences: [] })),
+        });
+      // A gym plan without `before` took over a log that was there
+      const canUndo = newestToast.get(id) === toastId && (item.kind !== "gym" || before !== undefined);
+      savedToast(text, canUndo ? undo : undefined, toastId);
+    },
   });
 }
 
@@ -104,6 +117,7 @@ type ChangeOptions = {
 function changeWorkout(item: SportItem, { patch, send, text, flush, undo }: ChangeOptions) {
   const key = workoutKey(item);
   const occurrence = item.sessionId ? undefined : key;
+  const toastId = nextToast(key);
   const flushed = flush?.();
   void save<SportData, Answer>({
     scope: SCOPE,
@@ -115,10 +129,13 @@ function changeWorkout(item: SportItem, { patch, send, text, flush, undo }: Chan
       await flushed;
       return send(serverTarget(item));
     },
-    onSaved: ({ id, before }) =>
+    onSaved: ({ id, before }) => {
+      const isNewest = newestToast.get(key) === toastId;
+      // The same workout under the id it has just got
+      if (id && isNewest) newestToast.set(id, toastId);
       savedToast(
         text,
-        undo === null
+        undo === null || !isNewest
           ? undefined
           : () =>
               save({
@@ -132,7 +149,9 @@ function changeWorkout(item: SportItem, { patch, send, text, flush, undo }: Chan
                   return result.ok && occurrence ? { ...result, id: occurrence } : result;
                 },
               }),
-      ),
+        toastId,
+      );
+    },
   });
 }
 

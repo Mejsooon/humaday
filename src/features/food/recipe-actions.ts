@@ -84,7 +84,10 @@ export async function deleteRecipe(id: string): Promise<ActionResult & { undo?: 
   const { data, error } = await supabase.rpc("delete_food_recipe", { p_id: id, p_from: profile.today });
   if (error) {
     const state = error.code === "P0002" ? await rowState(supabase, userId, "food_recipes", id) : "error";
-    if (state === "trashed") return { ok: true };
+    if (state === "trashed") {
+      refreshApp();
+      return { ok: true };
+    }
     return { ok: false, message: state === "none" ? RECIPE_NOT_FOUND : SAVE_ERROR };
   }
   const entries = data as unknown as EntryRow[];
@@ -99,7 +102,10 @@ export async function undoDeleteRecipe(u: RecipeUndo): Promise<ActionResult> {
   const { error } = await supabase.rpc("undo_delete_food_recipe", { p_id: parsed.data.id, p_entries: parsed.data.entries as unknown as Json });
   if (error?.code === "P0002") {
     const state = await rowState(supabase, userId, "food_recipes", parsed.data.id);
-    if (state === "live") return { ok: true };
+    if (state === "live") {
+      refreshApp();
+      return { ok: true };
+    }
     return { ok: false, message: state === "none" ? RECIPE_NOT_FOUND : SAVE_ERROR };
   }
   if (error) return limitResult(error) ?? { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };

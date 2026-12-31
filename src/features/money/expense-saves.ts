@@ -77,7 +77,8 @@ export function removeCategory(category: Category, toId: string, text: string) {
               scope: SCOPE,
               key: id,
               // Before "Inne", where a new one also goes
-              change: (d: MonthData) => ({ ...moveExpenses(d, toId, id, moved), categories: d.categories.flatMap((c) => (c.system === "other" ? [category, c] : [c])) }),
+              change: (d: MonthData) =>
+                d.categories.some((c) => c.id === id) ? d : { ...moveExpenses(d, toId, id, moved), categories: d.categories.flatMap((c) => (c.system === "other" ? [category, c] : [c])) },
               send: () => restoreCategory(id, moved, toId),
             })),
       ),

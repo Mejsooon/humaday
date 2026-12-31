@@ -75,7 +75,7 @@ export type RunActionResult =
   | { ok: false; message: string; field?: keyof RunInput };
 
 // before: null = the session was created now, otherwise its state before the schedule changed
-export type GymPlanResult = { ok: true; id: string; before: SessionBefore } | { ok: false; message: string };
+export type GymPlanResult = { ok: true; id: string; before?: SessionBefore } | { ok: false; message: string };
 
 export type SetPatch = {
   weight_kg?: number | null;
@@ -416,12 +416,17 @@ export async function planGymSession(input: z.input<typeof gymPlanSchema>, newId
     };
     let { data: inserted, error: insertError } = await supabase.from("sport_sessions").insert(row).select("id").single();
     if (newId && insertError?.code === "23505") {
-      const own = await ownSession(supabase, user.id, newId, "gym");
-      if (own.error) return { ok: false, message: SAVE_ERROR };
-      if (own.data) {
+      const [own, sets] = await Promise.all([
+        ownSession(supabase, user.id, newId, "gym"),
+        supabase.from("gym_sets").select("session_id").eq("session_id", newId).eq("user_id", user.id).limit(1),
+      ]);
+      if (own.error || sets.error) return { ok: false, message: SAVE_ERROR };
+      if (own.data && (sets.data.length > 0 || !plan.templateId)) {
         refreshApp();
         return { ok: true, id: newId, before: null };
       }
+      // The first try stopped before the exercises, so this one adds them
+      if (own.data) [inserted, insertError] = [own.data, null];
     }
     if (insertError?.code === "23505" && plan.templateId && planDay) {
       // This template day already has a session. A draft and an occurrence being moved (second tab) take the new
@@ -437,7 +442,8 @@ export async function planGymSession(input: z.input<typeof gymPlanSchema>, newId
       // The first try took over the log of that day and only its answer was lost: a second plan must not appear beside it
       if (newId && !existing.draft && !existing.completed && existing.start_local === row.start_local && existing.end_local === row.end_local) {
         refreshApp();
-        return { ok: true, id: existing.id, before: null };
+        // Without `before`: undoing would delete the log instead of bringing it back
+        return { ok: true, id: existing.id };
       }
       if (existing.draft || plan.originalDate) id = existing.id;
       else
@@ -990,7 +996,10 @@ export async function deleteTemplate(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (templateError) return { ok: false, message: SAVE_ERROR };
   // Already gone, for example when the answer of the first try was lost
-  if (!template) return { ok: true };
+  if (!template) {
+    refreshApp();
+    return { ok: true };
+  }
   if (!(await saveMissed(supabase, user.id, template, todayIso(profile.timezone))))
     return { ok: false, message: SAVE_ERROR };
 

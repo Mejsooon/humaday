@@ -31,3 +31,9 @@ Sam zapis w bazie trwa ok. 0,1 s. Resztę zajmuje ponowne rysowanie strony i pas
 - Limity, walidacja, RLS i sprawdzanie konta zostają na serwerze.
 - Na serwer nadal czekają: logowanie, zgody, uprawnienia AI, usunięcie konta, opróżnianie Kosza. Usuwanie wpisu w Hasłach zostaje bez zmian, bo nie warto ryzykować utraty haseł.
 - W kodzie zapisu nie używać `startTransition(async …)`.
+
+## Po wykonaniu
+
+- Kolejka z pakietu 2 przeszła do `src/lib/saves.ts` i służy wszystkim modułom. `calendar/block-saves.ts` to cienka warstwa dla bloków.
+- Akcje odświeżają ekran przez `refreshApp()`, a nie `revalidatePath`. Ekran woła `router.refresh()` tylko po błędzie.
+- Bez migracji na serwer nadal czekają: nowy projekt, kurs, przepis, subskrypcja i wyjazd.

@@ -59,8 +59,11 @@ export function changeExpense(d: MonthData, before: Expense | null, after: Expen
     return rest.toSpliced(next === -1 ? rest.length : next, 0, after);
   };
   const counts = { ...d.counts };
-  if (before?.categoryId) counts[before.categoryId] = Math.max(0, (counts[before.categoryId] ?? 0) - 1);
-  if (after?.categoryId) counts[after.categoryId] = (counts[after.categoryId] ?? 0) + 1;
+  // The data may have come after the save and count this change already
+  const shown = [...d.expenses, ...d.previous].find((e) => e.id === id);
+  const isCounted = before !== null && (shown ? shown.categoryId !== before.categoryId : [d.month, previousMonth(d.month)].includes(before.date.slice(0, 7)));
+  if (!isCounted && before?.categoryId) counts[before.categoryId] = Math.max(0, (counts[before.categoryId] ?? 0) - 1);
+  if (!isCounted && after?.categoryId) counts[after.categoryId] = (counts[after.categoryId] ?? 0) + 1;
   const month = after?.date.slice(0, 7);
   return { ...d, firstMonth: month && month < d.firstMonth ? month : d.firstMonth, expenses: place(d.expenses, d.month), previous: place(d.previous, previousMonth(d.month)), counts };
 }
@@ -116,10 +119,14 @@ export function formatMoney(cents: number, currency: string, decimals: 0 | 2 = 2
 }
 
 // null = not an amount with at most 2 decimal places
+// The largest amount the database takes, in cents
+export const MAX_CENTS = 999_999_999;
+
 export function parseAmount(s: string): number | null {
   const m = /^([-−]?)(\d+)(?:[.,](\d{1,2}))?$/.exec(s.replace(/\s/g, ""));
   if (!m) return null;
   const cents = Number(m[2]) * 100 + Number((m[3] ?? "").padEnd(2, "0"));
+  if (cents > MAX_CENTS) return null;
   return m[1] ? 0 - cents : cents;
 }
 

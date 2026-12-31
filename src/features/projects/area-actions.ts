@@ -41,7 +41,10 @@ export async function saveArea(i: { id: string | null; name: string }, newId?: s
     if (error?.code === "23505" && newId !== undefined) {
       const saved = await supabase.from("project_areas").select("id").eq("id", newId).eq("user_id", userId).maybeSingle();
       if (saved.error) return { ok: false, message: SAVE_ERROR };
-      if (saved.data) return { ok: true, id: newId };
+      if (saved.data) {
+        refreshApp();
+        return { ok: true, id: newId };
+      }
     }
     if (error || !data) return { ok: false, message: error?.code === "23505" ? AREA_TAKEN : SAVE_ERROR };
     refreshApp();
@@ -72,7 +75,11 @@ export async function deleteArea(id: string, to: string | null): Promise<ActionR
   }
   const { data, error } = await supabase.rpc("delete_project_area", { p_id: id, p_to: to });
   if (error) {
-    if (error.message === "area_not_found") return { ok: true };
+    if (error.message === "area_not_found") {
+      // The moved projects have versions that only fresh data can tell
+      refreshApp();
+      return { ok: true };
+    }
     const messages: Record<string, string> = {
       area_not_empty: "Ten obszar ma projekty. Wybierz, dokąd je przenieść.",
       last_area: "Ostatniego obszaru nie da się usunąć.",
@@ -92,7 +99,10 @@ export async function undoDeleteArea(undo: Json): Promise<ActionResult> {
     // Already undone, or the name was taken in the meantime
     const saved = await supabase.from("project_areas").select("id").eq("id", parsed.data.area.id).eq("user_id", userId).maybeSingle();
     if (saved.error) return { ok: false, message: SAVE_ERROR };
-    if (saved.data) return { ok: true };
+    if (saved.data) {
+      refreshApp();
+      return { ok: true };
+    }
   }
   if (error) return { ok: false, message: error.code === "23505" ? `Nie można cofnąć: obszar „${parsed.data.area.name}” już jest.` : SAVE_ERROR };
   refreshApp();

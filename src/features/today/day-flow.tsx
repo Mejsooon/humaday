@@ -759,15 +759,19 @@ function BlockHabit({ item, qty, onToggle }: { item: HabitBlockItem; qty: number
   return (
     <li className={cn("flex min-h-10 items-center gap-3 text-sm transition-colors [&_[data-habit-field]]:after:-inset-2.5", done && "text-muted-foreground")}>
       <HabitField name={habit.name} goal={goal} qty={qty} done={done} onToggle={onToggle} />
-      <Link
-        href={`/nawyki/${habit.id}`}
-        className={cn(
-          "rounded-[4px] outline-none hover:underline focus-visible:shadow-focus",
-          done && "line-through hover:[text-decoration-line:underline_line-through]",
-        )}
-      >
-        {habit.name}
-      </Link>
+      {habit.unsaved ? (
+        <span className={cn(done && "line-through")}>{habit.name}</span>
+      ) : (
+        <Link
+          href={`/nawyki/${habit.id}`}
+          className={cn(
+            "rounded-[4px] outline-none hover:underline focus-visible:shadow-focus",
+            done && "line-through hover:[text-decoration-line:underline_line-through]",
+          )}
+        >
+          {habit.name}
+        </Link>
+      )}
       {goal && (
         <span className="text-xs text-muted-foreground tabular-nums">
           {formatQty(done ? goal.qty : qty)} z {formatQty(goal.qty)} {goal.unit}

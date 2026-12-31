@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { StepDialog } from "@/components/step-dialog";
 import { FERR, FLD, INPUT, LBL as LABEL, SportDialog, useSave } from "@/features/sport/sport-dialog";
+import { inputError } from "@/lib/input-error";
 import { cn } from "@/lib/utils";
 import { createRecipe, recipeSavedToast, saveRecipeChange } from "./food-saves";
 import { AmountField, dominant } from "./food-ui";
@@ -19,6 +20,7 @@ import { recipeMacro, times, type FoodData, type FoodIndex, type Meal, type Prod
 import { ProductDialog } from "./product-dialog";
 import { capitalize } from "./products-table";
 import { NUMBER, MacroBar, RecipeName, ingredients as ingredientsLabel } from "./recipes-table";
+import { MAX_ITEMS, recipeInputSchema, TOO_MANY_ITEMS } from "./schemas";
 import { LiveMacro, MacroName, MealSeg, PortionStepper } from "./to-today-dialog";
 
 type Ingredient = { product: Product; amount: Amount };
@@ -128,6 +130,8 @@ export function RecipeDialog({
     const input = { name: title, meal, timeMin: minutes, servings, steps, items: valid };
     const text = `Zapisano przepis: ${title} · ${fmt(m.kcal)} kcal na porcję`;
     if (recipe) {
+      const problem = inputError(recipeInputSchema.pick({ steps: true }), input) || (valid.length > MAX_ITEMS ? TOO_MANY_ITEMS : "");
+      if (problem) return setError(problem);
       saveRecipeChange(recipe.id, input, text);
       return onClose();
     }

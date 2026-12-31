@@ -2,11 +2,9 @@
 import { z } from "zod";
 
 import { idSchema, isoDateSchema } from "@/features/calendar/schemas";
-import { CATEGORY_COLORS } from "./model";
+import { CATEGORY_COLORS, MAX_CENTS } from "./model";
 
 export { idSchema };
-
-const MAX_CENTS = 999_999_999;
 
 // The action checks the upper bound "today" (the profile's time zone)
 export const INVALID_DATE = "Data od 01.01.2000 do dziś.";

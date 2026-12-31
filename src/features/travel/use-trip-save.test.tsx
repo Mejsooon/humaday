@@ -141,3 +141,19 @@ it("a change whose screen was left is still there on the next one, and after an 
   // The first try may have been saved, so the state from before it is not known
   expect(toast.mock.lastCall).toEqual(["Opłacone", expect.objectContaining({ action: undefined })]);
 });
+
+it("a refused addition leaves the other changes of the trip alone", async () => {
+  const release = holdBack(actions.saveBooking, { ok: false, message: "Tego dnia już nie ma w wyjeździe." });
+  actions.toggleItem.mockResolvedValue({ ok: true });
+  const { result } = renderSave();
+  const booking = { ...PAGE.data.bookings[0], id: "new", pay: { mode: "due", date: "2027-02-01", deposit: 0 } } as unknown as Parameters<typeof result.current.saveBooking>[0];
+  const done = !PAGE.data.items.find((i) => i.id === "lis-i5")!.done;
+  await act(async () => {
+    result.current.saveBooking(booking, "Dodano");
+    result.current.toggleItem("lis-i5", done);
+  });
+  await act(async () => release[0]());
+  expect(actions.toggleItem).toHaveBeenCalled();
+  expect(result.current.data.items.find((i) => i.id === "lis-i5")!.done).toBe(done);
+  expect(result.current.data.bookings.some((b) => b.id === "new")).toBe(false);
+});

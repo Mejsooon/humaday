@@ -251,6 +251,8 @@ export async function createHabit(
         )
       : { error: null };
   if (versionError || blockError) {
+    // The first try may have saved the whole habit, so a repeated one deletes nothing
+    if (!inserted) return { ok: false, message: SAVE_ERROR };
     // Leave no habit without a schedule or without the chosen block
     const { error: undoError } = await supabase
       .from("habits")

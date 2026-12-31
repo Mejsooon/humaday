@@ -224,7 +224,7 @@ export async function moveSession(
 
   if (!session) {
     if (!("templateId" in parsedTarget.data) || newEnd === null) return { ok: false, message: NO_WORKOUT };
-    return planGymSession({
+    const planned = await planGymSession({
       templateId: parsedTarget.data.templateId,
       originalDate: parsedTarget.data.date,
       date: d.date,
@@ -233,6 +233,7 @@ export async function moveSession(
       end: newEnd.slice(11, 16),
       showInCalendar: d.showInCalendar ?? true,
     });
+    return planned.ok ? { ...planned, before: planned.before ?? null } : planned;
   }
 
   if (!(await setsForPlan(supabase, userId, session))) return { ok: false, message: SAVE_ERROR };
@@ -319,26 +320,37 @@ export async function duplicateSession(target: SportTarget, date: IsoDate, start
     .select("id")
     .single();
   if (newId && insertError?.code === "23505") {
-    const { data: repeated, error: ownError } = await ownSession(supabase, userId, newId, copy.type as "run" | "gym" | "other");
-    if (ownError || !repeated) return { ok: false, message: SAVE_ERROR };
-    refreshApp();
-    return { ok: true, id: newId, before: null };
-  }
-  if (insertError || !inserted) return { ok: false, message: SAVE_ERROR };
+    const [repeated, details] = await Promise.all([
+      ownSession(supabase, userId, newId, copy.type as "run" | "gym" | "other"),
+      supabase
+        .from(copy.type === "run" ? "runs" : copy.type === "gym" ? "gym_sets" : "activities")
+        .select("session_id")
+        .eq("session_id", newId)
+        .eq("user_id", userId)
+        .limit(1),
+    ]);
+    if (repeated.error || !repeated.data || details.error) return { ok: false, message: SAVE_ERROR };
+    if (details.data.length > 0) {
+      refreshApp();
+      return { ok: true, id: newId, before: null };
+    }
+    // The first try stopped halfway, so this one adds what is missing
+  } else if (insertError || !inserted) return { ok: false, message: SAVE_ERROR };
 
-  const own = { user_id: userId, session_id: inserted.id };
+  const sessionId = inserted?.id ?? newId!;
+  const own = { user_id: userId, session_id: sessionId };
   let saved = true;
   if (details) saved = !(await supabase.from(copy.type === "run" ? "runs" : "activities").insert({ ...own, ...details })).error;
   else if (sets.length > 0) saved = !(await supabase.from("gym_sets").insert(sets.map((s) => ({ ...s, ...own, weight_kg: null, reps: null, done: false })))).error;
   // A template occurrence, also a missed one, has no sets of its own yet
-  else if (copy.template_id) saved = await setsFromTemplate(supabase, userId, inserted.id, copy.template_id);
+  else if (copy.template_id) saved = await setsFromTemplate(supabase, userId, sessionId, copy.template_id);
   if (!saved) {
-    await supabase.from("sport_sessions").delete().eq("id", inserted.id).eq("user_id", userId);
+    await supabase.from("sport_sessions").delete().eq("id", sessionId).eq("user_id", userId);
     return { ok: false, message: SAVE_ERROR };
   }
 
   refreshApp();
-  return { ok: true, id: inserted.id, before: null };
+  return { ok: true, id: sessionId, before: null };
 }
 
 export async function restoreToPlan(sessionId: string): Promise<ChangeResult> {
@@ -399,7 +411,10 @@ export async function undoSession(id: string, before: SessionBefore): Promise<Ac
     const { data: session, error: sessionError } = await findSession(supabase, userId, { sessionId: id });
     if (sessionError) return { ok: false, message: SAVE_ERROR };
     // Already gone, for example when the answer of the first try was lost
-    if (!session) return { ok: true };
+    if (!session) {
+      refreshApp();
+      return { ok: true };
+    }
     if (session.completed) return { ok: false, message: ALREADY_DONE };
     // shortcut: a set entered between this check and the deletion is lost; move to a database function when it happens
     const filled = await sessionsWithValues(supabase, userId, [id]);

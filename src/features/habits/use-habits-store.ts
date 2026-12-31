@@ -5,7 +5,7 @@ import { useMemo } from "react";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
 import type { ActionResult } from "@/lib/action-result";
-import { save as saveInBackground } from "@/lib/saves";
+import { afterSaves, save as saveInBackground } from "@/lib/saves";
 import { setHabitCheck, setHabitProgress } from "./actions";
 import { HABITS_SCOPE, useHabitSaves } from "./habit-saves";
 import type { HabitQty, HabitsPageData } from "./load-habits";
@@ -79,7 +79,9 @@ export function saveDay(queue: DayQueue, change: Change): Promise<DayResult> {
         let result: DayResult;
         try {
           // A redirect to the login page may return an empty result
-          result = (await sendDay(next.change)) ?? { ok: false, message: SAVE_ERROR };
+          // After the checks from the Habits screens, which may still be on their way
+          const { change: day } = next;
+          result = (await afterSaves(day.habitId, () => sendDay(day))) ?? { ok: false, message: SAVE_ERROR };
         } catch {
           result = { ok: false, message: SAVE_ERROR };
         }

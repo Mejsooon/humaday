@@ -230,4 +230,24 @@ describe("saves of the Habits module on Today", () => {
     expect(result.current.data.checks).toEqual(new Map([["run", new Set(["2026-11-16"])], ["water", new Set(["2026-11-17"])]]));
     expect(result.current.data.sleepLogs).toEqual([night]);
   });
+
+  it("a click on Today wins over a check still being saved by Habits, and goes after it", async () => {
+    let finish: (r: { ok: true }) => void = () => {};
+    setHabitCheck.mockReset().mockResolvedValue({ ok: true });
+    const initial = todayData([]);
+    const { result } = renderHook(() => useTodayStore(initial));
+    await act(async () => {
+      void save({
+        scope: "habits",
+        key: "water",
+        change: (d: HabitsPageData) => ({ ...d, checks: [...d.checks, { habitId: "water", date: "2026-11-17" }] }),
+        send: () => new Promise<{ ok: true }>((resolve) => (finish = resolve)),
+      });
+      void result.current.saveHabit("water", "2026-11-17", { done: false, qty: null });
+    });
+    expect(result.current.data.checks.get("water")?.has("2026-11-17")).toBe(false);
+    expect(setHabitCheck).not.toHaveBeenCalled();
+    await act(async () => finish({ ok: true }));
+    expect(setHabitCheck).toHaveBeenCalledWith("water", "2026-11-17", false);
+  });
 });

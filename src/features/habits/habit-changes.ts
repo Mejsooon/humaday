@@ -59,7 +59,7 @@ export function editedHabit(habit: Habit, input: HabitInput, today: IsoDate): Ha
 
 export const newHabit = (id: string, input: HabitInput, today: IsoDate): Habit =>
   editedHabit(
-    { id, name: "", remindAt: null, showOnToday: false, createdAt: "", schedules: [], countsReading: false, icon: "act", color: "szalwia", links: [] },
+    { id, name: "", remindAt: null, showOnToday: false, createdAt: "", schedules: [], countsReading: false, icon: "act", color: "szalwia", links: [], unsaved: true },
     input,
     today,
   );

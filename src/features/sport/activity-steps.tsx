@@ -18,7 +18,8 @@ import type { SportProfile } from "./load-sport";
 import { hhmm, parseHour, parseKm, type IsoDate, type SportItem } from "./model";
 import { activityInputSchema } from "./schemas";
 import { SAVE_ERROR, FERR, FLD, LBL, INPUT } from "./sport-dialog";
-import { addActivity, inputError } from "./sport-saves";
+import { inputError } from "@/lib/input-error";
+import { addActivity } from "./sport-saves";
 import { DayPicker, HowFields, TILE_ROW, INPUT_UNIT, WeekAfter, MUTED_BUTTON } from "./steps";
 import { shortDay } from "./week-model";
 

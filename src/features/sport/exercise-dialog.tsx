@@ -15,7 +15,7 @@ import { fromLibrary, MUSCLE_GROUPS, EQUIPMENT, type CatalogItem } from "./libra
 import { DEFAULT_REST_S, EXERCISE_KINDS, formatRest, parseRest, type ExerciseKind } from "./model";
 import { exerciseInputSchema } from "./schemas";
 import { FERR, FLD, LBL, INPUT, SportDialog, useSave } from "./sport-dialog";
-import { inputError } from "./sport-saves";
+import { inputError } from "@/lib/input-error";
 
 export function ExerciseDialog({
   item = null,

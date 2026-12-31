@@ -30,7 +30,8 @@ import {
 import { weekStartOf } from "./overview-model";
 import { runInputSchema } from "./schemas";
 import { DateField, FERR, FLD, LBL, INPUT } from "./sport-dialog";
-import { changeRun, inputError } from "./sport-saves";
+import { inputError } from "@/lib/input-error";
+import { changeRun } from "./sport-saves";
 import { HowFields, INPUT_UNIT, WeekAfter, MUTED_BUTTON } from "./steps";
 import { shortDay, formatNumber } from "./week-model";
 

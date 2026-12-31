@@ -280,6 +280,15 @@ describe("a repeated save with an id from the browser (23505)", () => {
     expect((tables.sport_sessions as Fake).insert).toHaveBeenCalledTimes(1);
   });
 
+  it("planGymSession: a plan that lost its exercises halfway gets them now", async () => {
+    tables.sport_sessions = repeated({ id: NEW });
+    tables.workout_templates = fakeTable({ single: { name: "Push" } });
+    tables.gym_sets = fakeTable({ data: [] });
+    tables.workout_template_items = fakeTable({ data: [], error: { message: "x" } });
+    expect(await planGymSession({ ...plan, templateId: NEW }, NEW)).toMatchObject({ ok: false });
+    expect((tables.workout_template_items as Fake).select).toHaveBeenCalled();
+  });
+
   it("saveTemplate: the user's own template is a success, also when the plan limit answers first", async () => {
     tables.workout_templates = repeated({ id: NEW, workout_template_items: [{ id: "i1" }] });
     expect(await saveTemplate(template, NEW)).toEqual({ ok: true, id: NEW });

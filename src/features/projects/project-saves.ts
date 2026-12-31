@@ -35,9 +35,16 @@ function follow(id: string, from: string, to: string) {
   versions.delete(`${id} ${to}`);
   versions.set(`${id} ${from}`, to);
 }
-export const clearVersions = () => versions.clear();
+// The area whose removal moves this project: that changes the version of the project
+const movedBy = new Map<string, string>();
+export const clearVersions = () => {
+  versions.clear();
+  movedBy.clear();
+};
 
 async function sendVersioned(id: string, seen: string, action: (version: string) => Promise<SaveResult>) {
+  const area = movedBy.get(id);
+  if (area) await afterSaves(area, async () => ({ ok: true }));
   const from = newest(id, seen);
   const result = await action(from);
   if (result.ok && result.updatedAt) follow(id, from, result.updatedAt);
@@ -191,6 +198,7 @@ export function removeArea(data: ProjectsData, area: Area, to: Area | null, text
   const moved = new Set(data.projects.filter((p) => p.areaId === id).map((p) => p.id));
   const move = (d: ProjectsData, areaId: string) => d.projects.map((p) => (moved.has(p.id) ? { ...p, areaId } : p));
   const remove = () => deleteArea(id, to?.id ?? null);
+  moved.forEach((projectId) => movedBy.set(projectId, id));
   void save({
     scope: SCOPE,
     key: id,

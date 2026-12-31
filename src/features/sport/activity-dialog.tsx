@@ -13,7 +13,8 @@ import type { SportProfile } from "./load-sport";
 import { FUTURE_ERROR, hhmm, parseHour, parseKm, type IsoDate, type SportItem } from "./model";
 import { activityInputSchema } from "./schemas";
 import { DateField, FERR, FLD, LBL, INPUT, RpeScale, SportDialog } from "./sport-dialog";
-import { changeActivity, inputError } from "./sport-saves";
+import { inputError } from "@/lib/input-error";
+import { changeActivity } from "./sport-saves";
 import { shortDay, formatNumber } from "./week-model";
 
 const GYM_WIDE =

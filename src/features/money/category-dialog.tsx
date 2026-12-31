@@ -152,7 +152,9 @@ export function CategoryDialog({
           aria-describedby={nameError ? "category-name-error" : system !== null ? "category-name-hint" : undefined}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") void save();
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            void save();
           }}
           className={cn(INPUT, "font-sans disabled:bg-[#fafafa] disabled:text-muted-foreground disabled:opacity-100")}
         />

@@ -35,7 +35,8 @@ import { RUN_KINDS } from "./plan-steps";
 import { findClash, minutesTo } from "./plan-times";
 import { activityInputSchema, runInputSchema } from "./schemas";
 import { DateField, FERR, FLD, LBL, INPUT, SEG, SportDialog } from "./sport-dialog";
-import { changeActivity, changeGymPlan, changeRun, inputError } from "./sport-saves";
+import { inputError } from "@/lib/input-error";
+import { changeActivity, changeGymPlan, changeRun } from "./sport-saves";
 import type { PlanPrefill } from "./sport-week";
 import { planDay, shortDay } from "./week-model";
 

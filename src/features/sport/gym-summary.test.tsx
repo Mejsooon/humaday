@@ -60,7 +60,7 @@ const pickInMenu = async (item: RegExp) => {
 beforeEach(() => {
   vi.resetAllMocks();
   clearSaves();
-  for (const a of [...Object.values(actions), ...Object.values(gym), ...Object.values(sessions)]) a.mockResolvedValue({ ok: true, id: NEW });
+  for (const a of [...Object.values(actions), ...Object.values(gym), ...Object.values(sessions)]) a.mockResolvedValue({ ok: true, id: NEW, before: null });
 });
 
 describe("workout summary", () => {
