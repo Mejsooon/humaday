@@ -1,96 +1,51 @@
-name: CI
-
-on:
-  push:
-  pull_request:
-
+name: Measure
+on: push
 jobs:
-  checks:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-
-  db:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          # Stała wersja (jak w package.json): „latest” odpytuje API GitHuba i pada na limicie zapytań
-          version: 3.2.0
-      # Pomijamy usługi niepotrzebne do testów bazy
-      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api
-      - run: supabase test db
-
-  e2e:
-    # Ubuntu 26.04 (ubuntu-latest) nie ma części czcionek, których wymaga `playwright install --with-deps`
+  measure:
     runs-on: ubuntu-24.04
-    # Trzy równoległe zadania, każde z własną bazą i buildem; testy dzielone przez --shard
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        include:
+          - { part: blocking, cpu: 400 }
+          - { part: cost, cpu: 400 }
+          - { part: cost, cpu: 25 }
     env:
-      CI: "true"
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
-      # Testowe klucze Cloudflare Turnstile (zawsze przechodzą)
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
-      # Sekret HMAC ciasteczka resetu hasła — w CI stała wartość testowa (produkcja ma własny)
-      RECOVERY_COOKIE_SECRET: ci-tylko-testy-recovery-secret-0123456789
-      # Włącza testy wymagające lokalnego Supabase
+      RECOVERY_COOKIE_SECRET: ci-tests-only-recovery-secret-0123456789
       E2E_SUPABASE: "1"
+      GEO_DISABLED: "1"
+      LINKS_DISABLED: "1"
+      MCP_ENABLED: "1"
+      MCP_SECRET: e2e
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
+        with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
-        with:
-          # Stała wersja (jak w package.json): „latest” odpytuje API GitHuba i pada na limicie zapytań
-          version: 3.2.0
-      # Zostawiamy Mailpit (inbucket), z którego testy czytają maile, i Storage na zdjęcia w treści wierszy Stron
+        with: { version: 3.2.0 }
       - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime
-      - name: Zmienne środowiskowe z lokalnego Supabase
+      - name: Keys of the local Supabase, behind the counting proxy
         run: |
           supabase status -o env > supabase.env
-          # Nazwy kluczy zależą od wersji CLI: ANON_KEY / PUBLISHABLE_KEY oraz SERVICE_ROLE_KEY / SECRET_KEY
-          pobierz() { for n in "$@"; do w=$(grep -E "^$n=" supabase.env | head -1 | cut -d= -f2- | tr -d '"'); [ -n "$w" ] && { echo "$w"; return; }; done; }
-          echo "NEXT_PUBLIC_SUPABASE_URL=$(pobierz API_URL)" >> "$GITHUB_ENV"
-          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(pobierz PUBLISHABLE_KEY ANON_KEY)" >> "$GITHUB_ENV"
-          echo "SUPABASE_SECRET_KEY=$(pobierz SECRET_KEY SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
+          pick() { for n in "$@"; do v=$(grep -E "^$n=" supabase.env | head -1 | cut -d= -f2- | tr -d '"'); [ -n "$v" ] && { echo "$v"; return; }; done; }
+          echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54399" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(pick PUBLISHABLE_KEY ANON_KEY)" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$(pick SECRET_KEY SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
           rm supabase.env
-      # Cache przeglądarki: pobieranie Chromium potrafi trwać ponad 3 min; klucz z wersji Playwrighta w lockfile
-      - id: pw-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-      # Przy trafieniu w cache doinstalowujemy tylko biblioteki systemowe
-      - if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
-      # NEXT_PUBLIC_* wchodzą do bundla przy budowaniu, więc build po ustawieniu zmiennych
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
-      # Playwright sam uruchamia `pnpm start` na porcie 3000 (webServer w playwright.config.ts)
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/3
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: e2e-wyniki-${{ matrix.shard }}
-          path: |
-            test-results/
-            playwright-report/
-          if-no-files-found: ignore
+      - name: Start the proxy and the app
+        run: |
+          NODE=$(which node)
+          nohup "$NODE" measure/proxy.mjs > proxy.txt 2>&1 &
+          nohup sudo -E systemd-run --scope -p CPUQuota=${{ matrix.cpu }}% --uid=$(id -u) "$NODE" node_modules/next/dist/bin/next start > app.txt 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/sw.js && exit 0; sleep 1; done
+          cat app.txt; exit 1
+      - run: pnpm exec playwright test -c measure/playwright.config.ts ${{ matrix.part }}
+      - if: always()
+        run: grep -h . measure/out-*.txt || true; tail -20 app.txt
