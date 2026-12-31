@@ -1,11 +1,12 @@
 "use client";
 
 // Saving the plate, plan and shopping: the screen changes at once, saves go in order, and the toast has "Cofnij".
-import { startTransition, useMemo, useOptimistic, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
+import { useOptimisticState } from "@/lib/use-optimistic-state";
 import { changeEntries, setShopping, undoEntries, undoShopping } from "./entry-actions";
 import { allProducts, applyOps, foodIndex, type EntryOp, type FoodData } from "./model";
 
@@ -20,7 +21,7 @@ export function useFoodSave(serverData: FoodData) {
 
   const compute = (state: FoodData, ops: EntryOp[]) =>
     applyOps(state.entries, ops, { today: state.today, weekStart: state.weekStart, index, now: new Date().toISOString(), newId: () => crypto.randomUUID() });
-  const [data, applyOptimistic] = useOptimistic(serverData, (state: FoodData, change: Change): FoodData => {
+  const [data, show] = useOptimisticState(serverData, (state: FoodData, change: Change): FoodData => {
     if ("ops" in change) {
       const result = compute(state, change.ops);
       return result.ok ? { ...state, entries: result.entries } : state;
@@ -42,9 +43,10 @@ export function useFoodSave(serverData: FoodData) {
     queue.current = write;
     let end!: (ok: boolean) => void;
     const done = new Promise<boolean>((r) => (end = r));
-    startTransition(async () => {
-      applyOptimistic(patch);
+    const settle = show(patch);
+    void (async () => {
       const result = await write;
+      settle(result?.ok === true);
       if (lastKey.current === key) lastKey.current = "";
       end(result?.ok === true);
       if (!result?.ok) toast.error(result?.message ?? SAVE_ERROR);
@@ -57,7 +59,7 @@ export function useFoodSave(serverData: FoodData) {
         }, undefined, "food");
       }
       router.refresh();
-    });
+    })();
     return done;
   }
 

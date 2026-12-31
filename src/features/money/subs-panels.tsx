@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useOptimistic, useRef } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 
@@ -10,6 +10,7 @@ import { updateField } from "@/features/pages/actions";
 import { plPlural } from "@/features/sport/model";
 import { SAVE_ERROR, SwitchRow } from "@/features/sport/sport-dialog";
 import { monthNameOf } from "@/features/sport/stats-model";
+import { useOptimisticState } from "@/lib/use-optimistic-state";
 import { cn } from "@/lib/utils";
 import { dayMonth, formatMoney, inDays, type MoneyData } from "./model";
 import { setTodayRenewals } from "./subscription-actions";
@@ -31,9 +32,19 @@ export function SubsPanels({
   onShowClouds: () => void;
 }) {
   const money = (cents: number) => formatMoney(cents, data.currency);
-  // The change shows at once; after the server's response (an error too) the server's data stay
-  const [inCalendar, setInCalendar] = useOptimistic(data.showRenewals);
-  const [onToday, setOnToday] = useOptimistic(data.todayRenewals);
+  const [{ showRenewals: inCalendar, todayRenewals: onToday }, show] = useOptimisticState(data, (state, change: Partial<MoneyData>) => ({ ...state, ...change }));
+  // Showing renewals can take two requests, so a quick second click waits for both
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+  async function flip(change: Partial<MoneyData>, action: () => Promise<{ ok: true } | { ok: false; message: string }>, text?: string) {
+    const settle = show(change);
+    const saving = queue.current.then(() => action().catch(() => null));
+    queue.current = saving;
+    const result = await saving;
+    settle(result?.ok === true);
+    if (!result?.ok) toast.error(result?.message ?? SAVE_ERROR);
+    else if (text) toast(text);
+  }
 
   const upcoming = upcomingRenewals(data.subs.subs, data.today);
   const upcomingSum = money(upcoming.reduce((a, o) => a + (o.sub.price ?? 0), 0));
@@ -106,32 +117,27 @@ export function SubsPanels({
             hint={inCalendar ? "w dniu płatności" : "ukryte, lista zostaje tutaj"}
             checked={inCalendar}
             onChange={(v) =>
-              startTransition(async () => {
-                setInCalendar(v);
-                // A field hidden by the old column menu hides renewals and switches off notifications despite the
-                // profile setting
-                const field = subscriptionFields(data.subs.fields).renewalField;
-                if (v && field?.config.show_in_calendar === false) {
-                  const fieldResult = await updateField(field.id, { config: { ...field.config, show_in_calendar: true } }).catch(() => null);
-                  if (!fieldResult?.ok) return void toast.error(fieldResult?.message ?? SAVE_ERROR);
-                }
-                const result = await saveCalendarSettings({ showRenewals: v }).catch(() => null);
-                if (result?.ok) toast(v ? "Odnowienia wróciły do kalendarza" : "Odnowienia ukryte w kalendarzu");
-                else toast.error(result?.message ?? SAVE_ERROR);
-              })
+              void flip(
+                { showRenewals: v },
+                async () => {
+                  // A field hidden by the old column menu hides renewals and switches off notifications despite the
+                  // profile setting
+                  const field = subscriptionFields(data.subs.fields).renewalField;
+                  if (v && field?.config.show_in_calendar === false) {
+                    const fieldResult = await updateField(field.id, { config: { ...field.config, show_in_calendar: true } });
+                    if (!fieldResult.ok) return fieldResult;
+                  }
+                  return saveCalendarSettings({ showRenewals: v });
+                },
+                v ? "Odnowienia wróciły do kalendarza" : "Odnowienia ukryte w kalendarzu",
+              )
             }
           />
           <SwitchRow
             label="Odnowienia na ekranie Dziś"
             hint="w przycisku „Odnowienia” dzień przed płatnością i w jej dniu"
             checked={onToday}
-            onChange={(v) =>
-              startTransition(async () => {
-                setOnToday(v);
-                const result = await setTodayRenewals(v).catch(() => null);
-                if (!result?.ok) toast.error(result?.message ?? SAVE_ERROR);
-              })
-            }
+            onChange={(v) => void flip({ todayRenewals: v }, () => setTodayRenewals(v))}
           />
         </div>
       </HeadingPanel>
