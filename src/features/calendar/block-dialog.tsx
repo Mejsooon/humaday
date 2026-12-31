@@ -390,7 +390,7 @@ export function BlockDialog({
                         // Tasks first: their rows remember the date the block is on now
                         const tasksUndone = pinned ? await undoTasks() : { ok: true as const };
                         if (!tasksUndone.ok || Object.keys(undoPatch).length === 0) return tasksUndone;
-                        return changeOccurrence({ blockId: id, date: savedDate, scope: recurring ? "this" : "all", patch: undoPatch, undo: true });
+                        return changeOccurrence({ blockId: id, date: savedDate, scope: recurring ? "this" : "all", patch: undoPatch, undo: true, currentDay: true });
                       },
                       onSaved: onUndone,
                     }),

@@ -89,13 +89,19 @@ export function clearBlockSaves() {
 }
 
 function enqueue(key: string, saves: Save[], retrying = false) {
-  // What failed earlier goes first, so the last choice still wins and nothing is lost
+  // What failed earlier goes first and in its order, so the last choice still wins and nothing is lost
   const failure = takeFailed(key);
-  const resent = failure && (retrying || !failure.refused) ? failure.saves.filter((save) => !save.retry) : [];
-  const left = failure?.saves.filter((save) => !resent.includes(save)) ?? [];
-  left.forEach((save) => save.end());
-  if (retrying) left.forEach((save) => save.retry?.());
-  const added = [...resent, ...saves];
+  for (const save of failure?.saves ?? []) {
+    if (failure!.refused && !retrying) save.end();
+    else if (save.retry) {
+      save.end();
+      save.retry();
+    } else push(key, [save]);
+  }
+  push(key, saves);
+}
+
+function push(key: string, added: Save[]) {
   if (added.length === 0) return;
   setState({ ...state, shown: [...state.shown, ...added.map(({ id, change, ids }) => ({ id, change, ids }))] });
   const queue = queues.get(key);
@@ -127,11 +133,16 @@ async function run(key: string, queue: Save[]) {
     }
     const refusal = result && !result.ok && result.message !== SAVE_ERROR ? result.message : null;
     const message = refusal ?? SAVE_ERROR;
-    if (refusal && !save.creates && !save.splitId && queue.some((s) => !s.waits)) {
+    const needsThis = (s: Save) => save.creates || (save.splitId !== undefined && s.ids.includes(save.splitId));
+    if (refusal && queue.some((s) => !s.waits && !needsThis(s))) {
       // Newer changes of the block are waiting, and they do not need this one
-      setState({ ...state, shown: state.shown.filter((s) => s.id !== save.id) });
-      save.end();
-      save.finish(false);
+      const dropped = [save, ...queue.filter(needsThis)];
+      queue.splice(0, queue.length, ...queue.filter((s) => !needsThis(s)));
+      setState({ ...state, shown: state.shown.filter((s) => !dropped.some((d) => d.id === s.id)) });
+      dropped.forEach((s) => {
+        s.end();
+        s.finish(false);
+      });
       toast.error(message);
       continue;
     }
@@ -159,7 +170,8 @@ async function run(key: string, queue: Save[]) {
 }
 
 // `send` gets the id the server knows. onSaved runs after every success, also one after "Ponów"; the promise tells about
-// the first try. `retry` replaces sending the save again after "Ponów".
+// the first try. `retry` replaces sending the save again
+// after an error.
 export function saveBlock<R extends ActionResult>({
   blockId,
   change,

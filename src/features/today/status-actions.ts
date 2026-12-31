@@ -378,7 +378,8 @@ export async function finishBlock(input: {
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   const data = parsed.data;
 
-  const loaded = await loadOccurrence(supabase, data.blockId, data.date);
+  const loaded = await loadOccurrence(supabase, data.blockId, data.date, { strict: true }).catch(() => "failed" as const);
+  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
   if (!loaded) return { ok: false, message: "Nie znaleziono tego wystąpienia." };
 
   // The target must be another occurrence of the user's own (RLS hides other people's blocks)
@@ -386,7 +387,8 @@ export async function finishBlock(input: {
   if (data.rest?.kind === "move") {
     const { to } = data.rest;
     if (to.blockId === data.blockId && to.date === data.date) return { ok: false, message: SAVE_ERROR };
-    const targetOccurrence = await loadOccurrence(supabase, to.blockId, to.date);
+    const targetOccurrence = await loadOccurrence(supabase, to.blockId, to.date, { strict: true }).catch(() => "failed" as const);
+    if (targetOccurrence === "failed") return { ok: false, message: SAVE_ERROR };
     if (!targetOccurrence) return { ok: false, message: "Nie znaleziono bloku, do którego mają trafić zadania." };
     target = { blockId: to.blockId, date: to.date, day: targetOccurrence.occurrence.date };
   }
@@ -528,7 +530,8 @@ export async function restoreOccurrence(input: {
   if (!parsed.success) return { ok: false, message: SAVE_ERROR };
   const data = parsed.data;
 
-  let loaded = await loadOccurrence(supabase, data.blockId, data.date);
+  let loaded = await loadOccurrence(supabase, data.blockId, data.date, { strict: true }).catch(() => "failed" as const);
+  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
   if (!loaded) {
     // A one-off block that is back already (the answer to the first try was lost) has the old date in its key again
     const back = await loadOccurrence(supabase, data.blockId, data.to.date);

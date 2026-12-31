@@ -116,7 +116,7 @@ export function changeBlock(input: {
       tasks: follows ? d.tasks.map((t) => (t.block_id === id ? { ...t, occurrence_date: day, due_date: day } : t)) : d.tasks,
       blockProjects: p.project !== undefined ? withProject(d.blockProjects, id, project) : d.blockProjects,
     });
-    return { change, splits: false, startDay: block.recurrence !== null && patch.date !== undefined ? day : undefined };
+    return { change, splits: false, startDay: block.recurrence !== null && patch.date !== undefined && day !== blockDay ? day : undefined };
   }
 
   // The same steps as split_block_series
