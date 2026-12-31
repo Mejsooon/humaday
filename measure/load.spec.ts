@@ -38,10 +38,10 @@ test("load of one save", async ({ page }) => {
   await measure("3 habit checks at once", async () => { for (const i of [0, 1, 2]) await habit(page, i).click(); }, 3);
   await page.goto(`/kalendarz?widok=tydzien&data=${TUESDAY}`); await pause(4000);
   await measure("new block", async (n) => {
-    await clickSlot(page, TUESDAY, 1080 + n * 60);
+    await clickSlot(page, TUESDAY, 1080 + n * 120);
     await page.getByRole("dialog", { name: "Nowy wpis" }).getByRole("button", { name: /^Blok/ }).click();
     const dialog = page.getByRole("dialog", { name: "Nowy blok" });
-    await dialog.getByLabel("Tytu≥").fill(`Zapis ${n}`);
+    await dialog.getByLabel("Tytu≈Ç").fill(`Zapis ${n}`);
     await dialog.getByRole("button", { name: "Dodaj blok" }).click();
-  }, 4);
+  }, 3);
 });

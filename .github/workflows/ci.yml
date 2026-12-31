@@ -9,8 +9,7 @@ jobs:
       matrix:
         include:
           - { part: load, cpu: 25, variant: base }
-          - { part: load, cpu: 25, variant: refresh }
-          - { part: load, cpu: 25, variant: none }
+          - { part: load, cpu: 25, variant: package3 }
     env:
       VARIANT: ${{ matrix.variant }}
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
@@ -39,11 +38,10 @@ jobs:
           echo "SUPABASE_SECRET_KEY=$(pick SECRET_KEY SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
           rm supabase.env
       - run: pnpm exec playwright install --with-deps chromium
-      - if: matrix.variant != 'base'
+      - if: matrix.variant == 'base'
         run: |
-          cp measure/refresh-app.ts src/lib/refresh-app.ts
-          grep -rl 'revalidatePath } from "next/cache"' src --include=*.ts | grep -v test | xargs sed -i 's#import { revalidatePath } from "next/cache"#import { refreshApp as revalidatePath } from "@/lib/refresh-app"#'
-          grep -rn '"next/cache"' src --include=*.ts | grep -v test
+          git fetch -q --depth 1 origin feat/instant-saves-calendar
+          rm -rf src && git checkout FETCH_HEAD -- src
       - run: pnpm build
       - name: Start the proxy and the app
         run: |
