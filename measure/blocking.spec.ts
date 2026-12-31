@@ -28,30 +28,35 @@ test("blocking today and calendar", async ({ page }) => {
 
   await go(page, `/kalendarz?widok=tydzien&data=${TUESDAY}`);
   await step("calendar: new block", async () => {
-    await clickSlot(page, TUESDAY, 600);
+    await clickSlot(page, TUESDAY, 1080);
     await page.getByRole("dialog", { name: "Nowy wpis" }).getByRole("button", { name: /^Blok/ }).click();
     const dialog = page.getByRole("dialog", { name: "Nowy blok" });
     await dialog.getByLabel("Tytuł").fill("Wolny zapis");
+    await page.waitForLoadState("networkidle");
     const closed = clickUntil(page, dialog.getByRole("button", { name: "Dodaj blok" }), onScreen("Wolny zapis"));
     await pause(1000);
     const box = await tab(page, "/nawyki").boundingBox();
     const reachable = await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('a[href="/nawyki"]')), { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 });
     return { blockShownMs: await closed, tabClickableWhileSaving: reachable };
   });
-});
-
-test("blocking food and other modules", async ({ page }) => {
-  const { userId, today } = await createNoonAccount(page, "m");
-  await seedFood(userId, today, 3);
-  await go(page, "/odzywianie");
-  await step("control: /odzywianie -> /nawyki, no save", () => clickUntil(page, tab(page, "/nawyki"), at("/nawyki")));
-  await go(page, "/odzywianie");
-  await slowSaves(page, SLOW);
-  await step("food: tab after 1 save", async () => { await page.getByRole("checkbox", { name: "Zjedz: Danie0" }).click(); return clickUntil(page, tab(page, "/nawyki"), at("/nawyki"), 25_000); });
   await pause(SLOW * 2);
-  await go(page, "/odzywianie");
-  await step("food: tab after 2 quick saves", async () => { await page.getByRole("checkbox", { name: "Zjedz: Danie1" }).click(); await page.getByRole("checkbox", { name: "Zjedz: Danie2" }).click(); return clickUntil(page, tab(page, "/nawyki"), at("/nawyki"), 25_000); });
-  await pause(SLOW * 3);
-  await go(page, "/odzywianie/przepisy");
-  await step("recipes: tab after the favourite button", async () => { await page.getByRole("button", { name: /ulubion/i }).first().click(); return clickUntil(page, tab(page, "/nawyki"), at("/nawyki"), 25_000); });
+  await go(page, `/kalendarz?widok=tydzien&data=${TUESDAY}`);
+  await step("calendar: tab right after a new block", async () => {
+    await clickSlot(page, TUESDAY, 1200);
+    await page.getByRole("dialog", { name: "Nowy wpis" }).getByRole("button", { name: /^Blok/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Nowy blok" });
+    await dialog.getByLabel("Tytuł").fill("Drugi zapis");
+    await page.waitForLoadState("networkidle");
+    await dialog.getByRole("button", { name: "Dodaj blok" }).click();
+    return clickUntil(page, tab(page, "/nawyki"), at("/nawyki"), 25_000);
+  });
+  await pause(SLOW * 2);
+  await go(page, "/dzis");
+  await step("quick add: block shows on today", async () => {
+    await page.keyboard.press("Control+Shift+K");
+    const dialog = page.getByRole("dialog", { name: "Szybkie dodawanie" });
+    await dialog.getByLabel("Co chcesz dodać?").fill("blok matma 23:00");
+    await page.waitForLoadState("networkidle");
+    return clickUntil(page, dialog.getByRole("button", { name: "Dodaj", exact: true }), onScreen("atma"));
+  });
 });
