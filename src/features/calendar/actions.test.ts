@@ -625,6 +625,25 @@ describe("changeOccurrence", () => {
     );
   });
 
+  it("a series already moved by the same change is not moved again", async () => {
+    // Monday and Tuesday moved by a day; only the answer of the first try was lost
+    tables.blocks = fakeTable({ data: [{ id: BLOCK_ID }], single: { ...block, start_local: "2026-11-03T08:00:00", recurrence: { freq: "custom", byWeekday: [2, 3] } } });
+    const result = await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-10", scope: "all", patch: { date: "2026-11-11", title: "Nowy" }, currentDay: true, startDay: "2026-11-03" });
+    expect(result).toEqual({ ok: true, date: "2026-11-11" });
+    const saved = tables.blocks.update.mock.calls[0][0];
+    expect(saved).toMatchObject({ title: "Nowy", start_local: "2026-11-03T08:00:00" });
+    expect(saved).not.toHaveProperty("recurrence");
+  });
+
+  it("a one-off block already on the new day: the answer still gives the day, and deleting a missing one is done", async () => {
+    tables.blocks = fakeTable({ data: [{ id: BLOCK_ID }], single: { ...block, start_local: "2026-11-12T08:00:00", recurrence: null } });
+    expect(await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-10", scope: "all", patch: { date: "2026-11-12" }, currentDay: true })).toEqual({ ok: true, date: "2026-11-12" });
+    tables.blocks = fakeTable({ single: null });
+    expect(await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-10", scope: "all", delete: true, currentDay: true })).toEqual({ ok: true });
+    tables.blocks = fakeTable({ single: null, error: { message: "offline" } });
+    expect((await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-10", scope: "all", delete: true, currentDay: true })).ok).toBe(false);
+  });
+
   it("all with a day change in a weekly series moves the start, repetition unchanged", async () => {
     tables.blocks = fakeTable({
       data: [{ id: block.id }],

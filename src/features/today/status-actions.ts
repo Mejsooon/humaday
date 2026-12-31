@@ -11,7 +11,7 @@ import { pastMoment } from "@/lib/time/past-moment";
 import { safeTimezone } from "@/lib/time/timezones";
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
 import { changeOccurrence } from "@/features/calendar/actions";
-import { loadOccurrence } from "@/features/calendar/load-occurrence";
+import { loadCurrentOccurrence, loadOccurrence } from "@/features/calendar/load-occurrence";
 import { minutesNow } from "@/features/calendar/load-calendar";
 import { awayClock } from "./away-clock";
 import type { MissReason } from "./status-model";
@@ -38,6 +38,7 @@ export async function setBlockStatus(input: {
   status: "done" | "partial" | "missed" | null;
   reason?: MissReason | null;
   at?: string;
+  currentDay?: boolean;
 }): Promise<ActionResult & { fallback?: true }> {
   const supabase = await createClient();
   const {
@@ -52,10 +53,11 @@ export async function setBlockStatus(input: {
   const data = parsed.data;
 
   // The phone drops a change after any other message than SAVE_ERROR, so a failed query must not look like a refusal
-  const loaded = await loadOccurrence(supabase, data.blockId, data.date, { strict: true }).catch(() => "failed" as const);
+  const loaded = await (data.currentDay ? loadCurrentOccurrence(supabase, data.blockId, data.date) : loadOccurrence(supabase, data.blockId, data.date, { strict: true })).catch(() => "failed" as const);
   if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
   if (!loaded) return { ok: false, message: "Nie znaleziono tego wystąpienia." };
   const { occurrence } = loaded;
+  data.date = occurrence.key.slice(-10);
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
@@ -105,6 +107,7 @@ export async function moveOccurrence(input: {
   scope: "all" | "rest";
   // Id for the new block of the open tasks: sending the same move again then makes no second one
   newId?: string;
+  currentDay?: boolean;
 }): Promise<ActionResult> {
   const supabase = await createClient();
   const {
@@ -118,7 +121,8 @@ export async function moveOccurrence(input: {
   }
   const data = parsed.data;
 
-  const loaded = await loadOccurrence(supabase, data.blockId, data.date);
+  const loaded = await (data.currentDay ? loadCurrentOccurrence(supabase, data.blockId, data.date).catch(() => "failed" as const) : loadOccurrence(supabase, data.blockId, data.date));
+  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
   if (!loaded) {
     // A moved one-off block has a key with the new date: a second click is not an error
     const alreadyThere = await loadOccurrence(supabase, data.blockId, data.to.date);
@@ -128,6 +132,7 @@ export async function moveOccurrence(input: {
     return { ok: false, message: "Nie znaleziono tego wystąpienia." };
   }
   const { block, occurrence } = loaded;
+  data.date = occurrence.key.slice(-10);
 
   // The occurrence is already in this slot (such as a second click): nothing to do
   if (occurrence.date === data.to.date && occurrence.startMin === data.to.startMin) {

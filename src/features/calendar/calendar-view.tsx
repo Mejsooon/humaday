@@ -495,7 +495,7 @@ export function CalendarView({
     if (!block) return;
     const newId = crypto.randomUUID();
     const planned = undo
-      ? { change: changeBlockLater({ occurrence: o, scope, patch }), splits: false }
+      ? { change: changeBlockLater({ occurrence: o, scope, patch }), splits: false, startDay: undefined }
       : changeBlock({ block, occurrence: o, scope, patch, newId });
     if ("message" in planned) {
       toast.error(planned.message);
@@ -505,7 +505,7 @@ export function CalendarView({
       blockId: o.blockId,
       change: planned.change,
       splitId: planned.splits ? newId : undefined,
-      send: (id) => changeOccurrence({ blockId: id, date: originalDate, scope, patch, currentDay: true, ...(undo && { undo }) }),
+      send: (id) => changeOccurrence({ blockId: id, date: originalDate, scope, patch, currentDay: true, startDay: planned.startDay, ...(undo && { undo }) }),
       onSaved,
     });
   }
@@ -792,7 +792,7 @@ export function CalendarView({
     void saveBlock({
       blockId: b.blockId,
       change: setStatusRow({ blockId: b.blockId, date: b.origDate, status, reason, moves: b.moves, movedAt: b.movedAt, decidedAt }),
-      send: (id) => setBlockStatus({ blockId: id, date: b.origDate, status, reason }),
+      send: (id) => setBlockStatus({ blockId: id, date: b.origDate, status, reason, currentDay: true }),
       onSaved,
     });
   }

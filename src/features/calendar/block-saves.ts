@@ -12,16 +12,19 @@ import type { BlockChange, BlockData } from "./block-change";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 
-type Shown = { id: number; change: BlockChange; savedAt?: number };
+// ids = the ids the change was written with (a stand-in one may have a real one by now)
+type Shown = { id: number; change: BlockChange; ids: string[]; savedAt?: number };
 type Save = {
   id: number;
   change: BlockChange;
+  ids: string[];
   creates: boolean;
   // Only marks a place in the queue (afterBlockSaves)
   waits?: boolean;
   splitId?: string;
   send: () => Promise<ActionResult | null>;
   onSaved?: () => void;
+  retry?: () => void;
   finish: (saved: boolean) => void;
   end: () => void;
 };
@@ -41,7 +44,9 @@ const subscribe = (listener: () => void) => {
 
 let lastId = 0;
 const queues = new Map<string, Save[]>();
-const failed = new Map<string, Save[]>();
+// refused = the server said no, so sending it again by itself would only block the newer changes
+type Failure = { saves: Save[]; toastId: string; refused: boolean };
+const failed = new Map<string, Failure>();
 // A series made by a split has a stand-in id until the server answers. It shares the queue of the series it came from.
 const realIds = new Map<string, string>();
 const queueOf = new Map<string, string>();
@@ -49,11 +54,18 @@ const queueKey = (blockId: string) => queueOf.get(blockId) ?? blockId;
 
 export const realBlockId = (blockId: string) => realIds.get(blockId) ?? blockId;
 
-const failureToast = (key: string) => `unsaved-block-${key}`;
-
 function forget(key: string) {
-  failed.get(key)?.forEach((save) => save.end());
+  failed.get(key)?.saves.forEach((save) => save.end());
   failed.delete(key);
+}
+
+// Takes the failed saves out, together with their toast
+function takeFailed(key: string): Failure | undefined {
+  const failure = failed.get(key);
+  if (!failure) return undefined;
+  failed.delete(key);
+  toast.dismiss(failure.toastId);
+  return failure;
 }
 
 // Before signing out: what is still on its way gets a moment to be saved
@@ -64,26 +76,28 @@ export async function finishBlockSaves(limitMs = 5000) {
 
 // After it the next account can neither see nor retry the changes of this one
 export function clearBlockSaves() {
-  for (const key of [...failed.keys()]) {
-    forget(key);
-    toast.dismiss(failureToast(key));
-  }
-  for (const queue of queues.values()) queue.forEach((save) => save.end());
+  for (const key of [...failed.keys()]) takeFailed(key)?.saves.forEach((save) => save.end());
+  const stopped = [...queues.values()].flat();
   queues.clear();
+  for (const save of stopped) {
+    save.end();
+    save.finish(false);
+  }
   realIds.clear();
   queueOf.clear();
   setState({ version: state.version + 1, shown: [] });
 }
 
-function enqueue(key: string, saves: Save[]) {
+function enqueue(key: string, saves: Save[], retrying = false) {
   // What failed earlier goes first, so the last choice still wins and nothing is lost
-  const earlier = failed.get(key) ?? [];
-  if (earlier.length > 0) {
-    failed.delete(key);
-    toast.dismiss(failureToast(key));
-  }
-  const added = [...earlier, ...saves];
-  setState({ ...state, shown: [...state.shown, ...added.map(({ id, change }) => ({ id, change }))] });
+  const failure = takeFailed(key);
+  const resent = failure && (retrying || !failure.refused) ? failure.saves.filter((save) => !save.retry) : [];
+  const left = failure?.saves.filter((save) => !resent.includes(save)) ?? [];
+  left.forEach((save) => save.end());
+  if (retrying) left.forEach((save) => save.retry?.());
+  const added = [...resent, ...saves];
+  if (added.length === 0) return;
+  setState({ ...state, shown: [...state.shown, ...added.map(({ id, change, ids }) => ({ id, change, ids }))] });
   const queue = queues.get(key);
   if (queue) queue.push(...added);
   else {
@@ -111,30 +125,41 @@ async function run(key: string, queue: Save[]) {
       save.onSaved?.();
       continue;
     }
-    // The later changes of the block counted on this one, so they wait for "Ponów" together and in order: an old change
-    // never lands on top of a newer one
+    const refusal = result && !result.ok && result.message !== SAVE_ERROR ? result.message : null;
+    const message = refusal ?? SAVE_ERROR;
+    if (refusal && !save.creates && !save.splitId && queue.some((s) => !s.waits)) {
+      // Newer changes of the block are waiting, and they do not need this one
+      setState({ ...state, shown: state.shown.filter((s) => s.id !== save.id) });
+      save.end();
+      save.finish(false);
+      toast.error(message);
+      continue;
+    }
+    // Otherwise the later changes of the block counted on this one, so they wait for "Ponów" together and in order: an
+    // old change never lands on top of a newer one
     const rest = queue.splice(0);
     const dropped = [save, ...rest.filter((s) => save.creates || !s.waits)];
     queue.push(...rest.filter((s) => !dropped.includes(s)));
     const lost = dropped.filter((s) => !s.waits);
-    const waiting = [...(failed.get(key) ?? []), ...lost];
-    failed.set(key, waiting);
+    // A new id every time: sonner is still closing the toast of the previous try and would take this one with it
+    const failure: Failure = { saves: [...(takeFailed(key)?.saves ?? []), ...lost], toastId: `unsaved-block-${key}-${++lastId}`, refused: refusal !== null };
+    failed.set(key, failure);
     setState({ ...state, shown: state.shown.filter((s) => !lost.some((l) => l.id === s.id)) });
     dropped.forEach((s) => s.finish(false));
-    toast.error((result && !result.ok && result.message) || SAVE_ERROR, {
-      id: failureToast(key),
+    toast.error(message, {
+      id: failure.toastId,
       // Until the user decides: the toast is the only place that still has what they typed
       duration: Infinity,
-      action: { label: "Ponów", onClick: () => enqueue(key, []) },
+      action: { label: "Ponów", onClick: () => enqueue(key, [], true) },
       // Sonner also calls this, a moment later, for a toast that "Ponów" or a newer change closed
-      onDismiss: () => failed.get(key) === waiting && forget(key),
+      onDismiss: () => failed.get(key) === failure && forget(key),
     });
   }
   queues.delete(key);
 }
 
 // `send` gets the id the server knows. onSaved runs after every success, also one after "Ponów"; the promise tells about
-// the first try.
+// the first try. `retry` replaces sending the save again after "Ponów".
 export function saveBlock<R extends ActionResult>({
   blockId,
   change,
@@ -142,6 +167,7 @@ export function saveBlock<R extends ActionResult>({
   onSaved,
   creates = false,
   splitId,
+  retry,
 }: {
   blockId: string;
   change: BlockChange;
@@ -149,6 +175,7 @@ export function saveBlock<R extends ActionResult>({
   onSaved?: (result: Extract<R, { ok: true }>) => void;
   creates?: boolean;
   splitId?: string;
+  retry?: () => void;
 }): Promise<boolean> {
   const key = queueKey(blockId);
   if (splitId) queueOf.set(splitId, key);
@@ -158,8 +185,10 @@ export function saveBlock<R extends ActionResult>({
       {
         id: ++lastId,
         change,
+        ids: splitId ? [blockId, splitId] : [blockId],
         creates,
         splitId,
+        retry,
         send: async () => (result = await send(realBlockId(blockId))),
         onSaved: () => onSaved?.(result as Extract<R, { ok: true }>),
         finish,
@@ -175,7 +204,7 @@ export async function afterBlockSaves<R extends ActionResult>(blockId: string, a
   const queue = queues.get(queueKey(blockId));
   if (queue && queue.length > 0) {
     const created = await new Promise<boolean>((resolve) => {
-      queue.push({ id: ++lastId, change: (d) => d, creates: false, waits: true, send: async () => ({ ok: true }), finish: resolve, end: () => {} });
+      queue.push({ id: ++lastId, change: (d) => d, ids: [], creates: false, waits: true, send: async () => ({ ok: true }), finish: resolve, end: () => {} });
     });
     if (!created) return { ok: false, message: SAVE_ERROR, superseded: true };
   }
@@ -195,12 +224,10 @@ function renameBlocks(d: BlockData, ids: Map<string, string>): BlockData {
   };
 }
 
-// Changes made before a split was saved know the new series by its stand-in id, and the screen by the real one
-function applyChanges<T extends BlockData>(data: T, changes: Shown[]): T {
-  const standIns = realIds.size > 0;
-  const before = standIns ? renameBlocks(data, inverted(realIds)) : data;
-  const after = changes.reduce<BlockData>((d, s) => s.change(d), before);
-  return { ...data, ...(standIns ? renameBlocks(after, realIds) : after) };
+// A change made before a split was saved knows the new series by its stand-in id, and the screen by the real one
+function applyChange(data: BlockData, { change, ids }: Shown): BlockData {
+  const renamed = new Map(ids.flatMap((id) => (realBlockId(id) === id ? [] : [[id, realBlockId(id)] as const])));
+  return renamed.size === 0 ? change(data) : renameBlocks(change(renameBlocks(data, inverted(renamed))), renamed);
 }
 
 // `data` = `server` with the screen's own changes. A saved change stays until the screen gets server data newer than it.
@@ -215,6 +242,6 @@ export function useBlockSaves<T extends BlockData>(server: unknown, data: T): T 
   const since = current.version;
   return useMemo(() => {
     const changes = shown.filter((s) => s.savedAt === undefined || s.savedAt > since);
-    return changes.length === 0 ? data : applyChanges(data, changes);
+    return changes.length === 0 ? data : { ...data, ...changes.reduce(applyChange, data as BlockData) };
   }, [data, shown, since]);
 }

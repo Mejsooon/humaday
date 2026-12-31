@@ -182,7 +182,8 @@ test.describe("saves in the background", () => {
     await expect(block(page, "Algebra")).toBeVisible();
     await expectTabOpensDuringSave(page, saves);
     await expect.poll(() => blocksOf(userId)).toEqual([{ title: "Algebra", start_local: `${TUESDAY}T10:00:00` }]);
-    await page.locator('a[href="/kalendarz"]:visible').first().click();
+    // Back to the same week; the sidebar link opens the current one
+    await page.goBack();
     await expect(block(page, "Algebra")).toBeVisible();
   });
 

@@ -14,7 +14,7 @@ import type { Busy } from "@/features/today/slots-model";
 import { SPORT_COLOR, sportStatus } from "@/features/sport/model";
 import { loadCalendar, loadCalendarProfile, minutesNow } from "./load-calendar";
 import { addDays } from "./view-range";
-import { loadOccurrence } from "./load-occurrence";
+import { loadCurrentOccurrence, loadOccurrence } from "./load-occurrence";
 import { planScopeChange, type BlockPatch, type Scope } from "./scope";
 import { changeOccurrenceSchema, createBlockSchema, isoDateSchema } from "./schemas";
 import { normalizeSeriesStart } from "./series-start";
@@ -169,6 +169,7 @@ export async function changeOccurrence(input: {
   discard?: boolean;
   undo?: boolean;
   currentDay?: boolean;
+  startDay?: IsoDate;
 }): Promise<ActionResult & { date?: IsoDate }> {
   const supabase = await createClient();
   const {
@@ -186,17 +187,26 @@ export async function changeOccurrence(input: {
   const fields = parsed.data;
   const patch: BlockPatch = fields.patch ?? {};
 
-  let loaded = await loadOccurrence(supabase, fields.blockId, fields.date);
-  if (!loaded && fields.currentDay) {
+  let alreadyShifted = false;
+  if (fields.startDay && patch.date && fields.scope !== "this") {
     const { data: row } = await supabase.from("blocks").select("start_local, recurrence").eq("id", fields.blockId).maybeSingle();
-    if (row && row.recurrence === null) {
-      fields.date = row.start_local.slice(0, 10);
-      loaded = await loadOccurrence(supabase, fields.blockId, fields.date);
+    if (row?.recurrence && row.start_local.slice(0, 10) === fields.startDay) {
+      alreadyShifted = true;
+      fields.date = patch.date;
+      delete patch.date;
     }
   }
+
+  const loaded = await (fields.currentDay
+    ? loadCurrentOccurrence(supabase, fields.blockId, fields.date).catch(() => "failed" as const)
+    : loadOccurrence(supabase, fields.blockId, fields.date));
+  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
   if (!loaded) {
+    // Deleted already, and only the answer was lost
+    if (fields.delete && fields.currentDay) return { ok: true };
     return { ok: false, message: "Nie znaleziono tego wystąpienia." };
   }
+  fields.date = loaded.occurrence.key.slice(-10);
   const { block, occurrence } = loaded;
 
   if (patch.categoryId) {
@@ -393,7 +403,8 @@ export async function changeOccurrence(input: {
     if (
       p.date !== undefined ||
       p.startMin !== undefined ||
-      p.recurrence !== undefined
+      p.recurrence !== undefined ||
+      alreadyShifted
     ) {
       // A series cannot start on a day that does not belong to it
       startDate = normalizeSeriesStart(p.date ?? blockDate, rec);
@@ -555,7 +566,7 @@ export async function changeOccurrence(input: {
   revalidatePath("/nauka/kursy");
   revalidatePath("/projekty");
   revalidatePath("/projekty/[id]", "page");
-  return { ok: true, ...(newId && { id: newId }), ...(newDate !== fields.date && { date: newDate }) };
+  return { ok: true, ...(newId && { id: newId }), ...(newDate !== input.date && { date: newDate }) };
 }
 
 type Taken = Busy & { key: string; title: string; color: string };

@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { clearBlockSaves, finishBlockSaves } from "@/features/calendar/block-saves";
+import { flushDeferredDeletes } from "@/features/calendar/use-deferred-delete";
 import { lockVaultTabs } from "@/features/vault/channel";
 
 import { signOut } from "./actions";
@@ -22,7 +23,8 @@ export function SignOutForm({
       className={className}
       action={async (formData: FormData) => {
         lockVaultTabs();
-        await finishBlockSaves();
+        // The deletes start first, so finishBlockSaves already sees them
+        await Promise.race([Promise.all([flushDeferredDeletes(), finishBlockSaves()]), new Promise((r) => setTimeout(r, 5000))]);
         clearBlockSaves();
         try {
           // Unsaved entries of this account, such as a workout in progress
