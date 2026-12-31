@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import { changeOccurrence, createBlock, loadMoveBusy } from "./actions";
 import { expandOccurrences } from "./occurrences";
@@ -122,7 +122,7 @@ describe("createBlock", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("a valid block → insert with the profile time zone, revalidate", async () => {
+  it("a valid block → insert with the profile time zone, refresh", async () => {
     tables.profiles = fakeTable({ single: { timezone: "Europe/Berlin" } });
     const result = await createBlock(input);
     expect(result).toEqual({ ok: true, id: "b1000000-0000-4000-8000-000000000001" });
@@ -138,10 +138,7 @@ describe("createBlock", () => {
         remind: true,
       }),
     );
-    for (const route of ["/kalendarz", "/dzis", "/nawyki", "/nauka", "/nauka/kursy", "/projekty"])
-      expect(revalidatePath).toHaveBeenCalledWith(route);
-    expect(revalidatePath).toHaveBeenCalledWith("/projekty/[id]", "page");
-  });
+    expect(refresh).toHaveBeenCalled(););
 
   it("a save error → message", async () => {
     tables.blocks = fakeTable({ error: { message: "boom" } });

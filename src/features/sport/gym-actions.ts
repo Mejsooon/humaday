@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { z } from "zod";
@@ -36,13 +36,6 @@ async function signedIn() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
   return { supabase, userId: user.id };
-}
-
-function refresh() {
-  revalidatePath("/sport");
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/sport/trening/[id]", "page");
 }
 
 // Opens a draft log: empty, from a template or from its occurrence (occurrenceDate). Returns the session id.
@@ -106,7 +99,7 @@ export async function openGymLog(input: z.input<typeof gymLogInputSchema>): Prom
             .eq("done", false);
           if (setsError) return { ok: false, message: SAVE_ERROR };
         }
-        refresh();
+        refreshApp();
         return { ok: true, id: empty.id };
       }
     }
@@ -139,7 +132,7 @@ export async function openGymLog(input: z.input<typeof gymLogInputSchema>): Prom
           // An empty draft from a few hours ago gets a new schedule, the plan day stays
           const { error: scheduleError } = await supabase.from("sport_sessions").update(schedule).eq("id", dayMatch.id).eq("user_id", userId).eq("draft", true);
           if (scheduleError) return { ok: false, message: SAVE_ERROR };
-          refresh();
+          refreshApp();
         }
         return { ok: true, id: dayMatch.id };
       }
@@ -180,7 +173,7 @@ export async function openGymLog(input: z.input<typeof gymLogInputSchema>): Prom
     await supabase.from("sport_sessions").delete().eq("id", inserted.id).eq("user_id", userId).eq("draft", true);
     return { ok: false, message: SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true, id: inserted.id };
 }
 
@@ -234,7 +227,7 @@ export async function switchDraftTemplate(id: string, templateId: string | null)
   if (deleteError) return { ok: false, message: SAVE_ERROR };
   if (templateId && !(await setsFromTemplate(supabase, userId, id, templateId))) {
     // The sets in the database already differ from the screen
-    refresh();
+    refreshApp();
     return { ok: false, message: INTERRUPTED_CHANGE };
   }
   const { data: updated, error: updateError } = await supabase
@@ -249,7 +242,7 @@ export async function switchDraftTemplate(id: string, templateId: string | null)
     .eq("user_id", userId)
     .eq("draft", true)
     .select("id");
-  refresh();
+  refreshApp();
   if (updateError || !updated?.length) return { ok: false, message: INTERRUPTED_CHANGE };
   return { ok: true, id };
 }
@@ -371,8 +364,7 @@ export async function saveGymLog(id: string, d: z.input<typeof gymLogSaveSchema>
         .eq("user_id", userId);
     }
   }
-  refresh();
-  revalidatePath("/sport/szablony");
+  refreshApp();
 
   // The database checks the condition while deleting: a set filled a moment ago in another tab stays
   const { error: emptySetsError } = await supabase
@@ -418,7 +410,7 @@ export async function saveGymLog(id: string, d: z.input<typeof gymLogSaveSchema>
         .eq("template_id", templateId)
         .eq("user_id", userId)
         .not("id", "in", `(${newItems.map((p) => p.id).join(",")})`));
-    revalidatePath("/sport/szablony/[id]", "page");
+    refreshApp();
     if (templateError) return { ok: false, saved: true, message: "Trening jest zapisany, ale szablon się nie zmienił. Spróbuj ponownie." };
   }
   return { ok: true, id };
@@ -439,7 +431,7 @@ export async function cancelGymLog(id: string): Promise<ActionResult> {
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!session) return { ok: false, message: NO_WORKOUT };
   if (session.completed) {
-    refresh();
+    refreshApp();
     return { ok: false, message: ALREADY_DONE };
   }
 
@@ -458,7 +450,7 @@ export async function cancelGymLog(id: string): Promise<ActionResult> {
     const { error: deleteError } = await supabase.from("gym_sets").delete().eq("session_id", id).eq("user_id", userId);
     if (deleteError) return { ok: false, message: SAVE_ERROR };
     if (!(await setsFromTemplate(supabase, userId, id, session.template_id))) {
-      refresh();
+      refreshApp();
       return { ok: false, message: "Trening został w planie, ale bez serii. Spróbuj ponownie." };
     }
   } else {
@@ -471,6 +463,6 @@ export async function cancelGymLog(id: string): Promise<ActionResult> {
     if (clearError) return { ok: false, message: SAVE_ERROR };
   }
 
-  refresh();
+  refreshApp();
   return { ok: true };
 }

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import type { Json } from "@/types/database";
@@ -100,7 +100,7 @@ export async function renamePage(id: string, title: string): Promise<{ ok: true 
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -122,7 +122,7 @@ export async function setPageIcon(id: string, icon: string): Promise<{ ok: true 
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -142,7 +142,7 @@ export async function setFavorite(id: string, on: boolean): Promise<{ ok: true }
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -158,7 +158,7 @@ export async function reorderPages(ids: string[]): Promise<{ ok: true } | Failur
 
   const { error } = await supabase.rpc("reorder_pages", { p_ids: parsedIds.data });
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -186,7 +186,7 @@ export async function movePage(
     p_favorite: parsed.data.favorite,
   });
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -206,7 +206,7 @@ export async function deletePage(id: string): Promise<{ ok: true } | Failure> {
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -266,7 +266,7 @@ export async function restorePage(id: string, atEnd = false): Promise<{ ok: true
   if (error?.code === "23505") return { ok: false, message: MODULE_EXISTS };
   if (error?.message === "parent_in_trash") return { ok: false, message: `Najpierw przywróć „${error.details || "Nowa strona"}”.` };
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -288,7 +288,7 @@ export async function deletePageForever(id: string): Promise<{ ok: true } | Fail
     .eq("user_id", user.id)
     .not("deleted_at", "is", null);
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -309,7 +309,7 @@ export async function deleteRowForever(id: string): Promise<{ ok: true } | Failu
     .eq("user_id", user.id)
     .not("deleted_at", "is", null);
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -621,10 +621,7 @@ async function saveRenewals(supabase: Awaited<ReturnType<typeof createClient>>, 
     .eq("user_id", userId)
     .maybeSingle();
   if (profileError) return false;
-  // Saved renewals and the changed list affect the Subscriptions screen and the sidebar counter
-  revalidatePath("/", "layout");
-  revalidatePath("/subskrypcje");
-  revalidatePath("/wydatki");
+  refreshApp();
   return (await syncRenewals(supabase, userId, todayIso(safeTimezone(profile?.timezone)))).ok;
 }
 

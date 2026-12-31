@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
@@ -42,12 +42,6 @@ async function signedIn() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
   return { supabase, userId: user.id };
-}
-
-function refresh() {
-  revalidatePath("/sport");
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
 }
 
 async function findSession(supabase: Client, userId: string, target: SportTarget) {
@@ -124,7 +118,7 @@ export async function markMissed(target: SportTarget, reason: SkipReason | null)
 
   if (session && !session.draft) {
     if (!(await updateSession(supabase, userId, session.id, missed))) return { ok: false, message: SAVE_ERROR };
-    refresh();
+    refreshApp();
     return { ok: true, id: session.id, before: sessionBefore(session) };
   }
 
@@ -178,12 +172,12 @@ export async function markMissed(target: SportTarget, reason: SkipReason | null)
     if (existing?.completed) return { ok: false, message: ALREADY_DONE };
     if (!existing || existing.draft || !(await updateSession(supabase, userId, existing.id, missed)))
       return { ok: false, message: SAVE_ERROR };
-    refresh();
+    refreshApp();
     return { ok: true, id: existing.id, before: sessionBefore(existing) };
   }
   if (insertError || !inserted) return { ok: false, message: SAVE_ERROR };
 
-  refresh();
+  refreshApp();
   return { ok: true, id: inserted.id, before: null };
 }
 
@@ -252,7 +246,7 @@ export async function moveSession(
   });
   if (!saved) return { ok: false, message: SAVE_ERROR };
 
-  refresh();
+  refreshApp();
   return { ok: true, id: session.id, before: sessionBefore(session) };
 }
 
@@ -336,7 +330,7 @@ export async function duplicateSession(target: SportTarget, date: IsoDate, start
     return { ok: false, message: SAVE_ERROR };
   }
 
-  refresh();
+  refreshApp();
   return { ok: true, id: inserted.id, before: null };
 }
 
@@ -354,7 +348,7 @@ export async function restoreToPlan(sessionId: string): Promise<ChangeResult> {
   )
     return { ok: false, message: SAVE_ERROR };
 
-  refresh();
+  refreshApp();
   return { ok: true, id: session.id, before: sessionBefore(session) };
 }
 
@@ -383,7 +377,7 @@ export async function extendRun(sessionId: string, distanceKm: number): Promise<
   if (!(await updateSession(supabase, userId, session.id, { end_local: end }, parsedDistance.data)))
     return { ok: false, message: SAVE_ERROR };
 
-  refresh();
+  refreshApp();
   return { ok: true, id: session.id, before: { ...sessionBefore(session), distanceKm: run.distance_km } };
 }
 
@@ -430,7 +424,7 @@ export async function undoSession(id: string, before: SessionBefore): Promise<Ac
     if (!saved) return { ok: false, message: SAVE_ERROR };
   }
 
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -477,6 +471,6 @@ export async function deleteItems(input: {
     if (failed) break;
   }
   // Also after an error: some may have been deleted
-  refresh();
+  refreshApp();
   return failed ? { ok: false, message: SAVE_ERROR } : { ok: true };
 }

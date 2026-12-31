@@ -1,6 +1,5 @@
-// Shared by the Food actions: session, screen refresh and library products.
+// Shared by the Food actions: session and library products.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import type { LimitKind } from "@/features/plan/limits";
@@ -18,12 +17,6 @@ export async function authenticate() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
   return { supabase, userId: user.id };
-}
-
-export function refresh(trash = false) {
-  revalidatePath("/odzywianie", "layout");
-  revalidatePath("/dzis");
-  if (trash) revalidatePath("/ustawienia/kosz");
 }
 
 // "lib:<key>" → the user's product id. A library product is saved on first use; null = error.

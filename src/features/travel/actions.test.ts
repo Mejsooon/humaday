@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("./geo", () => ({ findCity, findAddress, findRoute, searchPlaces }));
 
 import { addItem, addTripExpense, createTrip, deleteBooking, deleteItem, deletePoint, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, payPoint, refundBooking, restoreBooking, restorePoint, restoreSkipped, saveBooking, savePoint, setTripCalendar, undoTrip, updateTrip } from "./actions";

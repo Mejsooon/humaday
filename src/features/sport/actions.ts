@@ -2,7 +2,7 @@
 
 import type { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 
@@ -114,11 +114,6 @@ async function profileFor(
     timezone: safeTimezone(data?.timezone),
     weightKg: data?.weight_kg ?? null,
   };
-}
-
-function revalidateSport() {
-  revalidatePath("/sport");
-  revalidatePath("/kalendarz");
 }
 
 export async function saveRun(input: RunInput): Promise<RunActionResult> {
@@ -279,8 +274,7 @@ export async function saveRun(input: RunInput): Promise<RunActionResult> {
     });
   }
 
-  revalidateSport();
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true, id: sessionId };
 }
 
@@ -434,8 +428,7 @@ export async function planGymSession(input: z.input<typeof gymPlanSchema>): Prom
         await supabase.from("sport_sessions").delete().eq("id", inserted.id).eq("user_id", user.id).eq("completed", false);
         return { ok: false, message: error };
       }
-      revalidateSport();
-      revalidatePath("/dzis");
+      refreshApp();
       return { ok: true, id: inserted.id, before: null };
     }
     if (!id) return { ok: false, message: SAVE_ERROR };
@@ -466,8 +459,7 @@ export async function planGymSession(input: z.input<typeof gymPlanSchema>): Prom
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data?.length) return { ok: false, message: "Tego treningu nie można już przenieść." };
 
-  revalidateSport();
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true, id, before: sessionBefore(session) };
 }
 
@@ -539,8 +531,7 @@ export async function addExercise(
     break;
   }
 
-  revalidateSport();
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return { ok: true, id: exerciseId };
 }
 
@@ -586,8 +577,7 @@ export async function updateSet(
   if (!updated || updated.length === 0)
     return { ok: false, message: NO_SET };
 
-  revalidateSport();
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -643,8 +633,7 @@ export async function addSet(
   }
   if (newId === null) return { ok: false, message: SAVE_ERROR };
 
-  revalidateSport();
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return { ok: true, id: newId };
 }
 
@@ -663,8 +652,7 @@ export async function deleteSets(ids: string[]): Promise<ActionResult> {
   const { error } = await supabase.from("gym_sets").delete().in("id", ids).eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidateSport();
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -705,7 +693,7 @@ export async function moveExercise(sessionId: string, exerciseId: string, before
   }
 
   // Also after an error: some positions may have changed
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return failed ? { ok: false, message: SAVE_ERROR } : { ok: true };
 }
 
@@ -735,7 +723,7 @@ export async function updateExercise(
     .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -924,19 +912,14 @@ export async function saveTemplate(
         .insert(savedItems);
       // The template was left without exercises: say it directly, so the user adds them again
       if (restoreError) {
-        revalidateSport();
-        revalidatePath("/sport/szablony");
-        revalidatePath("/sport/szablony/[id]", "page");
+        refreshApp();
         return { ok: false, message: ITEMS_LOST_ERROR };
       }
     }
     return { ok: false, message: SAVE_ERROR };
   }
 
-  revalidateSport();
-  revalidatePath("/sport/szablony");
-  revalidatePath("/sport/szablony/[id]", "page");
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true, id: templateId };
 }
 
@@ -974,9 +957,7 @@ export async function deleteTemplate(id: string): Promise<ActionResult> {
   if (!deleted || deleted.length === 0)
     return { ok: false, message: NO_TEMPLATE };
 
-  revalidateSport();
-  revalidatePath("/sport/szablony");
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true };
 }
 
@@ -1072,8 +1053,7 @@ export async function saveSessionAsTemplate(
     return { ok: false, message: SAVE_ERROR };
   }
 
-  revalidatePath("/sport");
-  revalidatePath("/sport/szablony");
+  refreshApp();
   return { ok: true, id: created.id };
 }
 
@@ -1101,9 +1081,6 @@ export async function setExerciseBodyweight(
   if (!updated || updated.length === 0)
     return { ok: false, message: NO_EXERCISE };
 
-  revalidatePath("/sport");
-  revalidatePath("/sport/cwiczenia/[id]", "page");
-  revalidatePath("/sport/trening/[id]", "page");
-  revalidatePath("/sport/szablony");
+  refreshApp();
   return { ok: true };
 }

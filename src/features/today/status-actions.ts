@@ -2,7 +2,7 @@
 
 // Confirming and moving block occurrences on Today. `date` is always the ORIGINAL date of the occurrence (the key in
 // block_statuses, tasks and block_exceptions).
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import type { ActionResult } from "@/lib/action-result";
@@ -52,21 +52,17 @@ export async function setBlockStatus(input: {
   }
   const data = parsed.data;
 
-  // The phone drops a change after any other message than SAVE_ERROR, so a failed query must not look like a refusal
-  const loaded = await (data.currentDay ? loadCurrentOccurrence(supabase, data.blockId, data.date) : loadOccurrence(supabase, data.blockId, data.date, { strict: true })).catch(() => "failed" as const);
-  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
+  const [loaded, { data: profile, error: profileError }, away] = await Promise.all([
+    // A failed query must not look like a refusal: only SAVE_ERROR is sent again
+    (data.currentDay ? loadCurrentOccurrence(supabase, data.blockId, data.date) : loadOccurrence(supabase, data.blockId, data.date, { strict: true })).catch(() => "failed" as const),
+    supabase.from("profiles").select("timezone").eq("user_id", user.id).maybeSingle(),
+    awayClock(supabase, user.id),
+  ]);
+  if (loaded === "failed" || profileError) return { ok: false, message: SAVE_ERROR };
   if (!loaded) return { ok: false, message: "Nie znaleziono tego wystąpienia." };
   const { occurrence } = loaded;
   data.date = occurrence.key.slice(-10);
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("timezone")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (profileError) return { ok: false, message: SAVE_ERROR };
   const timezone = safeTimezone(profile?.timezone);
-  const away = await awayClock(supabase, user.id);
   // The day and start of the occurrence after a possible move; during a trip the destination time also decides
   const notStarted = (clock: { today: IsoDate; nowMin: number }) => occurrence.date > clock.today || (occurrence.date === clock.today && clock.nowMin < occurrence.startMin);
   // "Pomiń dzisiaj" and its undo: a block of today can be given up before it starts
@@ -89,12 +85,7 @@ export async function setBlockStatus(input: {
   if (fallback) ({ error } = await supabase.from("block_statuses").upsert({ ...row, status: "done" }, ON_OCCURRENCE));
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return fallback ? { ok: true, fallback: true } : { ok: true };
 }
 
@@ -188,12 +179,7 @@ export async function moveOccurrence(input: {
       ON_OCCURRENCE,
     );
 
-    revalidatePath("/dzis");
-    revalidatePath("/kalendarz");
-    revalidatePath("/nauka");
-    revalidatePath("/nauka/kursy");
-    revalidatePath("/projekty");
-    revalidatePath("/projekty/[id]", "page");
+    refreshApp();
     return { ok: true };
   }
 
@@ -284,12 +270,7 @@ export async function moveOccurrence(input: {
     ON_OCCURRENCE,
   );
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, id: newBlock.id };
 }
 
@@ -346,12 +327,7 @@ export async function saveDaySummary(input: {
     savedCount++;
   }
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -468,12 +444,7 @@ export async function finishBlock(input: {
     else undo.deleted = openTasks;
   }
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, ...(saved.fallback ? { fallback: true as const } : {}), undo, moved: undo.movedIds.length };
 }
 
@@ -535,12 +506,7 @@ export async function undoFinishBlock(input: { blockId: string; date: IsoDate; u
     if (unpinError) return { ok: false, message: SAVE_ERROR };
   }
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -610,12 +576,7 @@ export async function restoreOccurrence(input: {
     }
   }
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -686,11 +647,6 @@ export async function insertFromTemplate(input: {
     }
   }
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, ids: data.map((b) => b.id) };
 }

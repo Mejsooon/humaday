@@ -108,7 +108,7 @@ export function useHabitsStore(data: HabitsPageData) {
 
   // New server data (another array identity) becomes the base: Next 16 (Activity) keeps a hidden route in memory and
   // does not mount it again. Running changes stay applied on the new base. Finished ones go away with the old base,
-  // which is safe, because the server saved them before the refresh (revalidatePath after the action), so the new data
+  // which is safe, because the server saved them before the refresh (refreshApp after the action), so the new data
   // already have them.
   let current = state;
   if (state.source !== data.checks) {

@@ -1,5 +1,5 @@
 // Sport for the agent: workouts with their sets, runs, other activities and templates
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { z } from "zod";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
@@ -198,7 +198,7 @@ const logWorkout = action({
       const { error } = await supabase.from("sport_sessions").update({ draft: false }).eq("id", id).eq("user_id", userId);
       if (error) return failed();
     }
-    for (const path of ["/sport", "/kalendarz", "/dzis"]) revalidatePath(path);
+    refreshApp();
     return { ok: true, id };
   },
 });

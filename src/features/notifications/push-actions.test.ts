@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { rpc, from, revalidatePath, headers } = vi.hoisted(() => ({
+const { rpc, from, refresh, headers } = vi.hoisted(() => ({
   rpc: vi.fn(),
   from: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   headers: { ua: "" as string | null },
 }));
 
@@ -14,7 +14,7 @@ vi.mock("next/headers", () => ({
   headers: async () =>
     new Headers(headers.ua === null ? {} : { "user-agent": headers.ua }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import {
   removePushDevice,
@@ -46,7 +46,7 @@ describe("savePushDevice", () => {
       p_auth: "secret",
       p_label: "Chrome · Windows",
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/powiadomienia");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("generic label without a user-agent header", async () => {
@@ -78,7 +78,7 @@ describe("savePushDevice", () => {
       ok: false,
       message: "Nie udało się zapisać urządzenia.",
     });
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 
@@ -96,7 +96,7 @@ describe("removePushDevice", () => {
     expect(await removePushDevice(DEVICE.endpoint)).toEqual({ ok: true });
     expect(from).toHaveBeenCalledWith("push_subscriptions");
     expect(eq).toHaveBeenCalledWith("endpoint", DEVICE.endpoint);
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/powiadomienia");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("empty endpoint: ok false without a query", async () => {
@@ -127,7 +127,7 @@ describe("setDeviceEnabled", () => {
     expect(from).toHaveBeenCalledWith("push_subscriptions");
     expect(update).toHaveBeenCalledWith({ enabled: false });
     expect(eq).toHaveBeenCalledWith("id", ID);
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/powiadomienia");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("invalid id: message without a query", async () => {

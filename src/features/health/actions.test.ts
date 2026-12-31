@@ -5,7 +5,7 @@ const { getUser, update, result } = vi.hoisted(() => ({
   update: vi.fn(),
   result: { value: { data: { onboarded_at: null } as { onboarded_at: string | null } | null, error: null as object | null } },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);

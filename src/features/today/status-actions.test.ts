@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath, changeOccurrence, loadOccurrence, awayClock } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, changeOccurrence, loadOccurrence, awayClock } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   changeOccurrence: vi.fn(),
   loadOccurrence: vi.fn(),
   awayClock: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 // Today's clock in the destination time zone; no trip by default
 vi.mock("./away-clock", () => ({ awayClock }));
 vi.mock("@/features/calendar/actions", () => ({ changeOccurrence }));
@@ -168,8 +168,7 @@ describe("setBlockStatus", () => {
     });
     expect(row).not.toHaveProperty("moves");
     expect(options).toEqual({ onConflict: "block_id,occurrence_date" });
-    for (const route of ["/dzis", "/kalendarz", "/nauka", "/nauka/kursy", "/projekty"]) expect(revalidatePath).toHaveBeenCalledWith(route);
-    expect(revalidatePath).toHaveBeenCalledWith("/projekty/[id]", "page");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("keeps the moment of a decision sent later, but never one from the future", async () => {

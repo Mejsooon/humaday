@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath, loadProjects } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, loadProjects } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   loadProjects: vi.fn(),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("./load-projects", () => ({ loadProjects }));
 
 import type { Project, ProjectsData, Task, TaskBlock, TaskStatus } from "./model";
@@ -83,7 +83,7 @@ describe("new task", () => {
         log: ["dodano: Projekty", "blok: Projekty czw. 19.11 · 18:00–20:00"],
       },
     });
-    for (const a of ["/projekty", "/kalendarz", "/dzis", "/ustawienia/kosz"]) expect(revalidatePath).toHaveBeenCalledWith(a);
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("rejected inputs save nothing", async () => {

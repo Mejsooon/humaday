@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
@@ -66,11 +66,6 @@ async function loadNow(supabase: Client, userId: string): Promise<Now | null> {
   return { timezone, today: todayIso(timezone), nowMin: minutesNow(timezone) };
 }
 
-function refresh() {
-  for (const path of ["/nauka", "/nauka/kursy", "/kalendarz", "/dzis", "/projekty", "/ustawienia/kosz"]) revalidatePath(path);
-  revalidatePath("/projekty/[id]", "page");
-}
-
 const courseError = (error: { message: string }) =>
   error.message === "course_changed" ? COURSE_CHANGED : error.message === "course_not_found" ? COURSE_NOT_FOUND : SAVE_ERROR;
 
@@ -102,7 +97,7 @@ export async function addCourse(i: CourseInput): Promise<CourseResult & { id?: s
     p_blocks: course.status === "active" && course.plan ? { op: "start", ...blocksStart(course.plan, course.title, now) } : null,
   });
   if (error) return limitResult(error) ?? { ok: false, message: courseError(error) };
-  refresh();
+  refreshApp();
   const saved = data as { id: string; saved_at: string };
   return { ok: true, id: saved.id, undo: data, updatedAt: saved.saved_at };
 }
@@ -192,7 +187,7 @@ async function persistCourse(id: string, patch: (stored: Course) => CourseChange
     });
     if (error?.message === "course_changed" && attempt === 1) continue;
     if (error) return limitResult(error) ?? { ok: false, message: courseError(error) };
-    refresh();
+    refreshApp();
 
     const undo = data as { saved_at: string; log: { date: string; minutes: number }[]; log_ids: string[] };
     const result: CourseResult = { ok: true, undo: data, updatedAt: undo.saved_at };
@@ -222,7 +217,7 @@ export async function undoCourse(undo: Json): Promise<ActionResult & { updatedAt
   if (!parsed.success) return { ok: false, message: SAVE_ERROR };
   const { error } = await supabase.rpc("undo_learn_course", { p_undo: undo });
   if (error) return limitResult(error) ?? { ok: false, message: courseError(error) };
-  refresh();
+  refreshApp();
   return { ok: true, updatedAt: parsed.data.before?.updated_at };
 }
 
@@ -236,7 +231,7 @@ export async function dropLessonTime(ids: string[]): Promise<ActionResult> {
     const { error } = await supabase.from("learn_lesson_log").delete().eq("user_id", userId).in("id", parsed.data.slice(from, from + 100));
     if (error) return { ok: false, message: SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -247,7 +242,7 @@ export async function restoreCourse(id: string): Promise<ActionResult> {
   const { data, error } = await supabase.from("learn_courses").update({ deleted_at: null }).eq("id", id).eq("user_id", userId).select("id").maybeSingle();
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: COURSE_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -265,7 +260,7 @@ export async function deleteCourseForever(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: COURSE_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -275,7 +270,7 @@ export async function setLearnGoal(hours: number): Promise<ActionResult> {
   if (!goal.success) return { ok: false, message: goal.error.issues[0]?.message ?? SAVE_ERROR };
   const { data, error } = await supabase.from("profiles").update({ learn_goal_hours: goal.data }).eq("user_id", userId).select("user_id").maybeSingle();
   if (error || !data) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -338,7 +333,7 @@ export async function saveTerm(i: {
     .select("id")
     .single();
   if (error || !data) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true, id: data.id };
 }
 
@@ -356,7 +351,7 @@ async function updateTerm(
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: TERM_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 

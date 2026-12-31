@@ -1,6 +1,6 @@
 // The calendar and Today for the agent: what `change` does not cover. That tool moves, shortens, adds and deletes
 // blocks; here are the other fields, repeating, tasks in blocks, the status of a day and categories.
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { z } from "zod";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
@@ -530,8 +530,7 @@ const moveTasks = action({
   async run({ ids, blockId, date, due }, { supabase, userId }) {
     const { data, error } = await supabase.from("tasks").update({ block_id: blockId, occurrence_date: date, due_date: due }).in("id", ids).eq("user_id", userId).select("id");
     if (error || data.length < ids.length) return { ok: false };
-    for (const path of ["/kalendarz", "/dzis", "/nawyki", "/projekty"]) revalidatePath(path);
-    revalidatePath("/projekty/[id]", "page");
+    refreshApp();
     return { ok: true };
   },
 });

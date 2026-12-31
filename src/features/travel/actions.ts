@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -78,12 +78,7 @@ async function authenticate() {
 }
 
 function refresh() {
-  revalidatePath("/podroze", "layout");
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/ustawienia/kosz");
-  // Payments of trips are among the expenses of the month
-  revalidatePath("/wydatki");
+  refreshApp();
 }
 
 // `write` returns an error, or null on success. The state read before it becomes the undo.

@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/features/money/renewals-sync", () => ({ syncRenewals: vi.fn() }));
 vi.mock("./link-titles", () => ({ linkTitles }));
 

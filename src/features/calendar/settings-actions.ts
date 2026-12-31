@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import type { ActionResult } from "@/lib/action-result";
@@ -38,10 +38,6 @@ export async function saveCalendarSettings(patch: Partial<CalendarSettings>): Pr
     .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/ustawienia/kalendarz");
-  revalidatePath("/dzis");
-  // the calendar switch for renewals
-  revalidatePath("/subskrypcje");
+  refreshApp();
   return { ok: true };
 }

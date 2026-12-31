@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
 
 import { cancelGymLog, openGymLog, saveGymLog, switchDraftTemplate } from "./gym-actions";
@@ -341,7 +341,7 @@ describe("switchDraftTemplate: interrupted change", () => {
     expect(await switchDraftTemplate(SESSION, TEMPLATE2)).toEqual(TRY_AGAIN);
     expect(table("sport_sessions").update).not.toHaveBeenCalled();
     // The sets in the database already differ from the screen
-    expect(revalidatePath).toHaveBeenCalledWith("/sport/trening/[id]", "page");
+    expect(refresh).toHaveBeenCalled();
   });
 });
 
@@ -567,7 +567,7 @@ describe("saveGymLog", () => {
     tables.workout_template_items = [fakeTable({ data: [item()] }), failing()];
     const result = await saveGymLog(SESSION, { ...logInput, updateTemplate: true });
     expect(result).toEqual({ ok: false, saved: true, message: "Trening jest zapisany, ale szablon się nie zmienił. Spróbuj ponownie." });
-    expect(revalidatePath).toHaveBeenCalledWith("/sport");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("a second click and a second tab save the same, without a second notification or last use update", async () => {
@@ -714,7 +714,7 @@ describe("cancelGymLog", () => {
     tables.sport_sessions = session();
     tables.gym_sets = [fakeTable(), failing()];
     expect(await cancelGymLog(SESSION)).toEqual({ ok: false, message: "Trening został w planie, ale bez serii. Spróbuj ponownie." });
-    expect(revalidatePath).toHaveBeenCalledWith("/sport/trening/[id]", "page");
+    expect(refresh).toHaveBeenCalled();
     tables.gym_sets = fakeTable();
     expect(await cancelGymLog(SESSION)).toEqual({ ok: true });
     expect(table("gym_sets").insert).toHaveBeenCalled();

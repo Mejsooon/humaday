@@ -252,4 +252,23 @@ test.describe("saves in the background", () => {
     await expectTabOpensDuringSave(page, saves);
     await expect.poll(async () => (await blocksOf(userId)).map((b) => b.start_local)).toEqual([`${today}T18:00:00`]);
   });
+
+  test("a save asks the server for nothing but itself, and another visited tab still shows it", async ({ page }, info) => {
+    const { userId, today } = await createNoonAccount(page, info.project.name);
+    await seedMeal(userId, today);
+    await page.goto("/dzis");
+    await page.locator('a[href="/odzywianie"]:visible').first().click();
+    await page.getByRole("checkbox", { name: "Zjedz: Zupa testowa" }).click();
+    await expect.poll(() => rowOf("food_entries", userId, "status")).toEqual({ status: "eaten" });
+    await page.waitForLoadState("networkidle");
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (new URL(r.url()).origin === new URL(page.url()).origin) requests.push(`${r.method()} ${new URL(r.url()).pathname}`);
+    });
+    await page.getByRole("checkbox", { name: "Cofnij „zjedzone”: Zupa testowa" }).click();
+    await expect.poll(() => rowOf("food_entries", userId, "status")).toEqual({ status: "plan" });
+    // The sidebar used to ask again for every tab about a second after the save
+    await page.waitForTimeout(3000);
+    expect(requests).toEqual(["POST /odzywianie"]);
+  });
 });

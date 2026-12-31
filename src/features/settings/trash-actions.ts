@@ -2,7 +2,7 @@
 
 // Trash: habits and blocks from snapshots, expenses of trips, the restore log and emptying. The modules' own actions restore
 // the rest.
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -24,13 +24,12 @@ async function requireUser() {
   return { supabase, userId: user.id };
 }
 
-// A habit and a block return to /dzis, the calendar and the sidebar, so the whole layout is refreshed
 export async function restoreTrashItem(id: string): Promise<ActionResult> {
   const { supabase } = await requireUser();
   if (!idSchema.safeParse(id).success) return { ok: false, message: NOT_IN_TRASH };
   const { error } = await supabase.rpc("restore_trash_item", { p_id: id });
   if (error) return limitResult(error) ?? { ok: false, message: error.code === "P0002" ? NOT_IN_TRASH : SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -39,7 +38,7 @@ export async function trashBlock(id: string): Promise<ActionResult> {
   if (!idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
   const { error } = await supabase.rpc("trash_block", { p_id: id });
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -49,7 +48,7 @@ export async function deleteTrashItem(id: string): Promise<ActionResult> {
   const { data, error } = await supabase.from("trash_items").delete().eq("id", id).eq("user_id", userId).select("id");
   if (error) return { ok: false, message: SAVE_ERROR };
   if (data.length === 0) return { ok: false, message: NOT_IN_TRASH };
-  revalidatePath("/ustawienia/kosz");
+  refreshApp();
   return { ok: true };
 }
 
@@ -59,7 +58,7 @@ async function setTransactionDeleted(id: string, deletedAt: string | null, chang
   const { error } = await supabase.from("money_transactions").update({ deleted_at: deletedAt, ...changes }).eq("id", id).eq("user_id", userId);
   // The database guards that booking refunds do not exceed the payments
   if (error) return { ok: false, message: error.message === "refund_too_big" ? REFUND_TOO_BIG : SAVE_ERROR };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -94,7 +93,7 @@ export async function deleteTransactionForever(id: string): Promise<ActionResult
     .select("id");
   if (error) return { ok: false, message: SAVE_ERROR };
   if (data.length === 0) return { ok: false, message: NOT_IN_TRASH };
-  revalidatePath("/ustawienia/kosz");
+  refreshApp();
   return { ok: true };
 }
 
@@ -104,7 +103,7 @@ export async function noteRestore(title: string): Promise<{ id: string | null }>
   const name = z.string().trim().min(1).safeParse(title);
   if (!name.success) return { id: null };
   const { data } = await supabase.from("trash_restores").insert({ user_id: userId, title: name.data.slice(0, 300) }).select("id").maybeSingle();
-  revalidatePath("/ustawienia/kosz");
+  refreshApp();
   return { id: data?.id ?? null };
 }
 
@@ -112,7 +111,7 @@ export async function forgetRestore(id: string): Promise<void> {
   const { supabase, userId } = await requireUser();
   if (!idSchema.safeParse(id).success) return;
   await supabase.from("trash_restores").delete().eq("id", id).eq("user_id", userId);
-  revalidatePath("/ustawienia/kosz");
+  refreshApp();
 }
 
 // before: the moment the screen loaded, so something deleted later in another tab stays
@@ -121,7 +120,6 @@ export async function emptyTrash(before: string): Promise<ActionResult> {
   if (!z.iso.datetime({ offset: true }).safeParse(before).success) return { ok: false, message: SAVE_ERROR };
   const { error } = await supabase.rpc("empty_trash", { p_before: before });
   if (error) return { ok: false, message: "Nie udało się opróżnić kosza. Spróbuj ponownie." };
-  revalidatePath("/ustawienia/kosz");
-  revalidatePath("/ustawienia/ogolne");
+  refreshApp();
   return { ok: true };
 }

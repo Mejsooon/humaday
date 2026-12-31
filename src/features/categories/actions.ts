@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -64,8 +64,7 @@ export async function createCategory(input: {
   if (error?.message.includes("row_limit")) return { ok: false, message: "Możesz mieć najwyżej 100 kategorii." };
   if (error || !data) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/ustawienia/kalendarz");
+  refreshApp();
   return { ok: true, id: data.id };
 }
 
@@ -116,8 +115,7 @@ export async function updateCategory(input: {
   if (error || !data || data.length === 0)
     return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/ustawienia/kalendarz");
+  refreshApp();
   return { ok: true };
 }
 
@@ -145,8 +143,7 @@ export async function setCategoryHidden(input: {
   if (error || !data || data.length === 0)
     return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/ustawienia/kalendarz");
+  refreshApp();
   return { ok: true };
 }
 
@@ -173,8 +170,7 @@ export async function moveCategory(input: {
   });
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/ustawienia/kalendarz");
+  refreshApp();
   return { ok: true };
 }
 
@@ -208,7 +204,6 @@ export async function deleteCategory(input: {
   if (error || !data || data.length === 0)
     return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/ustawienia/kalendarz");
+  refreshApp();
   return { ok: true };
 }

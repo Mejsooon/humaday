@@ -41,9 +41,10 @@ async function Calendar({ searchParams }: { searchParams: Query }) {
   if (!user) redirect("/logowanie");
 
   // Profile first: today's date and the week start set the query range
-  const [profile, settings] = await Promise.all([
+  const [profile, settings, modules] = await Promise.all([
     loadCalendarProfile(supabase, user.id),
     loadCalendarSettings(supabase, user.id),
+    loadModules(supabase, user.id),
   ]);
   const today = todayIso(profile.timezone);
   const query = await searchParams;
@@ -62,7 +63,6 @@ async function Calendar({ searchParams }: { searchParams: Query }) {
     profile.weekStart,
   );
   const range = weekOrView;
-  const modules = await loadModules(supabase, user.id);
   const projectsPromise = loadCalendarProjects(supabase, user.id, range.from);
   // `?projekt=<id>` ("Zaplanuj blok" in a project). The database creates or finds the category before loadCalendar
   // reads the list: Next remembers reads within one render. Repeating it on refresh changes nothing.

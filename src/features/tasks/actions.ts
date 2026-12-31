@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -65,11 +65,7 @@ export async function addTask(input: {
   }
   if (error || !data) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, id: data.id };
 }
 
@@ -99,11 +95,7 @@ export async function toggleTask(input: {
   if (error || !data || data.length === 0)
     return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -135,11 +127,7 @@ export async function renameTask(input: {
   if (error || !data || data.length === 0)
     return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -161,10 +149,6 @@ export async function deleteTask(input: { id: string }): Promise<ActionResult> {
   if (error || !data || data.length === 0)
     return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }

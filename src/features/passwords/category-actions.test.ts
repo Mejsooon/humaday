@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), revalidatePath: vi.fn() }));
+const { getUser, from, rpc, refresh } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import { deleteCategory, saveCategory, undoDeleteCategory } from "./category-actions";
 
@@ -32,8 +32,7 @@ describe("saveCategory", () => {
   it("new category: the trimmed name goes to SQL, the passwords and trash pages are refreshed", async () => {
     expect(await saveCategory({ id: null, name: "\t Wolontariat \u00a0" })).toEqual({ ok: true, id: "c1" });
     expect(rpc).toHaveBeenCalledWith("save_password_category", { p_id: null, p_name: "Wolontariat" });
-    expect(revalidatePath).toHaveBeenCalledWith("/hasla");
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/kosz");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("a rename returns the previous name", async () => {

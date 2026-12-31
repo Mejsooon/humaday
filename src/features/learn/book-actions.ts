@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
@@ -58,12 +58,6 @@ async function authenticate() {
 async function todayFor(supabase: SupabaseClient<Database>, userId: string): Promise<IsoDate | null> {
   const { data, error } = await supabase.from("profiles").select("timezone").eq("user_id", userId).maybeSingle();
   return error ? null : todayIso(safeTimezone(data?.timezone));
-}
-
-function refresh(trash = false) {
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  if (trash) revalidatePath("/ustawienia/kosz");
 }
 
 type BookRow = Database["public"]["Tables"]["learn_books"]["Row"];
@@ -148,7 +142,7 @@ export async function addBook(input: BookInput): Promise<ActionResult & { id?: s
   if (!checked.ok) return checked;
   const { data, error } = await supabase.from("learn_books").insert({ user_id: userId, ...checked.columns }).select("id").single();
   if (error || !data) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true, id: data.id };
 }
 
@@ -173,7 +167,7 @@ async function persistBook(
     .maybeSingle();
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: BOOK_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true, undo: toUndo(stored.state) };
 }
 
@@ -211,7 +205,7 @@ export async function undoBook(u: BookUndo): Promise<ActionResult> {
     .maybeSingle();
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: BOOK_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -226,7 +220,7 @@ async function setDeletion(id: string, deletedAt: string | null): Promise<Action
     .maybeSingle();
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: BOOK_NOT_FOUND };
-  refresh(true);
+  refreshApp();
   return { ok: true };
 }
 
@@ -252,7 +246,7 @@ export async function deleteBookForever(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: BOOK_NOT_FOUND };
-  refresh(true);
+  refreshApp();
   return { ok: true };
 }
 
@@ -263,7 +257,7 @@ export async function setBookGoal(n: number): Promise<ActionResult> {
   if (!goal.success) return { ok: false, message: goal.error.issues[0]?.message ?? SAVE_ERROR };
   const { data, error } = await supabase.from("learn_settings").update({ book_goal: goal.data }).eq("user_id", userId).select("user_id").maybeSingle();
   if (error || !data) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -290,7 +284,7 @@ export async function saveGenre(i: {
       .select("id")
       .single();
     if (error || !data) return { ok: false, message: error?.code === "23505" ? GENRE_TAKEN : SAVE_ERROR };
-    refresh();
+    refreshApp();
     return { ok: true, id: data.id };
   }
 
@@ -313,7 +307,7 @@ export async function saveGenre(i: {
     .maybeSingle();
   if (error) return { ok: false, message: error.code === "23505" ? GENRE_TAKEN : SAVE_ERROR };
   if (!saved) return { ok: false, message: GENRE_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true, id: g.id, before: { id: previous.id, name: previous.name, color: previous.color } };
 }
 
@@ -327,7 +321,7 @@ async function setGenreDeletion(id: string, deletedAt: string | null): Promise<A
     .maybeSingle();
   if (error) return { ok: false, message: error.code === "23505" ? GENRE_TAKEN : SAVE_ERROR };
   if (!data) return { ok: false, message: GENRE_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import { SAVE_ERROR } from "@/features/pages/messages";
@@ -21,11 +21,6 @@ async function authenticate() {
   return { supabase, userId: user.id };
 }
 
-function refresh() {
-  for (const path of ["/projekty", "/kalendarz", "/dzis", "/ustawienia/kosz"]) revalidatePath(path);
-  revalidatePath("/projekty/[id]", "page");
-}
-
 // Undoing a change = saveArea with `before`, undoing a new area = deleteArea(id, null)
 export async function saveArea(i: { id: string | null; name: string }): Promise<ActionResult & { id?: string; before?: Area }> {
   const { supabase, userId } = await authenticate();
@@ -42,7 +37,7 @@ export async function saveArea(i: { id: string | null; name: string }): Promise<
       .select("id")
       .single();
     if (error || !data) return { ok: false, message: error?.code === "23505" ? AREA_TAKEN : SAVE_ERROR };
-    refresh();
+    refreshApp();
     return { ok: true, id: data.id };
   }
 
@@ -52,7 +47,7 @@ export async function saveArea(i: { id: string | null; name: string }): Promise<
   const { data, error } = await supabase.from("project_areas").update({ name }).eq("id", id).eq("user_id", userId).select("id").maybeSingle();
   if (error) return { ok: false, message: error.code === "23505" ? AREA_TAKEN : SAVE_ERROR };
   if (!data) return { ok: false, message: AREA_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true, id, before: { id: saved.id, name: saved.name } };
 }
 
@@ -76,7 +71,7 @@ export async function deleteArea(id: string, to: string | null): Promise<ActionR
     };
     return { ok: false, message: messages[error.message] ?? SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true, undo: data };
 }
 
@@ -87,6 +82,6 @@ export async function undoDeleteArea(undo: Json): Promise<ActionResult> {
   const { error } = await supabase.rpc("undo_delete_project_area", { p_undo: undo });
   // The name was taken in the meantime
   if (error) return { ok: false, message: error.code === "23505" ? `Nie można cofnąć: obszar „${parsed.data.area.name}” już jest.` : SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true };
 }

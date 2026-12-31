@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import type { Database, Json } from "@/types/database";
@@ -59,36 +59,18 @@ export async function createBlock(input: {
   }
   const fields = parsed.data;
 
-  // RLS hides other people's categories, so no row also means "not yours"
-  if (fields.categoryId !== null) {
-    const { data: category } = await supabase
-      .from("categories")
-      .select("id, is_system")
-      .eq("id", fields.categoryId)
-      .maybeSingle();
-    if (!category || category.is_system) {
-      return { ok: false, message: "Wybierz inną kategorię." };
-    }
-  }
-
-  // Only the user's own project (RLS hides others), in progress or planned
-  if (fields.project) {
-    const { data: project, error } = await supabase
-      .from("projects")
-      .select("id")
-      .eq("id", fields.project.id)
-      .is("deleted_at", null)
-      .in("status", ["wip", "plan"])
-      .maybeSingle();
-    if (error) return { ok: false, message: SAVE_ERROR };
-    if (!project) return { ok: false, message: INVALID_PROJECT };
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("timezone")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [category, project, { data: profile }] = await Promise.all([
+    // RLS hides other people's categories, so no row also means "not yours"
+    fields.categoryId === null ? null : supabase.from("categories").select("id, is_system").eq("id", fields.categoryId).maybeSingle(),
+    // Only the user's own project (RLS hides others), in progress or planned
+    fields.project
+      ? supabase.from("projects").select("id").eq("id", fields.project.id).is("deleted_at", null).in("status", ["wip", "plan"]).maybeSingle()
+      : null,
+    supabase.from("profiles").select("timezone").eq("user_id", user.id).maybeSingle(),
+  ]);
+  if (category && (!category.data || category.data.is_system)) return { ok: false, message: "Wybierz inną kategorię." };
+  if (project?.error) return { ok: false, message: SAVE_ERROR };
+  if (project && !project.data) return { ok: false, message: INVALID_PROJECT };
   const timeZone = safeTimezone(profile?.timezone);
 
   // A series cannot start on a day that does not belong to it
@@ -148,13 +130,7 @@ export async function createBlock(input: {
     }
   }
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, id: block.id };
 }
 
@@ -306,7 +282,7 @@ export async function changeOccurrence(input: {
     } else {
       const { error } = await supabase.rpc("trash_block", { p_id: block.id });
       if (error) return { ok: false, message: SAVE_ERROR };
-      revalidatePath("/ustawienia/kosz");
+      refreshApp();
     }
   }
 
@@ -559,13 +535,7 @@ export async function changeOccurrence(input: {
     }
   }
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, ...(newId && { id: newId }), ...(newDate !== input.date && { date: newDate }) };
 }
 

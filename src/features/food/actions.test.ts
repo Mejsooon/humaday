@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("./load-food", async (original) => ({ ...(await original<object>()), loadCatalog, loadEntries, loadFoodProfile }));
 
 import { changeEntries } from "./entry-actions";

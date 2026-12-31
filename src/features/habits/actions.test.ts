@@ -1,11 +1,11 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath, awayClock } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, awayClock } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   awayClock: vi.fn(),
 }));
 
@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("@/features/today/away-clock", () => ({ awayClock }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
 
@@ -136,8 +136,7 @@ describe("createHabit", () => {
       weekdays: [],
       times_per_week: null,
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki");
-    expect(revalidatePath).toHaveBeenCalledWith("/dzis");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("chosen weekdays with all 7 days are saved as daily", async () => {
@@ -217,9 +216,7 @@ describe("updateHabit", () => {
     expect(tables.habit_schedules.insert).not.toHaveBeenCalled();
     expect(tables.habits.eq).toHaveBeenCalledWith("id", HABIT);
     expect(tables.habits.eq).toHaveBeenCalledWith("user_id", "u1");
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki");
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki/[id]", "page");
-    expect(revalidatePath).toHaveBeenCalledWith("/dzis");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("changing the days inserts a version with valid_from = today and onConflict", async () => {
@@ -377,7 +374,7 @@ describe("deleteHabit", () => {
     expect(await deleteHabit(HABIT)).toEqual({ ok: true });
     expect(rpc).toHaveBeenCalledWith("trash_habit", { p_id: HABIT });
     expect(tables.habits.delete).not.toHaveBeenCalled();
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/kosz");
+    expect(refresh).toHaveBeenCalled();
     rpc.mockResolvedValue({ data: null, error: { code: "P0002", message: "habit_not_found" } });
     expect(await deleteHabit(HABIT)).toEqual({ ok: false, message: NOT_FOUND });
     expect((await deleteHabit("x")).ok).toBe(false);
@@ -388,9 +385,7 @@ describe("discardHabit", () => {
   it("deletes and refreshes the views", async () => {
     expect(await discardHabit(HABIT)).toEqual({ ok: true });
     expect(tables.habits.delete).toHaveBeenCalled();
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki");
-    expect(revalidatePath).toHaveBeenCalledWith("/dzis");
-    expect(revalidatePath).not.toHaveBeenCalledWith("/nawyki/[id]", "page");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("0 deleted rows → ok: false", async () => {
@@ -416,7 +411,7 @@ describe("setHabitPinned", () => {
     expect(tables.habits.update).toHaveBeenCalledWith({ pinned: true });
     expect(tables.habits.eq).toHaveBeenCalledWith("id", HABIT);
     expect(tables.habits.eq).toHaveBeenCalledWith("user_id", "u1");
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("no habit → ok: false; bad data → nothing saved", async () => {
@@ -756,9 +751,7 @@ describe("addHabitNote", () => {
       date: "2026-11-10",
       text: "Dobrze poszło",
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki/[id]", "page");
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki");
-    expect(revalidatePath).toHaveBeenCalledWith("/dzis");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it.each([
@@ -845,7 +838,7 @@ describe("saveSleepLog", () => {
       note: null,
     });
     expect(typeof row.updated_at).toBe("string");
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("omitted wakeups are not sent", async () => {
@@ -872,8 +865,7 @@ describe("saveSleepLog", () => {
 
   it("also refreshes the habit detail page", async () => {
     await saveSleepLog(sleep);
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki/[id]", "page");
-    expect(revalidatePath).toHaveBeenCalledWith("/dzis");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("a profile error → a general error, no upsert", async () => {
@@ -1299,7 +1291,7 @@ describe("undoHabitEdit", () => {
         blockId: A,
       });
       expect(result.ok).toBe(false);
-      expect(revalidatePath).toHaveBeenCalledWith("/nawyki");
+      expect(refresh).toHaveBeenCalled();
     },
   );
 
@@ -1463,7 +1455,7 @@ describe("setHabitArchived and undoHabitArchive", () => {
     expect(versionsOf(db)).toEqual([...ORIGINAL, ["2026-11-18", "daily"]]);
     expect(await undoHabitArchive(HABIT, result.undo)).toEqual({ ok: true });
     expect(versionsOf(db)).toEqual(ORIGINAL);
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki/archiwum");
+    expect(refresh).toHaveBeenCalled();
     // The same without the undo: ordinary archiving on the day of restoring
     await setArchived(false);
     await setArchived(true);
@@ -1578,11 +1570,11 @@ describe("setHabitArchived and undoHabitArchive", () => {
       const db = dbWithHabits(5, { versions: [version(HABIT, "2026-11-18")] });
       const result = await setArchived(true);
       habitOf(db).show_on_today = false;
-      revalidatePath.mockClear();
+      refresh.mockClear();
       db.errors.add(failure);
       expect((await undoHabitArchive(HABIT, result.undo)).ok).toBe(false);
       expect(versionRows(db).some((x) => x.schedule_type === "daily")).toBe(true);
-      expect(revalidatePath).toHaveBeenCalledWith("/nawyki");
+      expect(refresh).toHaveBeenCalled();
       db.errors.clear();
       expect(await undoHabitArchive(HABIT, result.undo)).toEqual({ ok: true });
       expect(versionsOf(db)).toEqual([["2026-11-18", "daily"]]);
@@ -1644,7 +1636,7 @@ describe("setHabitArchived and undoHabitArchive", () => {
     expect(result.hiddenFromToday).toBe(false);
     expect(versionsOf(db)).toEqual([...ORIGINAL, ["2026-11-18", "daily"]]);
     expect(habitOf(db).show_on_today).toBe(true);
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki");
+    expect(refresh).toHaveBeenCalled();
     db.errors.clear();
     expect(await undoHabitArchive(HABIT, result.undo)).toEqual({ ok: true });
     expect(versionsOf(db)).toEqual(ORIGINAL);

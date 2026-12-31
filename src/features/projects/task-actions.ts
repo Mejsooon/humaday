@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -42,11 +42,6 @@ async function authenticate() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
   return { supabase, userId: user.id };
-}
-
-function refresh() {
-  for (const path of ["/projekty", "/kalendarz", "/dzis", "/ustawienia/kosz"]) revalidatePath(path);
-  revalidatePath("/projekty/[id]", "page");
 }
 
 async function loadProject(id: string): Promise<Loaded | { ok: false; message: string }> {
@@ -105,7 +100,7 @@ async function saveChange({ supabase, p }: Loaded, id: string, change: SaveChang
     const blockGone = ["block_not_found", "block_recurring"].includes(error.message);
     return { ok: false, message: blockGone ? BLOCK_CHANGED : error.message === "project_not_found" ? PROJECT_NOT_FOUND : SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true, id, undo: data, updatedAt: (data as { tasks_after: Record<string, string> }).tasks_after[id] };
 }
 
@@ -195,7 +190,7 @@ export async function restoreTask(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: TASK_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -213,6 +208,6 @@ export async function deleteTaskForever(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: TASK_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
