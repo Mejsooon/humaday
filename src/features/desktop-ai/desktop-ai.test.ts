@@ -51,7 +51,7 @@ it("greets also a person without a name", () => {
 it("connects, and a new consent ends the one before", async () => {
   expect((await connect()).ok).toBe(true);
   expect(tables.profiles[0].adult_confirmed_at).toBeTruthy();
-  expect(open()).toMatchObject([{ client_id: PROGRAM_CLIENT_ID, client_name: "Program", read_modules: ["calendar", "sport"], change_modules: ["calendar"], consent_version: 1 }]);
+  expect(open()).toMatchObject([{ client_id: PROGRAM_CLIENT_ID, client_name: "Program", read_modules: ["calendar", "sport"], change_modules: ["calendar"], consent_version: 2 }]);
   // The age was confirmed before
   expect((await connect({ read: ["calendar"], change: [], health: false, adult: false })).ok).toBe(true);
   expect(tables.mcp_connections).toHaveLength(2);
