@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   // remembers the icon by its address.
   icons: {
     icon: [
-      { url: "/icons/tab-night.png?v=1", type: "image/png", sizes: "192x192", media: "(prefers-color-scheme: dark)" },
-      { url: "/icons/tab.png?v=6", type: "image/png", sizes: "192x192", media: "(prefers-color-scheme: light)" },
+      { url: "/icons/tab-night.png?v=2", type: "image/png", sizes: "192x192", media: "(prefers-color-scheme: dark)" },
+      { url: "/icons/tab.png?v=7", type: "image/png", sizes: "192x192", media: "(prefers-color-scheme: light)" },
     ],
     apple: "/icons/apple-touch-icon.png?v=5",
   },
