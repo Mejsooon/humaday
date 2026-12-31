@@ -61,11 +61,12 @@ export async function createBlock(input: {
 
   // RLS hides other people's categories, so no row also means "not yours"
   if (fields.categoryId !== null) {
-    const { data: category } = await supabase
+    const { data: category, error } = await supabase
       .from("categories")
       .select("id, is_system")
       .eq("id", fields.categoryId)
       .maybeSingle();
+    if (error) return { ok: false, message: SAVE_ERROR };
     if (!category || category.is_system) {
       return { ok: false, message: "Wybierz inną kategorię." };
     }
@@ -202,19 +203,29 @@ export async function changeOccurrence(input: {
     : loadOccurrence(supabase, fields.blockId, fields.date));
   if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
   if (!loaded) {
-    // Deleted already, and only the answer was lost
-    if (fields.delete && fields.currentDay) return { ok: true };
+    if (fields.delete && fields.currentDay) {
+      // Deleted already, and only the answer was lost? The day can also be missing because the series was moved.
+      const [{ data: row, error: rowError }, { data: exception, error: exceptionError }] = await Promise.all([
+        supabase.from("blocks").select("recurrence").eq("id", fields.blockId).maybeSingle(),
+        supabase.from("block_exceptions").select("kind").eq("block_id", fields.blockId).eq("occurrence_date", fields.date).maybeSingle(),
+      ]);
+      if (rowError || exceptionError) return { ok: false, message: SAVE_ERROR };
+      const until = (row?.recurrence as Recurrence | null | undefined)?.until;
+      const isDeleted = !row || (fields.scope === "this" && exception?.kind === "cancelled") || (fields.scope === "following" && until !== undefined && until < fields.date);
+      if (isDeleted) return { ok: true };
+    }
     return { ok: false, message: "Nie znaleziono tego wystąpienia." };
   }
   fields.date = loaded.occurrence.key.slice(-10);
   const { block, occurrence } = loaded;
 
   if (patch.categoryId) {
-    const { data: category } = await supabase
+    const { data: category, error } = await supabase
       .from("categories")
       .select("id, is_system")
       .eq("id", patch.categoryId)
       .maybeSingle();
+    if (error) return { ok: false, message: SAVE_ERROR };
     if (!category || category.is_system) {
       return { ok: false, message: "Wybierz inną kategorię." };
     }

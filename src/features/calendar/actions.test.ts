@@ -644,6 +644,14 @@ describe("changeOccurrence", () => {
     expect((await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-10", scope: "all", delete: true, currentDay: true })).ok).toBe(false);
   });
 
+  it("deleting a day that a series no longer has is refused: the series was moved, not deleted", async () => {
+    tables.blocks = fakeTable({ single: { ...block, start_local: "2026-11-03T08:00:00", recurrence: { freq: "weekly" } } });
+    tables.block_exceptions = fakeTable({ data: [], single: null });
+    for (const scope of ["this", "following", "all"] as const)
+      expect((await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-09", scope, delete: true, currentDay: true })).ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("all with a day change in a weekly series moves the start, repetition unchanged", async () => {
     tables.blocks = fakeTable({
       data: [{ id: block.id }],
