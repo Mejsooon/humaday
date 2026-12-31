@@ -8,8 +8,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: second, cpu: 400 }
-          - { part: second, cpu: 25 }
+          - { part: blocking, cpu: 400 }
     env:
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
