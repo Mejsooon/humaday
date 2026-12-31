@@ -8,8 +8,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: blocking, cpu: 25 }
+          - { part: load, cpu: 25, variant: base }
+          - { part: load, cpu: 25, variant: refresh }
+          - { part: load, cpu: 25, variant: none }
     env:
+      VARIANT: ${{ matrix.variant }}
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       RECOVERY_COOKIE_SECRET: ci-tests-only-recovery-secret-0123456789
@@ -36,6 +39,11 @@ jobs:
           echo "SUPABASE_SECRET_KEY=$(pick SECRET_KEY SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
           rm supabase.env
       - run: pnpm exec playwright install --with-deps chromium
+      - if: matrix.variant != 'base'
+        run: |
+          cp measure/refresh-app.ts src/lib/refresh-app.ts
+          grep -rl 'revalidatePath } from "next/cache"' src --include=*.ts | grep -v test | xargs sed -i 's#import { revalidatePath } from "next/cache"#import { refreshApp as revalidatePath } from "@/lib/refresh-app"#'
+          grep -rn '"next/cache"' src --include=*.ts | grep -v test
       - run: pnpm build
       - name: Start the proxy and the app
         run: |
