@@ -8,8 +8,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: load, cpu: 25, variant: base }
-          - { part: load, cpu: 25, variant: package3 }
+          - { part: modules, cpu: 25, variant: base }
+          - { part: modules, cpu: 25, variant: package4 }
     env:
       VARIANT: ${{ matrix.variant }}
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
@@ -38,9 +38,9 @@ jobs:
           echo "SUPABASE_SECRET_KEY=$(pick SECRET_KEY SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
           rm supabase.env
       - run: pnpm exec playwright install --with-deps chromium
-      - if: matrix.variant == 'base'
+      - if: matrix.variant == 'package4'
         run: |
-          git fetch -q --depth 1 origin feat/instant-saves-calendar
+          git fetch -q --depth 1 origin feat/instant-saves-modules
           rm -rf src && git checkout FETCH_HEAD -- src
       - run: pnpm build
       - name: Start the proxy and the app
