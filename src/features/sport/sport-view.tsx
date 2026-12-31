@@ -104,13 +104,10 @@ export function SportView({
   const deferred = useDeferredDelete<Deletion>({
     delayMs: 6000,
     commit: async ({ items, draftId }) => {
-      try {
-        if (draftId) return await cancelGymLog(draftId);
-        return await deleteWorkouts(items);
-      } finally {
-        // Also after an error: some may have been deleted
-        router.refresh();
-      }
+      const result = await (draftId ? cancelGymLog(draftId) : deleteWorkouts(items)).catch(() => null);
+      // Some may have been deleted
+      if (!result?.ok) router.refresh();
+      return result ?? { ok: false, message: "" };
     },
   });
   const { flush } = deferred;

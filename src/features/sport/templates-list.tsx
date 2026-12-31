@@ -59,12 +59,10 @@ export function TemplatesList({
   const deferred = useDeferredDelete<Deletion>({
     delayMs: 6000,
     commit: async ({ id }) => {
-      try {
-        return await afterSaves(id, deleteTemplate);
-      } finally {
-        // Also after an error: the template may have been deleted
-        router.refresh();
-      }
+      const result = await afterSaves(id, deleteTemplate).catch(() => null);
+      // The template may have been deleted although the answer was lost
+      if (!result?.ok) router.refresh();
+      return result ?? { ok: false, message: "" };
     },
   });
   const hidden = useMemo(() => new Set([...deferred.hidden.map((j) => j.id), ...(deleteId ? [deleteId] : [])]), [deferred.hidden, deleteId]);

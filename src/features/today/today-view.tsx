@@ -294,7 +294,8 @@ export function TodayView({
     else toast(text, { duration: 6000 });
   }
   function afterUndo(result: { ok: boolean; message?: string } | null) {
-    if (!result?.ok) toast.error(result?.message ?? SAVE_ERROR);
+    if (result?.ok) return;
+    toast.error(result?.message ?? SAVE_ERROR);
     router.refresh();
   }
   // The status shows at once; an error reverts it with a toast (saveBlock). onSaved also runs after "Ponów", and `retry`
@@ -504,7 +505,6 @@ export function TodayView({
           undoChecks?.();
           void undoFinishBlock({ blockId: realBlockId(b.blockId), date: b.origDate, undo: finished.undo }).catch(() => null).then(afterUndo);
         });
-        if (rest) router.refresh();
       },
     });
   }
@@ -667,7 +667,8 @@ export function TodayView({
     if (meal?.ok) undos.push(() => undoEntries(meal.undo));
     announce(`Zapisano podsumowanie: ${parts.join(", ")}`, () =>
       void Promise.all(undos.map((c) => c().catch(() => null))).then((results) => {
-        if (results.some((result) => !result?.ok)) toast.error(SAVE_ERROR);
+        if (results.every((result) => result?.ok)) return;
+        toast.error(SAVE_ERROR);
         router.refresh();
       }),
     );

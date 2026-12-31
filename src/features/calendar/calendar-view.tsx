@@ -790,13 +790,11 @@ export function CalendarView({
       // Minutes above the goal are saved too
       qty: amount === undefined ? null : isMinutes(habit.goalUnit ?? null) ? amount : Math.min(amount, goal),
     };
-    const saved = await applyOptimistic(
+    await applyOptimistic(
       (d) => (d.habits ? { ...d, habits: { ...d.habits, ...applyChange(d.habits, change) } } : d),
       () => saveDay(habitQueue.current, change),
       true,
     );
-    // The sidebar has its own habit counts
-    if (saved) router.refresh();
   }
   function confirmDone(b: TodayBlock) {
     const prev = previousStatus(data.statuses, b);
@@ -838,7 +836,6 @@ export function CalendarView({
     setPicking(null);
     const { id, before = null } = result;
     undoToast(text, id ? () => undo(id, before) : undefined);
-    router.refresh();
   }
   // A one-off copy with its own tasks to do again; project tasks stay with the original
   async function copyBlock(o: Occurrence, to: Slot) {

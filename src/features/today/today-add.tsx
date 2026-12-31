@@ -123,10 +123,7 @@ export function AddDialogs({
     kmGoalOn: profile.kmGoalOn,
     weeklyKmGoal: profile.weeklyKmGoal,
   };
-  const close = () => {
-    setDialog(null);
-    router.refresh();
-  };
+  const close = () => setDialog(null);
   return (
     <>
       {dialog === "bieg" && (
@@ -176,10 +173,7 @@ export function AddDialogs({
       {newHabit && (
         <HabitDialog
           open
-          onOpenChange={() => {
-            setNewHabit(false);
-            router.refresh();
-          }}
+          onOpenChange={() => setNewHabit(false)}
           weekStart={profile.weekStart}
           clock={profile.clock}
           today={today}

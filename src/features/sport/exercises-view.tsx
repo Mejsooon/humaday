@@ -52,11 +52,9 @@ export function ExercisesView({ data: server }: { data: ExercisesData }) {
   const deferred = useDeferredDelete<{ id: string }>({
     delayMs: 6000,
     commit: async ({ id }) => {
-      try {
-        return await afterSaves(id, deleteExercise);
-      } finally {
-        router.refresh();
-      }
+      const result = await afterSaves(id, deleteExercise).catch(() => null);
+      if (!result?.ok) router.refresh();
+      return result ?? { ok: false, message: "" };
     },
   });
 

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Check, Flame, Plus, Search, Settings, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -97,7 +97,6 @@ export function AppSidebar({
   desktopAi?: boolean;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const canAskAi = useAiBridge() !== null;
   const [closed, setClosed] = React.useState(closedSections);
   function toggleSection(section: "moduly" | "strony") {
@@ -137,7 +136,6 @@ export function AppSidebar({
         action: { label: "Cofnij", onClick: () => void check(h, !done, true, done ? result.removedQty : undefined, result.removedMinutes) },
       });
     }
-    router.refresh();
   }
   // Pins show right away. An override lives as long as saves of that habit run (pending). Saves of one habit run in
   // order, so the last click wins. An error restores the last confirmed value.
