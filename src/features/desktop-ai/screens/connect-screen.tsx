@@ -268,7 +268,7 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
 
 const Head = ({ title, children }: { title: string; children: string }) => (
   <div className="flex flex-col gap-2">
-    <h1 className="m-0 font-[family-name:var(--font-dm-sans)] text-[34px] leading-[38px] font-medium tracking-[-.035em] text-balance">{title}</h1>
+    <h1 className="m-0 font-[family-name:var(--font-heading)] text-[34px] leading-[38px] font-medium tracking-[-.03em] text-balance">{title}</h1>
     <p className="m-0 text-pretty text-[#52525b]">{children}</p>
   </div>
 );

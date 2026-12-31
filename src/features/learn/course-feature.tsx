@@ -84,7 +84,7 @@ export function CourseFeature({
               <span className="relative z-1 font-mono text-xs leading-5 tracking-[.04em] opacity-90">{c.platform}</span>
             </div>
             <div className="flex min-w-0 flex-col">
-              <h3 title={c.title} className="m-0 truncate font-[family-name:var(--font-dm-sans)] text-[22px] leading-7 font-medium tracking-[-.02em]">
+              <h3 title={c.title} className="m-0 truncate font-[family-name:var(--font-heading)] text-[22px] leading-7 font-medium tracking-[-.02em]">
                 {c.title}
               </h3>
               <span className="truncate text-[13.5px] leading-5 text-[#52525b]">{`${c.platform} · ${plPlural(c.lessons.length, "lekcja", "lekcje", "lekcji")}`}</span>

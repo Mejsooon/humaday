@@ -61,3 +61,5 @@ Tego samego dnia „Zapytaj” i nowy pasek boczny trafiły do pozostałych modu
 31.12 grafitowy główny przycisk zamiast beżowego (46 plików, zaakceptowane): tło `#4d5056`, ramka `#3b3e44`, biały napis, po najechaniu `#3b3e44`, nieaktywny jasnoszary `#fafafa`. Tak samo wybrany dzień i godzina w kalendarzyku. Zaznaczona opcja `#f8f1ed` i czerwone „Usuń” bez zmian. Zastępuje kolory przycisku z 29.12.
 
 31.12 nowe logo (38 plików): słońce z dwoma kręgami i napis „Humaday”, całe czarne (`#101411`), także w nagłówku maila. Ikona aplikacji (`765b2e09…`, `d2179b2d…`) bez zmian.
+
+31.12 nagłówki w Public Sans zamiast DM Sans, jak na stronie (121 plików, zaakceptowane): grubość 500, odstęp liter `-.03em` w dużych. Tytuł ekranu 38 px zamiast 44, tytuł na rysunku przy logowaniu 46 zamiast 52, Kalendarz 28 zamiast 30, bo krój jest szerszy. Tekst i liczby dalej w Interze.

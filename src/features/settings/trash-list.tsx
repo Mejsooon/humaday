@@ -247,7 +247,7 @@ export function TrashView({
           {items.length === 0 ? (
             <div className="flex flex-col items-center gap-2.5 border-t border-black/[.07] px-7 pt-16 pb-[68px] text-center">
               <span className="kk-12">:: kosz · pusty</span>
-              <b className="font-[family-name:var(--font-dm-sans)] text-lg font-medium">Nic tu nie leży</b>
+              <b className="font-[family-name:var(--font-heading)] text-lg font-medium">Nic tu nie leży</b>
               <span className="max-w-[430px] text-[13.5px] leading-5 text-[#52525b]">
                 Usunięte nawyki, wydatki, zadania i wiersze stron trafią tutaj na 30 dni. Do tego czasu przywrócisz je jednym kliknięciem.
               </span>

@@ -31,7 +31,7 @@ export default function NotFound() {
           <span className="leading-none font-semibold text-foreground tabular-nums inline-block text-[96px] tracking-[-0.05em] bg-[linear-gradient(transparent_72%,#fde68a_72%,#fde68a_92%,transparent_92%)]">
             404
           </span>
-          <h1 className="m-0 font-semibold mt-[18px] text-[26px] leading-[34px] tracking-[-0.02em]">
+          <h1 className="m-0 font-[family-name:var(--font-heading)] font-medium mt-[18px] text-[26px] leading-[34px] tracking-[-0.02em]">
             Tej strony nie ma
           </h1>
           <p className="m-0 mt-2.5 max-w-[460px] text-[15px] leading-[1.55] text-[#52525b]">

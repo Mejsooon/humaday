@@ -103,7 +103,7 @@ export function FirstRun({ accountModules, isRenewed = false, addressForm = "neu
   return (
     <div className="min-h-0 flex-1 overflow-auto px-7 py-9">
       <div className="mx-auto flex max-w-[600px] flex-col gap-3.5">
-        <h2 className="m-0 font-[family-name:var(--font-dm-sans)] text-xl leading-7 font-semibold tracking-[-.02em]">{isRenewed ? "Zgoda ma nową treść" : "Zanim zaczniemy"}</h2>
+        <h2 className="m-0 font-[family-name:var(--font-heading)] text-xl leading-7 font-semibold tracking-[-.02em]">{isRenewed ? "Zgoda ma nową treść" : "Zanim zaczniemy"}</h2>
         <p className="m-0 -mt-2 mb-1 text-sm leading-[21px] text-[#52525b]">
           {isRenewed
             ? `${CONSENT_NEWS} Dlatego wybierz wszystko jeszcze raz. Rozmowy i zmiany w planie zostają.`

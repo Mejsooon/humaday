@@ -472,7 +472,7 @@ function Panel({
               field={title}
               placeholder="Bez nazwy"
               focus={focusName}
-              className="-mx-2 mb-3 h-11 w-[calc(100%+16px)] px-2 font-[family-name:var(--font-dm-sans)] text-[28px] font-medium tracking-[-.02em]"
+              className="-mx-2 mb-3 h-11 w-[calc(100%+16px)] px-2 font-[family-name:var(--font-heading)] text-[28px] font-medium tracking-[-.02em]"
             />
           )}
           {fields

@@ -49,7 +49,7 @@ export function NextTrip({ trip: t, data, onAdd }: { trip: TripSummary | null; d
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-[8px] px-7 py-6 text-white" style={{ background: trip.color }}>
           <div className="min-w-0">
             <span className="block truncate font-mono text-xs leading-5 tracking-[.08em] uppercase">{`${t.home.code} → ${t.code} · ${t.mode === "lot" ? "lot" : "pociąg"}`}</span>
-            <h3 title={trip.title} className="m-0 mt-1.5 truncate font-[family-name:var(--font-dm-sans)] text-[28px] leading-8 font-medium tracking-[-.02em]">
+            <h3 title={trip.title} className="m-0 mt-1.5 truncate font-[family-name:var(--font-heading)] text-[28px] leading-8 font-medium tracking-[-.02em]">
               {trip.title}
             </h3>
             <p className="m-0 mt-0.5 truncate text-sm leading-5">{[trip.country, nightsText(t.nights)].filter(Boolean).join(" · ")}</p>

@@ -121,7 +121,7 @@ export function CourseSheet({
             {courseInitials(course)}
           </span>
           <div className="min-w-0">
-            <SheetTitle className="m-0 pr-5 font-[family-name:var(--font-dm-sans)] tracking-[-.01em] break-words">{course.title}</SheetTitle>
+            <SheetTitle className="m-0 pr-5 font-[family-name:var(--font-heading)] tracking-[-.01em] break-words">{course.title}</SheetTitle>
             <SheetDescription className="m-0 leading-5">{`${course.platform} · ${plPlural(n, "lekcja", "lekcje", "lekcji")}`}</SheetDescription>
           </div>
         </div>

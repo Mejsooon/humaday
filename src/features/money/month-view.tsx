@@ -137,7 +137,7 @@ export function MonthView({ data }: { data: MonthData }) {
         {data.expenses.length === 0 ? (
           <section aria-labelledby="empty-month" className={cn("flex flex-col items-center gap-2.5 rounded-[12px] border border-black/[.07] bg-white px-7 py-16 text-center shadow-xs [animation-delay:80ms]", ENTRANCE)}>
             <span className="kk-13">:: pusty miesiąc</span>
-            <h2 id="empty-month" className="m-0 mt-1.5 font-[family-name:var(--font-dm-sans)] text-2xl leading-[30px] font-medium tracking-[-.02em]">
+            <h2 id="empty-month" className="m-0 mt-1.5 font-[family-name:var(--font-heading)] text-2xl leading-[30px] font-medium tracking-[-.02em]">
               {s.past ? "W tym miesiącu nie ma wydatków" : "Tu zobaczysz, ile i na co poszło"}
             </h2>
             <p className="m-0 mb-1.5 max-w-[520px] text-sm leading-5 text-[#52525b]">

@@ -59,7 +59,7 @@ function NoMessages({ chat }: { chat: AssistantChat }) {
       <span aria-hidden="true" className="mb-1 grid size-10 place-items-center rounded-[10px] border border-border bg-white text-[#3f3f46] shadow-[0_1px_2px_rgba(0,0,0,.05)]">
         <MessageCircleQuestionMark size={17} />
       </span>
-      <h2 className="m-0 font-[family-name:var(--font-dm-sans)] text-base leading-6 font-medium">O czym chcesz pomyśleć?</h2>
+      <h2 className="m-0 font-[family-name:var(--font-heading)] text-base leading-6 font-medium">O czym chcesz pomyśleć?</h2>
       <p className="m-0 max-w-[420px] text-sm leading-5 text-muted-foreground">Asystent sam dobiera dane do pytania, tylko z tego, na co pozwalasz w Ustawieniach. Najpierw dopyta, potem coś zauważy.</p>
     </div>
   );
@@ -133,7 +133,7 @@ export function ChatScreen({ data, children }: { data: ChatData; children: React
             <>
               {(openId || conversation) && (
                 <div className="flex min-h-14 items-center gap-2 border-b border-border py-2 pr-4 pl-7">
-                  <h2 className="m-0 min-w-0 flex-1 truncate font-[family-name:var(--font-dm-sans)] text-[15px] leading-[22px] font-semibold">{title}</h2>
+                  <h2 className="m-0 min-w-0 flex-1 truncate font-[family-name:var(--font-heading)] text-[15px] leading-[22px] font-semibold">{title}</h2>
                   {openId && conversation && access.returnsOn && (
                     <ReturnFlag key={openId} day={returnDayOf(conversation.returns, clock.today)} today={clock.today} onPick={(date) => void chat.setReturn(date)} onDrop={() => void chat.dropReturn()} />
                   )}

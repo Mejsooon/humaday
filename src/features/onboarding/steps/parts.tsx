@@ -9,7 +9,7 @@ export const CHIP =
 export function StepHeading({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <h1 className="m-0 font-[family-name:var(--font-dm-sans)] text-[34px] leading-[38px] font-medium tracking-[-.035em]">{title}</h1>
+      <h1 className="m-0 font-[family-name:var(--font-heading)] text-[34px] leading-[38px] font-medium tracking-[-.03em]">{title}</h1>
       <p className="m-0 text-sm leading-5 text-[#52525b]">{children}</p>
     </div>
   );

@@ -58,7 +58,7 @@ export function ServerError({ error, retry }: { error: unknown; retry: () => voi
       <div className="box-border flex w-full flex-1 flex-col gap-6 px-8 pt-8 pb-14">
         <div>
           <span className="kk-13">:: błąd 500</span>
-          <h1 className="m-0 mt-1.5 font-[family-name:var(--font-dm-sans)] text-[44px] leading-[46px] font-medium tracking-[-.04em]">
+          <h1 className="m-0 mt-1.5 font-[family-name:var(--font-heading)] text-[38px] leading-[46px] font-medium tracking-[-.03em]">
             Coś poszło nie tak <span className="text-[#8a8a86]">po naszej stronie</span>
           </h1>
           <p className="m-0 mt-1.5 text-[15px] text-[#52525b]">

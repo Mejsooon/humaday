@@ -74,7 +74,7 @@ describe("404", () => {
     expect(number).not.toHaveClass("font-mono");
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
       "text-[26px]",
-      "font-semibold",
+      "font-medium",
     );
   });
 

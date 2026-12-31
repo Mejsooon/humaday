@@ -63,7 +63,7 @@ function NotConnected() {
       <ModuleHeader title={TITLE} />
       <div className="grid flex-1 place-items-center p-6">
         <div className="w-full max-w-[460px]">
-          <h2 className="m-0 font-[family-name:var(--font-dm-sans)] text-[22px] leading-7 font-medium">Połącz AI, żeby tu rozmawiać</h2>
+          <h2 className="m-0 font-[family-name:var(--font-heading)] text-[22px] leading-7 font-medium">Połącz AI, żeby tu rozmawiać</h2>
           <p className="mt-2 mb-5 text-sm leading-5 text-[#52525b]">Zapytasz o swój dzień i zmienisz go w rozmowie. AI działa na Twoim koncie, a Humaday nic za nie nie pobiera.</p>
           <Link href={CONNECT_HREF} className="flex items-center gap-3.5 rounded-[10px] border border-input bg-white px-4 py-3.5 text-foreground no-underline shadow-[0_1px_2px_rgba(0,0,0,.05)] outline-none hover:bg-[#fafaf9] focus-visible:shadow-focus">
             <AiTile ai={CLAUDE} />
@@ -167,7 +167,7 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
             <span aria-hidden="true" className="mb-1 grid size-10 place-items-center rounded-[10px] border border-border bg-white text-[#3f3f46] shadow-[0_1px_2px_rgba(0,0,0,.05)]">
               <MessageCircle size={18} />
             </span>
-            <h2 className="m-0 font-[family-name:var(--font-dm-sans)] text-base leading-6 font-medium">O co chcesz zapytać?</h2>
+            <h2 className="m-0 font-[family-name:var(--font-heading)] text-base leading-6 font-medium">O co chcesz zapytać?</h2>
             <p className="m-0 max-w-[420px] text-sm leading-5 text-muted-foreground">{`${ai.name} sam dobierze dane z tego, na co pozwalasz. Możesz też poprosić o zmianę w planie.`}</p>
           </div>
         )}

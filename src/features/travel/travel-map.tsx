@@ -70,7 +70,7 @@ export function TravelMap({ split, today, selected, onPick, onAdd }: { split: Sp
 
         {!all.length && (
           <div className="flex min-w-0 flex-1 flex-col items-start justify-center px-16">
-            <h3 className="m-0 font-[family-name:var(--font-dm-sans)] text-[28px] leading-[34px] font-medium tracking-[-.03em]">Dokąd jedziesz?</h3>
+            <h3 className="m-0 font-[family-name:var(--font-heading)] text-[28px] leading-[34px] font-medium tracking-[-.03em]">Dokąd jedziesz?</h3>
             <p className="m-0 mt-2 mb-5 max-w-[380px] text-[14.5px] leading-[22px] text-[#52525b]">Loty, noclegi, plan dni, budżet i lista do spakowania będą w jednym miejscu.</p>
             <Button className="gap-1.5 shadow-none has-[>svg]:px-4" onClick={onAdd}>
               <Plus aria-hidden="true" className="size-[15px]" />

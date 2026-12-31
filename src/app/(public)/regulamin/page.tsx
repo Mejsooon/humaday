@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: `Regulamin — ${APP_NAME}` };
 export default function Page() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[640px] flex-col gap-4 px-6 py-12 text-sm leading-normal text-foreground">
-      <h1 className="m-0 text-[22px] font-semibold tracking-[-0.02em]">
+      <h1 className="m-0 font-[family-name:var(--font-heading)] text-[22px] font-medium tracking-[-0.02em]">
         Regulamin
       </h1>
       <p className="m-0 text-muted-foreground">[TREŚĆ DO UZUPEŁNIENIA]</p>
