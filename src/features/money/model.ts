@@ -46,6 +46,32 @@ export type MonthData = MoneyData & {
   counts: Record<string, number>;
 };
 
+// Changes that are still being saved, on the screen of any month. before null = a new one, after null = a deleted one.
+export function changeExpense(d: MonthData, before: Expense | null, after: Expense | null): MonthData {
+  const id = (after ?? before)?.id;
+  if (before === null && [...d.expenses, ...d.previous].some((e) => e.id === id)) return d;
+  const place = (list: Expense[], month: string) => {
+    const at = list.findIndex((e) => e.id === id);
+    if (after && at !== -1 && list[at].date === after.date) return list.with(at, after);
+    const rest = list.filter((e) => e.id !== id);
+    if (!after?.date.startsWith(month)) return rest;
+    const next = rest.findIndex((e) => e.date <= after.date);
+    return rest.toSpliced(next === -1 ? rest.length : next, 0, after);
+  };
+  const counts = { ...d.counts };
+  if (before?.categoryId) counts[before.categoryId] = Math.max(0, (counts[before.categoryId] ?? 0) - 1);
+  if (after?.categoryId) counts[after.categoryId] = (counts[after.categoryId] ?? 0) + 1;
+  const month = after?.date.slice(0, 7);
+  return { ...d, firstMonth: month && month < d.firstMonth ? month : d.firstMonth, expenses: place(d.expenses, d.month), previous: place(d.previous, previousMonth(d.month)), counts };
+}
+
+// `moved` = only these expenses, for undo
+export function moveExpenses(d: MonthData, fromId: string, toId: string, moved?: string[]): MonthData {
+  const move = (list: Expense[]) => list.map((e) => (e.categoryId === fromId && (!moved || moved.includes(e.id)) ? { ...e, categoryId: toId } : e));
+  const n = moved?.length ?? d.counts[fromId] ?? 0;
+  return { ...d, expenses: move(d.expenses), previous: move(d.previous), counts: { ...d.counts, [fromId]: (d.counts[fromId] ?? 0) - n, [toId]: (d.counts[toId] ?? 0) + n } };
+}
+
 // The database keeps this category under its former name, "Stałe płatności"
 export const FIXED_NAME = "Subskrypcje";
 

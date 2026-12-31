@@ -79,7 +79,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(toastShow, { error: toastError, 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace, refresh }) }));
 
 
-import { clearBlockSaves } from "./block-saves";
+import { clearSaves } from "@/lib/saves";
 import { CalendarView } from "./calendar-view";
 import type { Habit } from "@/features/habits/model";
 import type { CalendarData, PageDate, RenewalsData, TermItem } from "./load-calendar";
@@ -164,7 +164,7 @@ function renderUi(data = calendarData()) {
 }
 
 beforeEach(() => {
-  clearBlockSaves();
+  clearSaves();
   vi.clearAllMocks();
 });
 

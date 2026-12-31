@@ -17,7 +17,7 @@ vi.mock("./insight-actions", () => ({ loadBlockInsight }));
 const { setBlockTasks, undoBlockTasks, loadBlockTaskOptions } = vi.hoisted(() => ({ setBlockTasks: vi.fn(), undoBlockTasks: vi.fn(), loadBlockTaskOptions: vi.fn() }));
 vi.mock("@/features/projects/block-tasks", () => ({ setBlockTasks, undoBlockTasks, loadBlockTaskOptions }));
 
-import { clearBlockSaves } from "./block-saves";
+import { clearSaves } from "@/lib/saves";
 import { BlockDialog, type BlockDialogInitial } from "./block-dialog";
 import type { CategoryRow } from "./load-calendar";
 
@@ -104,7 +104,7 @@ const INSIGHT = {
 };
 
 beforeEach(() => {
-  clearBlockSaves();
+  clearSaves();
   vi.clearAllMocks();
   loadBlockInsight.mockResolvedValue({ ok: false });
 });

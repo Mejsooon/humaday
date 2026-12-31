@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const { toast, actions, trash } = vi.hoisted(() => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: { addExpense: vi.fn(), updateExpense: vi.fn(), discardExpense: vi.fn(), saveCategory: vi.fn(), undoCategory: vi.fn(), deleteCategory: vi.fn(), restoreCategory: vi.fn() },
   trash: { trashTransaction: vi.fn(), restoreTransaction: vi.fn() },
 }));
@@ -12,10 +12,12 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("./expense-actions", () => actions);
 vi.mock("@/features/settings/trash-actions", () => trash);
 
+import { clearSaves } from "@/lib/saves";
 import { MonthView } from "./month-view";
 import { monthData, octoberData } from "./test-data";
 
 beforeEach(() => {
+  clearSaves();
   vi.clearAllMocks();
   for (const a of [...Object.values(actions), ...Object.values(trash)]) a.mockResolvedValue({ ok: true, id: "new" });
 });
@@ -73,10 +75,11 @@ it("adds an expense to the filtered category, and undo takes it back", async () 
   await user.type(dialog().getByRole("textbox", { name: /Kwota/ }), "24,50");
   await user.click(dialog().getByRole("radio", { name: "Wczoraj" }));
   await user.type(dialog().getByRole("textbox", { name: /Na co/ }), "Bilard{Enter}");
-  expect(actions.addExpense).toHaveBeenCalledWith({ amount: 2450, date: "2026-11-16", description: "Bilard", categoryId: "fun" });
+  expect(actions.addExpense).toHaveBeenCalledWith({ amount: 2450, date: "2026-11-16", description: "Bilard", categoryId: "fun" }, expect.any(String));
   await waitFor(() => expect(message()).toBe("Wydatek 24,50 zł · Bilard"));
   await clickUndo();
-  expect(actions.discardExpense).toHaveBeenCalledWith("new");
+  expect(actions.discardExpense).toHaveBeenCalledWith(actions.addExpense.mock.calls[0][1]);
+  expect(rows()).not.toContain("Bilard");
 });
 
 it("in a past month the date starts at its last day, and nobody picks the two self-filled categories", async () => {
@@ -86,7 +89,7 @@ it("in a past month the date starts at its last day, and nobody picks the two se
   expect(categories.queryByRole("radio", { name: /Subskrypcje|Podróże/ })).toBeNull();
   await user.type(dialog().getByRole("textbox", { name: /Kwota/ }), "5");
   await user.type(dialog().getByRole("textbox", { name: /Na co/ }), "Kawa{Enter}");
-  expect(actions.addExpense).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-10-31", categoryId: "food" }));
+  expect(actions.addExpense).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-10-31", categoryId: "food" }), expect.any(String));
 });
 
 it("a category added on the way is chosen at once", async () => {
@@ -99,7 +102,7 @@ it("a category added on the way is chosen at once", async () => {
   await user.type(screen.getByRole("textbox", { name: "Nazwa" }), "Zwierzęta{Enter}");
   await waitFor(() => expect(screen.getByRole("radio", { name: "Zwierzęta" })).toHaveAttribute("aria-checked", "true"));
   await user.click(dialog().getByRole("button", { name: "Dodaj wydatek" }));
-  expect(actions.addExpense).toHaveBeenCalledWith(expect.objectContaining({ description: "Karma", categoryId: "pets" }));
+  expect(actions.addExpense).toHaveBeenCalledWith(expect.objectContaining({ description: "Karma", categoryId: "pets" }), expect.any(String));
 });
 
 it("an edit and a deletion can be undone", async () => {
@@ -138,4 +141,20 @@ it("deleting a used category asks where its expenses go, and a built-in one cann
   await waitFor(() => expect(message()).toBe("Usunięto „Studia” · 2 wydatki w „Inne”"));
   await clickUndo();
   expect(actions.restoreCategory).toHaveBeenCalledWith("study", ["a", "b"], "other");
+});
+
+it("a new expense shows before it is saved; after an error it goes away and repeating sends the same id", async () => {
+  let answer!: (result: { ok: boolean; message?: string }) => void;
+  actions.addExpense.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  const { user } = open();
+  await user.click(screen.getByRole("button", { name: "Dodaj wydatek" }));
+  await user.type(dialog().getByRole("textbox", { name: /Kwota/ }), "5");
+  await user.type(dialog().getByRole("textbox", { name: /Na co/ }), "Kawa na wynos{Enter}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(rows()[0]).toBe("Kawa na wynos");
+  await act(async () => answer({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." }));
+  expect(rows()).not.toContain("Kawa na wynos");
+  await act(async () => (toast.error.mock.lastCall![1] as { action: { onClick: () => void } }).action.onClick());
+  expect(rows()[0]).toBe("Kawa na wynos");
+  expect(actions.addExpense.mock.calls[1]).toEqual(actions.addExpense.mock.calls[0]);
 });

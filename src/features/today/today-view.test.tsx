@@ -83,7 +83,7 @@ import type { Occurrence } from "@/features/calendar/occurrences";
 import type { Habit } from "@/features/habits/model";
 import type { TodayData } from "./load-today";
 import { todayTripData } from "./test-trip";
-import { clearBlockSaves } from "@/features/calendar/block-saves";
+import { clearSaves } from "@/lib/saves";
 import { TodayView } from "./today-view";
 
 // Tuesday 17.11.2026, 10:20, the week from Monday 16.11
@@ -221,7 +221,7 @@ function fullDay(): TodayData {
 }
 
 beforeEach(() => {
-  clearBlockSaves();
+  clearSaves();
   vi.clearAllMocks();
   // The clock: 17.11.2026 10:20 in Warsaw (09:20 UTC); only Date is faked, so that userEvent works
   vi.useFakeTimers({ toFake: ["Date"] });

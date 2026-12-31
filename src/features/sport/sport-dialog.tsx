@@ -104,7 +104,7 @@ export function SportDialog({
   cancelLabel?: string | null;
   // While saving, Esc, ×, a click on the backdrop and "Anuluj" do not close the dialog, so that an error has a place to
   // show
-  pending: boolean;
+  pending?: boolean;
   // Footer: left side, and the buttons after "Anuluj"
   info?: ReactNode;
   actions: ReactNode;

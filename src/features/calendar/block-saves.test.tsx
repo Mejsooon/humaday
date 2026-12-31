@@ -6,7 +6,8 @@ vi.mock("sonner", () => ({ toast: { error: toastError, dismiss } }));
 
 import type { ActionResult } from "@/lib/action-result";
 import { addBlock, type BlockChange, type BlockData } from "./block-change";
-import { afterBlockSaves, clearBlockSaves, saveBlock, useBlockSaves } from "./block-saves";
+import { clearSaves } from "@/lib/saves";
+import { afterBlockSaves, saveBlock, useBlockSaves } from "./block-saves";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const empty = (): BlockData => ({ blocks: [], exceptions: [], tasks: [], statuses: [], blockProjects: new Map() });
@@ -24,7 +25,7 @@ const retry = () => act(async () => toastError.mock.calls.at(-1)![1].action.onCl
 const closingAsks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 
 beforeEach(() => {
-  act(() => clearBlockSaves());
+  act(() => clearSaves());
   vi.clearAllMocks();
 });
 
@@ -166,7 +167,7 @@ describe("block saves", () => {
     show();
     const save = saveBlock({ blockId: "n", creates: true, change: add("n"), send: () => new Promise(() => {}) });
     const waiting = afterBlockSaves("n", async () => ({ ok: true }));
-    act(() => clearBlockSaves());
+    act(() => clearSaves());
     expect(await save).toBe(false);
     expect(await waiting).toMatchObject({ ok: false });
     expect(closingAsks()).toBe(false);

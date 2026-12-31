@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
-import { DateField, FERR, FLD, LBL, INPUT, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { DateField, FERR, FLD, LBL, INPUT, SportDialog } from "@/features/sport/sport-dialog";
 import { CHIP } from "@/features/today/move-dialog";
 import { monthBounds } from "@/features/today/model";
 import { cn } from "@/lib/utils";
 import { CategoryDialog } from "./category-dialog";
-import { addExpense, discardExpense, updateExpense, type ExpenseInput } from "./expense-actions";
+import type { ExpenseInput } from "./expense-actions";
+import { saveExpense, saveNewExpense } from "./expense-saves";
 import { categoryColor, formatMoney, inMonth, isPickable, parseAmount, type Category, type Expense, type MonthData } from "./model";
 
 const LABEL = cn(LBL, "leading-5");
@@ -46,9 +47,6 @@ export function ExpenseDialog({
   const chosenId = categories.some((c) => c.id === pickedId) ? pickedId : (fallback?.id ?? "");
   const [day, setDay] = useState<IsoDate>(edit?.date ?? (data.month < data.today.slice(0, 7) ? monthBounds(data.month).to : data.today));
   const [tried, setTried] = useState(false);
-  const [error, setError] = useState("");
-  const { pending, save: send } = useSave();
-  const undoToast = useUndoToast();
 
   const parsed = parseAmount(amount);
   const cents = parsed !== null && parsed > 0 ? parsed : null;
@@ -57,46 +55,33 @@ export function ExpenseDialog({
   const noDescription = tried && title === "";
   const yesterday = addDays(data.today, -1);
 
-  async function save() {
+  function save() {
     setTried(true);
     if (cents === null) return document.getElementById("expense-amount")?.focus();
     if (title === "") return document.getElementById("expense-description")?.focus();
-    setError("");
     const input: ExpenseInput = { amount: cents, date: day, description: title, categoryId: chosenId };
     const month = day.slice(0, 7);
     const where = month === data.month ? "" : ` · zapisano ${inMonth(month)}${month.slice(0, 4) === data.today.slice(0, 4) ? "" : ` ${month.slice(0, 4)}`}`;
     if (edit) {
-      const result = await send(() => updateExpense(edit.id, input));
-      if (!result) return;
-      if (!result.ok) return setError(result.message);
-      const before = "before" in result ? result.before : undefined;
-      undoToast(`Zapisano „${title}”${where}`, before && (() => updateExpense(edit.id, before, true)));
+      saveExpense(edit, input, `Zapisano „${title}”${where}`);
       onSaved(edit.id);
-    } else {
-      const result = await send(() => addExpense(input));
-      if (!result) return;
-      if (!result.ok) return setError(result.message);
-      const { id } = result;
-      undoToast(`Wydatek ${formatMoney(cents, data.currency)} · ${title}${where}`, id === undefined ? undefined : () => discardExpense(id));
-      if (id !== undefined) onSaved(id);
-    }
+    } else onSaved(saveNewExpense(input, `Wydatek ${formatMoney(cents, data.currency)} · ${title}${where}`));
     onClose();
   }
 
   const onEnter = (e: KeyboardEvent) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    void save();
+    save();
   };
 
   return (
     <>
       <SportDialog
         title={edit ? "Edytuj wydatek" : "Dodaj wydatek"}
-        pending={pending}
         onClose={onClose}
         actions={
-          <Button className="px-4" disabled={pending} onClick={() => void save()}>
+          <Button className="px-4" onClick={save}>
             {edit ? "Zapisz zmiany" : "Dodaj wydatek"}
           </Button>
         }
@@ -177,11 +162,6 @@ export function ExpenseDialog({
             </ToggleGroup>
           </div>
         </div>
-        {error && (
-          <p role="alert" className={cn(FERR, "flex-none")}>
-            {error}
-          </p>
-        )}
       </SportDialog>
       {addingCategory && (
         <CategoryDialog

@@ -56,17 +56,26 @@ async function checkExpense(supabase: Db, userId: string, input: ExpenseInput, k
   return { ok: true as const, today, columns: { date, description, amount: amount / 100, category_id: categoryId } };
 }
 
-export async function addExpense(input: ExpenseInput): Promise<ActionResult> {
+// `id` from the browser: sending the same expense again does not add it twice
+export async function addExpense(input: ExpenseInput, id?: string): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
+  if (id !== undefined && !idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
   const checked = await checkExpense(supabase, userId, input, null);
   if (!checked.ok) return checked;
   const account = await defaultAccount(supabase, userId, checked.today).catch(() => null);
   if (account === null) return { ok: false, message: SAVE_ERROR };
   const { data, error } = await supabase
     .from("money_transactions")
-    .insert({ user_id: userId, kind: "expense", account_id: account, ...checked.columns })
+    .insert({ ...(id && { id }), user_id: userId, kind: "expense", account_id: account, ...checked.columns })
     .select("id")
     .single();
+  if (id && error?.code === "23505") {
+    // The first try did save it and only its answer was lost
+    const { data: earlier } = await supabase.from("money_transactions").select("id").eq("id", id).eq("user_id", userId).maybeSingle();
+    if (!earlier) return { ok: false, message: SAVE_ERROR };
+    refreshApp();
+    return { ok: true, id };
+  }
   if (error || !data) return { ok: false, message: SAVE_ERROR };
   refreshApp();
   return { ok: true, id: data.id };
