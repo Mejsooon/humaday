@@ -58,7 +58,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
         data-account=""
         className={cn(
           "grid h-dvh min-h-[760px] w-full flex-none grid-cols-[600px_minmax(0,1fr)] overflow-hidden bg-white text-sm leading-5 text-foreground max-[1100px]:grid-cols-1",
-          mayBeWide && "min-[1101px]:has-[[data-wide]]:grid-cols-[760px_minmax(0,1fr)]",
+          mayBeWide && "has-[[data-wide]]:min-h-[600px] min-[1101px]:has-[[data-wide]]:grid-cols-[760px_minmax(0,1fr)]",
         )}
       >
         <div className="flex min-h-0 min-w-0 flex-col border-r border-black/[.07] px-10 pt-6 pb-5">
@@ -77,10 +77,14 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
             )}
           </header>
           {/* m-auto instead of alignment: a tall form scrolls from the top and keeps its heading */}
-          <main id="tresc" className={cn("flex min-h-0 flex-1 overflow-auto py-4", mayBeWide && "has-[[data-wide]]:py-2")}>
+          <main id="tresc" className={cn(
+              "flex min-h-0 flex-1 overflow-auto py-4",
+              // The wide form keeps its buttons at the bottom: the padding keeps focused fields from hiding under them
+              mayBeWide && "has-[[data-wide]]:scroll-pb-[320px] has-[[data-wide]]:pb-0",
+            )}>
             <div className={cn("m-auto w-full max-w-[400px]", mayBeWide && "has-[[data-wide]]:max-w-[640px]")}>{children}</div>
           </main>
-          <footer className="kk-12 flex flex-none gap-2">
+          <footer className={cn("kk-12 flex flex-none gap-2", mayBeWide && "[main:has([data-wide])+&]:pt-4")}>
             <span>© {YEAR} {COMPANY_NAME}</span>
             <span aria-hidden="true">·</span>
             <Link href="/prywatnosc" className="text-inherit no-underline hover:text-foreground hover:underline">
