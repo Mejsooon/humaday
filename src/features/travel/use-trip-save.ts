@@ -119,7 +119,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
         };
         undoToast(message, undoAction, undefined, toastId);
       }
-      router.refresh();
+      if (!result?.ok) router.refresh();
     })();
     return done;
   }

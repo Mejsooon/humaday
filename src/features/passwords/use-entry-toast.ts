@@ -3,6 +3,7 @@
 // Messages with an entry name: after the vault locks or the screen is left the name disappears, and "Cofnij" still
 // works
 import { useLayoutEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { useUndoToast } from "@/features/sport/sport-dialog";
@@ -14,6 +15,7 @@ let counter = 0;
 export function useEntryToast() {
   const { status } = useVault();
   const undoToast = useUndoToast();
+  const router = useRouter();
   const open = useRef(false);
   const shown = useRef(new Map<string, () => void>());
 
@@ -33,7 +35,9 @@ export function useEntryToast() {
 
   return (text: string, neutral: string, undo?: Parameters<typeof undoToast>[1]) => {
     const id = `entry-${++counter}`;
-    const show = (t: string) => undoToast(t, undo, undefined, id);
+    // Vault entries are saved without refreshing the screen
+    const undoAndRefresh = undo && (() => undo().finally(() => router.refresh()));
+    const show = (t: string) => undoToast(t, undoAndRefresh, undefined, id);
     // The save ended after a lock
     if (!open.current) return show(neutral);
     shown.current.set(id, () => {

@@ -214,7 +214,6 @@ describe("habit details: notes", () => {
     expect(screen.getByRole("group", { name: "Dzień 16 listopada" })).toHaveFocus();
     await clickUndo();
     expect(actions.addHabitNote).toHaveBeenCalledWith("h1", "2026-11-16", "Po bieganiu idzie dużo łatwiej.");
-    expect(router.refresh).toHaveBeenCalled();
   });
 
   it("a failed delete brings the note back; several notes of a day have separate delete buttons", async () => {

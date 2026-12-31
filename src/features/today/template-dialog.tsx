@@ -68,12 +68,12 @@ export function TemplateDialog({
           void Promise.all(
             result.ids.map((id) => changeOccurrence({ blockId: id, date: today, scope: "this", delete: true, discard: true }).catch(() => null)),
           ).then((results) => {
-            if (results.some((x) => !x?.ok)) toast.error(SAVE_ERROR);
+            if (results.every((x) => x?.ok)) return;
+            toast.error(SAVE_ERROR);
             router.refresh();
           }),
       },
     });
-    router.refresh();
   }
 
   return (

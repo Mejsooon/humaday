@@ -151,7 +151,7 @@ export function useProjectSave(data: ProjectsData) {
         return;
       }
       const { undo } = result;
-      if (undo === undefined) return router.refresh();
+      if (undo === undefined) return;
       const [text, extra] = describe(result);
       undoToast(
         text,

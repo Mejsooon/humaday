@@ -98,7 +98,6 @@ describe("book menu", () => {
 
     await clickUndo();
     expect(actions.restoreBook).toHaveBeenCalledExactlyOnceWith("b11");
-    expect(router.refresh).toHaveBeenCalled();
   });
 
   it("\"Przenieś do\" changes the status, and \"Cofnij\" writes back the book from before the change", async () => {
