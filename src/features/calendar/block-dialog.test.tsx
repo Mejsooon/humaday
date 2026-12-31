@@ -529,7 +529,7 @@ describe("BlockDialog", () => {
       date: "2026-11-18",
       scope: "all",
       patch: { title: "Algebra", categoryId: "c1000000-0000-4000-8000-000000000001", date: "2026-11-17" },
-      undo: true,
+      undo: true, currentDay: true
     });
     await waitFor(() => expect(onUndone).toHaveBeenCalled());
   });
@@ -552,7 +552,7 @@ describe("BlockDialog", () => {
       date: "2026-11-17",
       scope: "this",
       patch: { startMin: 600 },
-      undo: true,
+      undo: true, currentDay: true
     });
   });
 

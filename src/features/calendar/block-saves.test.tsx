@@ -134,6 +134,34 @@ describe("block saves", () => {
     expect(closingAsks()).toBe(false);
   });
 
+  it("a refused split drops only the changes of the new series", async () => {
+    const view = show(add("b", "0")(empty()));
+    const split = deferred();
+    const later = vi.fn(async (): Promise<ActionResult> => ({ ok: true }));
+    const ofNewSeries = vi.fn(async (): Promise<ActionResult> => ({ ok: true }));
+    act(() => {
+      void saveBlock({ blockId: "b", change: add("new"), splitId: "new", send: () => split.promise });
+      void saveBlock({ blockId: "new", change: rename("new", "x"), send: ofNewSeries });
+      void saveBlock({ blockId: "b", change: rename("b", "1"), send: later });
+    });
+    await split.answer({ ok: false, message: "Wybierz termin w przyszłości." });
+    expect(later).toHaveBeenCalledOnce();
+    expect(ofNewSeries).not.toHaveBeenCalled();
+    expect(titles(view)).toEqual(["1"]);
+    expect(closingAsks()).toBe(false);
+  });
+
+  it("a failed save with its own way of repeating is repeated before a newer change, not dropped", async () => {
+    show(add("b", "0")(empty()));
+    const sent: string[] = [];
+    const finish = (ok: boolean): void =>
+      void saveBlock({ blockId: "b", change: rename("b", "1"), send: async () => (sent.push("finish"), ok ? { ok: true } : null), retry: () => finish(true) });
+    await act(async () => finish(false));
+    await act(async () => void saveBlock({ blockId: "b", change: rename("b", "2"), send: async () => (sent.push("later"), { ok: true }) }));
+    expect(sent).toEqual(["finish", "finish", "later"]);
+    expect(closingAsks()).toBe(false);
+  });
+
   it("signing out settles what is still being saved", async () => {
     show();
     const save = saveBlock({ blockId: "n", creates: true, change: add("n"), send: () => new Promise(() => {}) });

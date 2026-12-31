@@ -404,3 +404,4 @@ Reszta:
 - „To i następne” zapisane bez odpowiedzi serwera: „Ponów” mówi „Nie znaleziono tego wystąpienia”, a prawdziwy stan widać po odświeżeniu. Duplikat nie powstaje. Pełna poprawka wymaga migracji `split_block_series`.
 - „Ponów” podsumowania dnia wysyła wybory z chwili zapisu, także gdy ktoś w ciągu 6 s zmienił jeden blok inaczej.
 - Usunięcie konta i wygaśnięcie sesji nie czyszczą kolejki zapisów (`clearBlockSaves` woła tylko wylogowanie).
+- Seria przesunięta „wszystkie” z wystąpienia, które miało własny dzień: po zgubionej odpowiedzi „Ponów” mówi „Nie znaleziono”, choć zmiana jest zapisana. Seria nie przesuwa się drugi raz, dobry stan widać po odświeżeniu.

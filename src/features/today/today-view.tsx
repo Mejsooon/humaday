@@ -614,7 +614,9 @@ export function TodayView({
           (d) => ({ ...d, ...changes.reduce((x, change) => change(x), d as BlockData) }),
           async () => {
             // A move still on its way changes the day the summary is about to use
-            await Promise.all(allItems.map((i) => afterBlockSaves(i.blockId, async () => ({ ok: true }))));
+            const waited = await Promise.all(allItems.map((i) => afterBlockSaves(i.blockId, async () => ({ ok: true }))));
+            const failed = waited.find((r) => !r?.ok);
+            if (failed) return failed;
             return saveDaySummary({ items: allItems.map((i) => ({ ...i, blockId: realBlockId(i.blockId) })) });
           },
           undefined,
