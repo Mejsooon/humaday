@@ -118,3 +118,18 @@ it("a connection without the confirmed age is made again, so that the age is sav
   await heading("Claude jest połączony");
   expect(connectProgram).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ adult: true, read: ["calendar"] }));
 });
+
+it("one more health module needs the consent again, and reading what it covers does not tick it", async () => {
+  const user = userEvent.setup();
+  render(<ConnectScreen data={{ ...data, modules: [...data.modules, moduleRow("food", "Odżywianie", true)] } as unknown as ConnectData} />);
+  await heading("Co AI może zobaczyć?");
+  await user.click(screen.getByRole("checkbox", { name: "Sport: odczyt" }));
+  const consent = screen.getByRole("checkbox", { name: /Zgadzam się/ });
+  await user.click(consent);
+  expect(consent).toBeChecked();
+  await user.click(screen.getByRole("checkbox", { name: "Odżywianie: odczyt" }));
+  expect(consent).not.toBeChecked();
+  await user.click(button("Pokaż moduły"));
+  expect(screen.getByText("Sport, Odżywianie")).toBeVisible();
+  expect(consent).not.toBeChecked();
+});
