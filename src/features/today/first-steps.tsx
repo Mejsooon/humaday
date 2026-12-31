@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { LandscapeStrip } from "@/components/brand/landscape-strip";
@@ -37,7 +36,6 @@ export function FirstSteps({
   landscape?: boolean;
   onOpen: (step: "blok" | "nawyk" | "sen") => void;
 }) {
-  const router = useRouter();
   // Manual clicks show at once; after a refresh they come from the server
   const [manual, setManual] = useState<Partial<Record<FirstStepKey, boolean>>>({});
   const [isHidden, setIsHidden] = useState(false);
@@ -47,10 +45,7 @@ export function FirstSteps({
 
   async function save(action: () => Promise<ActionResult>, undo: () => void) {
     const result = await action().catch(() => null);
-    if (result?.ok) {
-      router.refresh();
-      return;
-    }
+    if (result?.ok) return;
     undo();
     toast.error(result?.message ?? SAVE_ERROR);
   }

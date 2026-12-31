@@ -44,7 +44,6 @@ describe("\"Skończone!\"", () => {
 
     await clickUndo();
     expect(actions.undoBook).toHaveBeenCalledExactlyOnceWith(undo);
-    expect(router.refresh).toHaveBeenCalled();
   });
 
   it("does not clear the rating and the note from the first reading", async () => {

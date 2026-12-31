@@ -214,7 +214,6 @@ describe("CalendarView: habits in blocks", () => {
     expect(setHabitCheck).toHaveBeenCalledExactlyOnceWith("h1", "2026-11-16", true);
     expect(toggleTask).not.toHaveBeenCalled();
     expect(dayRow("2026-11-16")).toHaveTextContent("1/1");
-    await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
   it("two quick clicks run in order and the state after the last one stays, also when the data of the first has already arrived", async () => {

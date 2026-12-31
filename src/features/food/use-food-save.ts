@@ -58,7 +58,7 @@ export function useFoodSave(serverData: FoodData) {
           // One message at a time: "Cofnij" from an older one would overwrite a newer change
         }, undefined, "food");
       }
-      router.refresh();
+      if (!result?.ok) router.refresh();
     })();
     return done;
   }

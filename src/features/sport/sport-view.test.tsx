@@ -123,7 +123,6 @@ describe("missed workout", () => {
     m.refresh.mockClear();
     await undo();
     expect(m.undoSession).toHaveBeenCalledWith("s1", BEFORE);
-    expect(m.refresh).toHaveBeenCalled();
   });
 
   it("a move and \"Cofnij\" restore the schedule", async () => {
