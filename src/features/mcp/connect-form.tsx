@@ -1,10 +1,10 @@
 "use client";
 
 // The texts are a part of the consent: a change needs a new MCP_CONSENT_VERSION
-import { Check, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 
 import { useAuthScene } from "@/components/auth/auth-frame";
 import { BTN_L, BTN_WHITE, FieldError, Head, HeadIcon, LINK } from "@/components/auth/parts";
@@ -19,8 +19,16 @@ import { approveConnection, denyConnection, type ConnectResult } from "./connect
 import type { App } from "./connect-path";
 import type { ConnectModule } from "./consent";
 
-const ROW = "grid grid-cols-[minmax(0,1fr)_72px_72px] items-center border-t border-black/[.07] pt-1 pb-[5px] pl-3.5";
-const NOTE = "m-0 text-[12.5px] leading-[17px] text-[#52525b] [&_b]:font-medium [&_b]:text-foreground";
+const ROW = "grid grid-cols-[minmax(0,1fr)_76px_108px] items-center border-t border-black/[.07] pt-[9px] pb-2.5 pl-4";
+
+function Disclosure({ isOpen, controls, onToggle, children }: { isOpen: boolean; controls: string; onToggle: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-expanded={isOpen} aria-controls={controls} className={cn(LINK, "ml-1.5 inline-flex items-center gap-1 whitespace-nowrap")} onClick={onToggle}>
+      {children}
+      <ChevronDown aria-hidden="true" className={cn("size-[13px] transition-transform motion-reduce:transition-none", isOpen && "rotate-180")} />
+    </button>
+  );
+}
 
 type Props = { id: string; app: App; email: string; modules: ConnectModule[]; isFree: boolean };
 
@@ -30,6 +38,8 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
   const [agreed, setAgreed] = useState(false);
   // "Połącz" was pressed without the consent
   const [isAsked, setAsked] = useState(false);
+  const [isInfoOpen, setInfoOpen] = useState(false);
+  const [isListOpen, setListOpen] = useState(false);
   const [error, setError] = useState("");
   // Until the browser leaves for the app
   const [leaving, setLeaving] = useState(false);
@@ -42,7 +52,7 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
   const isHealth = (key: ReadModule) => modules.some((m) => m.key === key && m.health);
   const health = modules.filter((m) => m.health && read.includes(m.key));
 
-  // The consent names the modules, so one more needs it again
+  // The consent covers the ticked modules, so one more needs it again
   function choose(next: ReadModule[]) {
     if (next.some((key) => isHealth(key) && !read.includes(key))) {
       setAgreed(false);
@@ -83,7 +93,7 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
   return (
     <form
       data-wide=""
-      className="flex flex-col gap-3.5"
+      className="flex flex-col gap-6"
       onSubmit={(e) => {
         e.preventDefault();
         if (read.length === 0) return;
@@ -91,78 +101,108 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
         run(() => approveConnection({ id, read, change, health: agreed }));
       }}
     >
-      <div className="-mb-1">
+      <div className="flex flex-col gap-4">
         <Head name="połączenie" meta={app.name} title={`Połącz ${app.name} z ${APP_NAME}`}>
-          Zaznacz, co {app.name} może czytać, a co też zmieniać.
+          Ty wybierasz, które dane {app.name} zobaczy, a które będzie mógł też zmieniać.
         </Head>
-      </div>
-      <dl className="m-0 grid grid-cols-[auto_auto_minmax(0,1fr)] rounded-lg border border-black/[.07]">
-        {[
-          ["Prosi", app.name],
-          ["Wrócisz do", app.host],
-          ["Twoje konto", email],
-        ].map(([label, value], i) => (
-          <div key={label} className={cn("flex min-w-0 flex-col gap-0.5 px-3.5 py-2", i > 0 && "border-l border-black/[.07]")}>
-            <dt className="kk-12">{label}</dt>
-            <dd className="m-0 text-[13.5px] leading-[18px] font-medium [overflow-wrap:anywhere]">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div role="group" aria-label="Moduły" className="rounded-lg border border-black/[.07]">
-        <div className={cn(ROW, "border-t-0 py-2")}>
-          <button type="button" className={cn(LINK, "justify-self-start leading-5")} onClick={toggleAll}>
-            {isAll ? "Odznacz wszystko" : "Zaznacz całe czytanie"}
-          </button>
-          <span aria-hidden="true" className="kk-12 text-center">
-            Czyta
-          </span>
-          <span aria-hidden="true" className="kk-12 text-center">
-            Zmienia
-          </span>
-        </div>
-        {modules.map(({ key, label, text, health, closed }) => (
-          <div key={key} className={ROW}>
-            <div>
-              <span className={cn("flex items-center gap-2 text-[13.5px] leading-[18px] font-medium", closed && "text-[#52525b]")}>
-                {label}
-                {health && <span className="kk-12 inline-flex h-4 items-center rounded-[4px] border border-black/10 px-[5px] text-[10px] text-[#52525b]">zdrowie</span>}
-              </span>
-              <p id={`connect-${key}`} className="m-0 text-[12.5px] leading-[17px] text-[#52525b]">
-                {text}
-              </p>
+        <dl className="m-0 grid grid-cols-[auto_auto_minmax(0,1fr)] rounded-lg border border-black/[.07]">
+          {[
+            ["Prosi", app.name],
+            ["Wrócisz do", app.host],
+            ["Twoje konto", email],
+          ].map(([label, value], i) => (
+            <div key={label} className={cn("flex min-w-0 flex-col gap-1 py-3 pr-5 pl-4", i > 0 && "border-l border-black/[.07]")}>
+              <dt className="kk-12">{label}</dt>
+              <dd className="m-0 text-sm leading-5 font-medium [overflow-wrap:anywhere]">{value}</dd>
             </div>
-            {closed ? (
-              <span className="col-span-2 justify-self-center text-[12.5px] text-[#52525b]">Zamknięte</span>
-            ) : (
-              <>
-                <Checkbox className="justify-self-center" aria-label={`${label}: czyta`} aria-describedby={`connect-${key}`} checked={read.includes(key)} onCheckedChange={(v) => toggleRead(key, v === true)} />
-                <Checkbox className="justify-self-center" aria-label={`${label}: zmienia`} aria-describedby={`connect-${key}`} checked={change.includes(key)} onCheckedChange={(v) => toggleChange(key, v === true)} />
-              </>
-            )}
-          </div>
-        ))}
+          ))}
+        </dl>
       </div>
-      {health.length > 0 && (
-        <ConsentBox
-          label={`Zgadzam się, żeby ${APP_NAME} przekazywał firmie ${app.company} moje dane o zdrowiu z modułów: ${health.map(({ label }) => label).join(", ")}.`}
-          className="text-[13px] leading-[18px]"
-          checked={agreed}
-          onChange={setAgreed}
-          error={isAsked && !agreed && "Zaznacz zgodę albo odznacz moduły ze znakiem „zdrowie”."}
-        />
-      )}
-      <p className={NOTE}>
-        Zaznaczone dane trafią do firmy <b>{app.company}</b> i będą podlegać jej zasadom. Dostanie też Twój e-mail oraz imię i zdjęcie z konta. Haseł i Stron nie zobaczy. Usunięcie potwierdzasz w rozmowie, a zmiany cofniesz przez 30 dni.
-        {isFree && " Plan Free ma 25 zmian w miesiącu."} Zgodę cofniesz, rozłączając {app.name} w Ustawieniach.
-      </p>
-      {error && <FieldError>{error}</FieldError>}
-      <div className="grid grid-cols-[minmax(0,1fr)_140px] gap-2.5">
-        <Button type="submit" className={BTN_L} disabled={pending || read.length === 0}>
-          Połącz
-        </Button>
-        <Button type="button" variant="outline" className={BTN_WHITE} disabled={pending} onClick={() => run(() => denyConnection(id))}>
-          Anuluj
-        </Button>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-4">
+          <div className="flex items-baseline gap-2.5">
+            <h2 id="connect-modules" className="m-0 font-[family-name:var(--font-heading)] text-lg leading-6 font-medium tracking-[-.01em]">
+              Co udostępniasz
+            </h2>
+            <span className="text-[13px] text-[#52525b]">
+              {read.length} z {open.length} modułów
+            </span>
+          </div>
+          <button type="button" className={LINK} onClick={toggleAll}>
+            {isAll ? "Odznacz wszystko" : "Zaznacz cały odczyt"}
+          </button>
+        </div>
+        <div role="group" aria-labelledby="connect-modules" className="rounded-lg border border-black/[.07]">
+          <div aria-hidden="true" className={cn(ROW, "border-t-0 py-2.5")}>
+            <span className="kk-12">Moduł</span>
+            <span className="kk-12 text-center">Odczyt</span>
+            <span className="kk-12 text-center">Modyfikacja</span>
+          </div>
+          {modules.map(({ key, label, text, health, closed }) => (
+            <div key={key} className={ROW}>
+              <div>
+                <span className={cn("flex items-center gap-2 text-sm leading-5 font-medium", closed && "text-[#52525b]")}>
+                  {label}
+                  {health && <span className="kk-12 inline-flex h-[18px] items-center rounded-[4px] border border-black/10 px-1.5 text-[10px] text-[#52525b]">zdrowie</span>}
+                </span>
+                <p id={`connect-${key}`} className="m-0 mt-px text-[13px] leading-[18px] text-[#52525b]">
+                  {text}
+                </p>
+              </div>
+              {closed ? (
+                <span className="col-span-2 justify-self-center text-[13px] text-[#52525b]">Zamknięte</span>
+              ) : (
+                <>
+                  <Checkbox className="justify-self-center" aria-label={`${label}: odczyt`} aria-describedby={`connect-${key}`} checked={read.includes(key)} onCheckedChange={(v) => toggleRead(key, v === true)} />
+                  <Checkbox className="justify-self-center" aria-label={`${label}: modyfikacja`} aria-describedby={`connect-${key}`} checked={change.includes(key)} onCheckedChange={(v) => toggleChange(key, v === true)} />
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* Stays in view while the list scrolls. The fade says there is more of it; at the end it covers only the gap. */}
+      <div className="sticky bottom-0 flex flex-col gap-3.5 border-t border-black/[.07] bg-white pt-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:mb-px before:h-6 before:bg-linear-to-b before:from-white/0 before:to-white [@media(max-height:640px)]:static [@media(max-height:640px)]:before:hidden">
+        <div className="flex flex-col gap-2 text-[13px] leading-[18px]">
+          <p className="m-0">
+            Zaznaczone dane oraz Twój e-mail, imię i zdjęcie trafią do firmy <b className="font-medium">{app.company}</b>.
+            <Disclosure isOpen={isInfoOpen} controls="connect-info" onToggle={() => setInfoOpen(!isInfoOpen)}>
+              Co to znaczy?
+            </Disclosure>
+          </p>
+          <ul id="connect-info" hidden={!isInfoOpen} className="m-0 list-disc space-y-1 pl-[18px] text-[#52525b]">
+            <li>Dane będą podlegać zasadom firmy {app.company}.</li>
+            <li>{app.name} nie zobaczy Haseł i Stron.</li>
+            <li>Usunięcie potwierdzasz w rozmowie, a zmiany cofniesz przez 30 dni.</li>
+            {isFree && <li>Plan Free ma 25 zmian w miesiącu.</li>}
+            <li>Zgodę cofniesz, rozłączając {app.name} w Ustawieniach.</li>
+          </ul>
+        </div>
+        {health.length > 0 && (
+          <ConsentBox
+            label={`Zgadzam się, żeby ${APP_NAME} przekazywał firmie ${app.company} moje dane o zdrowiu z zaznaczonych modułów.`}
+            className="text-[13px] leading-[18px]"
+            checked={agreed}
+            onChange={setAgreed}
+            error={isAsked && !agreed && "Zaznacz zgodę albo odznacz moduły ze znakiem „zdrowie”."}
+          >
+            <Disclosure isOpen={isListOpen} controls="connect-health" onToggle={() => setListOpen(!isListOpen)}>
+              {isListOpen ? "Ukryj moduły" : "Pokaż moduły"}
+            </Disclosure>
+            <p id="connect-health" hidden={!isListOpen} className="m-0 mt-2 text-[#52525b]">
+              {health.map(({ label }) => label).join(", ")}
+            </p>
+          </ConsentBox>
+        )}
+        {error && <FieldError>{error}</FieldError>}
+        <div className="grid grid-cols-[minmax(0,1fr)_140px] gap-2.5">
+          <Button type="submit" className={BTN_L} disabled={pending || read.length === 0}>
+            Połącz
+          </Button>
+          <Button type="button" variant="outline" className={BTN_WHITE} disabled={pending} onClick={() => run(() => denyConnection(id))}>
+            Anuluj
+          </Button>
+        </div>
       </div>
     </form>
   );
