@@ -9,7 +9,7 @@ import type { ChangeModule, ReadModule } from "@/features/assistant/sources";
 import type { ConnectModule } from "@/features/mcp/consent";
 import { cn } from "@/lib/utils";
 
-const ROW = "grid grid-cols-[minmax(0,1fr)_72px_72px] items-center border-t border-black/[.07] pt-1 pb-[5px] pl-3.5";
+const ROW = "grid grid-cols-[minmax(0,1fr)_76px_108px] items-center border-t border-black/[.07] pt-1 pb-[5px] pl-3.5";
 
 // The button is outside the form
 export const ACCESS_FORM = "desktop-ai-access";
@@ -46,13 +46,13 @@ export function AccessForm({ modules, access, onChange, onConnect, error }: { mo
       <div role="group" aria-label="Moduły" className="rounded-lg border border-black/[.07]">
         <div className={cn(ROW, "border-t-0 py-2")}>
           <button type="button" className={cn(LINK, "justify-self-start leading-5")} onClick={() => (isAll ? choose([], []) : choose(open, change))}>
-            {isAll ? "Odznacz wszystko" : "Zaznacz całe czytanie"}
+            {isAll ? "Odznacz wszystko" : "Zaznacz cały odczyt"}
           </button>
           <span aria-hidden="true" className="kk-12 text-center">
-            Czyta
+            Odczyt
           </span>
           <span aria-hidden="true" className="kk-12 text-center">
-            Zmienia
+            Modyfikacja
           </span>
         </div>
         {modules.map(({ key, label, text, health: isHealth, closed }) => (
@@ -72,14 +72,14 @@ export function AccessForm({ modules, access, onChange, onConnect, error }: { mo
               <>
                 <Checkbox
                   className="justify-self-center"
-                  aria-label={`${label}: czyta`}
+                  aria-label={`${label}: odczyt`}
                   aria-describedby={`access-${key}`}
                   checked={read.includes(key)}
                   onCheckedChange={(on) => (on === true ? choose([...read, key], change) : choose(read.filter((k) => k !== key), change.filter((k) => k !== key)))}
                 />
                 <Checkbox
                   className="justify-self-center"
-                  aria-label={`${label}: zmienia`}
+                  aria-label={`${label}: modyfikacja`}
                   aria-describedby={`access-${key}`}
                   checked={change.includes(key)}
                   onCheckedChange={(on) => (on === true ? choose(read.includes(key) ? read : [...read, key], [...change, key]) : choose(read, change.filter((k) => k !== key)))}

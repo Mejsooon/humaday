@@ -81,10 +81,10 @@ function Connected({ apps, canConnect }: { apps: ConnectedApp[]; canConnect: boo
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="text-sm leading-5 font-medium">{app.name}</div>
               <div className={DETAIL}>
-                <b>Czyta:</b> {app.read.join(", ") || "nic"}
+                <b>Odczyt:</b> {app.read.join(", ") || "nic"}
               </div>
               <div className={DETAIL}>
-                <b>Zmienia:</b> {app.change.join(", ") || "nic"}
+                <b>Modyfikacja:</b> {app.change.join(", ") || "nic"}
               </div>
               {app.closed.length > 0 && <div className="text-[12.5px] leading-[18px] text-[#b45309]">Bez dostępu do danych o zdrowiu: {app.closed.join(", ")}. {app.needsConsent ? `Włącz zgodę w zakładce Konto, a potem rozłącz ${app.name} i połącz jeszcze raz.` : `Rozłącz ${app.name} i połącz jeszcze raz, żeby je udostępnić.`}</div>}
               <div className={DETAIL}>

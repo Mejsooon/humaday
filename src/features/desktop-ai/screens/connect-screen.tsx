@@ -188,8 +188,8 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
         <Head title={`${ai.name} jest połączony`}>Zacznie od jednego krótkiego pytania. Później znajdziesz go w pasku po lewej, pod „Asystent”.</Head>
         <Rules
           rows={[
-            ["Czyta", names(access.read)],
-            ["Zmienia", names(access.change)],
+            ["Odczyt", names(access.read)],
+            ["Modyfikacja", names(access.change)],
             ["Zmienisz zdanie?", "AI rozłączysz w Ustawieniach, w zakładce Połączenia."],
           ]}
         />

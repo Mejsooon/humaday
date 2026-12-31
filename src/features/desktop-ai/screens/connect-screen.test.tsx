@@ -43,7 +43,7 @@ it("does not connect without the consent to health data", async () => {
   render(<ConnectScreen data={data} />);
   await heading("Co AI może zobaczyć?");
   expect(button("Połącz")).toBeDisabled();
-  await user.click(screen.getByRole("checkbox", { name: "Sport: zmienia" }));
+  await user.click(screen.getByRole("checkbox", { name: "Sport: modyfikacja" }));
   await user.click(button("Połącz"));
   expect(screen.getByText(/Zaznacz zgodę albo odznacz moduły/)).toBeInTheDocument();
   expect(connectProgram).not.toHaveBeenCalled();

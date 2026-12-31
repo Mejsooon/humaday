@@ -68,7 +68,7 @@ test("connects Claude, changes the plan in a conversation and deletes only with 
   await page.getByRole("link", { name: /Claude/ }).click();
   await page.getByText("18 lat albo więcej").click();
   await page.getByRole("button", { name: "Dalej" }).click();
-  await page.getByRole("checkbox", { name: "Kalendarz i Dziś: zmienia" }).click();
+  await page.getByRole("checkbox", { name: "Kalendarz i Dziś: modyfikacja" }).click();
   await page.getByRole("button", { name: "Połącz", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Claude jest połączony" })).toBeVisible();
   await page.getByRole("link", { name: "Zacznij rozmowę" }).click();
