@@ -38,7 +38,7 @@ test("Free with 3 modules: the fourth opens the limit dialog instead of saving",
 });
 
 test("removing asks for confirmation and leaves the screen of the removed module", async () => {
-  navigation.pathname = "/projekty/1";
+  window.history.replaceState(null, "", "/projekty/1");
   render(<ModuleMenu moduleKey="projekty" label="Projekty" modules={["projekty"]} plan="free" />);
   await user.click(screen.getByRole("button", { name: "Menu modułu Projekty" }));
   await user.click(screen.getByRole("menuitem", { name: "Usuń z konta…" }));

@@ -2,7 +2,7 @@
 
 // The "Odżywianie / przepisy" screen (CMNutritionRecipes): four numbers, recipes, products, the sheet and dialogs;
 // recently added under a button.
-import { startTransition, useCallback, useLayoutEffect, useOptimistic, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { inMonth } from "@/features/money/model";
 import { plPlural } from "@/features/sport/model";
 import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
+import { useOptimisticState } from "@/lib/use-optimistic-state";
 import { cn } from "@/lib/utils";
 import { FoodPage, ENTRANCE } from "./food-ui";
 import { dayTarget, recipeMacro, type FoodData, type FoodIndex, type Product, type Recipe } from "./model";
@@ -75,7 +76,7 @@ export function RecipesView({ data: serverData, openRecipe = null, openNew = fal
   const { replace } = useRouter();
   const undoToast = useUndoToast();
   // The star and the delete show at once
-  const [recipes, show] = useOptimistic(liveData.recipes, (list, change: { id: string; favorite: boolean | null }) =>
+  const [recipes, show] = useOptimisticState(liveData.recipes, (list, change: { id: string; favorite: boolean | null }) =>
     change.favorite === null ? list.filter((r) => r.id !== change.id) : list.map((r) => (r.id === change.id ? { ...r, favorite: change.favorite! } : r)),
   );
   const data: FoodData = { ...liveData, recipes };
@@ -116,25 +117,23 @@ export function RecipesView({ data: serverData, openRecipe = null, openNew = fal
   const productToToday = useCallback((product: Product) => setDialog({ kind: "today", pick: { product } }), [setDialog]);
   const editProduct = useCallback((product: Product) => setDialog({ kind: "product", product }), [setDialog]);
 
-  function flipFavorite(r: Recipe) {
+  async function flipFavorite(r: Recipe) {
     const favorite = !r.favorite;
-    startTransition(async () => {
-      show({ id: r.id, favorite });
-      const result = await toggleFavorite(r.id, favorite).catch(() => null);
-      if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
-      undoToast(favorite ? `Dodano do ulubionych: ${r.name}` : `Usunięto z ulubionych: ${r.name}`, () => toggleFavorite(r.id, !favorite));
-    });
+    const settle = show({ id: r.id, favorite });
+    const result = await toggleFavorite(r.id, favorite).catch(() => null);
+    settle(result?.ok === true);
+    if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
+    undoToast(favorite ? `Dodano do ulubionych: ${r.name}` : `Usunięto z ulubionych: ${r.name}`, () => toggleFavorite(r.id, !favorite));
   }
 
-  function remove(r: Recipe) {
+  async function remove(r: Recipe) {
     closeSheet();
-    startTransition(async () => {
-      show({ id: r.id, favorite: null });
-      const result = await deleteRecipe(r.id).catch(() => null);
-      if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
-      const { undo, removed = 0 } = result;
-      undoToast(`Usunięto przepis: ${r.name}${removed ? ` · z planu ${plPlural(removed, "zniknęła", "zniknęły", "zniknęło").split(" ")[1]} ${plPlural(removed, "pozycja", "pozycje", "pozycji")}` : ""}`, () => undoDeleteRecipe(undo));
-    });
+    const settle = show({ id: r.id, favorite: null });
+    const result = await deleteRecipe(r.id).catch(() => null);
+    settle(result?.ok === true);
+    if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
+    const { undo, removed = 0 } = result;
+    undoToast(`Usunięto przepis: ${r.name}${removed ? ` · z planu ${plPlural(removed, "zniknęła", "zniknęły", "zniknęło").split(" ")[1]} ${plPlural(removed, "pozycja", "pozycje", "pozycji")}` : ""}`, () => undoDeleteRecipe(undo));
   }
 
   const panel = recipes.find((r) => r.id === panelId);

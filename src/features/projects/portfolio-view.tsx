@@ -2,7 +2,7 @@
 
 // Changes are visible at once, and saves of one project (and of one task on the project page) go one after another,
 // each with the version from the previous one
-import { startTransition, useOptimistic, useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ import { plPlural } from "@/features/sport/model";
 import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
 import { formatClockTime } from "@/lib/time/timezones";
+import { useOptimisticState } from "@/lib/use-optimistic-state";
 import { cn } from "@/lib/utils";
 import { foldText } from "@/features/pages/table-model";
 import { AddProjectDialog } from "./add-project-dialog";
@@ -101,8 +102,8 @@ export function describeChange(p: Project, ch: QuickChange, d: ProjectsData, res
 export function useProjectSave(data: ProjectsData) {
   const router = useRouter();
   const undoToast = useUndoToast();
-  const [pending, startSaving] = useTransition();
-  const [projects, applyOptimistic] = useOptimistic(data.projects, (list, update: { projectId: string; change: (p: Project) => Project | null }) =>
+  const [running, setRunning] = useState(0);
+  const [projects, show] = useOptimisticState(data.projects, (list, update: { projectId: string; change: (p: Project) => Project | null }) =>
     list.flatMap((p) => (p.id === update.projectId ? (update.change(p) ?? []) : p)),
   );
   const [question, setQuestion] = useState<{ id: string; ch: QuickChange; target: "done" | "hold" | "plan" | "delete"; dragged: boolean } | null>(null);
@@ -116,7 +117,7 @@ export function useProjectSave(data: ProjectsData) {
     key: string,
     action: (version: string) => Promise<SaveResult>,
     describe: (result: SaveResult) => [text: string, extra?: { label: string; onClick: () => void }],
-    optimistic?: Parameters<typeof applyOptimistic>[0],
+    optimistic?: Parameters<typeof show>[0],
     onError: (message: string) => void = (message) => toast.error(message),
   ): Promise<boolean> {
     const previous = saves.current.get(r.id);
@@ -127,17 +128,19 @@ export function useProjectSave(data: ProjectsData) {
     const entry = { key, version: saving.then((outcome) => outcome.version) };
     saves.current.set(r.id, entry);
 
-    // The action starts inside a transition, so new data from the server arrives together with removing the optimistic
-    // change. After `await` Next itself wraps the action in startTransition. Saving a task does not change the project
-    // version, so it does not count as `pending`.
-    (data.projects.some((p) => p.id === r.id) ? startSaving : startTransition)(async () => {
-      if (optimistic) applyOptimistic(optimistic);
+    // Saving a task does not change the project version, so it does not count as `pending`
+    const isProject = data.projects.some((p) => p.id === r.id);
+    if (isProject) setRunning((n) => n + 1);
+    const settle = optimistic && show(optimistic);
+    void (async () => {
       const latest = (await previous?.version) ?? r.updatedAt;
       // The newer of the two: the screen may not have the data after the previous save yet. The timestamps are in UTC,
       // so they compare as text.
       const version = latest > r.updatedAt ? latest : r.updatedAt;
       const result = await action(version).catch(() => null);
       entry.key = "";
+      settle?.(result?.ok === true);
+      if (isProject) setRunning((n) => n - 1);
       finish({ ok: result?.ok === true, version: result?.ok ? (result.updatedAt ?? version) : version });
       if (!result?.ok) {
         // A change of the status alone does not touch foreign tasks, so the question about them belongs to the edit
@@ -160,7 +163,7 @@ export function useProjectSave(data: ProjectsData) {
         },
         extra,
       );
-    });
+    })();
     return saving.then((outcome) => outcome.ok);
   }
 
@@ -170,7 +173,7 @@ export function useProjectSave(data: ProjectsData) {
 
   return {
     projects,
-    pending,
+    pending: running > 0,
     save,
     question: question && askedProject && (
       <LeaveDialog

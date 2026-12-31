@@ -2,7 +2,7 @@
 
 // The whole state lives here: clock, dialogs, address parameters and saves; every change of a workout is visible at
 // once and has a toast with undo
-import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ClipboardList, Dumbbell, Search } from "lucide-react";
@@ -19,6 +19,7 @@ import { slotText, type Slot } from "@/features/calendar/slot-model";
 import { useDeferredDelete } from "@/features/calendar/use-deferred-delete";
 import { addDays, isoWeekNumber } from "@/features/calendar/view-range";
 import { openSearch } from "@/features/search/open-search";
+import { useOptimisticState } from "@/lib/use-optimistic-state";
 import { cn } from "@/lib/utils";
 import { activityKinds } from "./activities";
 import { ActivityDialog } from "./activity-dialog";
@@ -95,11 +96,12 @@ export function SportView({
 
   const clock = useSportClock({ today, nowMin: data.nowMin, timezone });
 
-  // The change is visible at once; after the server responds (also with an error) the server data stays
-  const [workouts, showChange] = useOptimistic(data.items, (list, c: { key: string; patch: Partial<SportItem> }) =>
+  const [workouts, showChange] = useOptimisticState(data.items, (list, c: { key: string; patch: Partial<SportItem> }) =>
     list.map((i) => (i.key === c.key ? { ...i, ...c.patch } : i)),
   );
-  const [saving, startSaving] = useTransition();
+  const [sending, setSending] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const saving = sending || refreshing;
 
   // The workout disappears at once, the server gets the deletion after 6 s or when the screen is left
   const deferred = useDeferredDelete<Deletion>({
@@ -411,23 +413,20 @@ export function SportView({
   useEffect(() => {
     if (!saving) inProgress.current = false;
   }, [saving]);
-  function change(item: SportItem, patch: Partial<SportItem>, action: () => Promise<ChangeResult>, text: string): Promise<boolean> {
-    if (inProgress.current) return Promise.resolve(false);
+  async function change(item: SportItem, patch: Partial<SportItem>, action: () => Promise<ChangeResult>, text: string): Promise<boolean> {
+    if (inProgress.current) return false;
     inProgress.current = true;
-    return new Promise((resolve) =>
-      startSaving(async () => {
-        showChange({ key: item.key, patch });
-        if (!(await flush())) {
-          resolve(false);
-          return;
-        }
-        const result = await action().catch(() => null);
-        if (result?.ok) announce(text, result);
-        else toast.error(result?.message ?? SAVE_ERROR);
-        router.refresh();
-        resolve(Boolean(result?.ok));
-      }),
-    );
+    setSending(true);
+    const settle = showChange({ key: item.key, patch });
+    // null = the deferred deletions failed and the message was already shown
+    const result = (await flush()) ? await action().catch(() => undefined) : null;
+    settle(result?.ok === true);
+    setSending(false);
+    if (result === null) return false;
+    if (result?.ok) announce(text, result);
+    else toast.error(result?.message ?? SAVE_ERROR);
+    startRefresh(() => router.refresh());
+    return result?.ok === true;
   }
   const undoToast = useUndoToast();
   function announce(text: string, saved: { id: string; before: SessionBefore }) {

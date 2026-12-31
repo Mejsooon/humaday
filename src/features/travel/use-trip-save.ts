@@ -1,11 +1,12 @@
 "use client";
 
-import { startTransition, useOptimistic, useRef } from "react";
+import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { showLimit } from "@/features/plan/limits";
 import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
+import { useOptimisticState } from "@/lib/use-optimistic-state";
 import {
   addItem,
   addTripExpense,
@@ -83,7 +84,7 @@ export function applyBooking(d: TripData, input: BookingInput): TripData {
 export function useTripSave(page: Pick<TripPage, "data" | "today">) {
   const router = useRouter();
   const undoToast = useUndoToast();
-  const [data, applyPatch] = useOptimistic(page.data, (state: TripData, patch: (d: TripData) => TripData) => patch(state));
+  const [data, show] = useOptimisticState(page.data, (state: TripData, patch: (d: TripData) => TripData) => patch(state));
   // The last save in the queue and the key of the running action: a second click on the same thing is dropped
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const lastAction = useRef("");
@@ -96,13 +97,14 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
     const toastId = nextTripToast();
     const request = queue.current.then(() => send().catch(() => null));
     queue.current = request;
-    let settle!: (ok: boolean) => void;
-    const done = new Promise<boolean>((r) => (settle = r));
-    startTransition(async () => {
-      applyPatch(patch);
+    let end!: (ok: boolean) => void;
+    const done = new Promise<boolean>((r) => (end = r));
+    const settle = show(patch);
+    void (async () => {
       const result = await request;
-      if (lastAction.current === actionKey) lastAction.current = "";
       settle(result?.ok === true);
+      if (lastAction.current === actionKey) lastAction.current = "";
+      end(result?.ok === true);
       if (!result?.ok) {
         if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
       }
@@ -118,7 +120,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
         undoToast(message, undoAction, undefined, toastId);
       }
       router.refresh();
-    });
+    })();
     return done;
   }
 

@@ -13,7 +13,7 @@ const USER = "u1";
 const CLAUDE = "11111111-1111-4111-8111-111111111111";
 const CLOCK = { timezone: "Europe/Warsaw", today: "2026-11-17" };
 const NOW = new Date("2026-11-17T12:00:00Z");
-const connection = (o: object = {}) => ({ id: CLAUDE, user_id: USER, client_id: "c1", client_name: "Claude", read_modules: ["calendar", "sport", "habits", "food", "money"], change_modules: ["calendar", "habits"], consent_version: 2, created_at: "2026-11-12T09:00:00Z", ended_at: null, ...o });
+const connection = (o: object = {}) => ({ id: CLAUDE, user_id: USER, client_id: "c1", client_name: "Claude", read_modules: ["calendar", "sport", "habits", "food", "money"], change_modules: ["calendar", "habits"], consent_version: 3, created_at: "2026-11-12T09:00:00Z", ended_at: null, ...o });
 
 const revokeGrant = vi.fn();
 function account(rows: object[], profile: object = {}, usage: object[] = [], before?: Hook) {
@@ -31,7 +31,7 @@ beforeEach(() => {
 
 it("shows only open connections and the modules they reach now", async () => {
   // Money was turned off on the account after connecting
-  const { apps } = await loadConnections(account([connection(), connection({ id: "old", ended_at: "2026-11-13" }), connection({ id: "text", consent_version: 1 }), connection({ id: "other", user_id: "u2" })]), USER, CLOCK, NOW);
+  const { apps } = await loadConnections(account([connection(), connection({ id: "old", ended_at: "2026-11-13" }), connection({ id: "text", consent_version: 2 }), connection({ id: "other", user_id: "u2" })]), USER, CLOCK, NOW);
   expect(apps).toEqual([{ id: CLAUDE, name: "Claude", read: ["Kalendarz i Dziś", "Sport", "Nawyki i sen", "Odżywianie"], change: ["Kalendarz i Dziś", "Nawyki i sen"], closed: [], needsConsent: false, since: "12.11.2026" }]);
 });
 

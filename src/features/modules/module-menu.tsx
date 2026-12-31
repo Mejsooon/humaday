@@ -17,6 +17,15 @@ import { ModulesContext } from "./modules-context";
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const LIMIT = LIMIT_INFO.modules.limit;
 
+// Without useTransition: an async transition would hold back opening another tab until the save ends
+function useSaving() {
+  const [pending, setPending] = React.useState(false);
+  return [pending, (save: () => Promise<void>) => {
+    setPending(true);
+    void save().finally(() => setPending(false));
+  }] as const;
+}
+
 async function addModule(key: AccountModule, label: string): Promise<boolean> {
   const result = await setModule(key, true).catch(() => null);
   if (result?.ok) {
@@ -29,7 +38,7 @@ async function addModule(key: AccountModule, label: string): Promise<boolean> {
 
 export function AddModuleMenu({ modules, plan }: { modules: AccountModule[]; plan?: Plan }) {
   const router = useRouter();
-  const [pending, startTransition] = React.useTransition();
+  const [pending, save] = useSaving();
   const available = ACCOUNT_MODULES.filter((m) => !modules.includes(m.key));
   const atLimit = plan === "free" && modules.length >= LIMIT;
 
@@ -62,8 +71,10 @@ export function AddModuleMenu({ modules, plan }: { modules: AccountModule[]; pla
                   window.dispatchEvent(new CustomEvent(LIMIT_EVENT, { detail: "modules" }));
                   return;
                 }
-                startTransition(async () => {
-                  if (await addModule(m.key, m.label)) router.push(m.href);
+                save(async () => {
+                  const from = window.location.pathname;
+                  // Whoever opened another tab in the meantime stays there
+                  if ((await addModule(m.key, m.label)) && window.location.pathname === from) router.push(m.href);
                 });
               }}
               className="gap-3 rounded-[4px]"
@@ -98,14 +109,13 @@ export function ModuleMenu({
   className?: string;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [confirming, setConfirming] = React.useState(false);
   const [error, setError] = React.useState<string>();
-  const [pending, startTransition] = React.useTransition();
+  const [pending, save] = useSaving();
 
   function remove() {
     setError(undefined);
-    startTransition(async () => {
+    save(async () => {
       const result = await setModule(moduleKey, false).catch(() => null);
       if (!result?.ok) {
         setError(result?.message ?? SAVE_ERROR);
@@ -113,7 +123,7 @@ export function ModuleMenu({
       }
       setConfirming(false);
       toast(`${label}: usunięte z konta. Dane czekają.`);
-      if (moduleOfHref(pathname) === moduleKey) router.push("/dzis");
+      if (moduleOfHref(window.location.pathname) === moduleKey) router.push("/dzis");
     });
   }
 
@@ -152,7 +162,7 @@ export function ModuleMenu({
 
 // A bookmark, a link or a typed address can lead to a module that is not on the account
 export function ModuleGate({ modules, children }: { modules: AccountModule[]; children: React.ReactNode }) {
-  const [pending, startTransition] = React.useTransition();
+  const [pending, save] = useSaving();
   const key = moduleOfHref(usePathname());
   if (key === null || modules.includes(key)) return <ModulesContext value={modules}>{children}</ModulesContext>;
   const accountModule = ACCOUNT_MODULES.find((m) => m.key === key)!;
@@ -166,7 +176,7 @@ export function ModuleGate({ modules, children }: { modules: AccountModule[]; ch
         description={`${accountModule.about}. Jeśli był tu wcześniej, jego dane czekają.`}
       >
         <div className="mt-2 flex gap-2">
-          <Button variant="primary" disabled={pending} onClick={() => startTransition(async () => void (await addModule(key, accountModule.label)))}>
+          <Button variant="primary" disabled={pending} onClick={() => save(async () => void (await addModule(key, accountModule.label)))}>
             Dodaj moduł
           </Button>
           <Button asChild variant="ghost">
