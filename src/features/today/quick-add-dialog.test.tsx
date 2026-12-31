@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,7 +19,7 @@ vi.mock("@/features/sport/gym-actions", () => ({ openGymLog }));
 vi.mock("@/features/calendar/actions", () => ({ createBlock }));
 vi.mock("@/features/habits/actions", () => ({ createHabit, saveSleepLog }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
 vi.mock("@/features/plan/limits", () => ({ showLimit: vi.fn() }));
 
 import { toast } from "sonner";
@@ -138,6 +138,20 @@ describe("QuickAddDialog", () => {
     expect(screen.getByRole("button", { name: "Dodaj" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Otwórz pełny formularz" }));
     expect(props.onFullForm).toHaveBeenCalledWith("block");
+  });
+
+  it("a block closes the dialog before the server answers; \"Ponów\" sends the same id", async () => {
+    let answer: (result: { ok: boolean; message?: string }) => void = () => {};
+    createBlock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve))).mockResolvedValue({ ok: true });
+    render(<QuickAddDialog {...props} />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Co chcesz dodać?" }), "blok nauka matma jutro 8–10{Enter}");
+    expect(props.onClose).toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    await act(async () => answer({ ok: false, message: "Błąd" }));
+    const { action } = vi.mocked(toast.error).mock.calls[0][1] as unknown as { action: { onClick: () => void } };
+    await act(async () => action.onClick());
+    expect(createBlock.mock.calls[1][0]).toEqual(createBlock.mock.calls[0][0]);
+    expect(toast.success).toHaveBeenCalledOnce();
   });
 
   it("a block without a name shows an error and saves nothing", async () => {

@@ -18,7 +18,6 @@ import type { MissReason } from "./status-model";
 import {
   finishBlockSchema,
   moveOccurrenceSchema,
-  occurrenceKeySchema,
   restoreSchema,
   SAVE_ERROR,
   saveDaySummarySchema,
@@ -538,38 +537,6 @@ export async function undoFinishBlock(input: { blockId: string; date: IsoDate; u
   revalidatePath("/projekty");
   revalidatePath("/projekty/[id]", "page");
   return { ok: true };
-}
-
-// Moves the end of this occurrence by 15 min (the series does not change). `undo` → restoreOccurrence({ to: undo }).
-export async function extendOccurrence(input: {
-  blockId: string;
-  date: IsoDate;
-}): Promise<{ ok: true; undo: { date: IsoDate; startMin: number; durationMin: number } } | { ok: false; message: string }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/logowanie");
-
-  const parsed = occurrenceKeySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-
-  const loaded = await loadOccurrence(supabase, parsed.data.blockId, parsed.data.date);
-  if (!loaded) return { ok: false, message: "Nie znaleziono tego wystąpienia." };
-  const { occurrence } = loaded;
-
-  const result = await changeOccurrence({
-    ...parsed.data,
-    scope: "this",
-    patch: { durationMin: occurrence.durationMin + 15 },
-  });
-  if (!result.ok) return result;
-
-  revalidatePath("/dzis");
-  return {
-    ok: true,
-    undo: { date: occurrence.date, startMin: occurrence.startMin, durationMin: occurrence.durationMin },
-  };
 }
 
 // Undo of a move, an extension or "Na dziś": the occurrence's slot (also in the past) and optionally the previous

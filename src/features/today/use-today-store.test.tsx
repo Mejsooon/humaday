@@ -28,6 +28,8 @@ function task(id: string, done: boolean): TaskRow {
 function todayData(tasks: TaskRow[]): TodayData {
   return {
     trip: null,
+    exceptions: [],
+    range: { from: "2026-11-01", to: "2026-12-31" },
     meals: [],
     projects: [],
     blockProjects: new Map(),

@@ -54,6 +54,8 @@ export const taskTitleSchema = z
 
 export const createBlockSchema = z
   .object({
+    // From the browser: sending the same new block again makes no second one
+    id: idSchema.optional(),
     title,
     categoryId,
     date: isoDateSchema,
@@ -99,6 +101,9 @@ export const changeOccurrenceSchema = z.object({
   delete: z.boolean().optional(),
   // Undo of a move: takes back its count of postponing
   undo: z.boolean().optional(),
+  // From the browser's queue of saves: a one-off block is changed on the day it is on now, because an earlier move that
+  // this change counted on may have failed
+  currentDay: z.boolean().optional(),
   // Undo of an add: the whole block disappears and skips the Trash
   discard: z.boolean().optional(),
 });

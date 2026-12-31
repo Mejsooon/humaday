@@ -10,7 +10,10 @@ import type { IsoDate } from "@/components/controls/calendar-math";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { createBlock } from "@/features/calendar/actions";
+import { addBlock } from "@/features/calendar/block-change";
+import { saveBlock } from "@/features/calendar/block-saves";
 import { WEEKDAYS_SHORT } from "@/features/calendar/pl";
+import { createBlockSchema } from "@/features/calendar/schemas";
 import { addDays, weekdayOf } from "@/features/calendar/view-range";
 import { createHabit, saveSleepLog } from "@/features/habits/actions";
 import type { SleepLog } from "@/features/habits/sleep";
@@ -142,6 +145,21 @@ export function QuickAddDialog({
       return;
     }
     submitting.current = true;
+    const announceAdded = (description?: string) =>
+      toast.success(`Dodano: ${name.toLowerCase()} · ${dayText}${timeRange === "—" ? "" : `, ${timeRange}`}`, { duration: 6000, description });
+    if (p.type === "block") {
+      const id = crypto.randomUUID();
+      const fields = { id, title: p.title, categoryId: null, date: p.date, startMin: start, durationMin: lengthMin ?? Math.min(60, 1440 - start), recurrence: null, note: "", remind: true };
+      const parsed = createBlockSchema.safeParse(fields);
+      if (!parsed.success) {
+        submitting.current = false;
+        setError(parsed.error.issues[0].message);
+        return;
+      }
+      void saveBlock({ blockId: id, creates: true, change: addBlock(id, fields), send: () => createBlock(fields), onSaved: () => announceAdded() });
+      onClose();
+      return;
+    }
     setPending(true);
     setError("");
     let result: ActionResult & { hiddenFromToday?: boolean };
@@ -175,10 +193,8 @@ export function QuickAddDialog({
       } else if (p.type === "sleep") {
         const night = sleepLogs.find((l) => l.date === today);
         result = await saveSleepLog({ date: today, sleptAt: hhmm(p.startMin!), wokeAt: hhmm(p.endMin!), feeling: night?.feeling ?? null, tags: night?.tags ?? [], note: night?.note ?? null, wakeups: night?.wakeups });
-      } else if (p.type === "habit") {
-        result = await createHabit({ name: p.title, schedule: { type: "daily", weekdays: [], timesPerWeek: null }, remindAt: null, showOnToday: true }, { fitToday: true });
       } else {
-        result = await createBlock({ title: p.title, categoryId: null, date: p.date, startMin: start, durationMin: lengthMin ?? Math.min(60, 1440 - start), recurrence: null, note: "", remind: true });
+        result = await createHabit({ name: p.title, schedule: { type: "daily", weekdays: [], timesPerWeek: null }, remindAt: null, showOnToday: true }, { fitToday: true });
       }
     } catch {
       result = { ok: false, message: SAVE_ERROR };
@@ -190,10 +206,7 @@ export function QuickAddDialog({
       showLimit(result);
       return;
     }
-    toast.success(`Dodano: ${name.toLowerCase()} · ${dayText}${timeRange === "—" ? "" : `, ${timeRange}`}`, {
-      duration: 6000,
-      description: result.hiddenFromToday ? "Bez ekranu Dziś: jest tam już 5 nawyków." : undefined,
-    });
+    announceAdded(result.hiddenFromToday ? "Bez ekranu Dziś: jest tam już 5 nawyków." : undefined);
     router.refresh();
     onClose();
   }

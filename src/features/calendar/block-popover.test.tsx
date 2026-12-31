@@ -127,7 +127,7 @@ function Wrapper({
       status={status}
       project={project}
       projectTasks={projectTasks}
-      applyOptimistic={applyOptimistic}
+      applyOptimistic={(change, action, item) => applyOptimistic(change, () => action(occurrence.blockId), true, item)}
       onConfirm={() => {}}
       onMissed={() => {}}
       onEdit={onEdit}
@@ -250,6 +250,7 @@ describe("BlockPopover", () => {
     await userEvent.type(input, "Kupić mleko{Enter}");
     expect(screen.getByRole("checkbox", { name: "Kupić mleko" })).not.toBeChecked();
     expect(addTask).toHaveBeenCalledWith({
+      id: expect.any(String),
       blockId: "b1",
       date: "2026-11-17",
       title: "Kupić mleko",

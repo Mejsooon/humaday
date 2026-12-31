@@ -169,14 +169,8 @@ export function AddDialogs({
           clock={profile.clock}
           weekStart={profile.weekStart}
           today={today}
-          onSaved={() => {
-            setNewBlock(null);
-            // Block actions refresh only /kalendarz, so Today loads the data itself
-            router.refresh();
-          }}
+          onSaved={() => setNewBlock(null)}
           onCancel={() => setNewBlock(null)}
-          // "Cofnij" in the toast deleted the block: Today loads the data itself
-          onUndone={() => router.refresh()}
         />
       )}
       {newHabit && (

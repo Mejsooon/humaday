@@ -2,6 +2,8 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
+import { beginSave } from "./unsaved";
+
 type Held<S, C> = { id: number; change: C; savedOn?: S };
 
 // Server data with unsaved changes applied on top. `show(change)` puts a change on the screen and returns the function
@@ -20,7 +22,11 @@ export function useOptimisticState<S, C>(server: S, apply: (state: S, change: C)
   const show = useCallback((change: C) => {
     const id = ++lastId.current;
     setHeld((list) => [...list.filter((h) => h.savedOn === undefined || h.savedOn === latest.current), { id, change }]);
-    return (saved: boolean) => setHeld((list) => list.flatMap((h) => (h.id !== id ? h : saved ? { ...h, savedOn: latest.current } : [])));
+    const end = beginSave();
+    return (saved: boolean) => {
+      end();
+      setHeld((list) => list.flatMap((h) => (h.id !== id ? h : saved ? { ...h, savedOn: latest.current } : [])));
+    };
   }, []);
 
   const state = held.reduce((s, h) => (h.savedOn === undefined || h.savedOn === server ? apply(s, h.change) : s), server);

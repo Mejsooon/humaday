@@ -10,6 +10,7 @@ import {
 import {
   expandOccurrences,
   type BlockRow,
+  type ExceptionRow,
   type Occurrence,
 } from "@/features/calendar/occurrences";
 import { loadCalendarSettings } from "@/features/calendar/settings";
@@ -80,6 +81,9 @@ export type TodayData = {
   weekStartDate: IsoDate;
   // Blocks of the week (the edit dialog needs the series start date)
   blocks: BlockRow[];
+  exceptions: ExceptionRow[];
+  // The days that `occurrences` cover
+  range: { from: IsoDate; to: IsoDate };
   occurrencesToday: Occurrence[];
   categories: CategoryRow[];
   // Projects to choose in the block dialog and the project of each linked block (by block id), without Trash; the /dzis
@@ -334,6 +338,8 @@ export async function loadToday(
     nowMin,
     weekStartDate,
     blocks: calendar.blocks,
+    exceptions: calendar.exceptions,
+    range: { from: windowStart, to: windowEnd },
     occurrencesToday: expandOccurrences(
       calendar.blocks,
       calendar.exceptions,

@@ -32,6 +32,7 @@ function timeFromMinutes(minutes: number): string {
 }
 
 export async function createBlock(input: {
+  id?: string;
   title: string;
   categoryId: string | null;
   date: IsoDate;
@@ -96,6 +97,7 @@ export async function createBlock(input: {
   const { data: block, error } = await supabase
     .from("blocks")
     .insert({
+      ...(fields.id && { id: fields.id }),
       user_id: user.id,
       title: fields.title,
       category_id: fields.categoryId,
@@ -108,6 +110,11 @@ export async function createBlock(input: {
     })
     .select("id")
     .single();
+  if (fields.id && error?.code === "23505") {
+    // The first try did save it and only its answer was lost. RLS hides a block of another account with this id.
+    const { data: earlier } = await supabase.from("blocks").select("id").eq("id", fields.id).maybeSingle();
+    return earlier ? { ok: true, id: earlier.id } : { ok: false, message: SAVE_ERROR };
+  }
   if (error || !block) return { ok: false, message: SAVE_ERROR };
 
   if (fields.project) {
@@ -161,6 +168,7 @@ export async function changeOccurrence(input: {
   delete?: boolean;
   discard?: boolean;
   undo?: boolean;
+  currentDay?: boolean;
 }): Promise<ActionResult & { date?: IsoDate }> {
   const supabase = await createClient();
   const {
@@ -178,7 +186,14 @@ export async function changeOccurrence(input: {
   const fields = parsed.data;
   const patch: BlockPatch = fields.patch ?? {};
 
-  const loaded = await loadOccurrence(supabase, fields.blockId, fields.date);
+  let loaded = await loadOccurrence(supabase, fields.blockId, fields.date);
+  if (!loaded && fields.currentDay) {
+    const { data: row } = await supabase.from("blocks").select("start_local, recurrence").eq("id", fields.blockId).maybeSingle();
+    if (row && row.recurrence === null) {
+      fields.date = row.start_local.slice(0, 10);
+      loaded = await loadOccurrence(supabase, fields.blockId, fields.date);
+    }
+  }
   if (!loaded) {
     return { ok: false, message: "Nie znaleziono tego wystąpienia." };
   }
