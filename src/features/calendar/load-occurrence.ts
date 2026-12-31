@@ -48,3 +48,13 @@ export async function loadOccurrence(
 
   return { block, occurrence };
 }
+
+// For the browser's queue of saves: a one-off block is taken on the day it is on now, because an earlier move that the
+// change counted on may have failed, or may have been saved without an answer. Throws when a query fails.
+export async function loadCurrentOccurrence(supabase: SupabaseClient<Database>, blockId: string, date: IsoDate) {
+  const loaded = await loadOccurrence(supabase, blockId, date, { strict: true });
+  if (loaded) return loaded;
+  const { data: row, error } = await supabase.from("blocks").select("start_local, recurrence").eq("id", blockId).maybeSingle();
+  if (error) throw new Error("blocks not read");
+  return row && row.recurrence === null ? loadOccurrence(supabase, blockId, row.start_local.slice(0, 10), { strict: true }) : null;
+}

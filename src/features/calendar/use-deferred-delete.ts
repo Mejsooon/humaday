@@ -10,6 +10,10 @@ import type { DeleteJob } from "./scope";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 
+// Every mounted view's waiting deletes, for signing out: later they would run without a session
+const flushers = new Set<() => Promise<boolean>>();
+export const flushDeferredDeletes = () => Promise.all([...flushers].map((flush) => flush()));
+
 // A job is any object with an `id` (Calendar: DeleteJob, Sport: workouts and the entry draft)
 export function useDeferredDelete<J extends { id: string } = DeleteJob>({
   delayMs = 5000,
@@ -90,6 +94,7 @@ export function useDeferredDelete<J extends { id: string } = DeleteJob>({
   }, [run]);
 
   useEffect(() => {
+    flushers.add(flush);
     const onPageHide = () => void flush();
     // A delete that still waits for a possible undo starts now, and the browser asks before closing
     const onClosing = (event: BeforeUnloadEvent) => {
@@ -100,6 +105,7 @@ export function useDeferredDelete<J extends { id: string } = DeleteJob>({
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("beforeunload", onClosing);
     return () => {
+      flushers.delete(flush);
       window.removeEventListener("beforeunload", onClosing);
       window.removeEventListener("pagehide", onPageHide);
       void flush();

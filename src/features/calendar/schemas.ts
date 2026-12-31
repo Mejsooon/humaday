@@ -104,6 +104,8 @@ export const changeOccurrenceSchema = z.object({
   // From the browser's queue of saves: a one-off block is changed on the day it is on now, because an earlier move that
   // this change counted on may have failed
   currentDay: z.boolean().optional(),
+  // The day the series starts on after this change: sent again after a lost answer, it must not shift the days twice
+  startDay: isoDateSchema.optional(),
   // Undo of an add: the whole block disappears and skips the Trash
   discard: z.boolean().optional(),
 });

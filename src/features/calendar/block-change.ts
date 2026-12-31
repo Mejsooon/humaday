@@ -55,7 +55,7 @@ export function changeBlock(input: {
   delete?: boolean;
   project?: BlockProject | null;
   newId: string;
-}): { change: BlockChange; splits: boolean } | { message: string } {
+}): { change: BlockChange; splits: boolean; startDay?: IsoDate } | { message: string } {
   const { block, occurrence, scope, patch = {}, project, newId } = input;
   const id = block.id;
   const blockDay = block.start_local.slice(0, 10);
@@ -96,7 +96,7 @@ export function changeBlock(input: {
     if (recurrence?.until !== undefined && recurrence.until < day) return { message: UNTIL_ERROR };
     // The status and tasks of a one-off block follow it to another day
     const follows = block.recurrence === null && p.recurrence === undefined && day !== blockDay;
-    return done((d) => ({
+    const change: BlockChange = (d) => ({
       blocks: d.blocks.map((b) =>
         b.id !== id
           ? b
@@ -115,7 +115,8 @@ export function changeBlock(input: {
       statuses: follows ? d.statuses.map((s) => (s.blockId === id && s.date === blockDay ? { ...s, date: day } : s)) : d.statuses,
       tasks: follows ? d.tasks.map((t) => (t.block_id === id ? { ...t, occurrence_date: day, due_date: day } : t)) : d.tasks,
       blockProjects: p.project !== undefined ? withProject(d.blockProjects, id, project) : d.blockProjects,
-    }));
+    });
+    return { change, splits: false, startDay: block.recurrence !== null && patch.date !== undefined ? day : undefined };
   }
 
   // The same steps as split_block_series

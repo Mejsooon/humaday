@@ -398,3 +398,9 @@ Reszta:
 - `save_trip` wysyła nazwy miejsc do wyszukiwarki map, tak samo jak aplikacja. Dopisać to do polityki prywatności.
 - Tabela modułów i zasady zaznaczania są osobno w `access-form.tsx` (program) i `connect-form.tsx` (MCP). Połączyć w części 2.
 - Gdy Claude skończy bez tekstu i bez zmiany, widać samą nazwę, bez „Spróbuj ponownie”. Rzadkie.
+
+## Zapis w tle (31.12)
+
+- „To i następne” zapisane bez odpowiedzi serwera: „Ponów” mówi „Nie znaleziono tego wystąpienia”, a prawdziwy stan widać po odświeżeniu. Duplikat nie powstaje. Pełna poprawka wymaga migracji `split_block_series`.
+- „Ponów” podsumowania dnia wysyła wybory z chwili zapisu, także gdy ktoś w ciągu 6 s zmienił jeden blok inaczej.
+- Usunięcie konta i wygaśnięcie sesji nie czyszczą kolejki zapisów (`clearBlockSaves` woła tylko wylogowanie).

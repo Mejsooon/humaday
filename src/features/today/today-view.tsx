@@ -12,7 +12,7 @@ import { HEADING_BUTTON, PageHeading } from "@/components/page-heading";
 import { Button } from "@/components/ui/button";
 import { ModuleHeader } from "@/components/shell/module-header";
 import type { BlockDialogInitial } from "@/features/calendar/block-dialog";
-import { afterBlockSaves, realBlockId } from "@/features/calendar/block-saves";
+import { afterBlockSaves, realBlockId, saveBlock } from "@/features/calendar/block-saves";
 import type { BlockData } from "@/features/calendar/block-change";
 import { minutesNow } from "@/features/calendar/load-calendar";
 import { WEEKDAYS } from "@/features/calendar/pl";
@@ -297,28 +297,24 @@ export function TodayView({
     if (!result?.ok) toast.error(result?.message ?? SAVE_ERROR);
     router.refresh();
   }
-  // The status shows at once; an error reverts it with a toast (useTodayStore)
+  // The status shows at once; an error reverts it with a toast (saveBlock). onSaved also runs after "Ponów", and `retry`
+  // replaces it.
   function saveStatus(
     b: TodayBlock,
     status: "done" | "partial" | "missed" | null,
     reason: MissReason | null,
-    onRetried?: () => void,
-    retry?: () => void,
+    { onSaved, retry }: { onSaved?: () => void; retry?: () => void } = {},
   ) {
-    const decidedAt = status === null ? null : new Date().toISOString();
-    return applyOptimistic(
-      (d) => ({
-        ...d,
-        statuses: [
-          ...d.statuses.filter((row) => !(row.blockId === b.blockId && row.date === b.origDate)),
-          { blockId: b.blockId, date: b.origDate, status, reason, moves: b.moves, movedAt: b.movedAt, decidedAt },
-        ],
-      }),
-      () => afterBlockSaves(b.blockId, (blockId) => setBlockStatus({ blockId, date: b.origDate, status, reason })),
-      onRetried,
-      { repeatable: true, retry },
-    );
+    return saveBlock({
+      blockId: b.blockId,
+      change: statusChange(b, status, reason),
+      send: (id) => setBlockStatus({ blockId: id, date: b.origDate, status, reason, currentDay: true }),
+      onSaved,
+      retry,
+    });
   }
+  const statusChange = (b: TodayBlock, status: "done" | "partial" | "missed" | null, reason: MissReason | null) =>
+    setStatusRow({ blockId: b.blockId, date: b.origDate, status, reason, moves: b.moves, movedAt: b.movedAt, decidedAt: status === null ? null : new Date().toISOString() });
 
   // "4 z 10 stron": a done block does not make up the rest, so the habit and its streak stay as they are
   function isBelowGoal({ habit, date }: HabitBlockItem) {
@@ -348,8 +344,7 @@ export function TodayView({
         void saveStatus(b, prev?.status ?? null, prev?.reason ?? null);
       });
     };
-    if (!(await saveStatus(b, status, null, () => void onSuccess()))) return;
-    await onSuccess();
+    await saveStatus(b, status, null, { onSaved: () => void onSuccess() });
   }
 
   // Saves a check of a task or habit; after it (also after "Ponów") the effect below checks the routines in `keys`
@@ -402,10 +397,10 @@ export function TodayView({
     const prev = previousStatus(data.statuses, b);
     // Set before the save: an uncheck during the save also removes the status
     marks.set(b.key, prev);
-    const ok = await saveStatus(b, "done", null, undefined, () =>
+    const ok = await saveStatus(b, "done", null, {
       // "Ponów" checks the block again: something may have been unchecked since the error
-      setSavedChecks((p) => [...p, { keys: [b.key], newlyChecked: true }]),
-    );
+      retry: () => setSavedChecks((p) => [...p, { keys: [b.key], newlyChecked: true }]),
+    });
     if (!ok) {
       marks.delete(b.key);
       return;
@@ -487,47 +482,31 @@ export function TodayView({
     undoChecks?: () => void,
   ) {
     const canResume = resumable(b);
-    // A box for the action's result from inside applyOptimistic
-    const result: { v: Awaited<ReturnType<typeof finishBlock>> | null } = { v: null };
-    const onSuccess = () => {
-      const finished = result.v;
-      if (!finished?.ok) return;
-      if (note) setNotes((d) => ({ ...d, [b.key]: note }));
-      if (finished.fallback) toast(PARTIAL_UNAVAILABLE);
-      announce(text, () => {
-        setNotes((d) => {
-          const remaining = { ...d };
-          delete remaining[b.key];
-          return remaining;
-        });
-        undoChecks?.();
-        void undoFinishBlock({ blockId: realBlockId(b.blockId), date: b.origDate, undo: finished.undo }).catch(() => null).then(afterUndo);
-      });
-      if (rest) router.refresh();
-    };
-    const saved = await applyOptimistic(
-      (d) => ({
-        ...d,
-        statuses: [
-          ...d.statuses.filter((row) => !(row.blockId === b.blockId && row.date === b.origDate)),
-          { blockId: b.blockId, date: b.origDate, status, reason: null, moves: b.moves, movedAt: b.movedAt, decidedAt: new Date().toISOString() },
-        ],
-      }),
-      () =>
-        afterBlockSaves(b.blockId, async (blockId) => {
-          const target = rest?.kind === "move" ? { ...rest, to: { ...rest.to, blockId: realBlockId(rest.to.blockId) } } : rest;
-          return (result.v = await finishBlock({ blockId, date: b.origDate, status, rest: target }));
-        }),
-      undefined,
-      {
-        repeatable: true,
-        retry: () => {
-          if (canResume()) void saveFinish(b, status, rest, text, note, undoChecks);
-        },
+    await saveBlock({
+      blockId: b.blockId,
+      change: statusChange(b, status, null),
+      send: (blockId) => {
+        const target = rest?.kind === "move" ? { ...rest, to: { ...rest.to, blockId: realBlockId(rest.to.blockId) } } : rest;
+        return finishBlock({ blockId, date: b.origDate, status, rest: target });
       },
-    );
-    if (!saved) return;
-    onSuccess();
+      retry: () => {
+        if (canResume()) void saveFinish(b, status, rest, text, note, undoChecks);
+      },
+      onSaved: (finished) => {
+        if (note) setNotes((d) => ({ ...d, [b.key]: note }));
+        if (finished.fallback) toast(PARTIAL_UNAVAILABLE);
+        announce(text, () => {
+          setNotes((d) => {
+            const remaining = { ...d };
+            delete remaining[b.key];
+            return remaining;
+          });
+          undoChecks?.();
+          void undoFinishBlock({ blockId: realBlockId(b.blockId), date: b.origDate, undo: finished.undo }).catch(() => null).then(afterUndo);
+        });
+        if (rest) router.refresh();
+      },
+    });
   }
 
   // First the tasks and habits checked in the dialog, then the status and the rest of the tasks
@@ -613,7 +592,7 @@ export function TodayView({
         () => void saveStatus(b, prev?.status ?? null, prev?.reason ?? null),
       );
     setMoving(null);
-    void saveStatus(b, "missed", reason, onSaved).then((saved) => saved && onSaved());
+    void saveStatus(b, "missed", reason, { onSaved });
   }
 
   // Blocks and meals are saved separately and show at once. When one fails, the other stays saved and "Ponów" sends the
@@ -633,7 +612,11 @@ export function TodayView({
       allItems.length > 0 &&
         applyOptimistic(
           (d) => ({ ...d, ...changes.reduce((x, change) => change(x), d as BlockData) }),
-          () => saveDaySummary({ items: allItems.map((i) => ({ ...i, blockId: realBlockId(i.blockId) })) }),
+          async () => {
+            // A move still on its way changes the day the summary is about to use
+            await Promise.all(allItems.map((i) => afterBlockSaves(i.blockId, async () => ({ ok: true }))));
+            return saveDaySummary({ items: allItems.map((i) => ({ ...i, blockId: realBlockId(i.blockId) })) });
+          },
           undefined,
           { repeatable: true, retry: () => void saveSummary(allItems, []) },
         ),

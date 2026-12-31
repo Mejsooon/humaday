@@ -1885,11 +1885,11 @@ describe("CalendarView — status in the block popover", () => {
     const popover = screen.getByRole("dialog", { name: "Szczegóły bloku" });
     expect(within(popover).getByText("Do potwierdzenia")).toBeInTheDocument();
     await userEvent.click(within(popover).getByRole("button", { name: "Zrobione" }));
-    expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", status: "done", reason: null });
+    expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", status: "done", reason: null, currentDay: true });
     expect(within(popover).queryByRole("button", { name: "Niezrobione" })).not.toBeInTheDocument();
     await waitFor(() => expect(toastShow).toHaveBeenCalledWith("„Algebra” — zrobione", expect.anything()));
     await act(async () => undoOf("zrobione")());
-    expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "b1", date: "2026-11-17", status: null, reason: null });
+    expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "b1", date: "2026-11-17", status: null, reason: null, currentDay: true });
     expect(within(popover).getByRole("button", { name: "Niezrobione" })).toBeInTheDocument();
   });
 
@@ -1902,7 +1902,7 @@ describe("CalendarView — status in the block popover", () => {
     await userEvent.click(within(dialog).getByRole("radio", { name: /Zostaw jako niezrobiony/ }));
     await userEvent.click(within(dialog).getByRole("radio", { name: "Zmęczenie" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Zostaw jako niezrobiony" }));
-    expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", status: "missed", reason: "tired" });
+    expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", status: "missed", reason: "tired", currentDay: true });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Algebra — niezrobione?" })).not.toBeInTheDocument());
     expect(toastShow).toHaveBeenCalledWith("„Algebra” niezrobione · zmęczenie", expect.anything());
   });

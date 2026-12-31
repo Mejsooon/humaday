@@ -83,7 +83,9 @@ export function saveMove(
   return saveBlock({
     blockId: b.blockId,
     change,
-    send: (id) => moveOccurrence({ blockId: id, date: b.origDate, to, scope, newId }),
+    // The new block waits in the same queue until it exists
+    splitId: scope === "rest" ? newId : undefined,
+    send: (id) => moveOccurrence({ blockId: id, date: b.origDate, to, scope, newId, currentDay: true }),
     onSaved: () => announce(scope === "all" ? () => void restore(o, newDate, { ...before, ...to }, before, status) : null),
   });
 }

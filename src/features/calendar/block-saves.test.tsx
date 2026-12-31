@@ -8,6 +8,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { addBlock, type BlockChange, type BlockData } from "./block-change";
 import { afterBlockSaves, clearBlockSaves, saveBlock, useBlockSaves } from "./block-saves";
 
+const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const empty = (): BlockData => ({ blocks: [], exceptions: [], tasks: [], statuses: [], blockProjects: new Map() });
 const add = (id: string, title = "Algebra") => addBlock(id, { title, categoryId: null, date: "2026-11-17", startMin: 480, durationMin: 60, recurrence: null, note: "", remind: true });
 const rename = (id: string, title: string): BlockChange => (d) => ({ ...d, blocks: d.blocks.map((b) => (b.id === id ? { ...b, title } : b)) });
@@ -71,7 +72,7 @@ describe("block saves", () => {
     });
     expect(titles(view)).toEqual(["2"]);
     expect(sent).toEqual(["1"]);
-    await first.answer({ ok: false, message: "Błąd" });
+    await first.answer({ ok: false, message: SAVE_ERROR });
     expect(titles(view)).toEqual(["0"]);
     expect(sent).toEqual(["1"]);
     await retry();
@@ -83,7 +84,7 @@ describe("block saves", () => {
     show(add("b", "0")(empty()));
     const sent: string[] = [];
     let fails = true;
-    await act(async () => void saveBlock({ blockId: "b", change: rename("b", "1"), send: async () => (sent.push("1"), fails ? { ok: false, message: "" } : { ok: true }) }));
+    await act(async () => void saveBlock({ blockId: "b", change: rename("b", "1"), send: async () => (sent.push("1"), fails ? { ok: false, message: SAVE_ERROR } : { ok: true }) }));
     fails = false;
     await act(async () => void saveBlock({ blockId: "b", change: rename("b", "2"), send: async () => (sent.push("2"), { ok: true }) }));
     expect(sent).toEqual(["1", "1", "2"]);
@@ -103,13 +104,53 @@ describe("block saves", () => {
     expect(view.result.current.blocks.map((b) => [b.id, b.title])).toEqual([["real", "Later"]]);
   });
 
+  it("the new series stays editable after the split is saved", async () => {
+    const view = show();
+    await act(async () => void saveBlock({ blockId: "b", change: add("stand-in"), splitId: "stand-in", send: async () => ({ ok: true, id: "real" }) }));
+    act(() => void saveBlock({ blockId: "real", change: rename("real", "Later"), send: () => new Promise(() => {}) }));
+    expect(view.result.current.blocks.map((b) => [b.id, b.title])).toEqual([["real", "Later"]]);
+  });
+
+  it("every failure has its own toast, so a closing one does not take the next with it", async () => {
+    show();
+    await act(async () => void saveBlock({ blockId: "n", creates: true, change: add("n"), send: async () => null }));
+    const first = toastError.mock.calls[0][1];
+    await retry();
+    const second = toastError.mock.calls[1][1];
+    expect(second.id).not.toBe(first.id);
+    // Sonner calls it late for the first toast
+    await act(async () => first.onDismiss());
+    expect(closingAsks()).toBe(true);
+  });
+
+  it("a change the server refused does not hold up newer ones, and only \"Ponów\" sends it again", async () => {
+    const view = show(add("b", "0")(empty()));
+    const refused = vi.fn(async (): Promise<ActionResult> => ({ ok: false, message: "Wybierz termin w przyszłości." }));
+    await act(async () => void saveBlock({ blockId: "b", change: rename("b", "1"), send: refused }));
+    expect(toastError.mock.calls[0][0]).toBe("Wybierz termin w przyszłości.");
+    await act(async () => void saveBlock({ blockId: "b", change: rename("b", "2"), send: async () => ({ ok: true }) }));
+    expect(refused).toHaveBeenCalledOnce();
+    expect(titles(view)).toEqual(["2"]);
+    expect(closingAsks()).toBe(false);
+  });
+
+  it("signing out settles what is still being saved", async () => {
+    show();
+    const save = saveBlock({ blockId: "n", creates: true, change: add("n"), send: () => new Promise(() => {}) });
+    const waiting = afterBlockSaves("n", async () => ({ ok: true }));
+    act(() => clearBlockSaves());
+    expect(await save).toBe(false);
+    expect(await waiting).toMatchObject({ ok: false });
+    expect(closingAsks()).toBe(false);
+  });
+
   it("other saves wait for the block, and do not start when it was not added", async () => {
     const create = deferred();
     const action = vi.fn(async (): Promise<ActionResult> => ({ ok: true }));
     act(() => void saveBlock({ blockId: "n", creates: true, change: add("n"), send: () => create.promise }));
     const waiting = afterBlockSaves("n", action);
     expect(action).not.toHaveBeenCalled();
-    await create.answer({ ok: false, message: "Błąd" });
+    await create.answer({ ok: false, message: SAVE_ERROR });
     expect(await waiting).toMatchObject({ ok: false, superseded: true });
     expect(action).not.toHaveBeenCalled();
     expect(await afterBlockSaves("other", action)).toEqual({ ok: true });
@@ -120,7 +161,7 @@ describe("block saves", () => {
     const save = deferred();
     act(() => void saveBlock({ blockId: "n", creates: true, change: add("n"), send: () => save.promise }));
     expect(closingAsks()).toBe(true);
-    await save.answer({ ok: false, message: "Błąd" });
+    await save.answer({ ok: false, message: SAVE_ERROR });
     expect(closingAsks()).toBe(true);
     await act(async () => toastError.mock.calls[0][1].onDismiss());
     expect(closingAsks()).toBe(false);
