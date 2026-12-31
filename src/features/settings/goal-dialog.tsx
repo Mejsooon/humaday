@@ -67,12 +67,12 @@ export function GoalDialog({ goal, links: { linked, options, weekStart }, today,
       pending={pending}
       onClose={onClose}
       actions={
-        <Button type="submit" form={`${nameId}-form`} className="h-9 px-4" disabled={!text.trim() || isBadAmount || pending}>
+        <Button type="submit" form={`${nameId}-form`} disabled={!text.trim() || isBadAmount || pending}>
           Zapisz
         </Button>
       }
     >
-      <form id={`${nameId}-form`} onSubmit={save} className="flex flex-col gap-4">
+      <form id={`${nameId}-form`} onSubmit={save} className="flex flex-col gap-[18px]">
         <div className={FLD}>
           <label htmlFor={nameId} className={LBL}>
             Co chcesz osiągnąć?
@@ -91,7 +91,6 @@ export function GoalDialog({ goal, links: { linked, options, weekStart }, today,
             <Pick
               label="Obszar"
               width="100%"
-              className="h-9"
               value={area ?? NONE}
               options={[{ value: NONE, label: "Bez obszaru" }, ...areas.map((key) => ({ value: key, label: GOAL_AREAS[key].label }))]}
               onChange={(next) => {
@@ -102,7 +101,7 @@ export function GoalDialog({ goal, links: { linked, options, weekStart }, today,
           </div>
           <div className={FLD}>
             <span className={LBL}>Powiązane z</span>
-            <Pick label="Powiązane z" width="100%" className="h-9" value={linkId ?? NONE} options={[{ value: NONE, label: "Nic" }, ...choices.map(({ id, name }) => ({ value: id, label: `${linkLabel} „${name}”` }))]} onChange={(next) => setLinkId(next === NONE ? null : next)} />
+            <Pick label="Powiązane z" width="100%" value={linkId ?? NONE} options={[{ value: NONE, label: "Nic" }, ...choices.map(({ id, name }) => ({ value: id, label: `${linkLabel} „${name}”` }))]} onChange={(next) => setLinkId(next === NONE ? null : next)} />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">

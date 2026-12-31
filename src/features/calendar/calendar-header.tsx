@@ -34,7 +34,7 @@ const PERIOD: Record<CalendarView, string> = {
   miesiac: "miesiąc",
 };
 
-const BTN = "h-9 gap-1.5 rounded-[6px] px-4 shadow-[0_1px_2px_rgba(0,0,0,.05)] has-[>svg]:px-4";
+const BTN = "gap-1.5 rounded-[6px] px-4 shadow-[0_1px_2px_rgba(0,0,0,.05)] has-[>svg]:px-4";
 
 
 function calendarHref(view: CalendarView | "agenda", date: IsoDate): string {
@@ -82,7 +82,7 @@ export function CalendarHeader({
   const weekNumber = isoWeekNumber(weekDays[3]);
 
   const layerChip = (name: string, color: string, on: boolean, toggle: () => void, description?: string) => (
-    <label title={description} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[6px] border border-input bg-white pr-1.5 pl-2.5 text-[13px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,.05)] max-[1500px]:gap-1.5 max-[1500px]:pl-2">
+    <label title={description} className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[6px] border border-input bg-white pr-1.5 pl-2.5 text-[13px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,.05)] max-[1500px]:gap-1.5 max-[1500px]:pl-2">
       <span aria-hidden="true" className="size-[7px] flex-none rounded-full" style={{ background: color }} />
       {name}
       <Switch
@@ -118,7 +118,7 @@ export function CalendarHeader({
         }
       />
       {/* Up to 1500 px the gaps are smaller, so that the longest month and three layers fit in one row */}
-      <header data-ask-keep="" className="flex flex-none flex-wrap items-center justify-between gap-3 px-7 pt-5 pb-3.5 max-[1500px]:gap-x-2">
+      <header data-ask-keep="" className="flex flex-none flex-wrap items-center justify-between gap-3 px-8 pt-8 pb-5 max-[1500px]:gap-x-2">
         <div className="flex flex-wrap items-center gap-3 max-[1500px]:gap-x-2.5">
           <h2 className="m-0 text-[30px] leading-9 font-semibold tracking-[-0.035em] whitespace-nowrap">
             {`${monthTitle} ${year}`}
@@ -127,15 +127,15 @@ export function CalendarHeader({
             {`tydz. ${weekNumber}`}
           </Badge>
           <div className="inline-flex overflow-hidden rounded-[6px] border border-input bg-white shadow-[0_1px_2px_rgba(0,0,0,.05)]">
-            <UiButton asChild variant="ghost" className="h-8 rounded-none px-2.5 has-[>svg]:px-2.5">
+            <UiButton asChild variant="ghost" className="h-[38px] min-w-10 rounded-none px-3 has-[>svg]:px-3">
               <Link href={calendarHref(activeTab, previous)} aria-label={`Poprzedni ${PERIOD[view]}`}>
                 <ChevronLeft size={15} aria-hidden="true" />
               </Link>
             </UiButton>
-            <UiButton asChild variant="ghost" className="h-8 rounded-none border-x border-input px-2.5">
+            <UiButton asChild variant="ghost" className="h-[38px] rounded-none border-x border-input px-3">
               <Link href={calendarHref(activeTab, today)}>Dziś</Link>
             </UiButton>
-            <UiButton asChild variant="ghost" className="h-8 rounded-none px-2.5 has-[>svg]:px-2.5">
+            <UiButton asChild variant="ghost" className="h-[38px] min-w-10 rounded-none px-3 has-[>svg]:px-3">
               <Link href={calendarHref(activeTab, next)} aria-label={`Następny ${PERIOD[view]}`}>
                 <ChevronRight size={15} aria-hidden="true" />
               </Link>
@@ -149,14 +149,14 @@ export function CalendarHeader({
           <Tabs value={activeTab}>
             <TabsList
               aria-label="Widok kalendarza"
-              className="h-9 gap-0 overflow-hidden rounded-[6px] border border-input bg-white p-0 shadow-[0_1px_2px_rgba(0,0,0,.05)]"
+              className="gap-0 overflow-hidden rounded-[6px] border border-input bg-white p-0 shadow-[0_1px_2px_rgba(0,0,0,.05)]"
             >
               {TABS.map((tab) => (
                 <TabsTrigger
                   key={tab.value}
                   value={tab.value}
                   asChild
-                  className="h-full rounded-none border-0 border-l border-input px-3 text-[#52525b] max-[1500px]:px-2.5 no-underline first:border-l-0 data-[state=active]:bg-black/[.06] data-[state=active]:text-foreground data-[state=active]:shadow-none"
+                  className="h-full rounded-none border-0 border-l border-input px-3.5 text-[#52525b] max-[1500px]:px-2.5 no-underline first:border-l-0 data-[state=active]:bg-black/[.06] data-[state=active]:text-foreground data-[state=active]:shadow-none"
                 >
                   {/* No tab panels: aria-controls would point to a missing element */}
                   <Link

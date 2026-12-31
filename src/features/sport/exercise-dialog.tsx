@@ -155,7 +155,7 @@ export function ExerciseDialog({
           {shownNameError}
         </p>
       )}
-      <div className="mt-1.5 flex flex-none flex-col gap-2">
+      <div className="mt-1.5 flex flex-none flex-col gap-2.5">
         <span className={LBL}>Partia mięśni</span>
         {chips("Partia mięśni", MUSCLE_GROUPS, f.group, (v) => v && change({ group: v }))}
         {tried && !f.group && (
@@ -164,24 +164,24 @@ export function ExerciseDialog({
           </p>
         )}
       </div>
-      <div className="mt-1.5 flex flex-none flex-col gap-2">
+      <div className="mt-1.5 flex flex-none flex-col gap-2.5">
         <span className={LBL}>Sprzęt · opcjonalnie</span>
         {chips("Sprzęt", EQUIPMENT, f.equipment, (v) => change({ equipment: v }))}
       </div>
     </>
   );
   const measureField = (
-    <div className="mt-1.5 flex flex-none flex-col gap-2">
+    <div className="mt-1.5 flex flex-none flex-col gap-2.5">
       <span className={LBL}>Jak mierzysz serię</span>
       {edited && used ? (
-        <div className="flex items-center gap-2 rounded-[10px] bg-[#fdf8e4] px-3 py-2.5 text-[13px] leading-[18px] text-[#5c4605]">
+        <div className="flex items-center gap-2 rounded-[10px] bg-[#fdf8e4] px-4 py-3.5 text-[13px] leading-[18px] text-[#5c4605]">
           <span className="flex-1">
             <b className="font-semibold">{EXERCISE_KINDS[f.kind].label}</b>. Masz już zapisane serie tego ćwiczenia, więc sposobu mierzenia nie zmienisz.
           </span>
           <Button
             variant="outline"
             size="sm"
-            className="flex-none border-black/10 bg-white text-[13.5px]"
+            className="flex-none border-black/10 bg-white"
             onClick={() => {
               setEdited(null);
               setTried(false);
@@ -192,9 +192,9 @@ export function ExerciseDialog({
           </Button>
         </div>
       ) : (
-        <RadioGroup aria-label="Jak mierzysz serię" value={f.kind} onValueChange={(v) => change({ kind: v as ExerciseKind })} className="grid-cols-2 gap-2">
+        <RadioGroup aria-label="Jak mierzysz serię" value={f.kind} onValueChange={(v) => change({ kind: v as ExerciseKind })} className="grid-cols-2 gap-2.5">
           {(Object.keys(EXERCISE_KINDS) as ExerciseKind[]).map((k) => (
-            <label key={k} className={cn(RGI, "gap-3 py-[9px] last:col-span-2 has-data-[state=checked]:bg-[#f6faf7]")}>
+            <label key={k} className={cn(RGI, "last:col-span-2 has-data-[state=checked]:bg-[#f6faf7]")}>
               <RadioGroupItem
                 value={k}
                 className="mt-0.5 border-[1.5px] shadow-none data-[state=checked]:border-[5px] data-[state=checked]:border-[#3f7350] [&_svg]:hidden"
@@ -258,7 +258,7 @@ export function ExerciseDialog({
     >
       {!builtIn && whatFields}
       {!builtIn && measureField}
-      <div className="mt-1.5 grid flex-none grid-cols-[130px_1fr] gap-2.5">
+      <div className="mt-1.5 grid flex-none grid-cols-[140px_1fr] gap-2.5">
         <label className={FLD}>
           <span className={LBL}>Przerwa po serii</span>
           <Input

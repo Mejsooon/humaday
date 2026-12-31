@@ -93,7 +93,7 @@ export function AssistantGoals({ goals, links, total, isOn, allowed, clock }: { 
               }
             >
               {!isForgotten && (
-                <Button key="edit" variant="ghost" className="h-8 px-3 text-[13.5px]" aria-label={`Popraw: ${goal.text}`} onClick={() => setEdited(goal)}>
+                <Button key="edit" variant="ghost" aria-label={`Popraw: ${goal.text}`} onClick={() => setEdited(goal)}>
                   Popraw
                 </Button>
               )}

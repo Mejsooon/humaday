@@ -23,6 +23,9 @@ export async function proxy(request: NextRequest) {
 
   const { response, user, supabase } = await updateSession(request);
 
+  // The desktop app: the session is refreshed as for a page, and the routes check it themselves and answer with JSON
+  if (request.nextUrl.pathname.startsWith("/api/program/")) return response;
+
   // The onboarding status and the deletion request come from one query, only for a signed-in user. A query error =
   // unknown state (null): then onboarding does not redirect.
   const { isOnboarded, deletionRequestedAt, needsStart } = user

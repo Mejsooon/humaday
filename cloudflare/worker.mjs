@@ -9,7 +9,7 @@ const DRAIN_MS = 170 * 1000;
 const SIGTERM = 15;
 
 // Set as secrets of the Worker. Missing ones are left out, and the app treats them as not configured.
-const APP_VARIABLES = ["SUPABASE_SECRET_KEY", "RECOVERY_COOKIE_SECRET", "CRON_SECRET", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "MCP_ENABLED", "MCP_SECRET", "GEO_USER_AGENT"];
+const APP_VARIABLES = ["SUPABASE_SECRET_KEY", "RECOVERY_COOKIE_SECRET", "CRON_SECRET", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "MCP_ENABLED", "MCP_SECRET", "DESKTOP_AI_ENABLED", "GEO_USER_AGENT"];
 
 export class WebApp extends DurableObject {
   starting;

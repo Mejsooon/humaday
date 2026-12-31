@@ -93,22 +93,22 @@ export function SportHistory({
   const monthName = `${MONTHS[monthNo - 1]} ${year}`;
   const nav = (
     <span className="inline-flex items-center gap-1">
-      <Button asChild variant="ghost" size="icon-xs">
+      <Button asChild variant="ghost" size="icon">
         <Link href={`/sport?miesiac=${previousMonth}`} scroll={false} aria-label="Poprzedni miesiąc">
           <ChevronLeft aria-hidden="true" className="size-3.5" />
         </Link>
       </Button>
-      <Button asChild variant="ghost" size="xs">
+      <Button asChild variant="ghost">
         <Link href={`/sport?miesiac=${clock.today.slice(0, 7)}`} scroll={false}>
           Dziś
         </Link>
       </Button>
       {isFarthest ? (
-        <Button variant="ghost" size="icon-xs" disabled aria-label="Następny miesiąc">
+        <Button variant="ghost" size="icon" disabled aria-label="Następny miesiąc">
           <ChevronRight aria-hidden="true" className="size-3.5" />
         </Button>
       ) : (
-        <Button asChild variant="ghost" size="icon-xs">
+        <Button asChild variant="ghost" size="icon">
           <Link href={`/sport?miesiac=${nextMonth}`} scroll={false} aria-label="Następny miesiąc">
             <ChevronRight aria-hidden="true" className="size-3.5" />
           </Link>
@@ -125,17 +125,17 @@ export function SportHistory({
         tabIndex={-1}
         className="rounded-[12px] border border-black/[.07] bg-white shadow-xs outline-none focus-visible:shadow-focus"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f0f2] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between min-h-[72px] gap-3 border-b border-[#f0f0f2] px-5 py-3">
           <div className="flex flex-wrap items-center gap-3.5">
             <h2 id="sport-history" className="kk-13 m-0">
               :: {num} · <b>Treningi</b>
             </h2>
-            <TabsList aria-label="Rodzaj treningu" className={cn(SEG, "gap-0 p-0 group-data-[orientation=horizontal]/tabs:h-[34px]")}>
+            <TabsList aria-label="Rodzaj treningu" className={cn(SEG, "gap-0 p-0")}>
               {tabs.map(({ tab, t }) => (
                 <TabsTrigger
                   key={tab}
                   value={tab}
-                  className="h-full flex-none rounded-none border-0 border-l border-black/10 px-3 text-[13.5px] text-[#52525b] first:border-l-0 group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none focus-visible:ring-inset data-[state=active]:bg-black/[.06] data-[state=active]:text-[#18181b]"
+                  className="h-full flex-none rounded-none border-0 border-l border-black/10 px-3 text-sm text-[#52525b] first:border-l-0 group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none focus-visible:ring-inset data-[state=active]:bg-black/[.06] data-[state=active]:text-[#18181b]"
                 >
                   {t}
                   {/* Number without filters: in the month or (on the list) in the search results */}
@@ -146,7 +146,7 @@ export function SportHistory({
           </div>
           {/* The search narrows when the sorting and the filter counter need space */}
           <div className="flex flex-1 items-center justify-end gap-2">
-            <label className="flex h-8 min-w-[110px] basis-[190px] items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+            <label className="flex h-10 min-w-[110px] basis-[150px] items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
               <Search aria-hidden="true" className="size-3.5 flex-none" />
               <input
                 type="text"
@@ -154,7 +154,7 @@ export function SportHistory({
                 placeholder="Szukaj…"
                 value={filter.query}
                 onChange={(e) => change({ ...filter, query: e.target.value })}
-                className="w-full min-w-0 border-0 bg-transparent text-[13px] text-[#18181b] outline-none"
+                className="w-full min-w-0 border-0 bg-transparent text-sm text-[#18181b] outline-none"
               />
             </label>
             <SportFilters
@@ -205,7 +205,7 @@ export function SportHistory({
             />
           ) : (
             <>
-              <div className="flex items-center gap-2.5 px-6 pt-2.5 font-mono text-xs leading-4 text-[#52525b]">
+              <div className="flex items-center gap-2.5 px-7 pt-4 font-mono text-xs leading-4 text-[#52525b]">
                 {monthName}
                 {nav}
               </div>
@@ -222,7 +222,7 @@ export function SportHistory({
                 onAdd={onAdd}
                 {...actions}
               />
-              <div className="flex flex-wrap justify-between gap-2 border-t border-[#f0f0f2] px-4 py-2.5 font-mono text-xs leading-4 text-[#52525b]">
+              <div className="flex flex-wrap justify-between gap-2 border-t border-[#f0f0f2] px-5 py-3 font-mono text-xs leading-4 text-[#52525b]">
                 <span className="inline-flex gap-3.5">
                   {[
                     ["zrobiony", "border-[#f3c6a8] bg-[#fff1e8]"],

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
 import { hhmm, parseHour } from "@/features/sport/model";
-import { LBL as LABEL, FERR, FLD, STEP, INPUT, SEGMENT, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { LBL as LABEL, FERR, FLD, SEG as SEGMENT, STEP, INPUT, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
 import { shortDay } from "@/features/sport/week-model";
 import { CHIP } from "@/features/today/move-dialog";
 import { formatClockTime } from "@/lib/time/timezones";
@@ -26,7 +26,7 @@ type Entry = Omit<SleepLog, "date">;
 // wakeups null = an old entry without their number: 0 shows, but saving does not make it up
 const NEW_ENTRY: Entry = { sleptAt: "23:30", wokeAt: "07:00", feeling: null, tags: [], note: null, wakeups: 0 };
 const CIRCUMFERENCE = 2 * Math.PI * 46;
-const QUARTER = "h-[34px] rounded-[8px] border-[#e4e4e7] px-0 text-xs font-normal text-[#52525b] shadow-none hover:bg-[#f4f4f5]";
+const QUARTER = "rounded-[8px] border-[#e4e4e7] px-0 text-xs font-normal text-[#52525b] shadow-none hover:bg-[#f4f4f5]";
 
 type Props = {
   open: boolean;
@@ -148,8 +148,8 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
         </ToggleGroup>
       </div>
 
-      <div className="grid flex-none grid-cols-[minmax(0,1fr)_112px] items-center gap-5">
-        <div className="flex flex-col gap-3">
+      <div className="grid flex-none grid-cols-[minmax(0,1fr)_112px] items-center gap-6">
+        <div className="flex flex-col gap-4">
           {fields.map((field) => (
             <div key={field.label} className={FLD}>
               <span className={LABEL}>
@@ -158,7 +158,7 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
                   <span className="ml-2 tracking-normal text-[#52525b]">{formatClockTime(Math.floor(field.min / 60), field.min % 60, clock)}</span>
                 )}
               </span>
-              <span className="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-1.5">
+              <span className="grid grid-cols-[52px_minmax(0,1fr)_52px] items-center gap-2">
                 <Button
                   variant="outline"
                   className={QUARTER}
@@ -225,7 +225,7 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
         </div>
       </div>
 
-      <div className="flex flex-none items-end justify-between gap-4 rounded-[12px] border border-[#f0f0f2] bg-[#fafafa] px-3.5 py-3">
+      <div className="flex flex-none items-end justify-between gap-4 rounded-[12px] border border-[#f0f0f2] bg-[#fafafa] px-[18px] py-4">
         <div
           role="img"
           aria-label={`Ostatnie 7 nocy: ${lastNights.map((n) => `${nightShort(n.d)} ${n.m === null ? "brak wpisu" : `${formatDuration(n.m)} h`}`).join(", ")}`}
@@ -273,7 +273,7 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
           className="grid w-full grid-cols-5"
         >
           {FEELINGS.map((label, i) => (
-            <ToggleGroupItem key={label} value={String(i + 1)} className={cn(SEGMENT, "h-[46px] w-full flex-col gap-0 text-xs leading-[14px]")}>
+            <ToggleGroupItem key={label} value={String(i + 1)} className={cn(SEGMENT, "h-[54px] w-full flex-col gap-0 px-1.5 text-xs leading-[14px]")}>
               <b className="font-mono text-sm leading-4 font-semibold tabular-nums">{i + 1}</b> {label}
             </ToggleGroupItem>
           ))}
@@ -285,7 +285,7 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
           <span className={LABEL}>
             Co mogło wpłynąć <span className="text-[#52525b]">kilka naraz</span>
           </span>
-          <ToggleGroup type="multiple" aria-label="Co mogło wpłynąć" value={tags} onValueChange={(v) => change({ tags: v })} spacing={1.5} className="flex-wrap">
+          <ToggleGroup type="multiple" aria-label="Co mogło wpłynąć" value={tags} onValueChange={(v) => change({ tags: v })} spacing={2} className="flex-wrap">
             {SLEEP_TAGS.map((tag) => (
               <ToggleGroupItem key={tag} value={tag} className={CHIP}>
                 {TAG_LABELS[tag]}

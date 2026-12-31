@@ -49,19 +49,19 @@ export function DeleteAccountCard() {
 
   return (
     <Section testId="delete-account-card" nr="07" title="Usuń konto" description="Masz 30 dni na zmianę decyzji. Potem danych nie da się odzyskać.">
-      <ol aria-label="Co się stanie po usunięciu konta" className="m-0 grid list-none grid-cols-3 gap-4 border-t border-black/[.07] px-6 py-5">
+      <ol aria-label="Co się stanie po usunięciu konta" className="m-0 grid list-none grid-cols-3 gap-5 border-t border-black/[.07] p-7">
         {STAGES.map((e, i) => (
           <li
             key={e.when}
             className={cn(
-              "relative flex min-w-0 flex-col gap-1 border-t-2 border-[#e4e4e7] pt-4 before:absolute before:-top-2 before:left-0 before:size-3.5 before:rounded-[2px] before:border-2 before:border-[#a1a1aa] before:bg-white before:content-['']",
+              "relative flex min-w-0 flex-col gap-1.5 border-t-2 border-[#e4e4e7] pt-[18px] before:absolute before:-top-2 before:left-0 before:size-3.5 before:rounded-[2px] before:border-2 before:border-[#a1a1aa] before:bg-white before:content-['']",
               i === 0 && "border-[#b42318] before:border-[#b42318]",
             )}
           >
             <span className="kk-12">
               <b>{e.when}</b>
             </span>
-            <span className="text-[12.5px] leading-[17px] text-muted-foreground">{e.note}</span>
+            <span className="text-[12.5px] leading-[18px] text-muted-foreground">{e.note}</span>
           </li>
         ))}
       </ol>

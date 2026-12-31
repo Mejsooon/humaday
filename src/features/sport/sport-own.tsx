@@ -16,7 +16,7 @@ export function SportOwn({ name, color, summary }: { name: string; color?: strin
   ];
   return (
     <section aria-labelledby="sport-own" className="rounded-[12px] border border-black/[.07] bg-white shadow-xs">
-      <div className="flex items-center justify-between gap-3 px-6 pt-4 pb-3">
+      <div className="flex items-center justify-between gap-3 min-h-[60px] px-7 py-[9px]">
         <h2 id="sport-own" className="kk-13 m-0 text-[#18181b]">
           Twój sport: {name}
         </h2>
@@ -27,9 +27,9 @@ export function SportOwn({ name, color, summary }: { name: string; color?: strin
           Zmień w Ustawieniach → Twój sport
         </Link>
       </div>
-      <div className="grid grid-cols-3 gap-3 px-[18px] pb-3.5">
+      <div className="grid grid-cols-3 gap-3 px-7 py-[18px]">
         {tiles.map(({ k, v, sub, isLong }) => (
-          <div key={k} className="flex min-w-0 flex-col gap-0.5 rounded-[12px] p-3" style={{ background: bg }}>
+          <div key={k} className="flex min-w-0 flex-col gap-0.5 rounded-[12px] p-4" style={{ background: bg }}>
             <span className="text-xs text-muted-foreground">{k}</span>
             <b className={isLong ? "line-clamp-2 text-base leading-5 font-semibold" : "text-base leading-5 font-semibold tabular-nums"} style={{ color: ink }}>
               {v}
@@ -38,7 +38,7 @@ export function SportOwn({ name, color, summary }: { name: string; color?: strin
           </div>
         ))}
       </div>
-      <p className="m-0 px-[18px] pb-4 text-sm leading-5 text-[#52525b]">
+      <p className="m-0 px-7 pb-5 text-sm leading-5 text-[#52525b]">
         Bieg i siłownia są ukryte, bo nie zaznaczono ich w „Twój sport”. Wszystkie rodzaje treningów nadal są w filtrze tabeli.
       </p>
     </section>

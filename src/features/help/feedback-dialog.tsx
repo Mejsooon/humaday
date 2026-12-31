@@ -95,7 +95,7 @@ export function FeedbackDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="gap-0 p-0 sm:max-w-[520px]" aria-describedby={undefined}>
+      <DialogContent className="gap-0 p-0 sm:max-w-[580px]" aria-describedby={undefined}>
         {sent ? (
           <div className="flex flex-col items-center gap-1.5 px-7 pt-9 pb-7 text-center">
             <span className="grid size-12 place-items-center rounded-lg bg-success-soft text-success" aria-hidden="true">
@@ -111,11 +111,11 @@ export function FeedbackDialog({
           </div>
         ) : (
           <>
-            <div className="px-5 pt-5 pb-1 pr-14">
+            <div className="px-7 pt-7 pb-1.5 pr-16">
               <DialogTitle className="font-medium tracking-[-0.01em]">Wyślij opinię</DialogTitle>
               <p className="m-0 text-[13px] leading-[18px] text-muted-foreground">Czytamy każdą. Odpowiadamy z kontakt@humaday.com.</p>
             </div>
-            <div className="flex flex-col gap-3 px-5 py-3.5">
+            <div className="flex flex-col gap-[18px] px-7 pt-[18px] pb-[22px]">
               <Segment
                 ariaLabel="Rodzaj zgłoszenia"
                 value={kind}
@@ -134,11 +134,11 @@ export function FeedbackDialog({
                   onChange={(e) => setText(e.target.value)}
                   placeholder={FIELDS[kind].ph}
                   rows={5}
-                  className="min-h-[110px] resize-y px-3 py-2.5 text-sm leading-5 font-normal"
+                  className="min-h-[110px] resize-y px-4 py-3.5 text-sm leading-5 font-normal"
                 />
               </label>
               {kind === "bug" && (
-                <p className="m-0 flex items-start gap-2 rounded-lg bg-black/[.03] px-3 py-2.5 text-xs leading-[17px] text-muted-foreground">
+                <p className="m-0 flex items-start gap-2 rounded-lg bg-black/[.03] px-4 py-3.5 text-xs leading-[17px] text-muted-foreground">
                   <Info size={14} className="mt-px flex-none" aria-hidden="true" />
                   <span>
                     Dołączymy automatycznie: ekran „{screen}”, przeglądarkę i wersję aplikacji
@@ -151,7 +151,7 @@ export function FeedbackDialog({
                 Możecie do mnie napisać w tej sprawie
               </label>
             </div>
-            <div className="flex justify-end gap-2 border-t border-border-soft px-5 py-3.5">
+            <div className="flex justify-end gap-2 border-t border-border-soft px-7 py-[18px]">
               <Button onClick={onClose}>Anuluj</Button>
               <Button variant="primary" disabled={text.trim() === "" || sending} onClick={() => void send()}>
                 Wyślij

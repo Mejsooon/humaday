@@ -17,7 +17,7 @@ import { CategoryForm, LABEL } from "./category-field";
 import type { Category, PasswordsData } from "./model";
 import { useEntryToast } from "./use-entry-toast";
 
-const ICON_BUTTON = "size-7 rounded-md text-muted-foreground hover:bg-[#f4f4f5]";
+const ICON_BUTTON = "rounded-md text-muted-foreground hover:bg-[#f4f4f5]";
 const passwordCount = (n: number) => plPlural(n, "hasło", "hasła", "haseł");
 
 export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClose: () => void }) {
@@ -87,6 +87,7 @@ export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClo
   return (
     <SportDialog
       narrow
+      className="w-[min(520px,calc(100vw-32px))]"
       title={move ? `Usunąć „${move.category.name}”?` : "Kategorie"}
       description={move ? `Ma ${passwordCount(n)}. Wybierz, dokąd je przenieść.` : "Każde hasło ma jedną kategorię. Puste nie pokazują się w zakładkach."}
       pending={pending}
@@ -125,7 +126,7 @@ export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClo
             aria-label="Przenieś do"
             value={move.to}
             onValueChange={(to) => to && setMove({ ...move, to })}
-            spacing={1.5}
+            spacing={2}
             className="w-full flex-wrap"
           >
             {others.map((c) => (
@@ -147,7 +148,7 @@ export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClo
                       <CategoryForm categories={data.categories} category={c} onSaved={handleSaved} onCancel={close} />
                     </div>
                   ) : (
-                    <div className="flex min-h-11 items-center gap-2.5">
+                    <div className="flex min-h-14 items-center gap-2.5">
                       <b className="min-w-0 flex-1 truncate text-sm font-medium" title={c.name}>
                         {c.name}
                       </b>
@@ -189,7 +190,7 @@ export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClo
             <Button
               size="sm"
               variant="outline"
-              className="flex-none self-start border-black/10 bg-white text-[13.5px] has-[>svg]:px-3"
+              className="flex-none self-start border-black/10 bg-white has-[>svg]:px-3.5"
               autoFocus={closedForm === "new"}
               onClick={() => open("new")}
             >

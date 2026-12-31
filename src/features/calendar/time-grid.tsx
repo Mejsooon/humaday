@@ -30,7 +30,7 @@ import { TRIP_COLOR, type SkippedItem, type TripBar, type TripBlock } from "./tr
 import { useGridDrag } from "./use-grid-drag";
 import { weekdayOf } from "./view-range";
 
-const HOUR_HEIGHT = { week: 48, day: 52 };
+const HOUR_HEIGHT = 64;
 const UNCATEGORIZED_COLOR = "#a3a3a3";
 const INITIAL_SCROLL_HOUR = 7;
 const RUNNING_COLOR = "#3f7350";
@@ -53,8 +53,9 @@ function utcOffset(timeZone: string, day: IsoDate): string {
   );
 }
 
-// Two lines of the title fit from this height, together with the hours
-const TWO_LINES = 58;
+// Below 34 px one line with the title; from these heights the hours fit under it, and then a second line of the title
+const HOURS_FIT = 45;
+const TWO_LINES = 61;
 const titleRow = (height: number) =>
   `flex min-w-0 gap-[5px] text-xs leading-4 font-semibold ${height >= TWO_LINES ? "items-start [&>:not(:last-child)]:mt-1" : "items-center whitespace-nowrap"}`;
 const titleText = (height: number) => `min-w-0 ${height >= TWO_LINES ? "line-clamp-2 hyphens-auto [overflow-wrap:anywhere]" : "truncate"}`;
@@ -164,7 +165,7 @@ export function TimeGrid({
   const scroller = useRef<HTMLDivElement>(null);
   const offset = timeZone ? utcOffset(timeZone, days[0]) : "";
   const askOn = useAsk()?.on ?? false;
-  const hourHeight = HOUR_HEIGHT[variant];
+  const hourHeight = HOUR_HEIGHT;
   const gridHeight = 24 * hourHeight;
   const gridColumns = `64px repeat(${days.length}, minmax(0, 1fr))`;
   const todayLine = days.includes(today)
@@ -271,12 +272,12 @@ export function TimeGrid({
                 <div
                   key={day}
                   data-testid={`day-header-${day}`}
-                  className={`flex h-[52px] items-center justify-center gap-1.5 border-b border-l border-black/[.07] font-mono text-xs tracking-[.06em] uppercase ${isToday ? "font-medium text-foreground" : "text-muted-foreground"}`}
+                  className={`flex h-16 items-center justify-center gap-1.5 border-b border-l border-black/[.07] font-mono text-xs tracking-[.06em] uppercase ${isToday ? "font-medium text-foreground" : "text-muted-foreground"}`}
                 >
                   <span>{WEEKDAYS_SHORT[weekdayOf(day)]}</span>
                   <span
                     data-today={isToday || undefined}
-                    className={`grid h-[30px] min-w-[30px] place-items-center rounded-[6px] px-[5px] text-sm font-semibold tracking-normal tabular-nums ${isToday ? "bg-[#18181b] text-white" : "text-foreground"}`}
+                    className={`grid h-[34px] min-w-[34px] place-items-center rounded-[6px] px-[5px] text-[15px] font-semibold tracking-normal tabular-nums ${isToday ? "bg-[#18181b] text-white" : "text-foreground"}`}
                   >
                     {Number(day.split("-")[2])}
                   </span>
@@ -285,7 +286,7 @@ export function TimeGrid({
             })}
           </div>
           <TripBars bars={tripBars} columns={gridColumns} openKey={openRenewalKey} onClick={onTripClick} />
-          {/* Above 5 entries the cell scrolls (half of the sixth is visible), so that the sticky row does not cover the grid */}
+          {/* Above 5 entries (4 on a low screen) the cell scrolls (half of the next one is visible), so that the sticky row does not cover the grid */}
           <div className="grid" style={{ gridTemplateColumns: gridColumns }}>
             <div className="flex items-center justify-end border-b border-black/[.07] px-2 text-right font-mono text-xs leading-[1.2] tracking-[.06em] text-muted-foreground uppercase">
               dzień
@@ -294,7 +295,7 @@ export function TimeGrid({
               <div
                 key={day}
                 data-testid={`all-day-${day}`}
-                className="flex max-h-[152px] min-h-[34px] min-w-0 flex-col gap-[3px] overflow-y-auto border-b border-l border-b-black/[.07] border-l-[#f0f0f2] p-1 [&>*]:flex-none"
+                className="flex max-h-[202px] min-h-[46px] min-w-0 flex-col gap-1 overflow-y-auto border-b border-l border-b-black/[.07] border-l-[#f0f0f2] px-1 py-1.5 [&>*]:flex-none [@media(max-height:800px)]:max-h-[166px]"
               >
                 {tripDues
                   .filter((e) => e.date === day)
@@ -308,7 +309,7 @@ export function TimeGrid({
                       title={e.title}
                       aria-label={e.title}
                       onClick={(ev) => onTripClick?.(e, ev.currentTarget)}
-                      className="box-border flex h-6 w-full min-w-0 cursor-pointer items-center overflow-hidden rounded-[4px] border-0 px-2 text-left text-xs font-medium whitespace-nowrap outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:shadow-[0_0_0_2px_rgba(14,116,144,.3)]"
+                      className="box-border flex h-8 w-full min-w-0 cursor-pointer items-center overflow-hidden rounded-[4px] border-0 px-1.5 text-left text-xs font-medium whitespace-nowrap outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:shadow-[0_0_0_2px_rgba(14,116,144,.3)]"
                       style={{ background: tint(TRIP_COLOR).background, color: tint(TRIP_COLOR).text }}
                     >
                       <span className="min-w-0 truncate">{`Zapłać ${e.rows[0].v}`}</span>
@@ -327,7 +328,7 @@ export function TimeGrid({
                         aria-haspopup="dialog"
                         title={`Termin kursu ${t.courseTitle} — tylko podgląd`}
                         onClick={(e) => onTermClick?.(t, e.currentTarget)}
-                        className="box-border flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#fdf6dc] px-2 text-left text-xs font-medium whitespace-nowrap text-[#7a5a06] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="box-border flex h-8 w-full min-w-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#fdf6dc] px-1.5 text-left text-xs font-medium whitespace-nowrap text-[#7a5a06] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         style={{ boxShadow: open ? "0 0 0 2px rgba(122,90,6,.3)" : undefined }}
                       >
                         <Flag size={12} aria-hidden="true" className="flex-none" />
@@ -346,7 +347,7 @@ export function TimeGrid({
                       aria-haspopup="dialog"
                       title={p.title}
                       onClick={(e) => onPageDateClick?.(p, e.currentTarget)}
-                      className="box-border flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#eef2fd] px-2 text-left text-xs font-medium whitespace-nowrap text-[#2643a8] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="box-border flex h-8 w-full min-w-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#eef2fd] px-1.5 text-left text-xs font-medium whitespace-nowrap text-[#2643a8] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       style={{ boxShadow: open ? "0 0 0 2px rgba(38,67,168,.3)" : undefined }}
                     >
                       <Table2 size={12} aria-hidden="true" className="flex-none" />
@@ -367,7 +368,7 @@ export function TimeGrid({
                         aria-haspopup="dialog"
                         title={`Odnowienie ze strony ${r.pageTitle} — tylko podgląd`}
                         onClick={(e) => onRenewalClick?.(r, e.currentTarget)}
-                        className="box-border flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#f4f4f5] px-2 text-left text-xs font-medium whitespace-nowrap text-[#3f3f46] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="box-border flex h-8 w-full min-w-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-[4px] border-0 bg-[#f4f4f5] px-1.5 text-left text-xs font-medium whitespace-nowrap text-[#3f3f46] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         style={{ boxShadow: open ? "0 0 0 2px rgba(63,63,70,.3)" : undefined }}
                       >
                         <CreditCard size={12} aria-hidden="true" className="flex-none" />
@@ -568,7 +569,7 @@ export function TimeGrid({
                     const duration = Math.min(o.durationMin, 1440 - o.startMin);
                     const end = o.startMin + duration;
                     const timeRange = `${formatClockTime(Math.floor(o.startMin / 60), o.startMin % 60, clock)}–${formatClockTime(Math.floor(end / 60), end % 60, clock)}`;
-                    // Without the 3 px gap: below 34 px one line with the title, from 40 px the times under it
+                    // Without the 3 px gap
                     const height = (duration / 60) * hourHeight - 3;
                     const compact = height < 34;
                     // A block shorter than 30 min has no top and bottom border, so that the line of text fits
@@ -590,7 +591,7 @@ export function TimeGrid({
                         data-ask-detail={`${askDay(day)} ${timeRange}${statuses.get(o.key)?.tasksTotal ? ` · ${statuses.get(o.key)!.tasksDone} z ${statuses.get(o.key)!.tasksTotal} zadań` : ""}`}
                         data-ask-ref={refOf(o.blockId)}
                         data-entering={entering || undefined}
-                        className={`absolute box-border px-1 focus-within:z-[2]${enteringClass} ${isSelected ? "z-[1]" : ""}${compact ? "" : " pt-px pb-0.5"}${preview?.key === o.key ? " opacity-40" : ""}`}
+                        className={`absolute box-border px-1 focus-within:z-[2]${enteringClass} ${isSelected ? "z-[1]" : ""}${tight ? "" : " pt-px pb-0.5"}${preview?.key === o.key ? " opacity-40" : ""}`}
                         style={{
                           top: (o.startMin / 60) * hourHeight,
                           height: (duration / 60) * hourHeight,
@@ -614,7 +615,7 @@ export function TimeGrid({
                           aria-label={`${o.title}, ${WEEKDAYS[weekdayOf(day)]} ${timeRange}, ${STATUS_LABEL[status]}${o.recurring ? ", cykliczny" : ""}`}
                           // The focus is an outline with an offset, which the inline boxShadow of the selection cannot
                           // cover
-                          className={`box-border flex h-full w-full cursor-pointer flex-col items-stretch gap-px overflow-hidden rounded-[6px] px-2 text-left outline-none transition-[box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${compact ? "justify-center py-0" : "py-[5px]"}${dimmed ? " opacity-[.82]" : ""}`}
+                          className={`box-border flex h-full w-full cursor-pointer flex-col items-stretch gap-px overflow-hidden rounded-[6px] px-2 text-left outline-none transition-[box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${compact ? "justify-center py-0" : "py-1.5"}${dimmed ? " opacity-[.82]" : ""}`}
                           style={{
                             background: color.background,
                             border: `1px solid ${color.border}`,
@@ -662,7 +663,7 @@ export function TimeGrid({
                             )}
                             <span className={titleText(height)}>{o.title}</span>
                           </span>
-                          {height >= 40 && (
+                          {height >= HOURS_FIT && (
                             <span className="block truncate font-mono text-xs leading-[14px] tabular-nums">
                               {timeRange}
                             </span>
@@ -677,7 +678,7 @@ export function TimeGrid({
                             onPointerDown={(e) =>
                               startDrag(e, "resize", { occurrence: o })
                             }
-                            className="absolute right-1 bottom-0 left-1 h-1.5 cursor-ns-resize"
+                            className={`absolute right-1 bottom-0 left-1 cursor-ns-resize ${compact ? "h-2" : "h-2.5"}`}
                           />
                         )}
                       </div>
@@ -700,7 +701,7 @@ export function TimeGrid({
                       <div
                         key={i.key}
                         data-testid={`sport-${i.key}`}
-                        className={`absolute box-border px-1${enteringClass}${compact ? "" : " pt-px pb-0.5"}`}
+                        className={`absolute box-border px-1${enteringClass}${tight ? "" : " pt-px pb-0.5"}`}
                         style={{
                           top: (i.startMin / 60) * hourHeight,
                           height: (duration / 60) * hourHeight,
@@ -723,7 +724,7 @@ export function TimeGrid({
                           draggable={false}
                           title={`${i.title} ${timeRange}`}
                           aria-label={`${i.title}, ${WEEKDAYS[weekdayOf(day)]} ${timeRange}, ${SPORT_STATUS_LABEL[workoutStatus]}, trening`}
-                          className={`box-border flex h-full w-full flex-col items-stretch gap-px overflow-hidden rounded-[6px] bg-background px-2 text-left outline-none transition-[box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${compact ? "justify-center py-0" : "py-[5px]"}${workoutStatus === "done" || isMissed ? " opacity-[.82]" : ""}`}
+                          className={`box-border flex h-full w-full flex-col items-stretch gap-px overflow-hidden rounded-[6px] bg-background px-2 text-left outline-none transition-[box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${compact ? "justify-center py-0" : "py-1.5"}${workoutStatus === "done" || isMissed ? " opacity-[.82]" : ""}`}
                           style={{
                             border: `1px dashed ${isMissed ? "#a1a1aa" : SPORT_COLOR}`,
                             color: isMissed ? "#52525b" : color.text,
@@ -740,7 +741,7 @@ export function TimeGrid({
                             )}
                             <span className={titleText(height)}>{i.title}</span>
                           </span>
-                          {height >= 40 && (
+                          {height >= HOURS_FIT && (
                             <span className="block truncate font-mono text-xs leading-[14px] tabular-nums">
                               {timeRange}
                             </span>
@@ -767,7 +768,7 @@ export function TimeGrid({
                       <div
                         key={tripEntry.key}
                         data-testid={`trip-${tripEntry.key}`}
-                        className={`absolute box-border px-1 focus-within:z-[2]${enteringClass}${compact ? "" : " pt-px pb-0.5"}${preview?.key === tripEntry.key ? " opacity-40" : ""}`}
+                        className={`absolute box-border px-1 focus-within:z-[2]${enteringClass}${tight ? "" : " pt-px pb-0.5"}${preview?.key === tripEntry.key ? " opacity-40" : ""}`}
                         style={{
                           top: (tripEntry.startMin / 60) * hourHeight,
                           height: (duration / 60) * hourHeight,
@@ -788,7 +789,7 @@ export function TimeGrid({
                           onPointerDown={isSkipped ? undefined : (e) => startDrag(e, "move", { occurrence: tripEntry })}
                           title={`${tripEntry.title} ${timeRange}`}
                           aria-label={`${tripEntry.title}, ${WEEKDAYS[weekdayOf(day)]} ${timeRange}, ${isSkipped ? "Pominięty" : "Wyjazd"}`}
-                          className={`box-border flex h-full w-full cursor-pointer flex-col items-stretch gap-px overflow-hidden rounded-[6px] px-2 text-left outline-none transition-[box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${compact ? "justify-center py-0" : "py-[5px]"}${isSkipped ? " opacity-60" : ""}`}
+                          className={`box-border flex h-full w-full cursor-pointer flex-col items-stretch gap-px overflow-hidden rounded-[6px] px-2 text-left outline-none transition-[box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(16,24,40,.1)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${compact ? "justify-center py-0" : "py-1.5"}${isSkipped ? " opacity-60" : ""}`}
                           style={{
                             background: isSkipped ? "#fff" : color.background,
                             border: `1px ${isSkipped ? "dashed" : "solid"} ${isSkipped && tripEntry.training ? baseColor : color.border}`,
@@ -802,7 +803,7 @@ export function TimeGrid({
                             {isSkipped && tripEntry.training && <Activity size={11} strokeWidth={2.5} aria-hidden="true" className="flex-none" />}
                             <span className={`min-w-0 truncate${isSkipped ? " line-through" : ""}`}>{tripEntry.title}</span>
                           </span>
-                          {height >= 40 && (
+                          {height >= HOURS_FIT && (
                             <span className="block truncate font-mono text-xs leading-[14px] tabular-nums">
                               {timeRange}
                             </span>
@@ -815,7 +816,7 @@ export function TimeGrid({
                             aria-hidden="true"
                             title="Przeciągnij, żeby zmienić długość"
                             onPointerDown={(e) => startDrag(e, "resize", { occurrence: tripEntry })}
-                            className="absolute right-1 bottom-0 left-1 h-[7px] cursor-ns-resize"
+                            className={`absolute right-1 bottom-0 left-1 cursor-ns-resize ${compact ? "h-2" : "h-2.5"}`}
                           />
                         )}
                       </div>

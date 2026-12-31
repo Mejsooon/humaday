@@ -60,7 +60,7 @@ import { TodayPanels } from "./today-panels";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const PARTIAL_UNAVAILABLE = "Zapisano jako zrobiony (częściowo będzie dostępne po aktualizacji)";
-const BTN_P = "h-9 rounded-md px-4 shadow-none has-[>svg]:px-3.5";
+const BTN_P = "rounded-md px-4 shadow-none has-[>svg]:px-3.5";
 const SHORT_MONTHS = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
 
 export function TodayView({
@@ -219,7 +219,6 @@ export function TodayView({
   const weekday = weekdayOf(today);
   const weekEnd = addDays(data.weekStartDate, 6);
   const weekRange = `${Number(data.weekStartDate.slice(8))}–${Number(weekEnd.slice(8))} ${SHORT_MONTHS[Number(weekEnd.slice(5, 7)) - 1]}`;
-  const dayOfWeek = Math.round((Date.parse(today) - Date.parse(data.weekStartDate)) / 86_400_000) + 1;
   const time = (min: number) => formatClockTime(Math.floor(min / 60) % 24, min % 60, profile.clock);
 
   // Computed from the optimistic checks, so the table and the block change together
@@ -768,9 +767,9 @@ export function TodayView({
           }
         />
 
-        <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+        <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
           <PageHeading
-            label={`01 · Dziś · tydz. ${isoWeekNumber(today)} · ${newAccount ? "nowe konto" : `dzień ${dayOfWeek} z 7`}`}
+            label={`01 · Dziś · tydz. ${isoWeekNumber(today)}${newAccount ? " · nowe konto" : ""}`}
             title={newAccount ? `Cześć, ${name}!` : `${WEEKDAYS[weekday]} ${today.slice(8)}.${today.slice(5, 7)}`}
             after={clockText}
             spaceBelow={newAccount}

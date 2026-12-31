@@ -122,16 +122,16 @@ export function SportCard({
         );
       })}
       <RowError>{lastSportError ? "Zostaw co najmniej jeden sport." : sport.error || runGoal.error}</RowError>
-      <div className="flex min-h-[52px] flex-wrap items-center gap-2 rounded-b-[12px] border-t border-black/[.07] bg-[#fafafa] px-6 py-2.5">
+      <div className="flex min-h-[68px] flex-wrap items-center gap-2.5 rounded-b-[12px] border-t border-black/[.07] bg-[#fafafa] px-7 py-3.5">
         <span className="kk-12 mr-1">Dodaj sport</span>
         {toAdd.map((k) => (
-          <Button key={k.name} type="button" variant="outline" className="h-[30px] gap-1.5 border-black/10 bg-white px-2.5 text-[13px] has-[>svg]:px-2.5" onClick={() => update(k.name.toLowerCase(), { on: true })}>
+          <Button key={k.name} type="button" variant="outline" className="h-9 gap-1.5 border-black/10 bg-white px-3.5 text-[13px] has-[>svg]:px-3.5" onClick={() => update(k.name.toLowerCase(), { on: true })}>
             <Plus aria-hidden="true" className="size-3.5" />
             {k.name}
           </Button>
         ))}
         <form
-          className="flex items-center gap-2"
+          className="flex items-center gap-2.5"
           onSubmit={(e) => {
             e.preventDefault();
             addCustom();
@@ -143,10 +143,10 @@ export function SportCard({
             maxLength={40}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            className={cn(INPUT, "h-[30px] w-[150px] font-sans text-[13px]")}
+            className={cn(INPUT, "h-9 w-[150px] font-sans text-[13px]")}
           />
           {draft.trim() && (
-            <Button type="submit" variant="outline" className="h-[30px] border-black/10 bg-white px-2.5 text-[13px]">
+            <Button type="submit" variant="outline" className="h-9 border-black/10 bg-white px-3.5 text-[13px]">
               Dodaj
             </Button>
           )}

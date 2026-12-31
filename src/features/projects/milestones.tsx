@@ -1,6 +1,6 @@
 "use client";
 
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { plPlural } from "@/features/sport/model";
@@ -18,7 +18,7 @@ const DATE_LABEL = "absolute top-10 font-mono text-xs leading-[14px] whitespace-
 export function NoDates({ p, what, onEdit }: { p: Project; what: string; onEdit: (() => void) | undefined }) {
   const text = p.start && p.due ? "Termin jest przed startem. Popraw daty" : `Dodaj ${p.start ? "termin" : p.due ? "start" : "start i termin"}`;
   return (
-    <div className="flex flex-col gap-2.5 px-6 pt-4 pb-1">
+    <div className="flex flex-col gap-2.5 px-7 pt-5 pb-1">
       <p className="m-0 text-[13px] leading-[18px] text-[#52525b]">{`${text}, żeby zobaczyć ${what}.`}</p>
       <Button variant="outline" size="sm" aria-haspopup="dialog" disabled={!onEdit} className={BUTTON} onClick={onEdit}>
         Edytuj
@@ -49,15 +49,15 @@ export function Milestones({
       name="Kamienie milowe"
       meta={`${milestones.filter((item) => item.label === "zrobiony").length}/${milestones.length} zrobione`}
       side={<span className="kk-13 whitespace-nowrap">{range}</span>}
-      className={cn("animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both] [animation-delay:80ms]", SECTION_LOW_HEADING)}
+      className={cn("animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both] [animation-delay:80ms]")}
     >
 
       {projectAxis(p) ? <MilestoneAxis data={data} p={p} milestones={milestones} selected={selected} /> : <NoDates p={p} what="oś kamieni" onEdit={onEdit} />}
 
       {milestones.length === 0 ? (
-        <p className="m-0 px-6 pt-3 pb-5 text-[13px] leading-[18px] text-[#52525b]">Projekt nie ma kamieni milowych. Dodasz je w „Edytuj”.</p>
+        <p className="m-0 px-7 pt-4 pb-7 text-[13px] leading-[18px] text-[#52525b]">Projekt nie ma kamieni milowych. Dodasz je w „Edytuj”.</p>
       ) : (
-        <div className="grid grid-cols-3 gap-3 px-6 pt-4 pb-5">
+        <div className="grid grid-cols-3 gap-4 px-7 pt-[22px] pb-7">
           {milestones.map(({ m, done, total, label }, i) => (
             <button
               key={m.id}
@@ -65,7 +65,7 @@ export function Milestones({
               aria-pressed={selected === m.id}
               aria-label={`Filtruj zadania: ${m.name}`}
               onClick={() => onSelect(selected === m.id ? null : m.id)}
-              className="flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-[8px] border border-black/[.07] bg-white px-3.5 py-3 text-left transition-[border-color,background] duration-150 outline-none hover:bg-[#fafaf8] focus-visible:shadow-focus aria-pressed:border-[#3f7350] aria-pressed:bg-[#f6faf7] aria-pressed:shadow-[inset_0_0_0_1px_#3f7350]"
+              className="flex min-w-0 cursor-pointer flex-col gap-2.5 rounded-[8px] border border-black/[.07] bg-white px-5 py-[18px] text-left transition-[border-color,background] duration-150 outline-none hover:bg-[#fafaf8] focus-visible:shadow-focus aria-pressed:border-[#3f7350] aria-pressed:bg-[#f6faf7] aria-pressed:shadow-[inset_0_0_0_1px_#3f7350]"
             >
               <span className="flex w-full items-center justify-between gap-1">
                 <span title={`${dm(m.from)}–${dm(m.to)}`} className="kk-12 truncate tracking-[.03em]">{`K${i + 1} · ${dm(m.from)}–${dm(m.to)}`}</span>
@@ -142,7 +142,7 @@ function MilestoneAxis({ data, p, milestones, selected }: { data: ProjectsData; 
       aria-label={`Oś projektu ${dm(start)}–${dm(due)}: ${milestones.map((item) => `${item.m.name} ${item.done}/${item.total}`).join(", ") || "bez kamieni"}${todayLeft === null ? "" : `; dziś ${dm(today)}`}${
         c.forecast ? `; prognoza ${dm(c.forecast)}` : ""
       }`}
-      className="relative mx-6 mt-5 h-[84px]"
+      className="relative mx-7 mt-[26px] h-[84px]"
     >
       {segments.length === 0 && <span className="absolute inset-x-0.5 top-[22px] h-2 rounded-full bg-black/[.06]" />}
       {segments.map((o) => (

@@ -80,7 +80,7 @@ describe("DeleteBlockDialog", () => {
     const dialog = screen.getByRole("alertdialog", { name: "Usunąć blok?" });
     expect(dialog).toHaveClass("rounded-xl", "border-border", "shadow-pop");
     expect(screen.getByRole("button", { name: "Usuń" }).parentElement).toHaveClass("bg-black/[.025]", "border-t");
-    expect(screen.getByRole("button", { name: "Usuń" })).toHaveClass("h-8", "bg-destructive-strong");
+    expect(screen.getByRole("button", { name: "Usuń" })).toHaveClass("h-10", "bg-destructive-strong");
     expect(screen.getByRole("heading", { name: "Usunąć blok?" }).parentElement).toHaveClass("pb-5");
     expect(screen.getByRole("button", { name: "Usuń" }).querySelector("svg")).toHaveClass("size-4");
   });

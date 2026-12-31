@@ -40,7 +40,7 @@ export function PackingPanel({ page, save, onEdit, newItem, setNewItem }: Props)
   }
 
   return (
-      <div className="flex max-h-[min(600px,70vh)] flex-col overflow-y-auto px-5 pt-3 pb-5">
+      <div className="flex max-h-[min(600px,calc(var(--radix-popover-content-available-height)-59px))] flex-col overflow-y-auto px-6 pt-[18px] pb-6">
         <div className="grid h-7 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 text-[13px] whitespace-nowrap text-[#52525b]">
           <span>
             Szablon <b className="font-medium text-[#18181b]">{trip.template ? TEMPLATES[trip.template].label : "Bez listy"}</b>
@@ -63,18 +63,18 @@ export function PackingPanel({ page, save, onEdit, newItem, setNewItem }: Props)
         )}
         {groups.map(({ grp, items }) => (
           <div key={grp} role="group" aria-label={grp}>
-            <div className="mt-2.5 flex h-6 items-center justify-between">
+            <div className="mt-3 flex h-7 items-center justify-between">
               <span className="kk-12">{grp}</span>
               <span className="kk-12">{`${items.filter((i) => i.done).length}/${items.length}`}</span>
             </div>
             {items.map((i) => {
               const note = itemNote(i.title, trip.country);
               return (
-                <label key={i.id} className="flex min-h-[30px] cursor-pointer items-center gap-2.5 border-t border-black/[.07] text-[13.5px]">
+                <label key={i.id} className="flex min-h-10 cursor-pointer items-center gap-3 border-t border-black/[.07] text-[13.5px]">
                   <Checkbox
                     checked={i.done}
                     onCheckedChange={(v) => void save.toggleItem(i.id, v === true)}
-                    className="rounded-[3px] data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350]"
+                    className="size-5 rounded-[3px] data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350]"
                   />
                   <span className={cn("min-w-0 flex-1 py-1 leading-5 break-words", i.done && "text-muted-foreground line-through")}>{i.title}</span>
                   {note && <small className="flex-none font-mono text-xs text-muted-foreground">{note}</small>}
@@ -86,7 +86,7 @@ export function PackingPanel({ page, save, onEdit, newItem, setNewItem }: Props)
         <form
           noValidate
           // With a fourth group the name field gets its own row
-          className={cn("mt-3 grid gap-1.5", groupOptions.length > 3 ? "grid-cols-[minmax(0,1fr)_auto] *:data-[slot=input]:col-span-2" : "grid-cols-[minmax(0,1fr)_auto_auto]")}
+          className={cn("mt-3 grid gap-2", groupOptions.length > 3 ? "grid-cols-[minmax(0,1fr)_auto] *:data-[slot=input]:col-span-2" : "grid-cols-[minmax(0,1fr)_auto_auto]")}
           onSubmit={(e) => {
             e.preventDefault();
             void add();
@@ -102,8 +102,8 @@ export function PackingPanel({ page, save, onEdit, newItem, setNewItem }: Props)
             onChange={(e) => setTitle(e.target.value)}
             className={PANEL_FIELD}
           />
-          <Segment label="Grupa" value={selected} options={groupOptions.map((g) => [g, SHORT_LABELS[g]] as const)} onChange={(group) => setNewItem((n) => ({ ...n, group }))} className="px-2 text-[12.5px]" />
-          <Button type="submit" variant="outline" size="icon-sm" aria-label="Dodaj rzecz" className="size-8 border-black/10 bg-white hover:bg-[#f4f4f5]">
+          <Segment label="Grupa" value={selected} options={groupOptions.map((g) => [g, SHORT_LABELS[g]] as const)} onChange={(group) => setNewItem((n) => ({ ...n, group }))} className="px-2.5 text-[13px]" />
+          <Button type="submit" variant="outline" size="icon" aria-label="Dodaj rzecz" className="border-black/10 bg-white hover:bg-[#f4f4f5]">
             <Plus aria-hidden="true" className="size-3.5" />
           </Button>
         </form>

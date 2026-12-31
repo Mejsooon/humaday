@@ -22,6 +22,7 @@ import { AccountCard } from "@/features/settings/account-card";
 import { loadCalendarSettings } from "@/features/calendar/settings";
 import { CalendarSettingsCard } from "@/features/settings/calendar-card";
 import { ConnectionsTab } from "@/features/settings/connections-tab";
+import { isDesktopAiFor } from "@/features/desktop-ai/switch";
 import { MCP_PATH, mcpOriginFor } from "@/features/mcp/config";
 import { loadConnections } from "@/features/mcp/load-connections";
 import { CategoriesCard } from "@/features/settings/categories-card";
@@ -208,11 +209,20 @@ const mcpHere = cache(async () => {
   return user ? await mcpOriginFor(user.id) : null;
 });
 
+const hasConnections = cache(async () => {
+  if (await mcpHere()) return true;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user !== null && isDesktopAiFor(user.id);
+});
+
 // Read separately, so navigation does not wait for the profile
 async function TabsWithPlan({ active }: { active: SettingsTabSlug }) {
   await connection();
-  const [plan, assistant, mcp] = await Promise.all([accountPlan(), assistantEnabled(), mcpHere()]);
-  return <SettingsTabs active={active} plan={plan} assistant={assistant} connections={mcp !== null} />;
+  const [plan, assistant, connections] = await Promise.all([accountPlan(), assistantEnabled(), hasConnections()]);
+  return <SettingsTabs active={active} plan={plan} assistant={assistant} connections={connections} />;
 }
 
 async function Assistant() {
@@ -262,8 +272,8 @@ async function Assistant() {
 
 async function Connections() {
   await connection();
+  if (!(await hasConnections())) notFound();
   const origin = await mcpHere();
-  if (!origin) notFound();
   const supabase = await createClient();
   const {
     data: { user },
@@ -272,7 +282,7 @@ async function Connections() {
 
   const { timezone, today, clock } = await loadTripProfile(supabase, user.id);
   const [connections, changes] = await Promise.all([loadConnections(supabase, user.id, { timezone, today }), loadAppChanges(supabase, user.id)]);
-  return <ConnectionsTab {...connections} address={`${origin}${MCP_PATH}`} changes={changes} clock={{ timezone, today, clock }} />;
+  return <ConnectionsTab {...connections} address={origin && `${origin}${MCP_PATH}`} changes={changes} clock={{ timezone, today, clock }} />;
 }
 
 async function PlanAndBilling() {
@@ -320,7 +330,7 @@ export default async function SettingsTabPage({
   return (
     <AutosaveProvider>
       <ModuleHeader title={tab.label} webParent="Ustawienia" webBefore={<AutosaveBadge />} />
-      <div className="box-border flex w-full flex-col gap-6 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading
           label={
             <>

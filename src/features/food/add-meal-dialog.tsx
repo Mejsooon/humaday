@@ -28,14 +28,14 @@ type Item = { id: string; name: string; description: string; meal: Meal | null; 
 // Separate, so typing in the fields does not redraw the list
 const ResultList = memo(function ResultList({ label, hits, selected, onPick }: { label: string; hits: Item[]; selected: string; onPick: (id: string) => void }) {
   return (
-    <RadioGroupPrimitive.Root data-results="" aria-label={label} value={selected} onValueChange={onPick} className="flex max-h-[216px] flex-none flex-col overflow-auto rounded-[6px] border border-black/10">
+    <RadioGroupPrimitive.Root data-results="" aria-label={label} value={selected} onValueChange={onPick} className="flex max-h-[290px] flex-none flex-col overflow-auto rounded-[6px] border border-black/10">
       {hits.slice(0, MAX_HITS).map((p) => (
         <RadioGroupPrimitive.Item
           key={p.id}
           value={p.id}
           data-step-focus={p.id === selected || undefined}
           aria-label={p.name}
-          className="group flex min-h-11 flex-none cursor-pointer items-center gap-2.5 border-t border-black/[.07] bg-white px-3 py-1 text-left outline-none first:border-t-0 hover:bg-[#fafafa] focus-visible:shadow-focus-inset data-[state=checked]:bg-[#f1f6f2] data-[state=checked]:shadow-[inset_3px_0_0_#3f7350]"
+          className="group flex min-h-14 flex-none cursor-pointer items-center gap-3 border-t border-black/[.07] bg-white px-3.5 py-[9px] text-left outline-none first:border-t-0 hover:bg-[#fafafa] focus-visible:shadow-focus-inset data-[state=checked]:bg-[#f1f6f2] data-[state=checked]:shadow-[inset_3px_0_0_#3f7350]"
         >
           <MealTile meal={p.meal} />
           <span className="flex min-w-0 flex-1 flex-col leading-[18px]">
@@ -46,14 +46,14 @@ const ResultList = memo(function ResultList({ label, hits, selected, onPick }: {
           </span>
           <span
             aria-hidden="true"
-            className="grid size-4 flex-none place-items-center rounded-[4px] border border-[#8a8a86] text-transparent group-data-[state=checked]:border-[#3f7350] group-data-[state=checked]:bg-[#3f7350] group-data-[state=checked]:text-white"
+            className="grid size-[18px] flex-none place-items-center rounded-[4px] border border-[#8a8a86] text-transparent group-data-[state=checked]:border-[#3f7350] group-data-[state=checked]:bg-[#3f7350] group-data-[state=checked]:text-white"
           >
             <Check className="size-2.5" strokeWidth={3.5} />
           </span>
         </RadioGroupPrimitive.Item>
       ))}
       {hits.length > MAX_HITS && (
-        <span className="border-t border-black/[.07] px-3 py-2 text-xs leading-4 text-muted-foreground">{`Widać ${MAX_HITS} z ${hits.length}. Wpisz nazwę, żeby zawęzić listę.`}</span>
+        <span className="border-t border-black/[.07] px-3.5 py-2.5 text-xs leading-4 text-muted-foreground">{`Widać ${MAX_HITS} z ${hits.length}. Wpisz nazwę, żeby zawęzić listę.`}</span>
       )}
     </RadioGroupPrimitive.Root>
   );
@@ -174,14 +174,14 @@ export function AddMealDialog({
       onStep={setStep}
       onClose={onClose}
       actions={
-        <Button className="h-9 px-4 shadow-none" onClick={step === 1 ? next : add}>
+        <Button className="shadow-none" onClick={step === 1 ? next : add}>
           {step === 1 ? "Dalej" : `Dodaj na ${mealOf(meal).acc}`}
         </Button>
       }
     >
       {step === 1 ? (
         <div
-          className="flex flex-col gap-3.5"
+          className="flex flex-col gap-[18px]"
           onKeyDown={(e) => {
             if (e.key === "Enter" && e.target instanceof HTMLElement && e.target.closest("[data-results]")) {
               e.preventDefault();
@@ -193,7 +193,7 @@ export function AddMealDialog({
             <span className={LBL}>Posiłek</span>
             <ToggleGroup type="single" aria-label="Posiłek" value={meal} onValueChange={(v) => v && setMeal(v as Meal)} className={cn(SEG, "grid w-full grid-cols-4")}>
               {MEALS.map((m) => (
-                <ToggleGroupItem key={m.key} value={m.key} className={cn(SEG_ITEM, "h-11 flex-col gap-0 text-sm leading-4")}>
+                <ToggleGroupItem key={m.key} value={m.key} className={cn(SEG_ITEM, "h-[52px] flex-col gap-0 leading-4")}>
                   {m.label}
                   <small className="font-mono text-xs leading-4 font-normal text-muted-foreground">{time(m.startMin)}</small>
                 </ToggleGroupItem>
@@ -221,7 +221,7 @@ export function AddMealDialog({
                   key={k}
                   value={k}
                   aria-controls="nd-items"
-                  className="h-7 flex-none cursor-pointer rounded-[7px] border-0 px-2.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
+                  className="h-[34px] flex-none cursor-pointer rounded-[7px] border-0 px-3.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!"
                 >
                   {name}
                   <span className="font-mono text-xs text-muted-foreground">{count}</span>
@@ -231,7 +231,7 @@ export function AddMealDialog({
           </Tabs>
 
           <div id="nd-items" role="tabpanel" aria-label={tab === "recipe" ? "Przepis" : "Produkt"} className={FLD}>
-            <label className="flex h-9 flex-none items-center gap-1.5 rounded-[6px] border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
+            <label className="flex h-10 flex-none items-center gap-1.5 rounded-[6px] border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
               <Search aria-hidden="true" className="size-3.5 flex-none" />
               <input
                 placeholder={tab === "recipe" ? "Szukaj przepisu lub składnika" : "Szukaj produktu"}
@@ -244,7 +244,7 @@ export function AddMealDialog({
             {hits.length > 0 ? (
               <ResultList label={tab === "recipe" ? "Przepisy" : "Produkty"} hits={hits} selected={selected} onPick={pick} />
             ) : (
-              <div className="rounded-[6px] border border-black/10 px-3 py-4 text-[13px] leading-5 text-muted-foreground">
+              <div className="rounded-[6px] border border-black/10 px-3.5 py-4 text-[13px] leading-5 text-muted-foreground">
                 {query ? `Nic nie pasuje do „${search.trim()}”.` : "Nie masz jeszcze przepisów. Wybierz produkt albo dodaj przepis w widoku Przepisy."}
               </div>
             )}
@@ -257,7 +257,7 @@ export function AddMealDialog({
         </div>
       ) : (
         <div
-          className="flex flex-col gap-3.5"
+          className="flex flex-col gap-[18px]"
           onKeyDown={(e) => {
             if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
               e.preventDefault();
@@ -265,15 +265,15 @@ export function AddMealDialog({
             }
           }}
         >
-          <div className={cn("grid items-start gap-4", tab === "recipe" ? "grid-cols-2" : "grid-cols-[minmax(0,1fr)_120px]")}>
+          <div className={cn("grid items-start gap-5", tab === "recipe" ? "grid-cols-2" : "grid-cols-[minmax(0,1fr)_120px]")}>
             {tab === "recipe" ? (
               <div className={FLD}>
                 <span className={LBL}>Porcje</span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <Button variant="outline" size="icon" aria-label="Mniej o pół porcji" className="border-black/10 bg-white" onClick={() => stepBy(-0.5)}>
                     <Minus aria-hidden="true" className="size-3.5" />
                   </Button>
-                  <Input data-step-focus inputMode="decimal" aria-label="Porcje" aria-invalid={validServings === null} value={servings} onChange={(e) => setServings(e.target.value)} className="h-9 w-[72px] text-center font-mono text-sm" />
+                  <Input data-step-focus inputMode="decimal" aria-label="Porcje" aria-invalid={validServings === null} value={servings} onChange={(e) => setServings(e.target.value)} className="w-[72px] text-center font-mono text-sm" />
                   <Button variant="outline" size="icon" aria-label="Więcej o pół porcji" className="border-black/10 bg-white" onClick={() => stepBy(0.5)}>
                     <Plus aria-hidden="true" className="size-3.5" />
                   </Button>
@@ -294,13 +294,13 @@ export function AddMealDialog({
                       <AmountField product={product} value={amount} onChange={setAmount} label="Ilość" className={product.measure ? "w-[200px]" : "w-[110px]"} />
                       <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">{!amount.inMeasure ? measureHint(product) : grams !== null && `= ${dec(grams)} ${product.unit}`}</span>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {(amount.inMeasure ? [0.5, 1, 2, 3] : [50, 100, 150, 200]).map((v) => (
                         <Button
                           key={v}
                           variant="outline"
                           aria-pressed={parseNumber(amount.text) === v}
-                          className="h-[30px] rounded-[6px] border-black/10 bg-white px-2 text-[13px] text-[#3f3f46] aria-pressed:border-selected aria-pressed:bg-selected aria-pressed:text-selected-foreground"
+                          className="h-9 rounded-[6px] border-black/10 bg-white px-3 text-[13px] text-[#3f3f46] aria-pressed:border-selected aria-pressed:bg-selected aria-pressed:text-selected-foreground"
                           onClick={() => setAmount({ ...amount, text: dec(v) })}
                         >
                           {amount.inMeasure && product.measure ? measureText(v, product.measure) : `${v} ${product.unit}`}
@@ -314,17 +314,17 @@ export function AddMealDialog({
                     )}
                   </>
                 ) : (
-                  <span className="text-[13px] leading-9 text-muted-foreground">Najpierw wybierz produkt.</span>
+                  <span className="text-[13px] leading-10 text-muted-foreground">Najpierw wybierz produkt.</span>
                 )}
               </div>
             )}
             <div className={FLD}>
               <span className={LBL}>Na</span>
-              <span className="text-[13px] leading-9">{`${mealOf(meal).label.toLowerCase()}, ${time(mealOf(meal).startMin)}`}</span>
+              <span className="text-[13px] leading-10">{`${mealOf(meal).label.toLowerCase()}, ${time(mealOf(meal).startMin)}`}</span>
             </div>
           </div>
 
-          <div aria-live="polite" className="flex flex-col gap-2 rounded-lg border border-black/[.07] bg-[#fafaf8] px-3.5 py-3">
+          <div aria-live="polite" className="flex flex-col gap-2.5 rounded-lg border border-black/[.07] bg-[#fafaf8] px-[18px] py-4">
             <div className="flex flex-wrap items-baseline gap-3.5 font-mono text-[12.5px] leading-5 whitespace-nowrap tabular-nums">
               <span className="text-[22px] leading-7 font-medium">
                 {preview ? fmt(preview.kcal) : "—"}

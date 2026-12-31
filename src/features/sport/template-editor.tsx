@@ -45,15 +45,15 @@ const DAYS = ["pn", "wt", "śr", "cz", "pt", "sb", "nd"]; // index + 1 = day in 
 const FULL_DAYS = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"];
 const DEFAULT_TIME = "17:00";
 const CARD = "rounded-[12px] border border-black/[.07] bg-white shadow-xs";
-const HEADER = "flex items-center justify-between gap-3 border-b border-black/[.07] px-6 py-4";
+const HEADER = "flex min-h-[60px] items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]";
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
-const TH = "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-6";
+const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-2 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-3 last:pl-1";
 // Cells of the exercise table have 12 px at the sides (24 px in the header), like .sx-tt.et in the mockup
-const TD = "border-t border-black/[.07] px-3 py-1.5 align-middle";
+const TD = "border-t border-black/[.07] h-[60px] px-2 align-middle first:pl-7 last:pr-3 last:pl-1";
 const INPUT =
-  "h-8 w-24 rounded-md border border-black/10 bg-white px-2.5 font-mono text-[13px] tabular-nums shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-[#d92d20] aria-invalid:shadow-[0_0_0_3px_rgba(217,45,32,.12)]";
-const STEP = "inline-flex h-8 w-7 cursor-pointer items-center justify-center border-0 bg-white text-[#52525b] outline-none hover:bg-[#f4f4f5] focus-visible:shadow-focus-inset";
-const ICON = "size-7 text-[#52525b] disabled:opacity-35";
+  "h-10 w-[84px] max-[1399px]:w-16 rounded-md border border-black/10 bg-white px-2.5 font-mono text-[13px] tabular-nums shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-[#d92d20] aria-invalid:shadow-[0_0_0_3px_rgba(217,45,32,.12)]";
+const STEP = "inline-flex h-[38px] w-7 cursor-pointer items-center justify-center border-0 bg-white text-[#52525b] outline-none hover:bg-[#f4f4f5] focus-visible:shadow-focus-inset";
+const ICON = "h-10 w-[34px] max-[1399px]:w-7 text-[#52525b] disabled:opacity-35";
 
 function initialState(template: TemplateWithItems | null) {
   return {
@@ -226,7 +226,7 @@ export function TemplateEditor({
 
   return (
     <div className="flex min-w-0 flex-col">
-      <header data-ask-keep="" className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
+      <header data-ask-keep="" className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
         <nav aria-label="Okruszki" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
           <HeaderSidebarToggle />
           <Link href="/dzis" className="rounded-sm text-muted-foreground no-underline outline-none hover:text-foreground focus-visible:shadow-focus">
@@ -255,7 +255,7 @@ export function TemplateEditor({
         </div>
       </header>
 
-      <div className="box-border flex w-full flex-col gap-5 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <div className="pb-4">
           <PageHeading label="01 · Sport · szablony · edycja" title={template ? `Edytuj: ${trimmedName}` : "Nowy szablon"} spaceBelow>
             {template && (
@@ -273,16 +273,16 @@ export function TemplateEditor({
           <KpiRow label="Podsumowanie" items={kpis} />
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-4">
-          <div className="flex min-w-0 flex-col gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6 max-[1399px]:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex min-w-0 flex-col gap-6">
             <section aria-labelledby="ed-template" className={cn(CARD, ENTRANCE)} style={{ animationDelay: "60ms" }}>
               <div className={HEADER}>
                 <h2 id="ed-template" className="kk-13 m-0 font-normal">
                   :: 02 · <b>Szablon</b> · nazwa i dni
                 </h2>
               </div>
-              <div className="grid grid-cols-2 gap-4 px-6 py-4">
-                <div className="flex min-w-0 flex-col gap-1.5">
+              <div className="grid grid-cols-2 gap-4 px-7 py-6">
+                <div className="flex min-w-0 flex-col gap-2">
                   <label htmlFor="ed-name" className="kk-12">
                     Nazwa szablonu
                   </label>
@@ -294,11 +294,11 @@ export function TemplateEditor({
                     placeholder="np. Push"
                     aria-invalid={tried && trimmedName === "" ? true : undefined}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                    className="h-9 w-full rounded-md border border-black/10 bg-white px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-[#d92d20] aria-invalid:shadow-[0_0_0_3px_rgba(217,45,32,.12)]"
+                    className="h-10 w-full rounded-md border border-black/10 bg-white px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-[#d92d20] aria-invalid:shadow-[0_0_0_3px_rgba(217,45,32,.12)]"
                   />
                   {tried && trimmedName === "" && <span className="text-xs text-[#b42318]">Wpisz nazwę szablonu.</span>}
                 </div>
-                <div className="flex min-w-0 flex-col gap-1.5">
+                <div className="flex min-w-0 flex-col gap-2">
                   <span className="kk-12">Dni w tygodniu</span>
                   <div role="group" aria-label="Dni w tygodniu" className="grid grid-cols-7 overflow-hidden rounded-md border border-black/10 bg-white">
                     {DAYS.map((label, i) => {
@@ -312,7 +312,7 @@ export function TemplateEditor({
                           aria-label={FULL_DAYS[i]}
                           onClick={() => setForm((f) => ({ ...f, days: enabled ? f.days.filter((d) => d !== day) : [...f.days, day] }))}
                           className={cn(
-                            "h-[34px] cursor-pointer border-0 border-l border-black/10 font-mono text-xs tracking-[.07em] uppercase outline-none first:border-l-0 focus-visible:shadow-focus-inset",
+                            "h-[38px] cursor-pointer border-0 border-l border-black/10 font-mono text-xs tracking-[.07em] uppercase outline-none first:border-l-0 focus-visible:shadow-focus-inset",
                             enabled ? "bg-[#3f7350] text-white" : "bg-white text-[#52525b] hover:bg-[#f4f4f5]",
                           )}
                         >
@@ -379,7 +379,7 @@ export function TemplateEditor({
                           </span>
                         </td>
                         <td className={TD}>
-                          <span className="inline-flex items-center gap-2">
+                          <span className="inline-flex items-center gap-2 max-[1399px]:flex-col max-[1399px]:items-start max-[1399px]:gap-0.5 max-[1399px]:py-2">
                             <input type="text" value={r.reps} maxLength={20} aria-label={`${target}: ${r.name}`} onChange={(e) => changeRow(i, { reps: e.target.value })} className={INPUT} />
                             <span className="kk-12">{target}</span>
                           </span>
@@ -436,19 +436,19 @@ export function TemplateEditor({
                   {tried && <span role="alert" className="text-xs text-[#b42318]">Dodaj przynajmniej jedno ćwiczenie.</span>}
                 </div>
               )}
-              {tried && badRest && <p className="m-0 border-t border-black/[.07] px-6 py-2 text-xs text-[#b42318]">Przerwa w formacie m:ss, np. 2:00.</p>}
+              {tried && badRest && <p className="m-0 border-t border-black/[.07] px-7 py-2 text-xs text-[#b42318]">Przerwa w formacie m:ss, np. 2:00.</p>}
               {error && (
-                <p role="alert" className="m-0 border-t border-black/[.07] px-6 py-2.5 text-[13px] text-[#b42318]">
+                <p role="alert" className="m-0 border-t border-black/[.07] px-7 py-2.5 text-[13px] text-[#b42318]">
                   {error}
                 </p>
               )}
-              <p className="m-0 border-t border-black/[.07] px-6 py-3 font-mono text-xs text-muted-foreground">
+              <p className="m-0 border-t border-black/[.07] px-7 py-4 font-mono text-xs text-muted-foreground">
                 Powtórzenia możesz wpisać jako zakres (8–10), czas jako 45 s albo 1:30. Przerwa w formacie m:ss, liczy się do szacowanego czasu.
               </p>
             </section>
           </div>
 
-          <aside className="flex min-w-0 flex-col gap-4">
+          <aside className="flex min-w-0 flex-col gap-6">
             <section aria-labelledby="ed-library" className={cn(CARD, ENTRANCE)} style={{ animationDelay: "120ms" }}>
               <div className={HEADER}>
                 <h2 id="ed-library" className="kk-13 m-0 font-normal">
@@ -458,8 +458,8 @@ export function TemplateEditor({
                   Cała lista
                 </Link>
               </div>
-              <div className="px-6 pt-4 pb-1">
-                <label className="flex h-9 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+              <div className="px-7 pt-6 pb-1">
+                <label className="flex h-10 items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
                   <SearchIcon aria-hidden="true" className="size-3.5 flex-none" />
                   <input
                     type="search"
@@ -478,17 +478,17 @@ export function TemplateEditor({
                       else if (newName) setDialog({ item: null, name: newName });
                       else setQ("");
                     }}
-                    className="w-full min-w-0 border-0 bg-transparent text-[13px] text-[#18181b] outline-none"
+                    className="w-full min-w-0 border-0 bg-transparent text-sm text-[#18181b] outline-none"
                   />
                 </label>
               </div>
-              <div className="flex flex-col gap-0.5 px-3.5 pt-2 pb-3.5">
+              <div className="flex flex-col gap-0.5 px-[18px] pt-3 pb-[18px]">
                 {library.map((p) => (
                   <button
                     key={p.name}
                     type="button"
                     onClick={() => add(p)}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-[8px] border-0 bg-transparent px-2 py-[7px] text-left outline-none hover:bg-[#f4f4f5] focus-visible:shadow-focus-inset"
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-[8px] border-0 bg-transparent min-h-14 px-2.5 py-[9px] text-left outline-none hover:bg-[#f4f4f5] focus-visible:shadow-focus-inset"
                   >
                     <ExerciseIcon name={p.name} group={p.group} />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
+import { DIALOG_CHIP } from "@/features/learn/genres-dialog";
 import { hhmm, parseHour } from "@/features/sport/model";
 import { DateField, FERR, FLD, INPUT, SEG, SportDialog, SwitchRow, useSave } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,7 @@ function Choice<T extends string>({ name, options, value, onChange }: { name: st
       <span className={LABEL}>{name}</span>
       <ToggleGroup type="single" variant="outline" spacing={0} aria-label={name} value={value} onValueChange={(v) => v && onChange(v as T)} className="max-w-full flex-wrap">
         {options.map((o) => (
-          <ToggleGroupItem key={o.id} value={o.id} className={cn(SEG, "h-[34px] max-w-full gap-[7px]")}>
+          <ToggleGroupItem key={o.id} value={o.id} className={cn(SEG, "max-w-full gap-[7px]")}>
             {o.color && <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: o.color }} />}
             <span className="truncate">{o.label}</span>
           </ToggleGroupItem>
@@ -43,13 +44,13 @@ function MilestonePicker({ options, value, onChange }: { options: { id: string; 
   return (
     <div className={FLD}>
       <span className={LABEL}>Kamień milowy</span>
-      <ToggleGroup type="single" spacing={1.5} aria-label="Kamień milowy" value={value} onValueChange={(v) => v && onChange(v)} className="w-full flex-wrap">
+      <ToggleGroup type="single" spacing={2} aria-label="Kamień milowy" value={value} onValueChange={(v) => v && onChange(v)} className="w-full flex-wrap">
         {options.map((o) => (
           <ToggleGroupItem
             key={o.id}
             value={o.id}
             title={o.label}
-            className="h-[30px] max-w-full min-w-0 shrink rounded-[6px] border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-[0_1px_2px_rgba(0,0,0,.05)] hover:bg-black/[.04] hover:text-[#3f3f46] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
+            className={cn(DIALOG_CHIP, "max-w-full min-w-0 shrink")}
           >
             <span className="truncate">{o.label}</span>
           </ToggleGroupItem>
@@ -169,7 +170,7 @@ export function TaskDialog({
             <label htmlFor="task-note" className={LABEL}>
               Notatka
             </label>
-            <Textarea id="task-note" maxLength={5000} placeholder="Co trzeba zrobić, linki, ustalenia" value={note} onChange={(e) => setNote(e.target.value)} className={cn(DESCRIPTION, "min-h-[72px]")} />
+            <Textarea id="task-note" maxLength={5000} placeholder="Co trzeba zrobić, linki, ustalenia" value={note} onChange={(e) => setNote(e.target.value)} className={cn(DESCRIPTION, "min-h-[88px]")} />
           </div>
     </>
   );
@@ -180,7 +181,7 @@ export function TaskDialog({
           <SwitchRow label="Zaplanuj blok w Kalendarzu" hint={`Liczy się do czasu projektu (plan ${p.planHours} h w tygodniu)`} checked={withBlock} onChange={setWithBlock} />
           {withBlock && (
             <div className="flex flex-col gap-1.5">
-              <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3">
+              <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-4">
                 <div className={FLD}>
                   <span className={LABEL}>Dzień</span>
                   <DateField
@@ -255,7 +256,7 @@ export function TaskDialog({
           </Button>
         }
       >
-        <div role="presentation" className="flex flex-col gap-3.5" onKeyDown={enter}>
+        <div role="presentation" className="flex flex-col gap-[18px]" onKeyDown={enter}>
           {step === 1 ? what : when}
         </div>
       </StepDialog>
@@ -264,6 +265,8 @@ export function TaskDialog({
   return (
     <SportDialog
       title="Zadanie"
+      // Tighter content, so that the whole dialog fits in a 900 px window
+      className="[&>div:nth-child(2)]:pt-3 [&>div:nth-child(2)]:pb-4"
       description={`${p.title} · ${p.milestones.find((m) => m.id === t.milestoneId)?.name ?? "bez kamienia"}`}
       pending={pending}
       onClose={onClose}
@@ -285,7 +288,7 @@ export function TaskDialog({
         </Button>
       }
     >
-      <div role="presentation" className="flex flex-none flex-col gap-2" onKeyDown={enter}>
+      <div role="presentation" className="flex flex-none flex-col gap-2.5 [&>label]:py-2.5" onKeyDown={enter}>
         <div className={FLD}>
           <label htmlFor="task-name" className={LABEL}>
             Nazwa
@@ -317,7 +320,7 @@ export function TaskDialog({
         <SwitchRow label="Zaplanuj blok w Kalendarzu" hint={`Liczy się do czasu projektu (plan ${p.planHours} h w tygodniu)`} checked={withBlock} onChange={setWithBlock} />
         {withBlock && (
           <div className="flex flex-col gap-1.5">
-            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3">
+            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-4">
               <div className={FLD}>
                 <span className={LABEL}>Dzień</span>
                 <DateField
@@ -372,7 +375,7 @@ export function TaskDialog({
           <label htmlFor="task-note" className={LABEL}>
             Notatka
           </label>
-          <Textarea id="task-note" maxLength={5000} placeholder="Co trzeba zrobić, linki, ustalenia" value={note} onChange={(e) => setNote(e.target.value)} className={cn(DESCRIPTION, "min-h-[72px]")} />
+          <Textarea id="task-note" maxLength={5000} placeholder="Co trzeba zrobić, linki, ustalenia" value={note} onChange={(e) => setNote(e.target.value)} className={cn(DESCRIPTION, "min-h-16")} />
         </div>
       </div>
     </SportDialog>

@@ -76,7 +76,7 @@ export function DevicesCard({
   }
 
   const emptyState = (text: string, isError = false) => (
-    <p className={cn("m-0 border-t border-black/[.07] px-6 py-4 text-[13px] text-muted-foreground", isError && "text-[#b42318]")}>{text}</p>
+    <p className={cn("m-0 border-t border-black/[.07] px-7 py-5 text-[13px] text-muted-foreground", isError && "text-[#b42318]")}>{text}</p>
   );
   return (
     <Section testId="devices-card" nr="05" title="Urządzenia" description={

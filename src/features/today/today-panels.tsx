@@ -66,6 +66,7 @@ function InsightPanel({ data, blocks, nowMin, busy, onMove }: Parameters<typeof 
   return (
     <HeadingPanel
       label="Wniosek"
+      className="[&>div:first-child]:px-5 [&>div:first-child]:py-4"
       emptyReason={
         insight.ready
           ? undefined
@@ -79,7 +80,7 @@ function InsightPanel({ data, blocks, nowMin, busy, onMove }: Parameters<typeof 
       side={<span className="kk-12">n = {insight.n}</span>}
       ask={{ detail: [best && `start ${best.from}–${best.to}: ${best.rate}%`, evening && `po 18:00: ${evening.rate}%`].filter(Boolean).join(", ") }}
     >
-      <div className="flex flex-col gap-3 px-5 pt-[18px] pb-5">
+      <div className="flex flex-col gap-3 p-5">
         {best && (
           <div className={ROW}>
             <span>{`start ${best.from}–${best.to}`}</span>
@@ -102,7 +103,7 @@ function InsightPanel({ data, blocks, nowMin, busy, onMove }: Parameters<typeof 
         )}
         <InsightActions insight={insight}>
           {block && target && (
-            <HeadingPanelButton size="sm" className="h-8 px-3 shadow-none" onClick={() => onMove(block, target)}>
+            <HeadingPanelButton size="sm" className="shadow-none" onClick={() => onMove(block, target)}>
               {`Przenieś na ${targetDay}, ${time(target.startMin)}`}
             </HeadingPanelButton>
           )}
@@ -119,7 +120,7 @@ function InsightActions({ insight: { n, best, evening }, children }: { insight: 
     <>
       <div className="flex items-center gap-1.5">
         {children}
-        <Button variant="ghost" size="sm" className="h-8 px-3" aria-expanded={isExplained} onClick={() => setIsExplained(!isExplained)}>
+        <Button variant="ghost" size="sm" aria-expanded={isExplained} onClick={() => setIsExplained(!isExplained)}>
           Skąd to wiem?
         </Button>
       </div>
@@ -142,6 +143,7 @@ function RenewalsPanel({ renewals: { due, hasAny }, currency }: { renewals: NonN
   return (
     <HeadingPanel
       label="Odnowienia"
+      className="[&>div:first-child]:px-5 [&>div:first-child]:py-4"
       count={due.length}
       emptyReason={due.length ? undefined : hasAny ? "Brak odnowień z przypomnieniem dziś i jutro" : "Pojawią się, gdy dodasz subskrypcje"}
       title={

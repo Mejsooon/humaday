@@ -153,7 +153,7 @@ export function TermForm({
     <form
       id={FORM_ID}
       noValidate
-      className="flex flex-none flex-col gap-3"
+      className="flex flex-none flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         void save();
@@ -230,10 +230,10 @@ export function TermForm({
       )}
       {onCancel && (
         <div className="flex justify-end gap-2">
-          <Button type="button" size="sm" variant="outline" className="border-black/10 bg-white text-[13.5px]" onClick={onCancel}>
+          <Button type="button" size="sm" variant="outline" className="border-black/10 bg-white px-3.5" onClick={onCancel}>
             Anuluj
           </Button>
-          <Button type="submit" size="sm" className="text-[13.5px]" disabled={pending}>
+          <Button type="submit" size="sm" className="px-3.5" disabled={pending}>
             {value ? "Zapisz termin" : "Dodaj termin"}
           </Button>
         </div>
@@ -258,7 +258,7 @@ export function TermDialog({
   const [pending, setPending] = useState(false);
   return (
     <SportDialog
-      narrow
+      className="w-[min(500px,calc(100vw-32px))]"
       title="Dodaj termin"
       description="Test, egzamin albo oddanie projektu w kursie."
       pending={pending}
@@ -271,7 +271,7 @@ export function TermDialog({
     >
       <div className={cn(FLD, "flex-none")}>
         <span className={LABEL}>Kurs</span>
-        <ToggleGroup type="single" aria-label="Kurs" value={selected} onValueChange={(v) => v && setSelected(v)} spacing={1.5} className="w-full flex-wrap">
+        <ToggleGroup type="single" aria-label="Kurs" value={selected} onValueChange={(v) => v && setSelected(v)} spacing={2} className="w-full flex-wrap">
           {courses.map((c) => (
             <ToggleGroupItem key={c.id} value={c.id} className={cn(DIALOG_CHIP, "group/k max-w-full gap-1.5")}>
               <i

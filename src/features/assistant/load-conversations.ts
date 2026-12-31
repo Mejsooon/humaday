@@ -68,7 +68,7 @@ export type Message = {
   rating: "up" | "down" | null;
   createdAt: string;
 };
-// returnsOn: when the assistant comes back to it
+// returnsOn: when the assistant comes back to it.
 export type ConversationSummary = { id: string; title: string; sources: SourceKey[]; lastMessageAt: string; preview: string; isNew: boolean; returnsOn?: ReturnDay };
 // changes: the cards as they are now, the oldest first. returns: in every state. memories: made in this conversation
 export type Conversation = { id: string; title: string; sources: SourceKey[]; messages: Message[]; changes: ChangeView[]; returns: ReturnView[]; memories: MemoryView[] };
@@ -109,13 +109,17 @@ function previewOf({ role, text }: Pick<MessageRow, "role" | "text">): string {
   return `${role === "user" ? "Ty: " : ""}${[...plain].slice(0, MAX_PREVIEW_CHARS).join("")}`;
 }
 
+// "program": those with the person's own AI in the desktop app. The two never mix: each has a consent of its own.
+export type ConversationsBy = "assistant" | "program";
+
 // Newest first. Throws on a read error.
-export async function loadConversations(supabase: Db, userId: string): Promise<ConversationSummary[]> {
+export async function loadConversations(supabase: Db, userId: string, by: ConversationsBy = "assistant"): Promise<ConversationSummary[]> {
+  const conversations = () => {
+    const query = supabase.from("assistant_conversations").select("id, title, sources, ai, last_message_at, opened_at, assistant_messages(role, status, text, sources)").eq("user_id", userId);
+    return by === "program" ? query.not("ai", "is", null) : query.is("ai", null);
+  };
   const [rows, returnDays] = await Promise.all([readAllPages((first, last) =>
-    supabase
-      .from("assistant_conversations")
-      .select("id, title, sources, last_message_at, opened_at, assistant_messages(role, status, text)")
-      .eq("user_id", userId)
+    conversations()
       .order("last_message_at", { ascending: false })
       .order("id", { ascending: true })
       .order("seq", { referencedTable: "assistant_messages", ascending: false })
@@ -130,7 +134,7 @@ export async function loadConversations(supabase: Db, userId: string): Promise<C
     return {
       id: c.id,
       title: c.title,
-      sources: c.sources as SourceKey[],
+      sources: (by === "program" ? [...new Set(c.assistant_messages.flatMap((m) => m.sources))] : c.sources) as SourceKey[],
       lastMessageAt: c.last_message_at,
       preview: shown ? previewOf(shown) : "",
       isNew: last?.role === "assistant" && last.status === "done" && Date.parse(c.last_message_at) > Date.parse(c.opened_at),
@@ -161,11 +165,11 @@ function cardsWithoutRow(messages: Message[], changes: ChangeView[], now: number
 
 // null = there is no such conversation on this account. Throws on a read error. isAgain: read it from the database although this
 // render has read it already. React keeps every GET of a render, and only a request with its own signal goes out again.
-export async function loadConversation(supabase: Db, userId: string, id: string, { isAgain = false } = {}): Promise<Conversation | null> {
+export async function loadConversation(supabase: Db, userId: string, id: string, { isAgain = false, by = "assistant" }: { isAgain?: boolean; by?: ConversationsBy } = {}): Promise<Conversation | null> {
   if (!idSchema.safeParse(id).success) return null;
   const fresh = <Query extends { abortSignal: (signal: AbortSignal) => Query }>(query: Query) => (isAgain ? query.abortSignal(new AbortController().signal) : query);
   const [conversation, rows, stored, returns, memories] = await Promise.all([
-    fresh(supabase.from("assistant_conversations").select("id, title, sources").eq("id", id).eq("user_id", userId)).maybeSingle(),
+    fresh(supabase.from("assistant_conversations").select("id, title, sources, ai").eq("id", id).eq("user_id", userId)).maybeSingle(),
     readAllPages((first, last) =>
       fresh(supabase.from("assistant_messages").select(MESSAGE_COLUMNS).eq("conversation_id", id).eq("user_id", userId).order("seq", { ascending: true }).range(first, last)),
     ),
@@ -174,10 +178,11 @@ export async function loadConversation(supabase: Db, userId: string, id: string,
     loadMemories(supabase, userId, id),
   ]);
   if (conversation.error) throw new Error(conversation.error.message);
-  if (!conversation.data) return null;
+  if (!conversation.data || (by === "program") !== Boolean(conversation.data.ai)) return null;
   const { title, sources } = conversation.data;
   const now = Date.now();
-  const messages = rows.map((m) => toMessage(m, now));
+  // An answer in the desktop app can take longer, and only its window knows whether it goes on (settled in program-host)
+  const messages = rows.map((m) => toMessage(m, by === "program" ? 0 : now));
   return { id, title, sources: sources as SourceKey[], messages, changes: [...stored, ...cardsWithoutRow(messages, stored, now)], returns, memories };
 }
 
@@ -186,7 +191,7 @@ export type HistorySummary = { count: number; oldest: IsoDate | null };
 // How many conversations there are and the day of the first one. Throws on a read error.
 export async function loadHistorySummary(supabase: Db, userId: string): Promise<HistorySummary> {
   const [{ data, count, error }, profile] = await Promise.all([
-    supabase.from("assistant_conversations").select("created_at", { count: "exact" }).eq("user_id", userId).order("created_at", { ascending: true }).limit(1),
+    supabase.from("assistant_conversations").select("created_at", { count: "exact" }).eq("user_id", userId).is("ai", null).order("created_at", { ascending: true }).limit(1),
     supabase.from("profiles").select("timezone").eq("user_id", userId).maybeSingle(),
   ]);
   if (error) throw new Error(error.message);

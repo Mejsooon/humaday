@@ -17,7 +17,7 @@ import { challenge, courseInitials, genreShare, hm, PLATFORM_ICON, weekLabel, ty
 import { LINK, PANEL_FOOTER } from "./courses-side";
 import { Star } from "./stars";
 
-const EMPTY = "m-0 px-5 py-4 text-[13px] leading-5 text-muted-foreground";
+const EMPTY = "m-0 px-6 py-5 text-[13px] leading-5 text-muted-foreground";
 const NUMBER = "font-mono text-[12.5px] whitespace-nowrap tabular-nums";
 const NO_GENRE = "#d4d4d8";
 const NOTHING_READ = "Pojawią się po pierwszej przeczytanej książce";
@@ -35,7 +35,7 @@ export function GenresPanel({ data, onEditGenres, onFillGenres }: { data: LearnD
       // Editing the genres is only here, so the button is disabled only with neither books nor genres
       emptyReason={data.books.length === 0 && data.genres.length === 0 ? "Pojawią się po pierwszej książce" : undefined}
       ask={{ detail: genres.map((g) => `${g.genre?.name ?? "Bez gatunku"} ${g.n}`).join(", ") || `brak przeczytanych w ${year}` }}
-      className="w-[400px]"
+      className="w-[440px]"
       title={
         <>
           <b>Gatunki</b>
@@ -54,7 +54,7 @@ export function GenresPanel({ data, onEditGenres, onFillGenres }: { data: LearnD
             aria-label="Edytuj gatunki"
             title="Edytuj gatunki"
             onClick={onEditGenres}
-            className="-my-1.5 -mr-2 size-7 rounded-md text-muted-foreground hover:bg-[#f4f4f5] hover:text-[#18181b]"
+            className="-my-1.5 -mr-2 size-9 rounded-md text-muted-foreground hover:bg-[#f4f4f5] hover:text-[#18181b]"
           >
             <Pencil aria-hidden="true" className="size-3.5" />
           </HeadingPanelButton>
@@ -64,7 +64,7 @@ export function GenresPanel({ data, onEditGenres, onFillGenres }: { data: LearnD
       {genres.length === 0 ? (
         <p className={EMPTY}>{`Brak przeczytanych w ${year}.`}</p>
       ) : (
-        <div className="px-5 py-4">
+        <div className="px-6 py-5">
           <div aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-black/5">
             <div className="flex h-full origin-left animate-[rh-sgin_.8s_cubic-bezier(.16,1,.3,1)_both] gap-0.5">
               {genres.map(({ genre, n }) => (
@@ -76,7 +76,7 @@ export function GenresPanel({ data, onEditGenres, onFillGenres }: { data: LearnD
             <tbody>
               {genres.map(({ genre, n, pct }) => (
                 <tr key={genre?.id ?? ""} className="border-t border-black/[.07] first:border-t-0">
-                  <td className="h-10 truncate p-0 pr-2">
+                  <td className="h-[52px] truncate p-0 pr-2">
                     <i aria-hidden="true" className="mr-2.5 inline-block size-2 rounded-[2px] align-[1px]" style={{ background: genre?.color ?? NO_GENRE }} />
                     {genre?.name ?? "Bez gatunku"}
                   </td>
@@ -111,12 +111,12 @@ export function RecentPanel({ data }: { data: LearnData }) {
       count={latest.length}
       emptyReason={latest.length === 0 ? NOTHING_READ : undefined}
       ask={{ detail: latest.map((b) => b.title).join(", ") }}
-      className="w-[400px]"
+      className="w-[440px]"
       title={<b>Ostatnio skończone</b>}
     >
-      <ol className="m-0 list-none px-5 pt-1 pb-2">
+      <ol className="m-0 list-none px-6 pt-1.5 pb-3">
         {latest.map((b) => (
-          <li key={b.id} className="flex h-14 items-center gap-3 border-t border-black/[.07] first:border-t-0">
+          <li key={b.id} className="flex h-[66px] items-center gap-3 border-t border-black/[.07] first:border-t-0">
             <BookCover book={b} size="xs" />
             <span className="flex min-w-0 flex-1 flex-col">
               <b data-title className="truncate text-sm leading-[18px] font-medium" title={b.title}>
@@ -155,7 +155,7 @@ export function CoursesPanel({ data }: { data: LearnData }) {
       count={courses.length}
       emptyReason={courses.length === 0 ? "Pojawią się, gdy zaczniesz kurs" : undefined}
       ask={{ detail: courses.map((c) => `${c.title} ${c.done}/${c.lessons.length}`).join(", ") }}
-      className="w-[400px]"
+      className="w-[440px]"
       title={
         <>
           <b>Kursy w toku</b>
@@ -164,9 +164,9 @@ export function CoursesPanel({ data }: { data: LearnData }) {
         </>
       }
     >
-      <ul className="m-0 list-none px-5 pt-1 pb-2">
+      <ul className="m-0 list-none px-6 pt-1.5 pb-3">
         {courses.map((c) => (
-          <li key={c.id} className="grid grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-black/[.07] py-2.5 first:border-t-0">
+          <li key={c.id} className="grid grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-black/[.07] py-[15px] first:border-t-0">
             <span
               aria-hidden="true"
               className="row-span-2 grid size-[30px] place-items-center rounded-md font-mono text-xs font-medium text-white"

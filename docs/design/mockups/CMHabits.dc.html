@@ -992,6 +992,40 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 @media (prefers-reduced-motion:reduce){.wz.mv .dlg-b>*{animation:none}}
 /* 21.12: bez napisu pod tytułem, miejsce po nim zostaje */
 .sx-lead:empty{height:1lh}
+/* ===== 30.12: więcej oddechu (wariant A), jak na Dziś i w Sporcie. Tę samą część mają CMHabits, CMHabitDetail i CMHabitsArchive ===== */
+.page{padding:32px 32px 56px;gap:24px}.sx-col{gap:24px}
+.top{min-height:64px;padding-left:32px;padding-right:32px}
+.btn,.ak-sw{height:40px}.btn.ic{width:40px}.btn.s{height:40px;padding:0 14px;font-size:14px}.btn.ic.s{width:40px;padding:0}
+.seg button,.sx-ph .seg button,.sx-mh .seg button{height:38px;padding:0 14px;font-size:14px}.sx-mh .seg button{line-height:38px;padding-top:0;padding-bottom:0}
+.sb-i,.sb-p{height:36px}.sb-search{height:38px}.sb-g{padding-top:20px}.sb-pm button{height:40px}
+.kpi.kpi .sx-roc{padding:26px 28px 28px}.kpi.kpi .kpi-l{margin-top:8px}.kpi .kpi-d{margin-top:6px}
+.sx-ph{min-height:60px;padding:9px 28px}
+.menu{padding:8px}.mit,.mit.sm1{min-height:44px;padding:8px 10px}.xbtn{width:36px;height:36px}
+.dlg,.dlg.wz{width:min(580px,calc(100vw - 32px))}.dlg.sm2{width:min(480px,calc(100vw - 32px))}
+.dlg-h{padding:28px 28px 6px}.dlg-b{gap:10px;padding:16px 28px 22px}.dlg-f{padding:18px 28px}
+.inp{height:40px}.inp.ta{height:auto;min-height:84px;padding:10px 12px}.fld{gap:8px}.chips{gap:8px}.chipb{height:36px;padding:0 14px}
+.toast{padding:12px 12px 12px 20px}.toast button{height:36px;padding:0 14px}
+/* oś dnia: wysokość rzędu liczy skrypt (tlM), 42 px na rząd */
+.hb-day .ntl{padding:22px 28px 26px}.ntl-all{margin-bottom:12px}.ntl-pl{height:138px}.tch{height:36px;padding:0 12px 0 9px;font-size:13px}
+/* tabela nawyków */
+.tabs button{height:34px;padding:0 14px}.tabs .hm-mn button{height:40px}
+.hist .tbl th{height:48px}.hist .tbl td{height:72px}.hist .tbl th:first-child,.hist .tbl td:first-child{padding-left:28px}.hist .tbl th:last-child,.hist .tbl td:last-child{padding-right:20px}
+.hck{position:relative;width:28px;height:28px}.hck::before{content:"";position:absolute;inset:-8px}
+.page .ht .wk button{position:relative;width:24px;height:24px}.page .ht .wk button::before{content:"";position:absolute;inset:-10px -4px}
+.hi-f{padding:16px 28px !important}
+/* sen i historia */
+.sln{grid-template-columns:336px minmax(0,1fr)}.sln-l{padding:26px 28px 30px}.sln-l .ln-t{padding-top:22px}.sln-l .chips{margin-top:20px}.sln-l .btn{margin-top:22px}
+.sln .sls{margin:26px 28px 0 !important}.sln .sls>div{padding:14px 18px}.sln .slp{height:196px;margin:32px 28px 0 !important}.slx{padding:10px 28px !important}.sx-pn p.xs.mut[style*="padding: 0 18px 16px"]{padding:8px 28px 24px !important}
+.hmx .hmb{padding:26px 28px !important}.hmx .hm{padding:26px 28px 26px 0 !important}.hm-g{gap:4px}
+.hp-p{width:440px}.hp-b{gap:16px;padding:22px 24px 24px}.hp-w{padding-top:16px}
+/* okna nawyku i snu */
+.wz-p{padding:28px 72px 0 28px}.wz .dlg-h{padding-top:18px}.wz .xbtn{top:12px;right:16px;width:40px;height:40px}.wz-cr{gap:8px;padding:10px 28px 0}.wz-cr button{height:36px;padding:0 12px}.wz .dlg-b{padding:18px 28px 26px}
+.icg{grid-template-columns:repeat(5,40px)}.icg button{width:40px;height:40px}.sws{gap:12px}.swb.sm{width:28px;height:28px}.qty{grid-template-columns:84px 100px;gap:8px}
+.wdt button,.stp button,.tstep button{height:40px}.stp button{width:40px}.tstep{grid-template-columns:52px minmax(0,1fr) 52px;gap:8px}.seg.moods button{height:54px;padding:0 6px;font-size:12px}
+.sdg{gap:24px}.sdg-f{gap:16px}.arh{gap:12px;padding:12px 12px 12px 16px}.s7-w,.pvr{padding:16px 18px}.opts{gap:10px}.opt{padding:16px}.dlg .swrow{padding:14px 16px}
+.toast{font-family:'Inter',system-ui,sans-serif}
+/* nowe konto */
+.he{gap:24px}.he-h{padding:56px 28px 44px}.he-a{margin-top:24px}.he-q{gap:12px;margin-top:32px;padding-top:26px}.he-r{padding:14px 16px}.he-g{gap:24px}.he-c{padding:24px 28px}.he-pv{margin-bottom:18px}
 </style>
 </helmet>
 <div class="cm {{animC}}">
@@ -1586,7 +1620,7 @@ class Component extends DCLogic {
     const timed = due.filter((h) => tMin(h[9]) !== null).sort((x, y) => tMin(x[9]) - tMin(y[9]));
     let lane = 0, prevM = -9999;
     const tlM = timed.map((h) => { const m = tMin(h[9]); lane = m - prevM < 150 ? lane + 1 : 0; prevM = m; const d = isDone(h); const pc = (m + 120) / 1560 * 100; const end = pc > 62;
-      return { t: h[1], tm: h[9], p: d ? 'true' : 'false', lbl: (d ? 'Cofnij odhaczenie: ' : 'Odhacz dziś: ') + h[1] + ' (' + h[9] + ')', tog: tlTog(h), c: 'tch' + (!d && m < NOW ? ' late' : ''), w: 'ntm' + (end ? ' end' : ''), s: 'left:' + tlP(m), st: 'height:' + (12 + lane * 36) + 'px', dc: 'tdot' + (d ? ' on' : ''), ds: 'left:' + tlP(m) }; });
+      return { t: h[1], tm: h[9], p: d ? 'true' : 'false', lbl: (d ? 'Cofnij odhaczenie: ' : 'Odhacz dziś: ') + h[1] + ' (' + h[9] + ')', tog: tlTog(h), c: 'tch' + (!d && m < NOW ? ' late' : ''), w: 'ntm' + (end ? ' end' : ''), s: 'left:' + tlP(m), st: 'height:' + (12 + lane * 42) + 'px', dc: 'tdot' + (d ? ' on' : ''), ds: 'left:' + tlP(m) }; });
     const nextH = timed.filter((h) => !isDone(h) && tMin(h[9]) >= NOW)[0];
     const fmtIn = (mm) => (mm >= 60 ? Math.floor(mm / 60) + ' h ' : '') + (mm % 60 ? (mm % 60) + ' min' : '');
     const toastTo = (t) => () => set({ toast: t, canUndo: false });

@@ -18,8 +18,10 @@ import { ConditionBadge } from "./condition-badge";
 import { condition, deadlines, dm, relDays, decimal, type Project, type ProjectsData } from "./model";
 import { loadProjectBusy } from "./project-actions";
 
-export const BUTTON = "self-start border-black/10 bg-white text-[13.5px] hover:bg-[#f6f6f6] has-[>svg]:px-3";
-const NUMBER = "flex min-w-0 flex-col gap-0.5 border-l border-black/[.07] px-2.5 py-2 font-mono text-xs leading-5 tracking-[.06em] whitespace-nowrap text-muted-foreground uppercase first:border-l-0 [&_b]:text-[13px] [&_b]:leading-5 [&_b]:font-medium [&_b]:tracking-normal [&_b]:text-[#18181b] [&_b]:normal-case";
+export const BUTTON = "self-start border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6] has-[>svg]:px-3.5";
+// The heading of the panel lines up with its content
+export const PANEL = "w-[440px] [&>div:first-child]:px-6";
+const NUMBER = "flex min-w-0 flex-col gap-1 border-l border-black/[.07] px-3.5 py-3 font-mono text-xs leading-5 tracking-[.06em] whitespace-nowrap text-muted-foreground uppercase first:border-l-0 [&_b]:text-[13px] [&_b]:leading-5 [&_b]:font-medium [&_b]:tracking-normal [&_b]:text-[#18181b] [&_b]:normal-case";
 
 const blocksText = (n: number) => plPlural(n, "blok", "bloki", "bloków");
 export type Slot = { date: IsoDate; startMin: number };
@@ -64,7 +66,7 @@ function Attention({ p, data, pending, onPlan }: { p: Project; data: ProjectsDat
   }
 
   return (
-    <div className="flex flex-col gap-2.5 border-t border-black/[.07] px-5 py-4 first:border-t-0">
+    <div className="flex flex-col gap-3.5 border-t border-black/[.07] px-6 pt-[22px] pb-6 first:border-t-0">
       <Link
         href={`/projekty/${p.id}`}
         title={p.title}
@@ -110,7 +112,7 @@ function Attention({ p, data, pending, onPlan }: { p: Project; data: ProjectsDat
       )}
       {slots !== null && slots.length > 0 && (
         <>
-          <ul aria-label="Proponowane wolne terminy" className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px] leading-5">
+          <ul aria-label="Proponowane wolne terminy" className="m-0 flex list-none flex-col gap-2.5 p-0 text-[13px] leading-5">
             {slots.map((s) => (
               <li key={s.date} className="flex justify-between gap-3">
                 <span>{`${WEEKDAYS[weekdayOf(s.date)]}, ${dm(s.date)}`}</span>
@@ -118,9 +120,9 @@ function Attention({ p, data, pending, onPlan }: { p: Project; data: ProjectsDat
               </li>
             ))}
           </ul>
-          <div className="flex gap-2">
+          <div className="flex gap-2.5">
             {/* The button that had the focus has just disappeared */}
-            <Button autoFocus size="sm" disabled={pending} className="text-[13.5px] shadow-none" onClick={() => void add(slots)}>
+            <Button autoFocus size="sm" disabled={pending} className="px-3.5 shadow-none" onClick={() => void add(slots)}>
               {`Dodaj ${blocksText(slots.length)}`}
             </Button>
             <Button variant="outline" size="sm" disabled={pending} className={BUTTON} onClick={() => setProposal(null)}>
@@ -142,7 +144,7 @@ export function AttentionPanel({ data, pending, onPlan }: { data: ProjectsData; 
       emptyReason={attention.length ? undefined : "Wszystko idzie na czas: żaden projekt w toku nie ma prognozy później niż 3 dni przed terminem."}
       title={<b>Wymaga uwagi</b>}
       ask={{ detail: attention.map((p) => p.title).join(", ") }}
-      className="w-[420px]"
+      className={PANEL}
     >
       {attention.map((p) => (
         <Attention key={p.id} p={p} data={data} pending={pending} onPlan={onPlan} />
@@ -165,11 +167,11 @@ export function DeadlinesPanel({ data }: { data: ProjectsData }) {
         </Link>
       }
       ask={{ detail: upcoming.map((t) => `${t.title} ${dm(t.date)}`).join(", ") }}
-      className="w-[420px]"
+      className={PANEL}
     >
-      <ol className="m-0 flex list-none flex-col gap-1 px-5 pt-2 pb-3">
+      <ol className="m-0 flex list-none flex-col gap-1.5 px-6 pt-3 pb-[18px]">
         {upcoming.map((t, i) => (
-          <li key={`${t.projectId}-${i}`} className="relative -mx-2 grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-[#fafafa]">
+          <li key={`${t.projectId}-${i}`} className="relative -mx-2 grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2 py-[9px] hover:bg-[#fafafa]">
             <span className={cn("flex flex-col items-center rounded-[3px] border py-1 font-mono leading-none", t.days <= 3 ? "border-[#ecd77d] bg-[#fffbea]" : "border-black/[.07]")}>
               <em className="text-xs tracking-[.06em] text-muted-foreground uppercase not-italic">{MONTHS[Number(t.date.slice(5, 7)) - 1].slice(0, 3)}</em>
               <b className="mt-0.5 text-[15px] leading-none font-medium">{t.date.slice(8)}</b>

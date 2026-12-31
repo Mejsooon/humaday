@@ -10,14 +10,14 @@ import type { ConversationSummary } from "./load-conversations";
 export type ChatClock = { timezone: string; today: IsoDate; weekStart: "mon" | "sun"; clock: "12" | "24" };
 export type ConversationGroup = { title: string; items: { entry: ConversationSummary; when: string }[] };
 
-// Keeps the order of the list and leaves out empty groups
-export function groupConversations(entries: ConversationSummary[], { timezone, today, weekStart: firstDay, clock }: ChatClock, query: string): ConversationGroup[] {
+// Keeps the order of the list and leaves out empty groups. hasWeek: false puts the earlier days of this week in the last one
+export function groupConversations(entries: ConversationSummary[], { timezone, today, weekStart: firstDay, clock }: ChatClock, query: string, hasWeek = true): ConversationGroup[] {
   const groups: ConversationGroup[] = [
     { title: "Dziś", items: [] },
     { title: "W tym tygodniu", items: [] },
     { title: "Wcześniej", items: [] },
   ];
-  const firstDate = weekStart(today, firstDay);
+  const firstDate = hasWeek ? weekStart(today, firstDay) : today;
   const text = foldText(query.trim());
   for (const entry of entries) {
     if (!foldText(entry.title).includes(text)) continue;

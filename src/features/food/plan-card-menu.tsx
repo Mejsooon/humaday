@@ -15,13 +15,13 @@ import { measureText } from "./measures";
 import { canEdit, entryValue, MAX_WEEKS_AHEAD, mealOf, weekDays, type Entry, type EntryOp, type FoodData, type FoodIndex, type Meal } from "./model";
 import { dayDate, dayShort, stepAmount, times } from "./plan-model";
 
-export const POPOVER = "flex flex-col gap-0.5 rounded-[8px] border-black/[.07] p-1.5";
-export const HEADER = "px-1.5 pt-1 pb-0.5 font-mono text-xs leading-4 tracking-[.07em] text-muted-foreground uppercase";
+export const POPOVER = "flex flex-col gap-[3px] rounded-[8px] border-black/[.07] p-2";
+export const HEADER = "px-2 pt-2 pb-1 font-mono text-xs leading-4 tracking-[.07em] text-muted-foreground uppercase";
 export const ITEM =
-  "flex h-[30px] w-full flex-none cursor-pointer items-center gap-2 rounded-[4px] border-0 bg-transparent px-1.5 text-left text-[13px] whitespace-nowrap text-[#18181b] no-underline outline-none hover:bg-black/[.04] focus-visible:shadow-[inset_0_0_0_2px_#18181b]";
+  "flex h-[38px] w-full flex-none cursor-pointer items-center gap-2 rounded-[4px] border-0 bg-transparent px-2.5 text-left text-[13px] whitespace-nowrap text-[#18181b] no-underline outline-none hover:bg-black/[.04] focus-visible:shadow-[inset_0_0_0_2px_#18181b]";
 export const SWATCH = "mr-0.5 size-2 flex-none rounded-[2px]";
 const STEP_BUTTON =
-  "grid h-7 w-[30px] cursor-pointer place-items-center rounded-[6px] border border-black/10 bg-white p-0 outline-none hover:bg-black/[.04] focus-visible:shadow-[0_0_0_2px_#18181b] aria-disabled:cursor-not-allowed aria-disabled:opacity-35";
+  "grid size-9 cursor-pointer place-items-center rounded-[6px] border border-black/10 bg-white p-0 outline-none hover:bg-black/[.04] focus-visible:shadow-[0_0_0_2px_#18181b] aria-disabled:cursor-not-allowed aria-disabled:opacity-35";
 
 // The add button in the cell; it gets focus when the card leaves the plan
 export const addKey = (date: IsoDate, meal: Meal) => `${date}-${meal}`;
@@ -78,7 +78,7 @@ export function PlanCard({
     );
   };
   const days = (op: "move" | "duplicate", list: IsoDate[], isNextWeek: boolean) => (
-    <div className={cn("grid grid-cols-7 gap-0.5 px-1 pt-0.5 pb-1", isNextWeek && "mt-1")}>
+    <div className={cn("grid grid-cols-7 gap-1 px-1 pt-0.5 pb-1", isNextWeek && "mt-1")}>
       {list.map((date) => (
         <button
           key={date}
@@ -86,7 +86,7 @@ export function PlanCard({
           aria-label={`${op === "move" ? "Przenieś na" : "Duplikuj na"} ${isNextWeek ? dayDate(date) : dayShort(date)} · ${mealLabel}`}
           disabled={date < data.today || (op === "move" && date === e.date)}
           onClick={() => save({ op, id: e.id, date, meal: e.meal }, `„${value.name}” ${op === "move" ? "→ " : "zduplikowane na "}${isNextWeek ? dayDate(date) : dayShort(date)} · ${mealLabel}`)}
-          className="h-6 cursor-pointer rounded-[4px] border border-black/10 bg-white p-0 font-mono text-xs text-[#18181b] outline-none hover:border-[#3f7350] hover:bg-[#ecf5ee] focus-visible:shadow-[0_0_0_2px_#18181b] disabled:cursor-not-allowed disabled:border-black/10 disabled:bg-[#fafafa] disabled:opacity-35"
+          className="h-8 cursor-pointer rounded-[4px] border border-black/10 bg-white p-0 font-mono text-xs text-[#18181b] outline-none hover:border-[#3f7350] hover:bg-[#ecf5ee] focus-visible:shadow-[0_0_0_2px_#18181b] disabled:cursor-not-allowed disabled:border-black/10 disabled:bg-[#fafafa] disabled:opacity-35"
         >
           {isNextWeek ? Number(date.slice(8)) : dayShort(date)}
         </button>
@@ -109,7 +109,7 @@ export function PlanCard({
       }}
       onDragEnd={() => onDrag(null)}
       className={cn(
-        "group/card relative flex h-[46px] flex-none flex-col justify-center rounded-[8px] border border-black/[.07] bg-white px-2 py-[5px] shadow-[0_1px_2px_rgba(0,0,0,.05)] hover:border-black/[.16]",
+        "group/card relative flex h-14 flex-none flex-col justify-center rounded-[8px] border border-black/[.07] bg-white px-2 py-[5px] max-[1440px]:px-1.5 shadow-[0_1px_2px_rgba(0,0,0,.05)] hover:border-black/[.16]",
         upcoming && "cursor-grab",
         eaten && "bg-[#f6f6f5] shadow-none",
         pending && "border-dashed border-[#e0a070] bg-[#fffaf5] shadow-none hover:border-[#e0a070]",
@@ -137,7 +137,7 @@ export function PlanCard({
               type="button"
               id={e.id}
               aria-label={`Akcje: ${value.name}, ${where}`}
-              className="absolute top-1 right-1 grid size-[22px] after:absolute after:-inset-[3px] cursor-pointer place-items-center rounded-[5px] border-0 bg-white p-0 text-[#52525b] opacity-0 shadow-[0_0_0_1px_rgba(0,0,0,.07),0_1px_2px_rgba(0,0,0,.06)] outline-none group-focus-within/card:opacity-100 group-hover/card:opacity-100 hover:bg-[#f4f4f5] hover:text-[#18181b] focus-visible:shadow-[0_0_0_2px_#3f7350] aria-expanded:bg-[#f4f4f5] aria-expanded:opacity-100"
+              className="absolute top-1.5 right-1.5 grid size-7 after:absolute after:-inset-[3px] cursor-pointer place-items-center rounded-[5px] border-0 bg-white p-0 text-[#52525b] opacity-0 shadow-[0_0_0_1px_rgba(0,0,0,.07),0_1px_2px_rgba(0,0,0,.06)] outline-none group-focus-within/card:opacity-100 group-hover/card:opacity-100 hover:bg-[#f4f4f5] hover:text-[#18181b] focus-visible:shadow-[0_0_0_2px_#3f7350] aria-expanded:bg-[#f4f4f5] aria-expanded:opacity-100"
             >
               <Ellipsis aria-hidden="true" className="size-3.5" />
             </button>
@@ -145,7 +145,7 @@ export function PlanCard({
           <PopoverContent
             align="end"
             aria-label={`Akcje: ${value.name}, ${where}`}
-            className={cn(POPOVER, "w-[228px]")}
+            className={cn(POPOVER, "w-[276px]")}
             onCloseAutoFocus={(ev) => {
               // The card may have moved to another cell or disappeared together with its button
               ev.preventDefault();
@@ -162,13 +162,13 @@ export function PlanCard({
                   aria-label="Stan posiłku"
                   value={e.status === "plan" ? "" : e.status}
                   onValueChange={(v) => v && save({ op: "status", id: e.id, status: v as Entry["status"] }, `„${value.name}” ${v === "eaten" ? "zjedzone" : "pominięte"} · ${where}`)}
-                  className="grid w-full grid-cols-2 gap-1 px-1 pt-0.5 pb-1.5"
+                  className="grid w-full grid-cols-2 gap-1.5 px-1 pt-0.5 pb-1.5"
                 >
                   {(["eaten", "skipped"] as const).map((s) => (
                     <ToggleGroupItem
                       key={s}
                       value={s}
-                      className="h-[30px] rounded-[6px]! border border-black/10 bg-white text-[13px] font-normal text-[#18181b] hover:bg-black/[.04] hover:text-[#18181b] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
+                      className="h-9 rounded-[6px]! border border-black/10 bg-white text-[13px] font-normal text-[#18181b] hover:bg-black/[.04] hover:text-[#18181b] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
                     >
                       {s === "eaten" ? "Zjedzone" : "Pominięte"}
                     </ToggleGroupItem>
@@ -177,7 +177,7 @@ export function PlanCard({
               </>
             )}
             <span className={HEADER}>Ilość</span>
-            <div className="flex items-center gap-1 px-1 pt-0.5 pb-1.5">
+            <div className="flex items-center gap-1.5 px-1 pt-0.5 pb-1.5">
               {step(-1)}
               <b aria-live="polite" className="flex-1 text-center font-mono text-[12.5px] font-medium">
                 {e.recipeId ? portions(e.qty) : (measure ?? grams)}

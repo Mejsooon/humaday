@@ -98,7 +98,7 @@ export function SportWeek({
       tabIndex={-1}
       className="outline-none focus-visible:shadow-focus"
     >
-      <div className="px-6 pt-4 pb-1">
+      <div className="px-7 pt-6 pb-1">
         {model.title && (
           <h2 className="m-0 mb-1 font-[family-name:var(--font-dm-sans)] text-[22px] leading-7 font-medium tracking-[-.02em]">
             {model.title}
@@ -112,21 +112,21 @@ export function SportWeek({
       <div
         role="list"
         aria-label="Treningi w tym tygodniu"
-        className={cn("mx-6 mt-3 grid grid-cols-7 overflow-hidden rounded-lg border border-black/[.07] bg-white", goals.length === 0 && "mb-4")}
+        className={cn("mx-7 mt-[18px] grid grid-cols-7 overflow-hidden rounded-lg border border-black/[.07] bg-white", goals.length === 0 && "mb-6")}
       >
         {model.days.map((d, i) => (
           <div
             key={d.date}
             role="listitem"
             className={cn(
-              "flex min-h-36 min-w-0 flex-col gap-1.5 border-l border-black/[.07] p-2.5 first:border-l-0",
+              "flex min-h-40 min-w-0 flex-col gap-1.5 border-l border-black/[.07] p-3 first:border-l-0",
               d.date === today && "bg-black/[.025] shadow-[inset_0_0_0_1px_#e4e4e7]",
               d.date < today && "bg-black/[.015]",
             )}
           >
             <div
               className={cn(
-                "flex h-[34px] items-center justify-between px-1 pb-1 font-mono text-muted-foreground",
+                "flex h-10 items-center justify-between px-1 pb-1 font-mono text-muted-foreground",
                 d.date === today && "text-[#18181b]",
                 d.date < today && "text-muted-foreground",
               )}
@@ -156,7 +156,7 @@ export function SportWeek({
       {goals.length > 0 && (
         <div
           className={cn(
-            "mx-6 mt-3 mb-4 flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-[13px] leading-[18px]",
+            "mx-7 mt-[18px] mb-6 flex items-center gap-2.5 rounded-lg border py-3 pr-3 pl-[18px] text-[13px] leading-[18px]",
             gap ? "border-[#f2e2a6] bg-[#fdf8e4] text-[#5c4605]" : "border-[#dcebe0] bg-[#f6faf7] text-[#2f5239]",
           )}
         >
@@ -165,7 +165,6 @@ export function SportWeek({
           {gapAction && (
             <Button
               size="sm"
-              className="text-[13.5px]"
               disabled={busy}
               onClick={() => (gapAction.kind === "extend" ? onExtend(gapAction.item, gapAction.toKm) : actions.onPlan({ kind: gapAction.what }))}
             >
@@ -220,7 +219,7 @@ function Tile({
       aria-label={`${item.title}, ${whenText}, ${STATUS[status]}`}
       onClick={status === "done" ? () => onOpen(item) : undefined}
       className={cn(
-        "relative flex w-full animate-[rh-rise_.5s_cubic-bezier(.16,1,.3,1)_backwards] cursor-pointer flex-col items-start gap-0.5 rounded-md border border-l-[3px] border-[#e4e4e7] bg-white p-2.5 text-left text-[#18181b] transition-[transform,box-shadow] duration-150 outline-none hover:-translate-y-px focus-visible:shadow-focus",
+        "relative flex w-full animate-[rh-rise_.5s_cubic-bezier(.16,1,.3,1)_backwards] cursor-pointer flex-col items-start gap-0.5 rounded-md border border-l-[3px] border-[#e4e4e7] bg-white p-3 text-left text-[#18181b] transition-[transform,box-shadow] duration-150 outline-none hover:-translate-y-px focus-visible:shadow-focus",
         status === "planned" && "[border-style:dashed_dashed_dashed_solid]",
         status === "live" || status === "toConfirm"
           ? "shadow-[0_0_0_3px_color-mix(in_srgb,var(--c)_18%,transparent)]"
@@ -250,18 +249,18 @@ function Tile({
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>{tile}</PopoverTrigger>
-      <PopoverContent aria-label={item.title} align="start" className="flex w-[236px] flex-col gap-0.5 border-black/[.07] p-3">
-        <b className="pr-7 text-sm leading-5 font-medium">{item.title}</b>
+      <PopoverContent aria-label={item.title} align="start" className="flex w-[260px] flex-col gap-0.5 border-black/[.07] p-4">
+        <b className="pr-9 text-sm leading-5 font-medium">{item.title}</b>
         <span className="font-mono text-xs leading-4 text-muted-foreground tabular-nums">
           {`${whenText} · ${STATUS[status]}${item.skipReason ? ` · ${SKIP_REASONS[item.skipReason].toLowerCase()}` : ""}`}
         </span>
-        <div className="mt-2.5 flex flex-col gap-1.5">
+        <div className="mt-3.5 flex flex-col gap-2">
           {actions.map(({ text, action }, i) => (
             <Button
               key={text}
               size="sm"
               variant={i === 0 ? "default" : text === "Pomiń" ? "ghost" : "outline"}
-              className="border-black/10 text-[13.5px]"
+              className="border-black/10"
               disabled={busy}
               onClick={() => {
                 setIsOpen(false);
@@ -272,7 +271,7 @@ function Tile({
             </Button>
           ))}
         </div>
-        <Button variant="ghost" size="icon-xs" aria-label="Zamknij" className="absolute top-2 right-2 text-[#52525b]" onClick={() => setIsOpen(false)}>
+        <Button variant="ghost" size="icon-sm" aria-label="Zamknij" className="absolute top-2 right-2 text-[#52525b]" onClick={() => setIsOpen(false)}>
           <X aria-hidden="true" className="size-3.5" />
         </Button>
       </PopoverContent>

@@ -82,7 +82,7 @@ describe("404", () => {
     render(<NotFound />);
     const back = screen.getByRole("link", { name: "Wróć do Dziś" });
     expect(back).toHaveAttribute("href", "/dzis");
-    expect(back).toHaveClass("bg-primary", "h-8");
+    expect(back).toHaveClass("bg-primary", "h-10");
   });
 
   it("the trash link stays (/ustawienia/kosz)", () => {

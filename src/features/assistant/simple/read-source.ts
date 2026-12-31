@@ -36,10 +36,9 @@ export const sourceReader = ({ env, readContext, checkAccess, weightKg, sources,
   const showWorkouts = allowed.includes("sport");
   const { contexts: [context], rows: found = [], notes = [] } = await readContext([module], isSearch ? { source: module as (typeof ROW_SOURCES)[number], ...filter, showWorkouts } : undefined);
   done?.();
-  if (!sources.includes(module)) {
-    sources.push(module);
-    counts.push([module, context.count]);
-  }
+  // It can be among the sources without a count: seen on the way of another read
+  if (!sources.includes(module)) sources.push(module);
+  if (!counts.some(([source]) => source === module)) counts.push([module, context.count]);
   // The rows of the calendar name the workouts too
   if (isSearch && module === "calendar" && showWorkouts && found.length > 0 && !sources.includes("sport")) sources.push("sport");
   if (isSearch) return [...always, ...(found.length + notes.length > 0 ? [...found, ...notes] : ["Nic nie pasuje."])];

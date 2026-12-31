@@ -11,11 +11,11 @@ export const LINK =
   "ml-auto inline-flex flex-none cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[#3f7350] no-underline underline-offset-3 outline-none hover:underline focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-50";
 export const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 // The line at the bottom of a section
-export const FOOT = "m-0 flex items-center gap-1.5 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground";
+export const FOOT = "m-0 flex items-center gap-1.5 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground";
 // The line at the bottom of a block opened from the heading
-export const PANEL_FOOT = "flex items-center justify-between gap-3 border-t border-black/[.07] px-5 py-3 text-[13px] leading-5 text-[#52525b] [&_b]:font-medium [&_b]:text-[#18181b]";
-export const PREVIEW = "flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 rounded-[6px] border border-black/[.07] bg-[#fafaf8] px-3 py-2.5 whitespace-nowrap";
-export const PANEL_FIELD = cn(INPUT, "h-8 w-full font-sans text-[13.5px]");
+export const PANEL_FOOT = "flex items-center justify-between gap-3 border-t border-black/[.07] px-6 py-4 text-[13px] leading-5 text-[#52525b] [&_b]:font-medium [&_b]:text-[#18181b]";
+export const PREVIEW = "flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 rounded-[6px] border border-black/[.07] bg-[#fafaf8] px-4 py-3.5 whitespace-nowrap";
+export const PANEL_FIELD = cn(INPUT, "w-full font-sans");
 
 export function Field({ id, label, unit, className, ...props }: ComponentProps<typeof Input> & { id: string; label: string; unit?: string }) {
   return (

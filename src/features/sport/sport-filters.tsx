@@ -21,13 +21,13 @@ import { plPlural, SPORT_STATUS_LABEL, type SportStatus } from "./model";
 import { activeFilterCount, type HistoryFilter } from "./sport-table-model";
 
 // Green when a filter or the sorting differs from the default
-const BTN = "border-black/10 bg-white text-[13.5px] hover:bg-[#f6f6f6] hover:text-foreground has-[>svg]:px-3";
+const BTN = "border-black/10 bg-white hover:bg-[#f6f6f6] hover:text-foreground has-[>svg]:px-3";
 const BTN_ON = "border-[#cfe3d5] bg-[#ecf5ee] text-[#2f5239] hover:bg-[#ecf5ee] hover:text-[#2f5239]";
-const LABEL = "block px-2 pt-1.5 pb-1 text-xs leading-4 font-medium text-muted-foreground";
+const LABEL = "block px-2.5 pt-2 pb-1 text-xs leading-4 font-medium text-muted-foreground";
 // .seg from the mockup: a white box with a border, the selected one gray
 export const SEG = "overflow-hidden rounded-md border border-black/10 bg-white shadow-xs";
 export const SEG_ITEM =
-  "h-8 border-l border-black/10 px-3 text-[13.5px] font-medium text-[#52525b] first:border-l-0 hover:bg-black/[.03] hover:text-[#18181b] focus-visible:ring-inset data-[state=on]:bg-black/[.06] data-[state=on]:text-[#18181b]";
+  "h-[38px] border-l border-black/10 px-3.5 text-sm font-medium text-[#52525b] first:border-l-0 hover:bg-black/[.03] hover:text-[#18181b] focus-visible:ring-inset data-[state=on]:bg-black/[.06] data-[state=on]:text-[#18181b]";
 
 const SORTS: { by: HistoryFilter["sort"]["by"]; t: string }[] = [
   { by: "date", t: "Data" },
@@ -75,9 +75,9 @@ export function SportFilters({
         align="end"
         sideOffset={6}
         aria-label="Filtry treningów"
-        className="flex w-[290px] flex-col gap-1 rounded-[12px] border-black/10 p-1.5 text-[13px]"
+        className="flex w-[290px] flex-col gap-1 rounded-[12px] border-black/10 p-2 text-[13px]"
       >
-        <div className="flex items-center justify-between px-2 py-1">
+        <div className="flex items-center justify-between px-2.5 py-1">
           <b className="font-semibold">Filtry</b>
           {activeCount > 0 && (
             <button
@@ -93,16 +93,16 @@ export function SportFilters({
         <ToggleGroup
           type="multiple"
           aria-label="Stan"
-          spacing={1.5}
+          spacing={2}
           value={filter.statuses}
           onValueChange={(v) => onChange({ ...filter, statuses: v as SportStatus[] })}
-          className="flex-wrap px-2 pb-1.5"
+          className="flex-wrap px-2.5 pb-1.5"
         >
           {shownStatuses.map((s) => (
             <ToggleGroupItem
               key={s}
               value={s}
-              className="h-[30px] gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-xs hover:bg-black/[.04] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
+              className="h-9 gap-1.5 rounded-md border border-black/10 bg-white px-3.5 text-[13px] font-medium text-[#3f3f46] shadow-xs hover:bg-black/[.04] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
             >
               {SPORT_STATUS_LABEL[s]}
               <span className="font-mono text-[12.5px] tabular-nums opacity-70">{count(s)}</span>
@@ -115,7 +115,7 @@ export function SportFilters({
           aria-label="Minimalny wysiłek"
           value={String(filter.minEffort)}
           onValueChange={(v) => v && onChange({ ...filter, minEffort: Number(v) as HistoryFilter["minEffort"] })}
-          className={cn(SEG, "mx-2 mb-1.5")}
+          className={cn(SEG, "mx-2.5 mb-1.5")}
         >
           {["0", "5", "7", "9"].map((v) => (
             <ToggleGroupItem key={v} value={v} className={SEG_ITEM}>
@@ -124,14 +124,14 @@ export function SportFilters({
           ))}
         </ToggleGroup>
         {([["onlyRecords", "Tylko z rekordem"], ["onlyNotes", "Tylko z notatką"]] as const).map(([field, t]) => (
-          <label key={field} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-[7px] hover:bg-[#f4f4f5]">
+          <label key={field} className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 hover:bg-[#f4f4f5]">
             <Switch checked={filter[field]} onCheckedChange={(v) => onChange({ ...filter, [field]: v })} />
             {t}
           </label>
         ))}
-        <div className="mt-1 flex items-center justify-between border-t border-[#f0f0f2] px-2 pt-2 pb-0.5">
+        <div className="mt-1 flex items-center justify-between border-t border-[#f0f0f2] px-2.5 pt-2 pb-0.5">
           <span className="font-mono text-xs text-[#52525b] tabular-nums">{plPlural(resultCount, "trening", "treningi", "treningów")}</span>
-          <Button size="sm" className="text-[13.5px]" onClick={() => setIsOpen(false)}>
+          <Button size="sm" onClick={() => setIsOpen(false)}>
             Pokaż
           </Button>
         </div>
@@ -153,7 +153,7 @@ export function SportSort({ sort, onChange }: { sort: HistoryFilter["sort"]; onC
           {isDefault ? "Sortuj" : `Sortuj: ${name}`}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="w-[220px] rounded-[12px] border-black/10 bg-white p-1.5">
+      <DropdownMenuContent align="end" sideOffset={6} className="w-[220px] rounded-[12px] border-black/10 bg-white p-2">
         <DropdownMenuLabel className={LABEL}>Sortuj według</DropdownMenuLabel>
         {/* A new field starts descending, the name from A */}
         <DropdownMenuRadioGroup
@@ -166,14 +166,14 @@ export function SportSort({ sort, onChange }: { sort: HistoryFilter["sort"]; onC
               key={o.by}
               value={o.by}
               onSelect={(e) => e.preventDefault()}
-              className="cursor-pointer rounded-lg px-2 py-1.5 text-[13px] font-medium data-[state=checked]:bg-[#f4f4f5] [&>span:first-child]:hidden"
+              className="cursor-pointer rounded-lg px-2.5 text-[13px] font-medium data-[state=checked]:bg-[#f4f4f5] [&>span:first-child]:hidden"
             >
               {o.t}
               {sort.by === o.by && <Check aria-hidden="true" strokeWidth={2.5} className="ml-auto size-3.5 text-[#3f7350]" />}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator className="-mx-1.5 bg-[#f0f0f2]" />
+        <DropdownMenuSeparator className="bg-[#f0f0f2]" />
         <DropdownMenuRadioGroup
           aria-label="Kierunek"
           value={String(sort.dir)}
@@ -185,7 +185,7 @@ export function SportSort({ sort, onChange }: { sort: HistoryFilter["sort"]; onC
               key={v}
               value={v}
               onSelect={(e) => e.preventDefault()}
-              className="h-8 flex-1 cursor-pointer justify-center rounded-none border-l border-black/10 px-2 text-[13px] font-medium text-[#52525b] first:border-l-0 data-[state=checked]:bg-black/[.06] data-[state=checked]:text-[#18181b] [&>span:first-child]:hidden"
+              className="h-[38px] min-h-0 flex-1 cursor-pointer justify-center rounded-none border-l border-black/10 px-2 text-[13px] font-medium text-[#52525b] first:border-l-0 data-[state=checked]:bg-black/[.06] data-[state=checked]:text-[#18181b] [&>span:first-child]:hidden"
             >
               {directions[i]}
             </DropdownMenuRadioItem>

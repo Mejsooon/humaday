@@ -59,7 +59,7 @@ export function MonthCalendar({
   }, [selectedKey, month]);
 
   return (
-    <div ref={grid} data-testid="sport-calendar" className="overflow-x-auto px-4 pb-2">
+    <div ref={grid} data-testid="sport-calendar" className="overflow-x-auto px-5 pb-3">
       <div className="min-w-[760px]">
         <div aria-hidden="true" className={cn(GRID, "text-xs leading-4 text-muted-foreground [&>span]:px-2 [&>span]:py-2.5")}>
           {weeks[0].map((d) => (
@@ -75,10 +75,10 @@ export function MonthCalendar({
                 const inMonth = date.slice(0, 7) === month;
                 const dayText = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
                 return (
-                  <div key={date} className="group/day relative flex min-h-[92px] min-w-0 flex-col gap-1 border-r border-[#f4f4f5] p-1.5">
+                  <div key={date} className="group/day relative flex min-h-[120px] min-w-0 flex-col gap-1 border-r border-[#f4f4f5] p-2">
                     <span
                       className={cn(
-                        "grid h-6 w-max min-w-6 place-items-center rounded-md px-1 font-mono text-[12.5px] text-[#52525b] tabular-nums",
+                        "grid h-7 w-max min-w-7 place-items-center rounded-md px-1 font-mono text-[12.5px] text-[#52525b] tabular-nums",
                         !inMonth && "text-muted-foreground",
                         date === clock.today && inMonth && "bg-[#18181b] font-semibold text-white",
                       )}
@@ -103,7 +103,7 @@ export function MonthCalendar({
                                   data-workout={item.key}
                                   aria-label={`${item.title}, ${dayText}, ${STATUS[status]}`}
                                   className={cn(
-                                    "flex h-6 w-full min-w-0 flex-none cursor-pointer items-center gap-[5px] rounded-[7px] border px-[7px] text-left text-xs font-medium transition-[box-shadow,transform] duration-150 outline-none hover:-translate-y-px hover:shadow-[0_2px_8px_rgba(16,24,40,.1)] focus-visible:shadow-[0_0_0_2px_#18181b] aria-expanded:shadow-[0_0_0_2px_#18181b]",
+                                    "flex h-[30px] w-full min-w-0 flex-none cursor-pointer items-center gap-[5px] rounded-[7px] border px-[7px] text-left text-xs font-medium transition-[box-shadow,transform] duration-150 outline-none hover:-translate-y-px hover:shadow-[0_2px_8px_rgba(16,24,40,.1)] focus-visible:shadow-[0_0_0_2px_#18181b] aria-expanded:shadow-[0_0_0_2px_#18181b]",
                                     (status === "live" || status === "toConfirm") && "shadow-[0_0_0_1.5px_#3f7350]",
                                     status === "planned" && "border-dashed",
                                     status === "missed" && "border-dashed border-[#d4d4d8] bg-white text-muted-foreground line-through",
@@ -141,7 +141,7 @@ export function MonthCalendar({
               })}
               <div
                 className={cn(
-                  "flex min-w-0 flex-col gap-[3px] border-l border-[#f0f0f2] bg-[#fafafa] px-2.5 py-2",
+                  "flex min-w-0 flex-col gap-[3px] border-l border-[#f0f0f2] bg-[#fafafa] p-3",
                   totals.state === "current" && "bg-[#f6faf7]",
                 )}
               >

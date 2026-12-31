@@ -39,7 +39,7 @@ export function KeepPicker({
         type="button"
         aria-expanded={visible}
         aria-controls={visible ? id : undefined}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[8px] border-0 bg-transparent px-3 py-2.5 text-left text-[#18181b] outline-none hover:bg-[#f6f6f6] focus-visible:shadow-focus"
+        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[8px] border-0 bg-transparent px-4 py-3.5 text-left text-[#18181b] outline-none hover:bg-[#f6f6f6] focus-visible:shadow-focus"
         onClick={() => {
           setExpanded(!visible);
           onOpenChange?.(!visible);
@@ -52,10 +52,10 @@ export function KeepPicker({
         <ChevronDown aria-hidden="true" className={cn("size-4 flex-none text-muted-foreground transition-transform duration-200", visible && "rotate-180")} />
       </button>
       {visible && (
-        <div id={id} className="border-t border-black/[.07] px-3 pt-1 pb-3">
+        <div id={id} className="border-t border-black/[.07] px-4 pt-1.5 pb-4">
           <div role="group" aria-label="Zabierz na wyjazd" className="grid grid-cols-2 gap-x-5">
             {names.map((n) => (
-              <label key={n.name} className="flex min-h-[34px] min-w-0 cursor-pointer items-center gap-2.5 text-[13.5px]">
+              <label key={n.name} className="flex min-h-[42px] min-w-0 cursor-pointer items-center gap-2.5 text-[13.5px]">
                 <Checkbox
                   checked={n.kept}
                   aria-label={[n.name, n.when, !n.kept && tasksText(n.todo)].filter(Boolean).join(", ")}

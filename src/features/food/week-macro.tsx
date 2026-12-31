@@ -7,9 +7,9 @@ import { macroRows, weekAverage, weekComments, type PlanDay } from "./plan-model
 export function WeekMacro({ data, days }: { data: FoodData; days: PlanDay[] }) {
   const avg = weekAverage(days);
   return (
-    <div className="px-5 pt-3 pb-5">
+    <div className="px-6 pt-4 pb-6">
       {macroRows(avg).map((m) => (
-        <div key={m.label} className="flex flex-col gap-2 border-t border-black/[.07] py-3.5 first:border-t-0 first:pt-1">
+        <div key={m.label} className="flex flex-col gap-2.5 border-t border-black/[.07] py-[18px] first:border-t-0 first:pt-1">
           <div className="flex items-baseline justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-sm">
               <i className="size-2 rounded-[2px]" style={{ background: m.square }} />
@@ -31,7 +31,7 @@ export function WeekMacro({ data, days }: { data: FoodData; days: PlanDay[] }) {
         </div>
       ))}
       {weekComments(data, days).map((x) => (
-        <p key={x.text} className="m-0 mt-1 flex gap-2.5 rounded-[8px] bg-[#f6f6f5] p-3 text-[13px] leading-[19px] text-[#3f3f46]">
+        <p key={x.text} className="m-0 mt-1 flex gap-2.5 rounded-[8px] bg-[#f6f6f5] px-4 py-3.5 text-[13px] leading-[19px] text-[#3f3f46]">
           <i className={cn("mt-1.5 size-2 flex-none rounded-[2px]", x.warn ? "bg-[#c2410c]" : "bg-[#3f7350]")} />
           <span>{x.text}</span>
         </p>

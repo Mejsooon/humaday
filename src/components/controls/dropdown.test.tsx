@@ -137,7 +137,7 @@ describe("Dropdown", () => {
     const trigger = screen.getByRole("button", { name: "Waluta" });
     expect(trigger).not.toHaveTextContent("zł");
     expect(trigger.className).toBe(
-      "h-8 w-full min-w-0 rounded-md border border-field-border bg-white bg-clip-padding px-[11px] text-sm font-normal text-foreground shadow-xs outline-none transition-[box-shadow,border-color] duration-150 placeholder:text-faint-foreground focus:border-ring focus:shadow-halo aria-[invalid=true]:border-destructive-strong aria-[invalid=true]:focus:shadow-[0_0_0_3px_rgba(239,68,68,.16)] disabled:cursor-not-allowed disabled:opacity-[.64] flex cursor-pointer items-center justify-between gap-2 text-left aria-expanded:border-ring aria-expanded:shadow-halo",
+      "h-10 w-full min-w-0 rounded-md border border-field-border bg-white bg-clip-padding px-[11px] text-sm font-normal text-foreground shadow-xs outline-none transition-[box-shadow,border-color] duration-150 placeholder:text-faint-foreground focus:border-ring focus:shadow-halo aria-[invalid=true]:border-destructive-strong aria-[invalid=true]:focus:shadow-[0_0_0_3px_rgba(239,68,68,.16)] disabled:cursor-not-allowed disabled:opacity-[.64] flex cursor-pointer items-center justify-between gap-2 text-left aria-expanded:border-ring aria-expanded:shadow-halo",
     );
     expect(trigger.querySelector("svg")).toHaveClass("lucide-chevron-down", "size-3");
   });
@@ -160,11 +160,11 @@ describe("Dropdown", () => {
 });
 
 describe("Dropdown compact", () => {
-  it("variant compact is 44 px on a phone and 28 px on the web", () => {
+  it("variant compact is 44 px on a phone and 36 px on the web", () => {
     render(
       <Dropdown ariaLabel="Strefa" value="utc" options={OPTIONS} onChange={() => {}} compact />,
     );
-    expect(screen.getByRole("button", { name: "Strefa" })).toHaveClass("h-7");
+    expect(screen.getByRole("button", { name: "Strefa" })).toHaveClass("h-9");
   });
 });
 

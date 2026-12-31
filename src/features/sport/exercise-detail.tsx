@@ -44,14 +44,14 @@ import { SAVE_ERROR, BTN } from "./sport-dialog";
 
 const DAYS = ["", "pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "nd."];
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
-const TH = "h-10 border-b border-black/[.07] px-3 text-left text-[13px] font-medium whitespace-nowrap text-[#52525b]";
+const TH = "h-12 border-b border-black/[.07] px-3 text-left text-[13px] font-medium whitespace-nowrap text-[#52525b]";
 const RANGES: { value: Range; label: string }[] = [
   { value: "3m", label: "3 mies." },
   { value: "6m", label: "6 mies." },
   { value: "all", label: "Wszystko" },
 ];
 const GROUP =
-  "inline-flex overflow-hidden rounded-md border border-input bg-white shadow-xs [&>button]:h-8 [&>button]:cursor-pointer [&>button]:border-0 [&>button]:border-l [&>button]:border-input [&>button]:bg-white [&>button]:px-3 [&>button]:text-[13.5px] [&>button]:text-[#52525b] [&>button]:outline-none [&>button]:first:border-l-0 [&>button]:focus-visible:shadow-focus [&>button[aria-pressed=true]]:bg-black/[.06] [&>button[aria-pressed=true]]:font-medium [&>button[aria-pressed=true]]:text-[#18181b]";
+  "inline-flex overflow-hidden rounded-md border border-input bg-white shadow-xs [&>button]:h-[38px] [&>button]:cursor-pointer [&>button]:border-0 [&>button]:border-l [&>button]:border-input [&>button]:bg-white [&>button]:px-3.5 [&>button]:text-sm [&>button]:text-[#52525b] [&>button]:outline-none [&>button]:first:border-l-0 [&>button]:focus-visible:shadow-focus [&>button[aria-pressed=true]]:bg-black/[.06] [&>button[aria-pressed=true]]:font-medium [&>button[aria-pressed=true]]:text-[#18181b]";
 const BADGE = "inline-flex h-[18px] items-center rounded-[4px] bg-[#fbeed6] px-1.5 font-mono text-xs tracking-[.04em] text-[#8a5a0f]";
 
 // "72,5 × 5" → "72,5×5", "12 powt." → "12"
@@ -180,7 +180,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
 
   return (
     <div data-testid="exercise" className="flex min-w-0 flex-col">
-      <header data-ask-keep="" className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
+      <header data-ask-keep="" className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
         <nav aria-label="Okruszki" className="flex items-center gap-2 text-sm text-muted-foreground">
           <HeaderSidebarToggle />
           <Link href="/dzis" className="rounded-sm text-muted-foreground no-underline outline-none hover:text-foreground focus-visible:shadow-focus">
@@ -201,7 +201,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
           <AskSwitch />
           <NotificationBell />
           {(kind === "wr" || kind === "wbw") && (
-            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-black/10 bg-white px-3 text-sm font-medium shadow-xs hover:bg-[#f6f6f6]">
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-black/10 bg-white px-3 text-sm font-medium shadow-xs hover:bg-[#f6f6f6]">
               <Switch checked={withBodyweight} onCheckedChange={(v) => void toggleBodyweight(v)} aria-label="Z masą ciała" />
               Z masą ciała
             </label>
@@ -212,7 +212,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
         </div>
       </header>
 
-      <div className="box-border flex w-full flex-col gap-5 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <div className="pb-4">
           <PageHeading
             icon={<ExerciseIcon name={exercise.name} group={meta.group} className="size-[22px] rounded-[4px]" />}
@@ -227,7 +227,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
               title={<b>Następny trening</b>}
               side={<span className="kk-12 text-[#3f7350]">● {data.nextLive ? "trwa" : "zaplanowany"}</span>}
               ask={{ detail: next ? `${next.title} ${dayText(next.date)}` : "" }}
-              className="w-[400px]"
+              className="w-[440px] [&>div:first-child]:px-5"
             >
               {next && (
                 <div className="px-5 pt-4 pb-5">
@@ -271,7 +271,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
               emptyReason={records.length ? undefined : "Pojawią się po pierwszym zapisanym treningu"}
               title={<b>Rekordy</b>}
               ask={{ detail: records.map((r) => `${r.label}: ${r.value}`).join(", ") }}
-              className="w-[400px]"
+              className="w-[440px] [&>div:first-child]:px-5"
             >
               <ul className="m-0 list-none px-5 pt-1 pb-2">
                 {records.map((r) => (
@@ -298,7 +298,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
         </div>
 
         {kind === "wbw" && profile.weightKg === null && (
-          <p className="m-0 rounded-[10px] bg-[#fdf8e4] px-3 py-2.5 text-[13px] leading-[18px] text-[#5c4605]">
+          <p className="m-0 rounded-[10px] bg-[#fdf8e4] px-4 py-3.5 text-[13px] leading-[18px] text-[#5c4605]">
             Żeby liczyć 1RM i objętość z masą ciała, uzupełnij wagę w{" "}
             <Link href="/ustawienia/ogolne" className="font-medium text-[#5c4605] underline underline-offset-2">
               profilu
@@ -315,7 +315,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
 
         {sessions.length === 0 ? (
           <SectionCard num="02" name="Historia" className={ENTRANCE} style={{ animationDelay: "120ms" }}>
-            <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <div className="flex flex-col items-center gap-3 px-7 py-14 text-center">
               <p className="m-0 text-sm text-[#52525b]">Nie ma jeszcze zapisanego treningu z tym ćwiczeniem. Po pierwszym pojawią się tu wykres, historia i rekordy.</p>
               <Button className="px-4" disabled={starting} onClick={() => void logWorkout({ date: today, ...(data.templateId && { templateId: data.templateId }) })}>
                 Zapisz trening
@@ -323,7 +323,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
             </div>
           </SectionCard>
         ) : (
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-6">
             <SectionCard
               num="02"
               name="Wykres"
@@ -350,7 +350,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
             >
               {last ? (
                 <>
-                  <div className="flex flex-wrap items-baseline gap-3 px-6 pt-5">
+                  <div className="flex flex-wrap items-baseline gap-3 px-7 pt-[26px]">
                     <h2 className="kk-13 m-0 mr-1 font-normal">
                       {m.unit}
                     </h2>
@@ -366,16 +366,16 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
                       </span>
                     )}
                   </div>
-                  {notice && <p className="m-0 px-6 pt-1 text-xs leading-4 text-muted-foreground">{notice}</p>}
+                  {notice && <p className="m-0 px-7 pt-1 text-xs leading-4 text-muted-foreground">{notice}</p>}
                   <ExerciseChart key={`${m.key}-${range}`} points={points} format={m.format} bare={m.bare} />
                 </>
               ) : (
-                <div className="px-6 py-14 text-center">
+                <div className="px-7 py-14 text-center">
                   <p className="m-0 text-sm text-[#52525b]">Za mało danych, żeby narysować wykres tej miary.</p>
                 </div>
               )}
               {withWeight && (
-                <p className="m-0 border-t border-black/[.07] px-6 pt-3 pb-3.5 font-mono text-xs leading-4 text-muted-foreground">
+                <p className="m-0 border-t border-black/[.07] px-7 pt-4 pb-[18px] font-mono text-xs leading-4 text-muted-foreground">
                   1RM szacujemy z najlepszej serii: ciężar × (1 + powtórzenia / 30), bez serii rozgrzewkowych
                   {kind === "wbw" && profile.weightKg !== null && `. Ciężar to waga z profilu (${formatKg(profile.weightKg)} kg) plus dociążenie`}
                 </p>
@@ -393,14 +393,14 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr>
-                    <th className={cn(TH, "pl-6")}>Data</th>
+                    <th className={cn(TH, "pl-7")}>Data</th>
                     <th className={TH}>Serie</th>
                     {historyColumns.map((k) => (
                       <th key={k.h} className={cn(TH, "text-right")}>
                         {k.h}
                       </th>
                     ))}
-                    <th className={cn(TH, "w-[44px] pr-4")}>
+                    <th className={cn(TH, "w-[60px] pr-5")}>
                       <span className="sr-only">Rozwiń</span>
                     </th>
                   </tr>
@@ -411,25 +411,25 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
                     const labels = setLabels(s.shown);
                     return [
                       <tr key={s.id} className="hover:bg-[#fafafa]">
-                        <td className="h-12 border-t border-black/[.07] py-0 pr-3 pl-6 whitespace-nowrap">
+                        <td className="h-[60px] border-t border-black/[.07] py-0 pr-3 pl-7 whitespace-nowrap">
                           <b className="font-mono text-[12.5px] font-medium">{dm(s.day)}</b> <span className="text-xs text-muted-foreground tabular-nums">{DAYS[weekdayOf(s.day)]}</span>
                         </td>
-                        <td className="h-12 border-t border-black/[.07] px-3 py-0 font-mono text-[12.5px] whitespace-nowrap text-[#3f3f46] tabular-nums [word-spacing:4px]">
+                        <td className="h-[60px] border-t border-black/[.07] px-3 py-0 font-mono text-[12.5px] whitespace-nowrap text-[#3f3f46] tabular-nums [word-spacing:4px]">
                           {s.shown.map((x, j) => `${/^\d+$/.test(labels[j]) ? "" : `${labels[j]} `}${compact(formatSet(x, kind))}`).join("  ")}
                         </td>
                         {historyColumns.map((k, j) => (
-                          <td key={k.h} className="h-12 border-t border-black/[.07] px-3 py-0 text-right font-mono text-[12.5px] whitespace-nowrap tabular-nums">
+                          <td key={k.h} className="h-[60px] border-t border-black/[.07] px-3 py-0 text-right font-mono text-[12.5px] whitespace-nowrap tabular-nums">
                             {j === 0 && s.record && <span className={cn(BADGE, "mr-1.5")}>rekord</span>}
                             {k.f(s)}
                           </td>
                         ))}
-                        <td className="h-12 border-t border-black/[.07] py-0 pr-4 text-right">
+                        <td className="h-[60px] border-t border-black/[.07] py-0 pr-5 text-right">
                           <button
                             type="button"
                             aria-label={`Pokaż serie ${dm(s.day)}`}
                             aria-expanded={isOpen}
                             onClick={() => setExpanded({ ...expanded, [s.id]: !isOpen })}
-                            className="inline-grid size-7 cursor-pointer place-items-center rounded-[6px] border-0 bg-transparent text-muted-foreground outline-none hover:bg-black/[.05] hover:text-foreground focus-visible:shadow-focus"
+                            className="inline-grid size-10 cursor-pointer place-items-center rounded-[6px] border-0 bg-transparent text-muted-foreground outline-none hover:bg-black/[.05] hover:text-foreground focus-visible:shadow-focus"
                           >
                             <ChevronDown aria-hidden="true" size={16} className={cn("transition-transform motion-reduce:transition-none", isOpen && "rotate-180")} />
                           </button>
@@ -437,8 +437,8 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
                       </tr>,
                       isOpen && (
                         <tr key={`${s.id}-sets`}>
-                          <td colSpan={historyColumns.length + 3} className="bg-[#fcfcfb] pt-0 pr-4 pb-4 pl-6">
-                            <div className="flex flex-col gap-2 rounded-[6px] border border-black/[.07] bg-white px-4 py-3">
+                          <td colSpan={historyColumns.length + 3} className="bg-[#fcfcfb] pt-0 pr-5 pb-4 pl-7">
+                            <div className="flex flex-col gap-2 rounded-[6px] border border-black/[.07] bg-white px-5 py-4">
                               <table className="w-full max-w-[420px] border-collapse text-xs">
                                 <thead>
                                   <tr>
@@ -476,7 +476,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
                 </tbody>
               </table>
               {rows.length > 5 && (
-                <div className="border-t border-black/[.07] px-6 py-3">
+                <div className="border-t border-black/[.07] px-7 pt-4 pb-5">
                   <Button
                     variant="ghost"
                     size="sm"

@@ -98,18 +98,18 @@ export function AvatarRow({
   }
 
   return (
-    <div className="box-border flex min-h-[72px] items-center gap-4 border-t border-black/[.07] px-6 py-3">
+    <div className="box-border flex min-h-[92px] items-center gap-[18px] border-t border-black/[.07] px-7 py-5">
       {source ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={source}
           alt=""
-          className="size-12 flex-none rounded-lg object-cover"
+          className="size-[52px] flex-none rounded-lg object-cover"
         />
       ) : (
         <span
           aria-hidden="true"
-          className="mono flex size-12 flex-none items-center justify-center rounded-lg bg-[#71717a] text-[15px] font-medium text-white"
+          className="mono flex size-[52px] flex-none items-center justify-center rounded-lg bg-[#71717a] text-[15px] font-medium text-white"
         >
           {initial}
         </span>

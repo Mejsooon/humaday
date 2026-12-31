@@ -10,8 +10,8 @@ import { amountText, budgetSummary, monthOf, type SplitTrips } from "./list-mode
 import { bookingName, dayText, tripMoney } from "./model";
 import { PACK_GROUPS, templateItems, TEMPLATES, type Template } from "./packing";
 
-const TH = "h-8 px-1.5 font-mono text-xs font-medium tracking-[.07em] text-muted-foreground uppercase first:pl-5 last:pr-5";
-const TD = "h-10 truncate border-t border-black/[.07] px-1.5 first:pl-5 last:pr-5";
+const TH = "h-10 px-1.5 font-mono text-xs font-medium tracking-[.07em] text-muted-foreground uppercase first:pl-6 last:pr-6";
+const TD = "h-12 truncate border-t border-black/[.07] px-1.5 first:pl-6 last:pr-6";
 const DIGITS = "text-right font-mono text-xs tabular-nums";
 const ICONS = { city: Building2, mountain: Mountain, beach: Umbrella };
 const TEMPLATE_KEYS = Object.keys(TEMPLATES) as Template[];
@@ -26,9 +26,9 @@ export function BudgetPanel({ split, currency }: { split: SplitTrips; currency: 
       emptyReason={all.length ? undefined : "Pojawi się przy pierwszym wyjeździe"}
       title={<b>Budżet wyjazdów</b>}
       ask={{ detail: `wydane ${money(m.paid)} z ${money(m.budget)} w ${year}` }}
-      className="w-[400px]"
+      className="w-[440px]"
     >
-      <div className="flex flex-col gap-1.5 px-5 pt-4 pb-1">
+      <div className="flex flex-col gap-2.5 px-6 pt-[22px] pb-2.5">
         <div className="flex items-baseline justify-between gap-2 whitespace-nowrap">
           <span className="kk-12">{`Wydane ${year}`}</span>
           <b className="font-mono text-xl leading-6 font-semibold tracking-[-.02em] tabular-nums">
@@ -76,7 +76,7 @@ export function BudgetPanel({ split, currency }: { split: SplitTrips; currency: 
           </tbody>
         </table>
       )}
-      <p className="m-0 px-5 pt-3 pb-4 text-[13px] leading-[19px] text-muted-foreground">
+      <p className="m-0 px-6 pt-4 pb-[22px] text-[13px] leading-[19px] text-muted-foreground">
         {m.next && (
           <>
             {"Najbliższa płatność: "}
@@ -92,15 +92,15 @@ export function BudgetPanel({ split, currency }: { split: SplitTrips; currency: 
 
 export function TemplatesPanel({ up }: Pick<SplitTrips, "up">) {
   return (
-    <HeadingPanel label="Szablony pakowania" count={TEMPLATE_KEYS.length} title={<b>Szablony pakowania</b>} ask={{ detail: TEMPLATE_KEYS.map((t) => TEMPLATES[t].label).join(", ") }} className="w-[400px]">
+    <HeadingPanel label="Szablony pakowania" count={TEMPLATE_KEYS.length} title={<b>Szablony pakowania</b>} ask={{ detail: TEMPLATE_KEYS.map((t) => TEMPLATES[t].label).join(", ") }} className="w-[440px]">
       <ul className="m-0 flex list-none flex-col p-0">
         {TEMPLATE_KEYS.map((s) => {
           const Icon = ICONS[s];
           const groupCount = PACK_GROUPS.filter((g) => TEMPLATES[s].groups[g]).length;
           const description = `${plPlural(groupCount, "grupa", "grupy", "grup")} · ${up.filter((t) => t.trip.template === s).map((t) => t.trip.title).join(", ") || "nieużywany"}`;
           return (
-            <li key={s} className="grid h-14 grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 border-b border-black/[.07] px-5 last:border-b-0">
-              <span className="grid size-8 place-items-center rounded-[6px] border border-black/[.07] bg-[#f4f4f3] text-[#52525b]">
+            <li key={s} className="grid h-[68px] grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 border-b border-black/[.07] px-6 last:border-b-0">
+              <span className="grid size-9 place-items-center rounded-[6px] border border-black/[.07] bg-[#f4f4f3] text-[#52525b]">
                 <Icon aria-hidden="true" className="size-4" />
               </span>
               <span className="flex min-w-0 flex-col">
@@ -114,7 +114,7 @@ export function TemplatesPanel({ up }: Pick<SplitTrips, "up">) {
           );
         })}
       </ul>
-      <p className="m-0 border-t border-black/[.07] px-5 pt-3 pb-4 text-[13px] leading-[19px] text-muted-foreground">Szablon wybierasz przy nowym wyjeździe.</p>
+      <p className="m-0 border-t border-black/[.07] px-6 pt-4 pb-[22px] text-[13px] leading-[19px] text-muted-foreground">Szablon wybierasz przy nowym wyjeździe.</p>
     </HeadingPanel>
   );
 }

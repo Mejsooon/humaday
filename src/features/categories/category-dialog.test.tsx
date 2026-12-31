@@ -149,7 +149,7 @@ describe("CategoryDialog", () => {
     expect(block.style.border).toBe("1px solid rgba(14, 116, 144, 0.3)");
     expect(block.style.borderLeft).not.toContain("3px");
     expect(block).toHaveClass("rounded-md", "px-3", "py-[7px]", "text-sm");
-    expect(block.parentElement).toHaveClass("rounded-lg", "border-[1.5px]", "p-3");
+    expect(block.parentElement).toHaveClass("rounded-lg", "border-[1.5px]", "p-4");
     expect(screen.getByText("0")).toHaveClass("bg-muted", "rounded-sm", "h-4");
   });
 });

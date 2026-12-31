@@ -38,11 +38,11 @@ export function VaultCard({ passwordCount }: { passwordCount?: number }) {
 
   return (
     <>
-      <section aria-label="Stan sejfu" data-testid="vault-card" className="mb-5 flex min-h-16 items-center gap-4 rounded-[12px] border border-black/[.07] bg-white py-2.5 pr-4 pl-3 shadow-xs">
-        <span aria-hidden="true" className={cn("grid size-9 flex-none place-items-center rounded-[8px] bg-[#f4f4f5] text-[#52525b]", unlocked && "bg-[#1d3527] text-[#f6e7a6]")}>
+      <section aria-label="Stan sejfu" data-testid="vault-card" className="mb-6 flex min-h-[92px] items-center gap-[18px] rounded-[12px] border border-black/[.07] bg-white px-7 py-[18px] shadow-xs">
+        <span aria-hidden="true" className={cn("grid size-10 flex-none place-items-center rounded-[8px] bg-[#f4f4f5] text-[#52525b]", unlocked && "bg-[#1d3527] text-[#f6e7a6]")}>
           {unlocked ? <LockOpen className="size-4" /> : <Lock className="size-4" />}
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <b className="text-sm font-semibold" role={status === "loading" ? "status" : undefined}>
             {status === "loading" ? "Wczytywanie…" : status === "none" ? "Sejf nie jest ustawiony" : unlocked ? "Sejf odblokowany" : exists ? "Sejf zablokowany" : "Sejf niedostępny"}
           </b>

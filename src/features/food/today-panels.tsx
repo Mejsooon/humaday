@@ -37,18 +37,18 @@ export function ShoppingPanel({ data, shop }: { data: FoodData; shop: Buy }) {
         </Link>
       }
       ask={{ detail: toBuy.length ? `Do kupienia na dziś: ${toBuy.map((r) => r.product.name).join(", ")}` : "Wszystko na dziś jest kupione albo w domu" }}
-      className="w-[400px]"
+      className="w-[440px]"
     >
-      <ul className="m-0 list-none px-0 py-1">
+      <ul className="m-0 list-none px-0 py-1.5">
         {rows.map((row) => {
           const covered = row.done || row.atHome;
           return (
-            <li key={row.product.id} className="h-10 border-t border-black/[.07] first:border-t-0">
-              <label className="flex h-full cursor-pointer items-center gap-2.5 px-5">
+            <li key={row.product.id} className="h-12 border-t border-black/[.07] first:border-t-0">
+              <label className="flex h-full cursor-pointer items-center gap-3 px-6">
                 <Checkbox
                   checked={covered}
                   aria-label={row.product.name}
-                  className="bg-white data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350]"
+                  className="size-5 bg-white data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350]"
                   onCheckedChange={() =>
                     void shop(
                       row.product.id,
@@ -91,11 +91,11 @@ export function FrequentPanel({ data, index, onAdd }: { data: FoodData; index: F
         </>
       }
       ask={{ detail: list.map((r) => `${r.name}${r.cooked ? ` ${r.cooked}×` : ""}`).join(", ") }}
-      className="w-[440px]"
+      className="w-[480px]"
     >
       <ul className="m-0 list-none p-0">
         {list.map((r) => (
-          <li key={r.id} className="flex h-[60px] items-center gap-3 border-t border-black/[.07] px-5 first:border-t-0">
+          <li key={r.id} className="flex h-[72px] items-center gap-3 border-t border-black/[.07] px-6 first:border-t-0">
             <MealTile meal={r.meal} size={36} />
             <div className="flex min-w-0 flex-1 flex-col">
               <b title={r.name} className="truncate text-sm leading-5 font-medium">
@@ -107,16 +107,16 @@ export function FrequentPanel({ data, index, onAdd }: { data: FoodData; index: F
             </div>
             <DropdownMenu open={menu === r.id} onOpenChange={(o) => setMenu(o ? r.id : null)}>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" aria-label={`Dodaj do dziś: ${r.name}`} className="h-7 gap-1 border-black/10 bg-white px-2 text-[12.5px] hover:bg-[#f6f6f6] has-[>svg]:px-2">
+                <Button variant="outline" aria-label={`Dodaj do dziś: ${r.name}`} className="h-9 gap-1 border-black/10 bg-white text-[13px] hover:bg-[#f6f6f6]">
                   <Plus aria-hidden="true" className="size-[13px]" />
                   do dziś
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={6} className={cn(MENU, "w-[220px]")}>
+              <DropdownMenuContent align="end" sideOffset={6} className={cn(MENU, "p-2 w-[220px]")}>
                 {MEALS.map((m) => {
                   const count = mealEntries(data.entries, data.today, m.key).length;
                   return (
-                    <DropdownMenuItem key={m.key} className={cn(MENU_ITEM, "flex-col items-start gap-0")} onSelect={() => onAdd(r, m.key)}>
+                    <DropdownMenuItem key={m.key} className={cn(MENU_ITEM, "px-2.5 flex-col items-start gap-0")} onSelect={() => onAdd(r, m.key)}>
                       {m.label}
                       <small className="text-xs leading-4 font-normal text-muted-foreground">{`${formatClockTime(Math.floor(m.startMin / 60), m.startMin % 60, data.clock)} · ${count ? `${count} poz.` : "wolne"}`}</small>
                     </DropdownMenuItem>

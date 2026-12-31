@@ -127,7 +127,7 @@ export function TodayView({ data: serverData, openAdd }: { data: FoodData; openA
         <KpiRow label="Bilans kalorii dziś" items={kpis(data, target, totals, freeMeals)} />
       </div>
       <Plate data={data} index={index} target={target} totals={totals} save={save} onAddRecipe={addRecipe} onOpen={(tab, meal) => setDialog({ tab, meal })} />
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-6">
         <DayBalance data={data} target={target} totals={totals} />
         <WeekChart data={data} index={index} />
       </div>

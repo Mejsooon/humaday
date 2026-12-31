@@ -15,7 +15,7 @@ import { blockLabel, courseInitials, PLATFORM_ICON, type Course, type LearnData 
 
 // A constant function: a new one on every render would restart the counter effects
 const PERCENT = (v: number) => `${v}%`;
-const TH = "h-10 bg-[#fafafa] text-left font-mono text-xs font-medium tracking-[.07em] text-muted-foreground uppercase first:pl-6 last:pr-6";
+const TH = "h-12 bg-[#fafafa] text-left font-mono text-xs font-medium tracking-[.07em] text-muted-foreground uppercase first:pl-7 last:pr-5";
 const NUMBER = "font-mono text-[12.5px] tabular-nums";
 
 export function CourseFeature({
@@ -38,7 +38,7 @@ export function CourseFeature({
 
   return (
     <section aria-labelledby="kn-t" className="rounded-[12px] border border-black/[.07] bg-white shadow-xs">
-      <div className="flex min-h-14 items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5">
+      <div className="flex min-h-[60px] items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]">
         <h2 id="kn-t" className="kk-13 m-0 font-normal flex-none whitespace-nowrap">
           {":: 02 · "}
           <b>Kontynuuj naukę</b>
@@ -53,7 +53,7 @@ export function CourseFeature({
             className={cn(SEG, "min-w-0 flex-wrap gap-px bg-[#e5e5e5] bg-clip-padding")}
           >
             {active.map((x) => (
-              <ToggleGroupItem key={x.id} value={x.id} title={x.title} className={cn(SEG_ITEM, "h-7 flex-auto gap-[7px] border-l-0 bg-white px-2.5 text-[13px] hover:bg-[#f7f7f7] data-[state=on]:bg-[#f0f0f0]")}>
+              <ToggleGroupItem key={x.id} value={x.id} title={x.title} className={cn(SEG_ITEM, "flex-auto gap-[7px] border-l-0 bg-white hover:bg-[#f7f7f7] data-[state=on]:bg-[#f0f0f0]")}>
                 <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: PLATFORM_ICON[x.platform].color }} />
                 <span className="max-w-[154px] truncate">{x.title}</span>
               </ToggleGroupItem>
@@ -63,21 +63,21 @@ export function CourseFeature({
       </div>
 
       {!c ? (
-        <div className="flex flex-col items-center gap-1.5 px-6 py-7 text-center">
+        <div className="flex flex-col items-center gap-2.5 px-7 py-12 text-center">
           <b>Nie masz kursu w trakcie</b>
           <span className="text-[13px] leading-[18px] text-[#52525b]">
             {data.courses.length === 0 ? "Dodaj pierwszy, a pojawi się tutaj." : "Zacznij jeden z planowanych albo dodaj nowy."}
           </span>
-          <Button size="sm" variant="outline" className="mt-1 border-black/10 bg-white text-[13.5px]" onClick={onAdd}>
+          <Button size="sm" variant="outline" className="border-black/10 bg-white px-3.5" onClick={onAdd}>
             Dodaj kurs
           </Button>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-[136px_minmax(0,1fr)] gap-6 px-6 py-5">
+          <div className="grid grid-cols-[136px_minmax(0,1fr)] gap-7 p-7">
             <div
               aria-hidden="true"
-              className="relative flex h-[136px] flex-col justify-between overflow-hidden rounded-[8px] p-3.5 text-white after:absolute after:-right-5 after:-bottom-5 after:size-[76px] after:rotate-14 after:rounded-[8px] after:bg-white/10"
+              className="relative flex h-[148px] flex-col justify-between overflow-hidden rounded-[8px] p-3.5 text-white after:absolute after:-right-5 after:-bottom-5 after:size-[76px] after:rotate-14 after:rounded-[8px] after:bg-white/10"
               style={{ background: `linear-gradient(150deg, ${PLATFORM_ICON[c.platform].color}, ${PLATFORM_ICON[c.platform].color}d9)` }}
             >
               <span className="text-[30px] leading-[34px] font-bold tracking-[-.02em]">{courseInitials(c)}</span>
@@ -88,7 +88,7 @@ export function CourseFeature({
                 {c.title}
               </h3>
               <span className="truncate text-[13.5px] leading-5 text-[#52525b]">{`${c.platform} · ${plPlural(c.lessons.length, "lekcja", "lekcje", "lekcji")}`}</span>
-              <div className="mt-3 flex flex-col gap-1 rounded-md border border-black/[.07] bg-[#fafaf8] px-3 py-2.5">
+              <div className="mt-4 flex flex-col gap-1.5 rounded-md border border-black/[.07] bg-[#fafaf8] px-[18px] py-4">
                 <span className="kk-12">
                   {"Następna lekcja · "}
                   <b>{`${c.done + 1} z ${c.lessons.length}`}</b>
@@ -102,7 +102,7 @@ export function CourseFeature({
                   <span className="truncate">{`ok. ${c.lessonMin} min · ${c.nextBlock ? `blok w Kalendarzu: ${blockLabel(c.nextBlock, data)}` : "bez bloku w Kalendarzu"}`}</span>
                 </span>
               </div>
-              <div className="mt-3.5 flex items-center gap-3">
+              <div className="mt-5 flex items-center gap-3">
                 <Progress
                   value={pct}
                   aria-label="Postęp kursu"
@@ -119,7 +119,7 @@ export function CourseFeature({
                   </b>
                 </span>
               </div>
-              <div className="mt-3.5 flex flex-wrap gap-2">
+              <div className="mt-5 flex flex-wrap gap-2.5">
                 <Button className="gap-1.5 shadow-none has-[>svg]:px-4" onClick={() => onNext(c)}>
                   <Check aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
                   Ukończ lekcję
@@ -144,20 +144,20 @@ export function CourseFeature({
                 const number = c.done + 1 + i;
                 return (
                   <tr key={`${c.id}|${number}`} className="group/l animate-[rh-rise_.4s_cubic-bezier(.16,1,.3,1)_both] border-t border-black/[.07] hover:bg-[#fcfcfb]">
-                    <td className={cn(NUMBER, "h-12 pl-6 text-muted-foreground group-first/l:text-[#2f5239]")}>{String(number + 1).padStart(2, "0")}</td>
-                    <td className="h-12 truncate group-first/l:font-medium" title={lessonName(c, number)}>
+                    <td className={cn(NUMBER, "h-[60px] pl-7 text-muted-foreground group-first/l:text-[#2f5239]")}>{String(number + 1).padStart(2, "0")}</td>
+                    <td className="h-[60px] truncate group-first/l:font-medium" title={lessonName(c, number)}>
                       {lessonName(c, number)}
                     </td>
-                    <td className={cn(NUMBER, "h-12 pr-6 text-right whitespace-nowrap")}>{`${c.lessonMin} min`}</td>
+                    <td className={cn(NUMBER, "h-[60px] pr-5 text-right whitespace-nowrap")}>{`${c.lessonMin} min`}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
           {c.lessons.length - c.done <= 1 && (
-            <p className="m-0 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground">To już ostatnia lekcja tego kursu.</p>
+            <p className="m-0 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground">To już ostatnia lekcja tego kursu.</p>
           )}
-          <div className="flex items-center justify-between gap-3 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground">
+          <div className="flex items-center justify-between gap-3 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground">
             <span>
               {"Ukończona lekcja to "}
               <b className="font-medium text-[#18181b]">{`${c.lessonMin} min`}</b>

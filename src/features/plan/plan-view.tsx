@@ -34,14 +34,14 @@ const CONNECTION_ROWS = [
   ["Claude i ChatGPT · zmiany", `${MONTHLY_CHANGES} / mies.`],
 ] as const;
 
-const TH = "h-10 border-b border-black/[.07] bg-[#fafafa] px-4 max-[1439px]:px-2 font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-6";
-const TD = "h-11 border-t border-black/[.07] px-4 py-1.5 max-[1439px]:px-2 first:pl-6 last:pr-6";
+const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-4 max-[1439px]:px-2 font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-7";
+const TD = "h-14 border-t border-black/[.07] px-4 py-3 max-[1439px]:px-2 first:pl-7 last:pr-7";
 const FREE = "w-[170px] max-[1439px]:w-auto whitespace-nowrap text-right font-mono text-[12.5px] tabular-nums";
 const PRO = "w-[170px] max-[1439px]:w-auto text-right font-mono text-[12.5px] tabular-nums";
 
 function EmptyNote({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-1 border-t border-black/[.07] px-6 py-7 text-center text-muted-foreground">
+    <div className="flex flex-col items-center gap-1.5 border-t border-black/[.07] px-7 py-10 text-center text-muted-foreground">
       {children}
       <b className="mt-1 text-[13px] font-medium text-[#3f3f46]">{title}</b>
       <span className="text-xs">{description}</span>
@@ -73,8 +73,8 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
           </Pill>
         }
       >
-        <div className="flex min-h-20 items-center gap-4 border-t border-black/[.07] px-6 py-4">
-          <span aria-hidden="true" className={cn("grid size-11 flex-none place-items-center rounded-[8px] bg-[#f4f4f5] text-[#52525b]", pro && "bg-[#1d3527] text-[#f6e7a6]")}>
+        <div className="flex min-h-[100px] items-center gap-[18px] border-t border-black/[.07] px-7 py-6">
+          <span aria-hidden="true" className={cn("grid size-12 flex-none place-items-center rounded-[8px] bg-[#f4f4f5] text-[#52525b]", pro && "bg-[#1d3527] text-[#f6e7a6]")}>
             <CreditCard className="size-[15px]" />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -183,7 +183,7 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
               ))}
             </tbody>
           </table>
-          <div className="flex min-h-[72px] items-center justify-end gap-2 rounded-b-[12px] border-t border-black/[.07] bg-[#fafafa] px-6 py-3">
+          <div className="flex min-h-[84px] items-center justify-end gap-6 rounded-b-[12px] border-t border-black/[.07] bg-[#fafafa] px-7 py-5">
             {connections && <p className="mr-auto text-xs text-muted-foreground">Claude i ChatGPT bez limitu: do {DAILY_READS} odczytów i {DAILY_CHANGES} zmian dziennie.</p>}
             <Button onClick={() => setBuying(true)}>Przejdź na Pro · {price(period)}</Button>
           </div>
@@ -218,7 +218,7 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
           onClose={() => setBuying(false)}
           actions={<Button onClick={() => setBuying(false)}>Rozumiem</Button>}
         >
-          <div className="flex flex-col items-start gap-3.5">
+          <div className="flex flex-col items-start gap-[18px]">
             <Seg label="Okres rozliczenia Pro" value={period} onChange={setPeriod} options={PERIODS} />
             <dl className="m-0 w-full rounded-[8px] border border-black/[.07] text-[13.5px]">
               {[
@@ -226,7 +226,7 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
                 ["Okres", period === "month" ? "miesięcznie" : "rocznie · 12 mies."],
                 ["Cena", PRICE.pro[period]],
               ].map(([k, v], i) => (
-                <div key={k} className={cn("flex h-10 items-center justify-between gap-3 border-t border-black/[.07] px-3.5 first:border-t-0", i === 2 && "rounded-b-[8px] bg-[#fafafa]")}>
+                <div key={k} className={cn("flex h-[46px] items-center justify-between gap-3 border-t border-black/[.07] px-4 first:border-t-0", i === 2 && "rounded-b-[8px] bg-[#fafafa]")}>
                   <dt>{k}</dt>
                   <dd className={cn("m-0 font-mono text-[12.5px] font-medium", i === 2 && "text-sm")}>{v}</dd>
                 </div>

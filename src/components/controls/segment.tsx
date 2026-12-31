@@ -58,7 +58,7 @@ export function Segment<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(e) => onKey(e, i)}
             className={cn(
-              "inline-flex h-7 cursor-pointer items-center justify-center rounded-[7px] border-0 px-2.5 font-medium whitespace-nowrap transition-[box-shadow,background-color,color] duration-150 outline-none focus-visible:shadow-focus",
+              "inline-flex h-9 cursor-pointer items-center justify-center rounded-[7px] border-0 px-3.5 font-medium whitespace-nowrap transition-[box-shadow,background-color,color] duration-150 outline-none focus-visible:shadow-focus",
               fill && "flex-1",
               selected
                 ? "bg-white text-foreground shadow-[0_1px_2px_rgba(0,0,0,.08),0_0_0_1px_rgba(0,0,0,.06)]"

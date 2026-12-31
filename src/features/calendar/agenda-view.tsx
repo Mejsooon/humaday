@@ -45,7 +45,7 @@ const STATUS: Record<OccStatus, { name: string; className: string }> = {
   planned: { name: "Zaplanowane", className: BADGE.gray },
 };
 const ROW =
-  "flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-[8px] border-0 bg-transparent px-2.5 py-[7px] text-left text-sm text-foreground no-underline outline-none hover:bg-[#fafafa] aria-expanded:bg-[#f4f4f5] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring";
+  "flex w-full min-w-0 cursor-pointer min-h-11 items-center gap-3 rounded-[8px] border-0 bg-transparent px-3 py-1.5 text-left text-sm text-foreground no-underline outline-none hover:bg-[#fafafa] aria-expanded:bg-[#f4f4f5] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring";
 
 export function AgendaView({
   days,
@@ -126,7 +126,7 @@ export function AgendaView({
   const isEmpty = sections.every((s) => s.dayTrips.length === 0 && s.dayTerms.length === 0 && s.dayPageDates.length === 0 && s.dayRenewals.length === 0 && s.entries.length === 0);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto rounded-[12px] border border-black/[.07] bg-card py-2 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
+    <div className="min-h-0 flex-1 overflow-y-auto rounded-[12px] border border-black/[.07] bg-card py-3 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
       {isEmpty && (
         <p className="m-0 px-5 py-10 text-center text-sm text-muted-foreground">
           Brak bloków w tym tygodniu. Kliknij „Dodaj blok”, żeby coś zaplanować.
@@ -145,9 +145,9 @@ export function AgendaView({
             data-ask-label={`${WEEKDAYS[weekdayOf(day)]}, ${longDate}`}
             data-ask-detail={plPlural(entries.length, "wpis", "wpisy", "wpisów")}
             aria-current={isToday ? "date" : undefined}
-            className="grid grid-cols-[120px_minmax(0,1fr)] gap-4 border-b border-[#f4f4f5] px-5 py-3 last:border-b-0"
+            className="grid grid-cols-[120px_minmax(0,1fr)] gap-4 border-b border-[#f4f4f5] px-7 py-[18px] last:border-b-0"
           >
-            <div>
+            <div className="flex min-h-11 flex-col justify-center self-start">
               <h3 className={`m-0 font-mono text-xs font-medium tracking-[.07em] uppercase ${isToday ? "text-[#2f5239]" : "text-muted-foreground"}`}>
                 {`${WEEKDAYS[weekdayOf(day)]}${isToday ? " · dziś" : ""}`}
               </h3>

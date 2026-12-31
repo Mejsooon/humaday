@@ -131,7 +131,7 @@ export function RunSteps({
     >
       {step === 1 && (
         <>
-          <ToggleGroup type="single" aria-label="Rodzaj biegu" value={kind} onValueChange={(v) => v && setKind(v as RunKind)} spacing={2} className="grid w-full flex-none grid-cols-5">
+          <ToggleGroup type="single" aria-label="Rodzaj biegu" value={kind} onValueChange={(v) => v && setKind(v as RunKind)} spacing={2.5} className="grid w-full flex-none grid-cols-5">
             {KINDS.map(([k, label]) => (
               <ToggleGroupItem key={k} value={k} className={cn(TILE_ROW, "justify-center px-1.5")}>
                 <b>{label}</b>
@@ -171,7 +171,7 @@ export function RunSteps({
             </span>
           )}
           <TooltipProvider>
-            <div className="mt-1 flex flex-none gap-8 rounded-[8px] bg-[#fafaf8] px-3.5 py-3 [&_b]:font-mono [&_b]:text-lg [&_b]:leading-[26px] [&_b]:font-semibold [&_b]:tabular-nums [&_small]:text-[12.5px] [&_small]:text-muted-foreground [&>span]:flex [&>span]:flex-col">
+            <div className="mt-1 flex flex-none gap-8 rounded-[8px] bg-[#fafaf8] px-[18px] py-4 [&_b]:font-mono [&_b]:text-lg [&_b]:leading-[26px] [&_b]:font-semibold [&_b]:tabular-nums [&_small]:text-[12.5px] [&_small]:text-muted-foreground [&>span]:flex [&>span]:flex-col">
               <span>
                 <small>Tempo</small>
                 <span className="inline-flex items-center gap-2">
@@ -196,7 +196,7 @@ export function RunSteps({
               <Input className={INPUT} placeholder="gg:mm" autoComplete="off" value={time} aria-invalid={startMin === null} onChange={(e) => setTime(e.target.value)} />
             </label>
             {startMin !== null && runResult && (
-              <span className="font-mono text-[13px] leading-9 text-muted-foreground tabular-nums">
+              <span className="font-mono text-[13px] leading-10 text-muted-foreground tabular-nums">
                 {`do ${hhmm((startMin + Math.round(runResult.s / 60)) % 1440)} · ${formatDuration(runResult.s)}`}
               </span>
             )}

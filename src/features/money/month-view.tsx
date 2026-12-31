@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,13 +53,13 @@ type Filter = typeof NO_FILTER;
 const VISIBLE_ROWS = 12;
 
 const ARROW =
-  "h-[34px] rounded-none border-l border-black/10 px-2.5 first:border-l-0 hover:bg-[#f4f4f5] focus-visible:ring-inset has-[>svg]:px-2.5 disabled:pointer-events-auto disabled:cursor-default disabled:bg-white disabled:text-muted-foreground disabled:opacity-100";
+  "h-[38px] min-w-[38px] rounded-none border-l border-black/10 px-2.5 first:border-l-0 hover:bg-[#f4f4f5] focus-visible:ring-inset has-[>svg]:px-2.5 disabled:pointer-events-auto disabled:cursor-default disabled:bg-white disabled:text-muted-foreground disabled:opacity-100";
 // A part of the stripe that filters: 12 px of color in a 28 px click area
 const SEGMENT =
   "block h-7 min-w-1.5 flex-[0_1_auto] cursor-pointer rounded-[2px/10px] border-0 bg-clip-content! py-2 outline-none transition-[opacity,filter] duration-200 first:rounded-l-[6px_14px] last:rounded-r-[6px_14px] hover:brightness-90 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#18181b] motion-reduce:transition-none";
-const TH = "h-10 border-b border-black/[.07] bg-[#fafafa] px-2.5 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-4";
-const TD = "h-12 truncate border-t border-black/[.07] px-2.5 py-0 align-middle group-first/t:border-t-0 first:pl-6 last:pr-4";
-const MENU_ITEM = "rounded-lg px-2 py-1.5 text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
+const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-2.5 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-5";
+const TD = "h-[60px] truncate border-t border-black/[.07] px-2.5 py-0 align-middle group-first/t:border-t-0 first:pl-7 last:pr-5";
+const MENU_ITEM = "rounded-lg text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
 const BADGE = "inline-flex h-5 flex-none items-center rounded-[4px] px-1.5 font-mono text-xs tracking-[.04em]";
 
 export function MonthView({ data }: { data: MonthData }) {
@@ -110,7 +110,7 @@ export function MonthView({ data }: { data: MonthData }) {
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading label={`01 · Wydatki · ${monthName} ${data.month.slice(0, 4)} · ${s.past ? "cały miesiąc" : `dzień ${s.day} z ${s.days}`}`} title="Wydatki" after={monthName} spaceBelow>
           <div role="group" aria-label="Miesiąc" className={cn(SEG, "inline-flex")}>
             {arrows.map(({ month, label, title = label, content }, i) =>
@@ -135,7 +135,7 @@ export function MonthView({ data }: { data: MonthData }) {
         </div>
 
         {data.expenses.length === 0 ? (
-          <section aria-labelledby="empty-month" className={cn("flex flex-col items-center gap-2.5 rounded-[12px] border border-black/[.07] bg-white px-6 pt-11 pb-9 text-center shadow-xs [animation-delay:80ms]", ENTRANCE)}>
+          <section aria-labelledby="empty-month" className={cn("flex flex-col items-center gap-2.5 rounded-[12px] border border-black/[.07] bg-white px-7 py-16 text-center shadow-xs [animation-delay:80ms]", ENTRANCE)}>
             <span className="kk-13">:: pusty miesiąc</span>
             <h2 id="empty-month" className="m-0 mt-1.5 font-[family-name:var(--font-dm-sans)] text-2xl leading-[30px] font-medium tracking-[-.02em]">
               {s.past ? "W tym miesiącu nie ma wydatków" : "Tu zobaczysz, ile i na co poszło"}
@@ -198,7 +198,6 @@ function Categories({
       num="02"
       name="Na co poszło"
       meta={plPlural(used.length, "kategoria", "kategorie", "kategorii")}
-      className={SECTION_LOW_HEADING}
       side={
         <span className="-mr-2 inline-flex items-center gap-1.5">
           {selectedCategory && (
@@ -206,7 +205,7 @@ function Categories({
               variant="outline"
               size="sm"
               aria-label={`Usuń filtr: ${selectedCategory.name}`}
-              className="gap-1.5 border-black/10 bg-white text-[13px] font-normal hover:bg-[#f6f6f6]"
+              className="gap-1.5 border-black/10 bg-white font-normal hover:bg-[#f6f6f6]"
               onClick={() => onFilter({ ...filter, categoryId: null })}
             >
               <i aria-hidden="true" className="size-2 rounded-[3px]" style={{ background: categoryColor(selectedCategory.color) }} />
@@ -214,14 +213,14 @@ function Categories({
               <X aria-hidden="true" className="size-3.5 text-muted-foreground" />
             </Button>
           )}
-          <Button variant="ghost" size="icon-sm" aria-label="Dodaj kategorię" title="Dodaj kategorię" onClick={onAdd}>
+          <Button variant="ghost" size="icon" aria-label="Dodaj kategorię" title="Dodaj kategorię" onClick={onAdd}>
             <Plus aria-hidden="true" className="size-3.5" />
           </Button>
         </span>
       }
     >
       {used.length > 0 && (
-        <div role="group" aria-label="Na co poszło: filtr kategorii" className="box-content flex h-7 gap-0.5 px-6 pt-3">
+        <div role="group" aria-label="Na co poszło: filtr kategorii" className="box-content flex h-7 gap-0.5 px-7 pt-5">
           {used.map(({ category: c, spent }) => {
             const on = selected === c.id;
             const text = on ? `Usuń filtr: ${c.name}` : `${c.name} · ${money(spent, 0)} · ${percent(spent)}%`;
@@ -241,14 +240,14 @@ function Categories({
         </div>
       )}
 
-      <ul className="m-0 flex list-none flex-col px-3 pt-2 pb-3">
+      <ul className="m-0 flex list-none flex-col px-4 pt-3 pb-[18px]">
         {s.byCategory
           .filter((c) => !s.past || c.n > 0)
           .map(({ category: c, spent, n, before }) => (
             <li
               key={c.id}
               className={cn(
-                "group/k relative grid grid-cols-[260px_minmax(0,1fr)] items-center gap-5 rounded-lg px-3 py-[7px] transition-[background-color,opacity] duration-150 hover:bg-[#fcfcfb]",
+                "group/k relative grid grid-cols-[260px_minmax(0,1fr)] items-center gap-5 rounded-lg px-3 py-[13px] transition-[background-color,opacity] duration-150 hover:bg-[#fcfcfb]",
                 selected === c.id && "bg-[#f6faf7] shadow-[inset_0_0_0_1px_#cfe3d5] hover:bg-[#f6faf7]",
                 selected !== null && selected !== c.id && "opacity-50",
               )}
@@ -259,7 +258,7 @@ function Categories({
                 className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent p-0 pr-7 text-left text-[#18181b] outline-none focus-visible:shadow-focus"
                 onClick={() => select(c.id)}
               >
-                <span aria-hidden="true" className="grid size-[30px] flex-none place-items-center rounded-md" style={{ background: `${categoryColor(c.color)}26` }}>
+                <span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-md" style={{ background: `${categoryColor(c.color)}26` }}>
                   <i className="size-2 rounded-[2px]" style={{ background: categoryColor(c.color) }} />
                 </span>
                 <span className="flex min-w-0 flex-col">
@@ -269,15 +268,15 @@ function Categories({
               </button>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={`Edytuj kategorię: ${c.name}`}
                 title="Edytuj kategorię"
-                className="absolute top-1/2 left-[244px] -translate-y-1/2 opacity-0 group-hover/k:opacity-100 focus-visible:opacity-100"
+                className="absolute top-1/2 left-[236px] -translate-y-1/2 opacity-0 group-hover/k:opacity-100 focus-visible:opacity-100"
                 onClick={() => onEdit(c)}
               >
                 <Pencil aria-hidden="true" className="size-3.5" />
               </Button>
-              <div className="flex min-w-0 flex-col gap-1.5">
+              <div className="flex min-w-0 flex-col gap-2">
                 <div className="flex h-[22px] items-baseline gap-1.5">
                   <b className="font-mono text-sm font-medium whitespace-nowrap">
                     <NumberTicker value={spent} format={(v) => money(v)} />
@@ -351,9 +350,9 @@ function Expenses({
       num="03"
       name={category?.name ?? "Wydatki"}
       meta={<b>{matching.length}</b>}
-      className={cn(SECTION_LOW_HEADING, "pb-1")}
+      className="pb-1"
       side={
-        <label className="flex h-8 w-[170px] flex-none items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
+        <label className="flex h-10 w-[200px] flex-none items-center gap-1.5 rounded-md border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
           <Search aria-hidden="true" className="size-3.5 flex-none" />
           <input
             placeholder="Szukaj"
@@ -422,7 +421,7 @@ function Expenses({
                     <DropdownMenuContent
                       align="end"
                       sideOffset={6}
-                      className="flex w-[190px] flex-col gap-0.5 rounded-[12px] border-[#e4e4e7] p-1.5 shadow-[0_16px_40px_rgba(16,24,40,.16)] data-[state=closed]:pointer-events-none data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
+                      className="flex w-[190px] flex-col gap-0.5 rounded-[12px] border-[#e4e4e7] shadow-[0_16px_40px_rgba(16,24,40,.16)] data-[state=closed]:pointer-events-none data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
                     >
                       {/* A negative amount is a refund left by a deleted trip */}
                       {e.source === "own" && e.amount > 0 && (
@@ -435,7 +434,7 @@ function Expenses({
                               Duplikuj na dziś
                             </DropdownMenuItem>
                           )}
-                          <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
+                          <DropdownMenuSeparator className="my-1 bg-[#f0f0f2]" />
                         </>
                       )}
                       {e.source !== "own" && (
@@ -465,13 +464,13 @@ function Expenses({
         </div>
       )}
       {matching.length > VISIBLE_ROWS && !filter.all && (
-        <div className="border-t border-black/[.07] px-6 py-2">
-          <Button variant="outline" size="sm" className="w-full border-black/10 bg-white text-[13px] font-normal hover:bg-[#f6f6f6]" onClick={() => onFilter({ ...filter, all: true })}>
+        <div className="border-t border-black/[.07] px-7 py-3.5">
+          <Button variant="outline" size="sm" className="w-full border-black/10 bg-white font-normal hover:bg-[#f6f6f6]" onClick={() => onFilter({ ...filter, all: true })}>
             {`Pokaż wszystkie (${matching.length})`}
           </Button>
         </div>
       )}
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 border-t border-black/[.07] px-6 font-mono text-xs text-muted-foreground">
+      <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-3 border-t border-black/[.07] px-7 font-mono text-xs text-muted-foreground">
         <span>{`razem: ${money(matching.reduce((a, e) => a + e.amount, 0))}`}</span>
         <span>subskrypcje i podróże wliczone</span>
       </div>

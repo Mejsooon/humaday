@@ -17,8 +17,8 @@ import { NO_AUTHOR, bookPct, type Book, type LearnData } from "./model";
 const PAGES_PER_DAY = 25;
 // Constant functions: new ones on every render would restart the counter effects
 const PERCENT = (v: number) => `${v}%`;
-const PAGE_STEP = cn(STEP, "w-auto min-w-8 rounded-md border-black/10 px-2 font-mono text-[12.5px] shadow-xs");
-const BUTTON = "border-black/10 bg-white text-[13.5px] hover:bg-[#f6f6f6]";
+const PAGE_STEP = cn(STEP, "w-auto min-w-10 rounded-md border-black/10 px-2 font-mono text-[12.5px] shadow-xs");
+const BUTTON = "border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]";
 
 export function ReadingNow({
   data,
@@ -36,7 +36,7 @@ export function ReadingNow({
   const now = data.books.filter((b) => b.status === "now");
   return (
     <section aria-labelledby="now-t" className="rounded-[12px] border border-black/[.07] bg-white shadow-xs">
-      <div className="flex min-h-14 items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5">
+      <div className="flex min-h-[60px] items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]">
         <h2 id="now-t" className="kk-13 m-0 font-normal whitespace-nowrap">
           {":: 03 · "}
           <b>Czytam teraz</b>
@@ -46,7 +46,7 @@ export function ReadingNow({
         <span className="kk-13 truncate">{`postęp w stronach · ${PAGES_PER_DAY} str. dziennie`}</span>
       </div>
       {now.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-7 py-6">
           <p className="m-0 text-[13px] leading-[18px] text-[#52525b]">Nic w trakcie. Zacznij którąś z listy „Do przeczytania”.</p>
           {data.books.length === 0 && (
             <Button variant="outline" size="sm" className={BUTTON} onClick={onAdd}>
@@ -56,7 +56,7 @@ export function ReadingNow({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-4 px-6 pt-4 pb-5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-6 px-7 pt-6 pb-7 max-[1440px]:gap-4">
           {now.map((b) => (
             <NowCard key={b.id} book={b} onPage={(page) => onPage(b, page)} onEdit={() => onEdit(b)} onFinish={() => onFinish(b)} />
           ))}
@@ -82,7 +82,7 @@ function NowCard({ book: b, onPage, onEdit, onFinish }: { book: Book; onPage: (p
   return (
     <article
       aria-label={b.title}
-      className="flex min-w-0 animate-[rh-rise_.4s_cubic-bezier(.16,1,.3,1)_both] gap-4 rounded-lg border border-black/[.07] bg-white p-4"
+      className="flex min-w-0 animate-[rh-rise_.4s_cubic-bezier(.16,1,.3,1)_both] gap-5 rounded-lg border border-black/[.07] bg-white p-[22px] max-[1440px]:gap-4 max-[1440px]:p-[18px]"
     >
       <BookCover book={b} size="lg" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -90,7 +90,7 @@ function NowCard({ book: b, onPage, onEdit, onFinish }: { book: Book; onPage: (p
           {b.title}
         </b>
         <span className="truncate text-xs leading-4 text-[#52525b]">{b.author || NO_AUTHOR}</span>
-        <div className="mt-auto flex items-baseline justify-between gap-2 pt-2.5 font-mono text-[12.5px] leading-[18px] tabular-nums">
+        <div className="mt-auto flex items-baseline justify-between gap-2 pt-3.5 font-mono text-[12.5px] leading-[18px] tabular-nums">
           {b.pages ? (
             <>
               <span>
@@ -119,9 +119,9 @@ function NowCard({ book: b, onPage, onEdit, onFinish }: { book: Book; onPage: (p
               ? `zostało ${left} str. · ok. ${plPlural(Math.ceil(left / PAGES_PER_DAY), "dzień", "dni", "dni")}`
               : "ostatnia strona — kliknij Skończyłem"}
         </span>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
           {b.pages ? (
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-2">
               <Button variant="outline" aria-label="Cofnij o 10 stron" onClick={() => onPage(b.page - 10)} className={PAGE_STEP}>
                 −10
               </Button>

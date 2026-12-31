@@ -20,9 +20,9 @@ import { tint } from "./time-grid";
 import { useGridDrag } from "./use-grid-drag";
 import { addDays, viewRange, weekdayOf } from "./view-range";
 
-const HOUR = 44;
+const HOUR = 56;
 const COLUMNS = "grid grid-cols-[56px_repeat(7,minmax(0,1fr))]";
-const NAV = "grid h-8 min-w-[34px] cursor-pointer place-items-center border-l border-black/10 bg-white px-2.5 text-[13.5px] font-medium outline-none first:border-l-0 hover:bg-[#f6f6f6] focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-[#a1a1aa]";
+const NAV = "grid h-[38px] min-w-10 cursor-pointer place-items-center border-l border-black/10 bg-white px-3 text-sm font-medium outline-none first:border-l-0 hover:bg-[#f6f6f6] focus-visible:shadow-focus disabled:cursor-not-allowed disabled:text-[#a1a1aa]";
 const box = (from: number, to: number) => ({ top: (from / 60) * HOUR + 1, height: Math.max(10, ((Math.min(1440, to) - from) / 60) * HOUR - 2) });
 
 export function SlotDialog({
@@ -109,7 +109,7 @@ export function SlotDialog({
     scroller.current = el;
     if (!el || scrolled.current) return;
     scrolled.current = true;
-    el.scrollTop = (Math.min(480, Math.max(0, (slot ?? item).startMin - 300)) / 60) * HOUR - 6;
+    el.scrollTop = (Math.min(660, Math.max(0, (slot ?? item).startMin - 300)) / 60) * HOUR - 6;
   }
 
   const pointAt = (e: MouseEvent<HTMLElement>, date: IsoDate): Slot => {
@@ -181,9 +181,9 @@ export function SlotDialog({
       <DialogContent
         {...(onCloseAutoFocus && { onCloseAutoFocus })}
         onEscapeKeyDown={(e) => preview && e.preventDefault()}
-        className="flex h-[min(760px,calc(100vh-48px))] w-[min(980px,calc(100vw-48px))] max-w-none flex-col gap-0 overflow-hidden rounded-[10px] border-black/[.07] bg-white p-0 outline-none sm:max-w-none"
+        className="flex h-[min(760px,calc(100vh-48px))] w-[min(980px,calc(100vw-48px))] max-w-none flex-col gap-0 overflow-hidden rounded-[10px] border-black/[.07] bg-white p-0 outline-none sm:max-w-none [&>[data-slot=dialog-close]]:top-[26px] [&>[data-slot=dialog-close]]:right-6"
       >
-        <div className="flex items-start justify-between gap-4 pt-5 pr-[60px] pb-3.5 pl-6">
+        <div className="flex items-start justify-between gap-4 pt-6 pr-[72px] pb-[18px] pl-7">
           <div className="min-w-0">
             <DialogTitle className="truncate text-lg leading-6 font-medium tracking-[-.01em]">{`${verb} „${item.title}”`}</DialogTitle>
             <DialogPrimitive.Description className="m-0 mt-[3px] text-sm leading-5 text-[#6b6b73]">
@@ -218,11 +218,11 @@ export function SlotDialog({
           <div className={cn(COLUMNS, "sticky top-0 z-[6] bg-white")}>
             <div className="border-b border-black/[.07]" />
             {days.map((d) => (
-              <div key={d} className="flex h-[46px] items-center justify-center gap-1.5 border-b border-l border-black/[.07] font-mono text-xs tracking-[.06em] text-[#6b6b73] uppercase">
+              <div key={d} className="flex h-14 items-center justify-center gap-1.5 border-b border-l border-black/[.07] font-mono text-xs tracking-[.06em] text-[#6b6b73] uppercase">
                 <span>{DAYS[weekdayOf(d)]}</span>
                 <b
                   className={cn(
-                    "grid h-7 min-w-7 place-items-center rounded-md px-[5px] text-sm font-semibold tracking-normal text-[#18181b]",
+                    "grid h-8 min-w-8 place-items-center rounded-md px-[5px] text-sm font-semibold tracking-normal text-[#18181b]",
                     d === today && "bg-[#18181b] text-white",
                     d < today && "font-medium text-[#6b6b73]",
                   )}
@@ -271,7 +271,7 @@ export function SlotDialog({
                     return (
                       <div
                         key={p.key}
-                        className={cn("pointer-events-none absolute overflow-hidden rounded-md border px-[7px] py-1 opacity-75", minutes < 36 && "py-px")}
+                        className={cn("pointer-events-none absolute overflow-hidden rounded-md border px-[7px] py-1.5 opacity-75", minutes < 24 ? "py-px" : minutes < 36 && "py-[3px]")}
                         style={{ ...box(p.from, p.to), left: `calc(${(col / cols) * 100}% + 4px)`, width: `calc(${100 / cols}% - 8px)`, background: c.background, borderColor: c.border, color: c.text }}
                       >
                         <b className="block truncate text-xs leading-4 font-medium">{p.title}</b>
@@ -282,13 +282,13 @@ export function SlotDialog({
                     );
                   })}
                   {!duplicate && !isSame && item.date === d && (
-                    <div className="pointer-events-none absolute inset-x-1 overflow-hidden rounded-md border border-dashed border-[#a1a1aa] bg-white/80 px-[7px] py-1 text-xs leading-4 text-[#52525b]" style={box(item.startMin, item.startMin + item.durationMin)}>
+                    <div className="pointer-events-none absolute inset-x-1 overflow-hidden rounded-md border border-dashed border-[#a1a1aa] bg-white/80 px-[7px] py-1.5 text-xs leading-4 text-[#52525b]" style={box(item.startMin, item.startMin + item.durationMin)}>
                       {`teraz ${clockText(item.startMin, clock)}`}
                     </div>
                   )}
                   {ghost && (
                     <div
-                      className="pointer-events-none absolute inset-x-1 rounded-md border border-dashed border-black/35 bg-black/[.03] px-[7px] py-[3px] font-mono text-[11px] leading-[15px] text-[#52525b]"
+                      className="pointer-events-none absolute inset-x-1 rounded-md border border-dashed border-black/35 bg-black/[.03] px-[7px] py-1.5 font-mono text-[11px] leading-[15px] text-[#52525b]"
                       style={box(ghost.startMin, ghost.startMin + item.durationMin)}
                     >
                       {span(ghost)}
@@ -303,7 +303,7 @@ export function SlotDialog({
                       onKeyDown={moveByKey}
                       style={box(shown.startMin, shown.startMin + item.durationMin)}
                       className={cn(
-                        "absolute inset-x-[3px] z-[4] flex scroll-mt-[54px] scroll-mb-2 cursor-grab flex-col items-stretch justify-start overflow-hidden rounded-md bg-[#18181b] px-2 py-[5px] text-left text-white shadow-[0_0_0_2px_#fff,0_6px_16px_rgba(16,24,40,.28)] outline-none focus-visible:shadow-focus active:cursor-grabbing",
+                        "absolute inset-x-[3px] z-[4] flex scroll-mt-16 scroll-mb-2 cursor-grab flex-col items-stretch justify-start overflow-hidden rounded-md bg-[#18181b] px-2 py-1.5 text-left text-white shadow-[0_0_0_2px_#fff,0_6px_16px_rgba(16,24,40,.28)] outline-none focus-visible:shadow-focus active:cursor-grabbing",
                         item.durationMin < 36 && "flex-row items-center justify-between gap-1.5 py-0",
                       )}
                     >
@@ -317,7 +317,7 @@ export function SlotDialog({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 py-3.5 pr-5 pl-6 text-sm">
+        <div className="flex items-center gap-3 py-[18px] pr-6 pl-7 text-sm">
           <span className="min-w-[92px] font-medium">{shown && shortDay(shown.date)}</span>
           <label className="flex items-center gap-2 text-[#52525b]">
             od
@@ -328,7 +328,7 @@ export function SlotDialog({
               disabled={!ready}
               value={(preview ? null : typed) ?? (shown ? hhmm(shown.startMin) : "")}
               onChange={(e) => type(e.target.value)}
-              className="h-9 w-[76px] rounded-md border border-black/10 bg-white px-2.5 font-mono text-sm text-[#18181b] outline-none focus-visible:shadow-focus"
+              className="h-10 w-[76px] rounded-md border border-black/10 bg-white px-2.5 font-mono text-sm text-[#18181b] outline-none focus-visible:shadow-focus"
             />
           </label>
           <span className="font-mono text-[13px] text-[#52525b] tabular-nums">{shown && `do ${clockText(shown.startMin + item.durationMin, clock)}`}</span>

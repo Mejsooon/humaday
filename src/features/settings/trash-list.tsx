@@ -72,7 +72,7 @@ function ItemIcon({ item, className }: { item: TrashItem; className?: string }) 
   const { color, background } = TRASH_MODULES[item.module];
   const KindIcon = ICONS[item.kind];
   return (
-    <span aria-hidden="true" style={{ color, background }} className={cn("grid size-7 flex-none place-items-center rounded-[6px]", className)}>
+    <span aria-hidden="true" style={{ color, background }} className={cn("grid size-8 flex-none place-items-center rounded-[6px]", className)}>
       <KindIcon className="size-3.5" />
     </span>
   );
@@ -176,7 +176,7 @@ export function TrashView({
     return (
       <>
         {header}
-        <p role="alert" className="m-0 px-7 pt-6 text-[13px] text-[#b42318]">
+        <p role="alert" className="m-0 px-8 pt-8 text-[13px] text-[#b42318]">
           Nie udało się wczytać kosza. Odśwież stronę.
         </p>
       </>
@@ -188,7 +188,7 @@ export function TrashView({
   return (
     <>
       {header}
-      <div className="box-border flex w-full flex-col gap-5 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading label="01 · Kosz · 30 dni" title="Kosz" after={itemCount(items.length)} spaceBelow />
 
         <KpiRow
@@ -226,7 +226,7 @@ export function TrashView({
         />
 
         <section aria-labelledby="trash-list" className="min-w-0 rounded-[12px] border border-black/[.07] bg-white shadow-xs">
-          <div className="flex min-h-14 items-center justify-between gap-3 px-6 py-2.5">
+          <div className="flex min-h-[60px] items-center justify-between gap-3 px-7 py-[9px]">
             <h2 id="trash-list" className="kk-13 m-0 font-normal">
               :: 02 · <b>Elementy</b> · {items.length}
             </h2>
@@ -239,13 +239,13 @@ export function TrashView({
                   placeholder="Szukaj w koszu"
                   value={filter.logEntry}
                   onChange={(e) => setFilter((f) => ({ ...f, logEntry: e.target.value }))}
-                  className={cn(INPUT, "h-8 w-[220px] pl-8 font-sans text-[13px]")}
+                  className={cn(INPUT, "w-[220px] pl-8 font-sans text-[13px]")}
                 />
               </span>
             )}
           </div>
           {items.length === 0 ? (
-            <div className="flex flex-col items-center gap-1.5 border-t border-black/[.07] px-6 py-14 text-center">
+            <div className="flex flex-col items-center gap-2.5 border-t border-black/[.07] px-7 pt-16 pb-[68px] text-center">
               <span className="kk-12">:: kosz · pusty</span>
               <b className="font-[family-name:var(--font-dm-sans)] text-lg font-medium">Nic tu nie leży</b>
               <span className="max-w-[430px] text-[13.5px] leading-5 text-[#52525b]">
@@ -254,11 +254,11 @@ export function TrashView({
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between gap-3 border-t border-black/[.07] px-6 py-2.5">
+              <div className="flex items-center justify-between gap-3 border-t border-black/[.07] px-7 py-3.5">
                 <Tabs value={activeModule} onValueChange={(v) => setFilter((f) => ({ ...f, module: v as TrashFilter["module"] }))}>
-                  <TabsList aria-label="Moduł" className="h-auto! flex-wrap justify-start gap-0.5 rounded-[9px] bg-[#f0f0f2]">
+                  <TabsList aria-label="Moduł" className="h-auto! flex-wrap justify-start gap-1 rounded-[9px] bg-[#f0f0f2]">
                     {[{ module: "all" as const, count: items.length }, ...tabs].map((tab) => (
-                      <TabsTrigger key={tab.module} value={tab.module} className="h-7 flex-none rounded-[7px] px-2 text-[#52525b]">
+                      <TabsTrigger key={tab.module} value={tab.module} className="h-[34px] flex-none rounded-[7px] px-[11px] text-[#52525b]">
                         {tab.module === "all" ? "Wszystkie" : TRASH_MODULES[tab.module].name}
                         <span className="text-xs text-muted-foreground tabular-nums">{tab.count}</span>
                       </TabsTrigger>
@@ -270,7 +270,7 @@ export function TrashView({
                 </span>
               </div>
               {visible.length === 0 ? (
-                <div className="flex items-center justify-center gap-3 border-t border-black/[.07] px-6 py-10 text-[13.5px] text-[#52525b]">
+                <div className="flex items-center justify-center gap-3 border-t border-black/[.07] p-7 text-[13.5px] text-[#52525b]">
                   {`Nic nie pasuje do „${filter.logEntry.trim()}”.`}
                   <button
                     type="button"
@@ -284,8 +284,8 @@ export function TrashView({
                 <>
                   <table className="w-full table-fixed border-collapse border-t border-black/[.07] text-sm">
                     <thead>
-                      <tr className="[&>th]:h-10 [&>th]:border-b [&>th]:border-black/[.07] [&>th]:bg-[#fafafa] [&>th]:px-3 [&>th]:text-left [&>th]:font-mono [&>th]:text-xs [&>th]:font-medium [&>th]:tracking-[.07em] [&>th]:text-muted-foreground [&>th]:uppercase">
-                        <th scope="col" className="pl-6!">
+                      <tr className="[&>th]:h-12 [&>th]:border-b [&>th]:border-black/[.07] [&>th]:bg-[#fafafa] [&>th]:px-3 [&>th]:text-left [&>th]:font-mono [&>th]:text-xs [&>th]:font-medium [&>th]:tracking-[.07em] [&>th]:text-muted-foreground [&>th]:uppercase">
+                        <th scope="col" className="pl-7!">
                           Nazwa
                         </th>
                         <th scope="col" className="w-[156px]">
@@ -297,7 +297,7 @@ export function TrashView({
                         <th scope="col" className="w-[220px]">
                           Znika za
                         </th>
-                        <th scope="col" className="w-[176px] pr-6!">
+                        <th scope="col" className="w-[216px] pr-7!">
                           <span className="sr-only">Akcje</span>
                         </th>
                       </tr>
@@ -307,11 +307,11 @@ export function TrashView({
                         const { name, color, background } = TRASH_MODULES[i.module];
                         const n = daysOf(i);
                         return (
-                          <tr key={i.id} className="hover:bg-[#fcfcfb] [&>td]:h-11 [&>td]:border-t [&>td]:border-black/[.07] [&>td]:px-3 [&>td]:py-1">
-                            <td className="pl-6!">
-                              <div className="flex min-w-0 items-center gap-3">
+                          <tr key={i.id} className="hover:bg-[#fcfcfb] [&>td]:h-16 [&>td]:border-t [&>td]:border-black/[.07] [&>td]:px-3 [&>td]:py-1">
+                            <td className="pl-7!">
+                              <div className="flex min-w-0 items-center gap-3.5">
                                 <ItemIcon item={i} />
-                                <div className="flex min-w-0 flex-col">
+                                <div className="flex min-w-0 flex-col gap-0.5">
                                   <b className="truncate leading-[18px] font-medium">{i.title}</b>
                                   <span className="truncate text-xs leading-4 text-muted-foreground">{i.detail}</span>
                                 </div>
@@ -337,9 +337,9 @@ export function TrashView({
                                 </span>
                               </div>
                             </td>
-                            <td className="pr-6!">
+                            <td className="pr-7!">
                               <div className="flex items-center justify-end gap-1">
-                                <Button variant="outline" className={BTN_S} aria-label={`Przywróć: ${i.title}`} onClick={() => void restore(i)}>
+                                <Button variant="outline" className={cn(BTN_S, "h-9 px-3 text-[13px] has-[>svg]:px-3")} aria-label={`Przywróć: ${i.title}`} onClick={() => void restore(i)}>
                                   <Undo2 aria-hidden="true" className="size-3.5" />
                                   Przywróć
                                 </Button>
@@ -360,7 +360,7 @@ export function TrashView({
                       })}
                     </tbody>
                   </table>
-                  <div className="flex items-center justify-between gap-3 border-t border-black/[.07] px-6 py-3 text-muted-foreground">
+                  <div className="flex items-center justify-between gap-3 border-t border-black/[.07] px-7 py-4 text-muted-foreground">
                     <span className="font-mono text-xs">
                       {visible.length === items.length
                         ? `${itemCount(items.length)} · ${plPlural(insideCount, "wpis", "wpisy", "wpisów")} w środku`
@@ -437,38 +437,40 @@ function EmptyDialog({ items, inside, before, onClose }: { items: TrashItem[]; i
         </Button>
       }
     >
-      <ul className="m-0 flex list-none flex-col divide-y divide-black/[.07] rounded-[8px] border border-black/[.07] p-0">
-        {items.slice(0, 3).map((i) => (
-          <li key={i.id} className="flex min-w-0 items-center gap-2.5 px-3 py-2 text-[13px]">
-            <ItemIcon item={i} className="size-6" />
-            <span className="min-w-0 flex-1 truncate font-medium">{i.title}</span>
-            <span className="kk-12">{TRASH_MODULES[i.module].name}</span>
-          </li>
-        ))}
-      </ul>
-      {items.length > 3 && <span className="text-xs text-muted-foreground">i jeszcze {itemCount(items.length - 3)}</span>}
-      <form className={cn(FLD, "mt-1")} onSubmit={(e) => void empty(e)}>
-        <label htmlFor={id} className={LBL}>
-          Wpisz OPRÓŻNIJ, żeby potwierdzić
-        </label>
-        <Input
-          id={id}
-          autoComplete="off"
-          value={typed}
-          aria-invalid={error !== "" || undefined}
-          aria-describedby={error ? `${id}-b` : undefined}
-          onChange={(e) => {
-            setTyped(e.target.value);
-            setError("");
-          }}
-          className={cn(INPUT, "w-full")}
-        />
-        {error && (
-          <p id={`${id}-b`} role="alert" className={FERR}>
-            {error}
-          </p>
-        )}
-      </form>
+      <div className="flex flex-col gap-4">
+        <ul className="m-0 flex list-none flex-col divide-y divide-black/[.07] rounded-[8px] border border-black/[.07] p-0">
+          {items.slice(0, 3).map((i) => (
+            <li key={i.id} className="flex min-w-0 items-center h-[52px] gap-3 px-3.5 text-[13px]">
+              <ItemIcon item={i} className="size-6" />
+              <span className="min-w-0 flex-1 truncate font-medium">{i.title}</span>
+              <span className="kk-12">{TRASH_MODULES[i.module].name}</span>
+            </li>
+          ))}
+        </ul>
+        {items.length > 3 && <span className="text-xs text-muted-foreground">i jeszcze {itemCount(items.length - 3)}</span>}
+        <form className={cn(FLD, "mt-1")} onSubmit={(e) => void empty(e)}>
+          <label htmlFor={id} className={LBL}>
+            Wpisz OPRÓŻNIJ, żeby potwierdzić
+          </label>
+          <Input
+            id={id}
+            autoComplete="off"
+            value={typed}
+            aria-invalid={error !== "" || undefined}
+            aria-describedby={error ? `${id}-b` : undefined}
+            onChange={(e) => {
+              setTyped(e.target.value);
+              setError("");
+            }}
+            className={cn(INPUT, "w-full")}
+          />
+          {error && (
+            <p id={`${id}-b`} role="alert" className={FERR}>
+              {error}
+            </p>
+          )}
+        </form>
+      </div>
     </SportDialog>
   );
 }

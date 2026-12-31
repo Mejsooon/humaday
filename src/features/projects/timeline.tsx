@@ -3,12 +3,12 @@
 import Link from "next/link";
 
 import { MONTHS } from "@/components/controls/calendar-math";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { cn } from "@/lib/utils";
 import { axisPct, timeline, timelineAxis, timelineMonths, type Condition, type ProjectsData } from "./model";
 
 const DOT: Partial<Record<Condition["key"], string>> = { ok: "bg-[#3f7350]", all: "bg-[#3f7350]", risk: "bg-[#c2410c]", late: "bg-[#b42318]", new: "bg-[#2643a8]" };
-const GRID = "grid grid-cols-[168px_minmax(0,1fr)] items-center @min-[1000px]/projects:grid-cols-[260px_minmax(0,1fr)]";
+const GRID = "grid grid-cols-[168px_minmax(0,1fr)] items-center @min-[900px]/projects:grid-cols-[240px_minmax(0,1fr)]";
 const monthText = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1].slice(0, 3)} ${d.slice(0, 4)}`;
 
 export function Timeline({ data, areaId }: { data: ProjectsData; areaId: string | null }) {
@@ -22,7 +22,7 @@ export function Timeline({ data, areaId }: { data: ProjectsData; areaId: string 
       num="03"
       name="Oś czasu"
       meta={`${monthText(axis.from)} – ${monthText(axis.to)}`}
-      className={cn("@container/projects", SECTION_LOW_HEADING)}
+      className={cn("@container/projects")}
       side={
         <span className="flex gap-3 font-mono text-xs tracking-[.06em] whitespace-nowrap text-muted-foreground uppercase *:inline-flex *:items-center *:gap-1.5 [&_i]:size-2 [&_i]:rounded-[2px]">
           <span>
@@ -44,10 +44,10 @@ export function Timeline({ data, areaId }: { data: ProjectsData; areaId: string 
         </span>
       }
     >
-      <div className="relative px-6 py-2">
+      <div className="relative px-7 py-3.5">
         {rows.length > 0 && (
           <>
-            <div aria-hidden="true" className="pointer-events-none absolute top-2 right-6 bottom-2 left-[192px] @min-[1000px]/projects:left-[284px]">
+            <div aria-hidden="true" className="pointer-events-none absolute top-3.5 right-7 bottom-3.5 left-[196px] @min-[900px]/projects:left-[268px]">
               {months.map((m) => (
                 <i key={m.label} className="absolute inset-y-0 w-0 border-l border-black/[.07]" style={{ left: `${m.left}%` }} />
               ))}
@@ -74,7 +74,7 @@ export function Timeline({ data, areaId }: { data: ProjectsData; areaId: string 
         {rows.map(({ project: p, condition: c, ...row }, i) => {
           const plan = p.status === "plan";
           return (
-            <div key={p.id} className={cn(GRID, "group/g relative h-11 border-t border-black/[.07] hover:bg-black/[.015]")}>
+            <div key={p.id} className={cn(GRID, "group/g relative h-[58px] border-t border-black/[.07] hover:bg-black/[.015]")}>
               <Link
                 href={`/projekty/${p.id}`}
                 aria-describedby={`os-${p.id}`}
@@ -152,7 +152,7 @@ export function Timeline({ data, areaId }: { data: ProjectsData; areaId: string 
         )}
       </div>
 
-      <p className="m-0 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground">
+      <p className="m-0 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground">
         {`pasek: start → termin · wypełnienie: zadania zamknięte · romb: prognoza końca${withoutDates.length > 0 ? ` · bez dat: ${withoutDates.join(", ")}` : ""}`}
       </p>
     </SectionCard>

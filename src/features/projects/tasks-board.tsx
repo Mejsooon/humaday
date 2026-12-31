@@ -53,14 +53,14 @@ export function TaskCheck({ task: t, onStatus }: { task: Task; onStatus: TaskHan
       onCheckedChange={() => onStatus(t, checked ? "todo" : "done")}
       aria-label={`Zrobione: ${t.title}`}
       className={cn(
-        "size-[18px] cursor-pointer bg-white hover:border-[#3f7350] data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] [&_svg]:size-3 [&_svg]:stroke-3",
+        "size-[22px] cursor-pointer bg-white after:-inset-[9px] hover:border-[#3f7350] data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] [&_svg]:size-3 [&_svg]:stroke-3",
         state.changed && "[&_svg]:animate-[rh-pop_.35s_cubic-bezier(.34,1.56,.64,1)]",
       )}
     />
   );
 }
 
-export function TaskMenu({ task: t, onStatus, onOpen, onDelete, className }: TaskHandlers & { task: Task; className: string }) {
+export function TaskMenu({ task: t, onStatus, onOpen, onDelete, className }: TaskHandlers & { task: Task; className?: string }) {
   return (
     // modal={false}: a modal menu would block clicks in the dialog opened from it
     <DropdownMenu modal={false}>
@@ -73,14 +73,14 @@ export function TaskMenu({ task: t, onStatus, onOpen, onDelete, className }: Tas
         <DropdownMenuItem className={MENU_ITEM} onSelect={() => onOpen(t)}>
           Otwórz zadanie
         </DropdownMenuItem>
-        <DropdownMenuLabel className="px-2 pt-1.5 pb-1 text-xs leading-5 font-medium text-muted-foreground">Przenieś do</DropdownMenuLabel>
+        <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-xs leading-5 font-medium text-muted-foreground">Przenieś do</DropdownMenuLabel>
         {STATUSES.filter((s) => s !== t.status).map((s) => (
           <DropdownMenuItem key={s} className={cn(MENU_ITEM, "gap-5")} onSelect={() => onStatus(t, s)}>
             <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: TASK_STATUS[s].color }} />
             {TASK_STATUS[s].label}
           </DropdownMenuItem>
         ))}
-        <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
+        <DropdownMenuSeparator className="-mx-2 my-1 bg-[#f0f0f2]" />
         <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => onDelete(t)}>
           Usuń zadanie
         </DropdownMenuItem>
@@ -127,7 +127,7 @@ export function TasksBoard({
   }
 
   return (
-    <div className="grid grid-cols-3 items-start gap-3 px-6 pt-4 pb-5">
+    <div className="grid grid-cols-3 items-start gap-4 px-7 pt-6 pb-7">
       {STATUSES.map((status) => {
         const { label, color } = TASK_STATUS[status];
         const columnTasks = tasks.filter((t) => t.status === status).sort(status === "done" ? (a, b) => (b.doneOn ?? "").localeCompare(a.doneOn ?? "") : byDue);
@@ -158,15 +158,15 @@ export function TasksBoard({
               if (t) onDrop(t, status);
             }}
             className={cn(
-              "flex min-h-40 min-w-0 flex-col gap-2 rounded-[8px] border border-dashed border-transparent bg-[#f6f6f4] p-2 transition-colors duration-150",
+              "flex min-h-40 min-w-0 flex-col gap-3 rounded-[8px] border border-dashed border-transparent bg-[#f6f6f4] p-3 transition-colors duration-150",
               over === status && "border-[#3f7350] bg-[#eef5f0]",
             )}
           >
-            <header className="flex h-7 items-center gap-2 pr-0.5 pl-1.5">
+            <header className="flex h-9 items-center gap-2 pr-0.5 pl-1.5">
               <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: color }} />
               <b className="truncate text-[13px] font-semibold">{label}</b>
               <span className="font-mono text-xs text-muted-foreground">{columnTasks.length}</span>
-              <Button variant="ghost" size="icon-sm" aria-label={`Dodaj zadanie: ${label}`} className="ml-auto size-[26px] rounded-md" onClick={openField}>
+              <Button variant="ghost" size="icon-sm" aria-label={`Dodaj zadanie: ${label}`} className="ml-auto" onClick={openField}>
                 <Plus aria-hidden="true" className="size-3.5" />
               </Button>
             </header>
@@ -187,15 +187,15 @@ export function TasksBoard({
                   }}
                   onDragEnd={endDrag}
                   className={cn(
-                    "flex min-w-0 cursor-grab animate-[rh-rise_.35s_cubic-bezier(.16,1,.3,1)_backwards] flex-col gap-2 rounded-md border border-black/[.07] bg-white py-2.5 pr-2.5 pl-3 shadow-xs hover:border-black/[.14]",
+                    "flex min-w-0 cursor-grab animate-[rh-rise_.35s_cubic-bezier(.16,1,.3,1)_backwards] flex-col gap-3 rounded-md border border-black/[.07] bg-white py-3.5 pr-3.5 pl-4 shadow-xs hover:border-black/[.14]",
                     skipped && "bg-[#fafafa] shadow-none",
                     draggedId === t.id && "opacity-40",
                   )}
                 >
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-3">
                     <TaskCheck task={t} onStatus={actions.onStatus} />
-                    <TaskName task={t} skipped={skipped} onOpen={actions.onOpen} className="flex-1" />
-                    <TaskMenu task={t} {...actions} className="-my-0.5 -mr-1 size-6" />
+                    <TaskName task={t} skipped={skipped} onOpen={actions.onOpen} className="h-6 flex-1" />
+                    <TaskMenu task={t} {...actions} className="-my-1 -mr-1.5 size-8" />
                   </div>
                   <div className="flex min-w-0 items-center gap-2 text-xs leading-5 whitespace-nowrap text-muted-foreground">
                     <i
@@ -211,7 +211,7 @@ export function TasksBoard({
                     <TaskDue task={t} project={p} today={today} className="ml-auto" />
                   </div>
                   {t.block && !isDone && (
-                    <span className="flex h-6 items-center gap-1.5 overflow-hidden rounded-[4px] bg-[#f3f7f4] px-2 text-xs whitespace-nowrap text-[#2f5239]">
+                    <span className="flex h-7 items-center gap-1.5 overflow-hidden rounded-[4px] bg-[#f3f7f4] px-2.5 text-xs whitespace-nowrap text-[#2f5239]">
                       <Calendar aria-hidden="true" className="size-[13px] flex-none" />
                       {blockLabel(t.block, today)}
                     </span>
@@ -220,14 +220,14 @@ export function TasksBoard({
               );
             })}
 
-            {columnTasks.length === 0 && <div className="px-2 py-4 text-center text-[12.5px] leading-5 text-muted-foreground">Przeciągnij tu kartę</div>}
+            {columnTasks.length === 0 && <div className="px-2 py-6 text-center text-[12.5px] leading-5 text-muted-foreground">Przeciągnij tu kartę</div>}
             {hiddenCount > 0 && (
               <button
                 type="button"
                 id={MORE_ID}
                 aria-expanded={showAll}
                 onClick={() => setShowAll(!showAll)}
-                className="h-7 cursor-pointer rounded-md border-0 bg-transparent text-sm text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-focus"
+                className="h-9 cursor-pointer rounded-md border-0 bg-transparent text-sm text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-focus"
               >
                 {showAll ? "Zwiń" : `Pokaż jeszcze ${hiddenCount}`}
               </button>
@@ -252,13 +252,13 @@ export function TasksBoard({
                     if (!ok && !field.value) field.value = title;
                   });
                 }}
-                className="h-[34px] rounded-md border-black/10 bg-white px-2.5 text-[13px] md:text-[13px]"
+                className="rounded-md border-black/10 bg-white px-2.5"
               />
             ) : (
               <button
                 type="button"
                 onClick={openField}
-                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-sm text-[#52525b] outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-focus"
+                className="flex h-10 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-3 text-sm text-[#52525b] outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-focus"
               >
                 <Plus aria-hidden="true" className="size-3.5" />
                 zadanie

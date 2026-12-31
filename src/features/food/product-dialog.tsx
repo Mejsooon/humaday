@@ -153,20 +153,20 @@ export function ProductDialog({
         <ToggleGroup
           type="single"
           aria-label="Miara produktu"
-          spacing={1.5}
+          spacing={2}
           value={measure ?? NO_MEASURE}
           onValueChange={(v) => {
             if (!v) return;
             setMeasure(v === NO_MEASURE ? null : (v as Measure));
             if (v !== NO_MEASURE) setTimeout(() => document.getElementById("np-weight")?.focus(), 0);
           }}
-          className="w-full flex-wrap gap-1.5"
+          className="w-full flex-wrap gap-2"
         >
           {[NO_MEASURE, ...MEASURES].map((m) => (
             <ToggleGroupItem
               key={m}
               value={m}
-              className="h-[30px] rounded-[6px] border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-xs hover:bg-black/[.04] hover:text-[#3f3f46] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
+              className="h-9 rounded-[6px] border border-black/10 bg-white px-[13px] text-[13px] font-medium text-[#3f3f46] shadow-xs hover:bg-black/[.04] hover:text-[#3f3f46] data-[state=on]:border-selected data-[state=on]:bg-selected data-[state=on]:text-selected-foreground"
             >
               {m}
             </ToggleGroupItem>
@@ -201,7 +201,7 @@ export function ProductDialog({
   );
   const whatFields = (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
         <label className={FLD}>
           <span className={LABEL}>Nazwa</span>
           <Input
@@ -226,10 +226,10 @@ export function ProductDialog({
         <div className={FLD}>
           <span className={LABEL}>Wartości na 100</span>
           <ToggleGroup type="single" aria-label="Jednostka" value={unit} onValueChange={(v) => v && setUnit(v as Product["unit"])} className={SEG}>
-            <ToggleGroupItem value="g" className={cn(SEG_ITEM, "h-[34px] px-[11px] text-sm")}>
+            <ToggleGroupItem value="g" className={SEG_ITEM}>
               gramy (g)
             </ToggleGroupItem>
-            <ToggleGroupItem value="ml" className={cn(SEG_ITEM, "h-[34px] px-[11px] text-sm")}>
+            <ToggleGroupItem value="ml" className={SEG_ITEM}>
               mililitry (ml)
             </ToggleGroupItem>
           </ToggleGroup>
@@ -239,7 +239,7 @@ export function ProductDialog({
   );
   const labelFields = (
     <>
-      <div className="grid grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-4 gap-4">
         {FIELDS.map((x) => {
           const n = parseNumber(text[x.k]);
           return (
@@ -268,7 +268,7 @@ export function ProductDialog({
         </span>
       )}
       {warning && valid ? (
-        <div role="alert" className="flex flex-col gap-0.5 rounded-[6px] border border-[#fbd9bd] bg-[#fff7ed] px-3 py-2.5 text-[13px] leading-5 text-[#7c2d12]">
+        <div role="alert" className="flex flex-col gap-1 rounded-[6px] border border-[#fbd9bd] bg-[#fff7ed] px-4 py-3.5 text-[13px] leading-5 text-[#7c2d12]">
           <b className="font-semibold">Kcal nie pasują do makro</b>
           <span>{`Z makro wychodzi ${fmt(fromMacro)} kcal (4·B + 9·T + 4·W), a wpisano ${fmt(valid.kcal)} — różnica ${Math.round(difference * 100)}%. Sprawdź etykietę.`}</span>
         </div>
@@ -309,13 +309,13 @@ export function ProductDialog({
         onStep={setStep}
         onClose={onClose}
         actions={
-          <Button className="px-4" disabled={pending} onClick={() => (step === 1 ? next() : void save())}>
+          <Button disabled={pending} onClick={() => (step === 1 ? next() : void save())}>
             {step === 1 ? "Dalej" : warning ? "Zapisz mimo różnicy" : "Zapisz produkt"}
           </Button>
         }
       >
         <div
-          className="flex flex-col gap-3.5"
+          className="flex flex-col gap-[18px]"
           onKeyDown={(e) => {
             if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
             e.preventDefault();

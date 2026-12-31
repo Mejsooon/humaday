@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +21,7 @@ import { WEEKDAYS_SHORT } from "./text";
 const MONTHS_SHORT = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
 const LEVELS = ["bg-[#f0f0f2]", "bg-[#cfe3d5]", "bg-[#93bb9e]", "bg-[#5b8c69]", "bg-[#2f5239]"];
 const TAB =
-  "h-7 flex-none cursor-pointer rounded-[7px] border-0 px-2.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!";
+  "h-[34px] flex-none cursor-pointer rounded-[7px] border-0 px-3.5 py-0 text-[#52525b] data-[state=active]:shadow-[0_1px_2px_rgba(0,0,0,.08)]!";
 
 export function HabitHeatmap({
   habits,
@@ -67,7 +67,6 @@ export function HabitHeatmap({
         num="05"
         name="Historia nawyków"
         meta="26 tygodni"
-        className={SECTION_LOW_HEADING}
         side={
           <div className="flex gap-0.5 rounded-[9px] bg-[#f0f0f2] p-[3px]">
             <TabsList aria-label="Nawyk" className="h-auto! gap-0.5 bg-transparent p-0">
@@ -75,7 +74,7 @@ export function HabitHeatmap({
                 Wszystkie
               </TabsTrigger>
               {ordered.slice(0, 3).map((h) => (
-                <TabsTrigger key={h.id} value={h.id} title={h.name} className={cn(TAB, "max-w-[150px] px-2")}>
+                <TabsTrigger key={h.id} value={h.id} title={h.name} className={cn(TAB, "max-w-[162px]")}>
                   <span className="truncate">{h.name}</span>
                 </TabsTrigger>
               ))}
@@ -86,7 +85,7 @@ export function HabitHeatmap({
                   title={menuHabit?.name}
                   aria-label={menuHabit ? `Więcej nawyków, wybrany: ${menuHabit.name}` : undefined}
                   className={cn(
-                    "inline-flex h-7 max-w-[150px] flex-none cursor-pointer items-center gap-1 rounded-[7px] px-2 text-sm font-medium text-[#52525b] outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                    "inline-flex h-[34px] max-w-[162px] flex-none cursor-pointer items-center gap-1 rounded-[7px] px-3.5 text-sm font-medium text-[#52525b] outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
                     menuHabit && "bg-white text-foreground shadow-[0_1px_2px_rgba(0,0,0,.08)]",
                   )}
                 >
@@ -96,7 +95,7 @@ export function HabitHeatmap({
                 <DropdownMenuContent
                   align="end"
                   sideOffset={6}
-                  className="max-w-[260px] rounded-lg border-black/[.07] p-1.5 shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
+                  className="max-w-[260px] rounded-lg border-black/[.07] shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
                 >
                   <DropdownMenuRadioGroup value={selected?.id ?? ""} onValueChange={choose}>
                     {rest.map((h) => (
@@ -112,11 +111,11 @@ export function HabitHeatmap({
         }
       >
         <TabsContent value={selected?.id ?? "all"} className="grid grid-cols-[272px_minmax(0,1fr)]">
-          <div className="px-6 py-5">
+          <div className="px-7 py-[26px]">
             <b className="block font-mono text-[32px] leading-9 font-semibold tracking-[-.03em] tabular-nums">{percent === null ? "—" : `${percent}%`}</b>
             <span className="mt-1 block text-sm leading-[18px] text-[#52525b]">{description}</span>
           </div>
-          <div className="py-5 pr-6 font-mono text-xs text-[#52525b]" onMouseLeave={() => setHovered(null)}>
+          <div className="py-[26px] pr-7 font-mono text-xs text-[#52525b]" onMouseLeave={() => setHovered(null)}>
             <div aria-hidden="true" className="relative ml-7 h-4 leading-4">
               {monthLabels.map((m) => (
                 <span key={m.i} className="absolute top-0" style={{ left: `${(m.i / 26) * 100}%` }}>
@@ -135,7 +134,7 @@ export function HabitHeatmap({
               <div
                 role="img"
                 aria-label={`Mapa nawyków z 26 tygodni: ${percent === null ? "brak dni z planem" : `${percent}% ${description}`}`}
-                className="grid flex-1 auto-cols-fr grid-flow-col grid-rows-7 gap-[3px]"
+                className="grid flex-1 auto-cols-fr grid-flow-col grid-rows-7 gap-1"
               >
                 {days.map((d) => (
                   <i

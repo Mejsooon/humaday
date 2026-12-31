@@ -177,9 +177,9 @@ export function ItemPopover({
         // The popover of another workout is already open: giving focus back would close it at once
         if (document.querySelector("[data-slot=popover-content]")) e.preventDefault();
       }}
-      className="flex max-h-(--radix-popover-content-available-height) w-[300px] flex-col items-start overflow-y-auto border-black/[.07] p-3.5"
+      className="flex max-h-(--radix-popover-content-available-height) w-[340px] flex-col items-start overflow-y-auto border-black/[.07] p-5"
     >
-      <div className="flex flex-wrap items-center gap-1.5 pr-7">
+      <div className="flex flex-wrap items-center gap-1.5 pr-9">
         <SportIcon kind={item.kind} color={item.color} className="size-[26px]" />
         <span className={BADGE} style={{ background: bg, color: ink }}>
           {item.kind === "run" ? "Bieg" : item.kind === "gym" ? "Siłownia" : item.title}
@@ -194,7 +194,7 @@ export function ItemPopover({
       <StatusPill item={item} status={status} clockFormat={clockFormat} className="mt-2">
         {item.skipReason && ` · ${SKIP_REASONS[item.skipReason].toLowerCase()}`}
       </StatusPill>
-      <dl className="m-0 mt-3 grid w-full grid-cols-2 gap-2 rounded-[10px] bg-[#fafafa] p-2.5">
+      <dl className="m-0 mt-3 grid w-full grid-cols-2 gap-3 rounded-[10px] bg-[#fafafa] p-3.5">
         {facts.map(([k, v]) => (
           <div key={k} className="min-w-0">
             <dt className="text-xs leading-4 text-muted-foreground">{k}</dt>
@@ -210,9 +210,9 @@ export function ItemPopover({
         </div>
       )}
       {note && <p className="m-0 mt-2.5 w-full border-l-2 border-[#e4e4e7] px-2.5 py-2 text-[13px] leading-[18px] wrap-anywhere text-[#3f3f46]">{note}</p>}
-      <div className="mt-3 flex w-full flex-wrap gap-1.5 border-t border-[#f0f0f2] pt-3">
+      <div className="mt-4 flex w-full flex-wrap gap-2 border-t border-[#f0f0f2] pt-4">
         {done && item.kind === "gym" && (
-          <Button asChild size="sm" variant="outline" className="border-black/10 text-[13.5px]">
+          <Button asChild size="sm" variant="outline" className="border-black/10">
             <Link href={`/sport/trening/${item.sessionId}`}>Podsumowanie</Link>
           </Button>
         )}
@@ -221,7 +221,7 @@ export function ItemPopover({
             key={text}
             size="sm"
             variant={variant}
-            className={cn("border-black/10 text-[13.5px]", text === "Usuń" && "text-[#b42318] hover:text-[#b42318]")}
+            className={cn("border-black/10", text === "Usuń" && "text-[#b42318] hover:text-[#b42318]")}
             disabled={busy}
             onClick={() => {
               onClose();
@@ -233,7 +233,7 @@ export function ItemPopover({
         ))}
       </div>
       {/* At the end, so that the first action gets focus after opening */}
-      <Button variant="ghost" size="icon-xs" aria-label="Zamknij" className="absolute top-2.5 right-2.5 size-[26px] text-[#52525b]" onClick={onClose}>
+      <Button variant="ghost" size="icon-sm" aria-label="Zamknij" className="absolute top-2.5 right-2.5 text-[#52525b]" onClick={onClose}>
         <X aria-hidden="true" className="size-3.5" />
       </Button>
     </PopoverContent>

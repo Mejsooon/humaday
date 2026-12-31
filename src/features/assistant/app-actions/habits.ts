@@ -342,6 +342,8 @@ export const habits: AppModule = {
       supabase.from("habit_notes").select("id, habit_id, date, text").eq("user_id", userId).gte("date", oldest).lte("date", last).order("date", { ascending: false }).limit(isFiltered ? 200 : MAX_NOTES),
     ]);
     if (notes.error) throw new Error(`Assistant action: notes ${notes.error.code}`);
+    // Marks sleep as read, so that the answer goes with it when the consent to health data is withdrawn
+    if (nights.length > 0) env.mayUse?.("sleep");
     const names = new Map(all.map((h) => [h.id, clean(h.name)]));
     const full = checkedQty(checks, all);
     const dayOf = (d: IsoDate) => `${Number(d.slice(8))}.${d.slice(5, 7)}`;

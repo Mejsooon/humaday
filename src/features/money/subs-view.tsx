@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,10 +34,10 @@ const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 const SEGMENT =
   "block h-7 min-w-1.5 flex-[0_1_auto] cursor-pointer rounded-[2px/10px] border-0 bg-clip-content! py-2 outline-none transition-[opacity,filter] duration-200 first:rounded-l-[6px_14px] last:rounded-r-[6px_14px] hover:brightness-90 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#18181b] motion-reduce:transition-none";
 const TH =
-  "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-6";
-const TD = "h-12 border-t border-black/[.07] px-3 py-0 group-first/r:border-t-0 last:pr-6";
+  "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-7";
+const TD = "h-[52px] border-t border-black/[.07] px-3 py-0 group-first/r:border-t-0 first:pl-4 last:pr-7";
 const AMOUNT = "text-right font-mono text-sm whitespace-nowrap";
-const MENU_ITEM = "rounded-lg px-2 py-1.5 text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
+const MENU_ITEM = "rounded-lg text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
 
 export function SubsView({
   data,
@@ -93,7 +93,7 @@ export function SubsView({
       <DropdownMenuContent
         align="end"
         sideOffset={6}
-        className="flex w-[220px] flex-col gap-0.5 rounded-[12px] border-[#e4e4e7] p-1.5 shadow-[0_16px_40px_rgba(16,24,40,.16)] data-[state=closed]:pointer-events-none data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
+        className="flex w-[220px] flex-col gap-0.5 rounded-[12px] border-[#e4e4e7] shadow-[0_16px_40px_rgba(16,24,40,.16)] data-[state=closed]:pointer-events-none data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
       >
         <DropdownMenuItem className={MENU_ITEM} onSelect={() => setDialog(x)}>
           Edytuj
@@ -122,7 +122,7 @@ export function SubsView({
         >
           {x.remind ? "Nie pokazuj w kalendarzu" : "Pokazuj w kalendarzu"}
         </DropdownMenuItem>
-        <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
+        <DropdownMenuSeparator className="my-1 bg-[#f0f0f2]" />
         <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => setDeleting(x)}>
           Usuń
         </DropdownMenuItem>
@@ -151,7 +151,7 @@ export function SubsView({
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <PageHeading label="01 · Wydatki · stałe płatności" title="Wydatki" after="subskrypcje" spaceBelow>
           <SubsPanels
             data={data}
@@ -172,10 +172,10 @@ export function SubsView({
           num="02"
           name="Na co idą pieniądze"
           meta="miesięcznie, roczne / 12"
-          className={cn("[animation-delay:80ms]", ENTRANCE, SECTION_LOW_HEADING)}
+          className={cn("[animation-delay:80ms]", ENTRANCE)}
           side={
             filter.kind !== null ? (
-              <Button variant="outline" size="sm" aria-label={`Usuń filtr: ${filter.kind}`} className="gap-1.5 border-black/10 bg-white text-[13px] font-normal hover:bg-[#f6f6f6]" onClick={() => setFilter({ ...filter, kind: null })}>
+              <Button variant="outline" size="sm" aria-label={`Usuń filtr: ${filter.kind}`} className="gap-1.5 border-black/10 bg-white font-normal hover:bg-[#f6f6f6]" onClick={() => setFilter({ ...filter, kind: null })}>
                 <i aria-hidden="true" className="size-2 rounded-[3px]" style={{ background: (SUB_KINDS[filter.kind] ?? SUB_KINDS.Inne).dot }} />
                 {filter.kind}
                 <X aria-hidden="true" className="size-3.5 text-muted-foreground" />
@@ -186,10 +186,10 @@ export function SubsView({
           }
         >
           {split.length === 0 ? (
-            <p className="m-0 px-6 py-4 text-[13px] leading-5 text-muted-foreground">Brak aktywnych subskrypcji z ceną.</p>
+            <p className="m-0 px-7 py-6 text-[13px] leading-5 text-muted-foreground">Brak aktywnych subskrypcji z ceną.</p>
           ) : (
             <>
-              <div role="group" aria-label="Rodzaje: filtr listy" className="mx-6 mt-3 mb-3 flex h-7 gap-0.5">
+              <div role="group" aria-label="Rodzaje: filtr listy" className="mx-7 mt-7 mb-6 flex h-7 gap-0.5">
                 {split.map((r) => {
                   const on = filter.kind === r.kind;
                   const text = `${r.kind} · ${((r.yearly / yearly) * 100).toFixed(1).replace(".", ",")}%`;
@@ -233,7 +233,7 @@ export function SubsView({
                             type="button"
                             aria-pressed={selected}
                             onClick={() => setFilter({ ...filter, kind: selected ? null : r.kind })}
-                            className="inline-flex h-12 w-full cursor-pointer items-center rounded border-0 bg-transparent p-0 pl-3 text-left align-middle text-[#18181b] outline-none hover:text-[#2f5239] hover:underline focus-visible:shadow-focus-inset"
+                            className="inline-flex h-[52px] w-full cursor-pointer items-center rounded border-0 bg-transparent p-0 pl-3 text-left align-middle text-[#18181b] outline-none hover:text-[#2f5239] hover:underline focus-visible:shadow-focus-inset"
                           >
                             <i aria-hidden="true" className="mr-2.5 size-2 flex-none rounded-[2px]" style={{ background: r.color }} />
                             <span className="truncate">{r.kind}</span>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Bed, Calendar, CarFront, ChevronDown, Footprints, Landmark, Pencil, Plane, Plus, Route, TrainFront, Utensils, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -51,9 +51,9 @@ export function rowsText(rows: PlanRow[]): string {
   return [pointCount && plPlural(pointCount, "punkt", "punkty", "punktów"), flightCount && (flightCount === 1 ? "lot" : plPlural(flightCount, "lot", "loty", "lotów"))].filter(Boolean).join(" · ");
 }
 
-const ICON_BUTTON = "grid size-7 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-[#a1a1aa] outline-none group-hover/row:text-[#52525b] hover:bg-[#f4f4f5] focus-visible:text-[#52525b] focus-visible:shadow-focus";
+const ICON_BUTTON = "grid size-9 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-[#a1a1aa] outline-none group-hover/row:text-[#52525b] hover:bg-[#f4f4f5] focus-visible:text-[#52525b] focus-visible:shadow-focus";
 const CALENDAR_BUTTON =
-  "grid size-7 cursor-pointer place-items-center rounded-[4px] border border-[#3f7350] bg-[#3f7350] p-0 text-white outline-none focus-visible:shadow-focus aria-disabled:cursor-not-allowed aria-disabled:border-[#ececef] aria-disabled:bg-[#f6f6f5] aria-disabled:text-[#b4b4b8]";
+  "grid size-9 cursor-pointer place-items-center rounded-[4px] border border-[#3f7350] bg-[#3f7350] p-0 text-white outline-none focus-visible:shadow-focus aria-disabled:cursor-not-allowed aria-disabled:border-[#ececef] aria-disabled:bg-[#f6f6f5] aria-disabled:text-[#b4b4b8]";
 // Next to "Kolacja: Time Out Market" the place "Time Out Market" says nothing new
 const saysPlace = (title: string, place: string) => title.toLowerCase().includes(place.toLowerCase());
 
@@ -62,8 +62,8 @@ export type Adding = { day: number; draft: PointDraft };
 
 const rowClass = (clock: "12" | "24", isOnMap: boolean, isLit: boolean) =>
   cn(
-    "group/row grid h-[46px] items-center gap-3 rounded-[6px] pr-1.5 pl-2.5 transition-colors hover:bg-[#fafaf8]",
-    clock === "12" ? "grid-cols-[136px_22px_minmax(0,1fr)_98px_100px_28px_28px_28px]" : "grid-cols-[96px_22px_minmax(0,1fr)_98px_100px_28px_28px_28px]",
+    "group/row grid h-14 items-center gap-3 rounded-[6px] pr-1.5 pl-2.5 transition-colors hover:bg-[#fafaf8]",
+    clock === "12" ? "grid-cols-[136px_22px_minmax(0,1fr)_98px_100px_36px_36px_36px]" : "grid-cols-[96px_22px_minmax(0,1fr)_98px_100px_36px_36px_36px]",
     isOnMap && "cursor-pointer",
     isOnMap && isLit && "bg-[#f3f6f8] shadow-[inset_3px_0_0_var(--c)] hover:bg-[#f3f6f8]",
   );
@@ -257,15 +257,15 @@ export function DayPlan({
             <i aria-hidden="true" className="size-2.5 rounded-[2px] bg-[#3f7350]" />w Kalendarzu
           </span>
           {shown !== null && (
-            <Button id="dp-all" variant="outline" className="-my-1.5 h-8 border-black/10 bg-white px-3 text-[13px] hover:bg-[#f6f6f6]" onClick={onAllDays}>
+            <Button id="dp-all" variant="outline" className="border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]" onClick={onAllDays}>
               Pokaż wszystkie dni
             </Button>
           )}
         </span>
       }
-      className={cn("scroll-mt-4 [animation-delay:120ms]", SECTION_LOW_HEADING, ENTRANCE)}
+      className={cn("scroll-mt-4 [animation-delay:120ms]", ENTRANCE)}
     >
-      <div className="flex flex-col pt-3 pb-4">
+      <div className="flex flex-col pt-[18px] pb-6">
         {visibleDays.map(({ day, date }, i) => {
           const rows = dayPoints(data, day, timezone);
           const stays = stayRows(data, day);
@@ -274,10 +274,10 @@ export function DayPlan({
           const { km, legs } = dayRoute(data, day);
           const isOpen = adding?.day === day;
           return (
-            <div key={day} role="group" aria-label={`Dzień ${day}, ${dayText(date)}`} className="relative pr-6 pb-1.5 pl-[60px]" style={{ "--c": dayColor(day) } as CSSProperties}>
-              {visibleDays.length > 1 && <i aria-hidden="true" className={cn("absolute left-[35px] w-px bg-black/10", i === 0 ? "top-[22px] bottom-0" : i === visibleDays.length - 1 ? "top-0 h-[22px]" : "inset-y-0")} />}
-              <div className="flex h-11 items-center gap-2.5 whitespace-nowrap">
-                <span aria-hidden="true" className="absolute top-[11px] left-6 grid size-[22px] place-items-center rounded-[4px] bg-[var(--c)] font-mono text-xs font-semibold text-white shadow-[0_0_0_3px_#fff]">
+            <div key={day} role="group" aria-label={`Dzień ${day}, ${dayText(date)}`} className="relative pr-7 pb-3 pl-16" style={{ "--c": dayColor(day) } as CSSProperties}>
+              {visibleDays.length > 1 && <i aria-hidden="true" className={cn("absolute left-[39px] w-px bg-black/10", i === 0 ? "top-7 bottom-0" : i === visibleDays.length - 1 ? "top-0 h-7" : "inset-y-0")} />}
+              <div className="flex h-14 items-center gap-2.5 whitespace-nowrap">
+                <span aria-hidden="true" className="absolute top-[17px] left-7 grid size-[22px] place-items-center rounded-[4px] bg-[var(--c)] font-mono text-xs font-semibold text-white shadow-[0_0_0_3px_#fff]">
                   {day}
                 </span>
                 <b className="text-[15px] font-semibold">{`Dzień ${day}`}</b>
@@ -286,7 +286,7 @@ export function DayPlan({
                   {rows.length ? [rowsText(rows), dayCost ? tripMoney(dayCost, currency) : "bez kosztów", km && `≈ ${kmText(km)}`].filter(Boolean).join(" · ") : stays.length ? "nocleg" : "pusty"}
                 </span>
                 {rows.length > 0 && (
-                  <Button id={`add-${day}`} variant="ghost" aria-label={`Dodaj punkt: Dzień ${day}`} className="h-8 gap-1.5 px-3 text-[13px] has-[>svg]:px-3" onClick={() => openForm(day)}>
+                  <Button id={`add-${day}`} variant="ghost" aria-label={`Dodaj punkt: Dzień ${day}`} className="h-[38px] gap-1.5" onClick={() => openForm(day)}>
                     <Plus aria-hidden="true" className="size-[13px]" />
                     punkt
                   </Button>
@@ -429,13 +429,13 @@ export function DayPlan({
               })}
 
               {!rows.length && !isOpen && (
-                <div className="flex h-12 items-center justify-between gap-3 rounded-[6px] border border-dashed border-black/[.14] pr-2 pl-3.5 text-[13px] text-muted-foreground">
+                <div className="flex h-16 items-center justify-between gap-3 rounded-[6px] border border-dashed border-black/[.14] pr-3 pl-[18px] text-[13px] text-muted-foreground">
                   <span className="truncate">{stays.length ? "Poza noclegiem nic jeszcze nie zaplanowane" : "Pusty dzień · nic jeszcze nie zaplanowane"}</span>
                   <Button
                     id={`add-${day}`}
                     variant="outline"
                     aria-label={`Dodaj plan dnia: Dzień ${day}`}
-                    className="h-[30px] gap-1.5 border-black/10 bg-white px-2.5 text-[13px] text-[#18181b] hover:bg-[#f6f6f6] has-[>svg]:px-3"
+                    className="gap-1.5 border-black/10 bg-white text-[#18181b] hover:bg-[#f6f6f6] has-[>svg]:px-3.5"
                     onClick={() => openForm(day)}
                   >
                     <Plus aria-hidden="true" className="size-[13px]" />
@@ -468,11 +468,11 @@ export function DayPlan({
 function Leg({ leg, title, wide, onTravel }: { leg: RouteLeg; title: string; wide: boolean; onTravel: (t: Travel) => void }) {
   const Icon = TRAVEL_ICON[leg.travel];
   return (
-    <div className={cn("flex h-6 items-center", wide ? "pl-[152px]" : "pl-[112px]")}>
+    <div className={cn("flex h-[34px] items-center", wide ? "pl-[152px]" : "pl-[112px]")}>
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={`Dojazd do: ${title}. ${legText(leg)}. Zmień sposób`}
-          className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-[4px] border-0 bg-transparent px-1.5 font-mono text-xs text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-focus"
+          className="-ml-0.5 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border-0 bg-transparent px-2 font-mono text-xs text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-focus"
         >
           <Icon aria-hidden="true" className="size-3 flex-none" />
           {legText(leg)}
@@ -523,10 +523,10 @@ function AddPoint({ day, draft, onDraft, currency, bed, onAdd, onCancel }: { day
       } else if (e.key === "Escape") onCancel();
     },
   });
-  const FIELD = "h-8 rounded-[6px] border-black/10 px-2.5 text-[13.5px]";
+  const FIELD = "rounded-[6px] border-black/10 px-2.5";
   return (
     <div ref={form} className="scroll-my-20">
-      <div className="mt-1.5 grid grid-cols-[72px_72px_minmax(0,1fr)_96px_auto_auto] items-center gap-2">
+      <div className="mt-3 grid grid-cols-[72px_72px_minmax(0,1fr)_96px_auto_auto] items-center gap-2.5">
         <Input {...fieldProps("start", "godzina")} inputMode="numeric" placeholder="09:30" autoComplete="off" className={cn(FIELD, "font-mono")} />
         <Input {...fieldProps("end", "do godziny")} inputMode="numeric" placeholder="do" autoComplete="off" className={cn(FIELD, "font-mono")} />
         <Input {...fieldProps("title", "nowy punkt planu")} placeholder="Co i gdzie, np. Oceanarium" maxLength={120} autoComplete="off" className={FIELD} />
@@ -534,10 +534,10 @@ function AddPoint({ day, draft, onDraft, currency, bed, onAdd, onCancel }: { day
           <Input {...fieldProps("cost", `koszt w ${currency}`)} inputMode="decimal" placeholder="0" autoComplete="off" className={cn(FIELD, "pr-8")} />
           <i className={SUFFIX}>{currency}</i>
         </span>
-        <Button className="h-[30px] px-2.5 text-[13px] shadow-none" onClick={submit}>
+        <Button className="px-3.5 shadow-none" onClick={submit}>
           Dodaj
         </Button>
-        <Button variant="ghost" className="h-[30px] px-2.5 text-[13px]" onClick={onCancel}>
+        <Button variant="ghost" className="px-3.5" onClick={onCancel}>
           Anuluj
         </Button>
       </div>
@@ -546,7 +546,7 @@ function AddPoint({ day, draft, onDraft, currency, bed, onAdd, onCancel }: { day
           {error.message}
         </p>
       )}
-      <span className="mt-1.5 mb-1 block font-mono text-xs leading-4 text-muted-foreground">{`930 → 09:30 · bez „do” blok w Kalendarzu trwa godzinę${bed ? " · punkt bez adresu stanie przy noclegu" : ""}`}</span>
+      <span className="mt-2.5 mb-2 block font-mono text-xs leading-4 text-muted-foreground">{`930 → 09:30 · bez „do” blok w Kalendarzu trwa godzinę${bed ? " · punkt bez adresu stanie przy noclegu" : ""}`}</span>
     </div>
   );
 }

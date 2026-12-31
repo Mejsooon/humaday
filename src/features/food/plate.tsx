@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Plus, Sparkle, X } from "lucide-react";
 
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatClockTime } from "@/lib/time/timezones";
@@ -13,12 +13,12 @@ import { MealTile, ENTRANCE } from "./food-ui";
 import { amountText, fmt, mac, MACRO_COLORS, portions } from "./format";
 import { entryGrams, entryValue, mealEntries, MEALS, suggestions, type DayTarget, type DayTotals, type Entry, type EntryOp, type FoodData, type FoodIndex, type Meal, type Recipe } from "./model";
 
-const TH = "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6 last:pr-6";
-const TD = "h-12 border-t border-black/[.07] px-3 first:pl-6 last:pr-6";
+const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 text-left font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-7";
+const TD = "h-14 border-t border-black/[.07] px-3 first:pl-7 last:pr-7";
 const NUMBER = "text-right font-mono text-[12.5px] whitespace-nowrap tabular-nums";
-const ADD_BUTTON = "h-7 gap-1 border-black/10 bg-white px-2.5 text-[12.5px] hover:bg-[#f6f6f6] has-[>svg]:px-2.5";
+const ADD_BUTTON = "h-9 gap-1 border-black/10 bg-white text-[13px] hover:bg-[#f6f6f6] has-[>svg]:px-3.5";
 export const LINK = "rounded-sm border-0 bg-transparent p-0 text-[13px] font-medium text-[#3f7350] no-underline underline-offset-2 outline-none hover:text-[#1f3a28] hover:underline focus-visible:shadow-focus";
-export const FOOTER = "m-0 flex items-center gap-1.5 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground";
+export const FOOTER = "m-0 flex items-center gap-1.5 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground";
 
 export function Plate({
   data,
@@ -55,7 +55,7 @@ export function Plate({
             checked={eaten}
             aria-label={label}
             title={label}
-            className="block size-[18px] cursor-pointer bg-white hover:border-[#3f7350] data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] *:data-[slot=checkbox-indicator]:animate-[rh-pop_.3s_ease-out]"
+            className="block size-[22px] cursor-pointer after:-inset-2.5 bg-white hover:border-[#3f7350] data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] *:data-[slot=checkbox-indicator]:animate-[rh-pop_.3s_ease-out]"
             onCheckedChange={() =>
               void save([{ op: "status", id: e.id, status: eaten ? "plan" : "eaten" }], eaten ? `Cofnięto „zjedzone”: ${v.name}` : `„${v.name}” zjedzone · +${fmt(v.kcal)} kcal`)
             }
@@ -87,7 +87,7 @@ export function Plate({
             size="icon-sm"
             aria-label={`Usuń z dziś: ${v.name}`}
             title="Usuń"
-            className="ml-auto flex size-7 rounded-[6px] text-muted-foreground hover:bg-black/[.04] hover:text-[#b42318]"
+            className="ml-auto flex rounded-[6px] text-muted-foreground hover:bg-black/[.04] hover:text-[#b42318]"
             onClick={() => void save([{ op: "remove", id: e.id }], `Usunięto ${genitive}: ${v.name}`)}
           >
             <X aria-hidden="true" className="size-[15px]" />
@@ -114,12 +114,12 @@ export function Plate({
           </span>
         </span>
       }
-      className={cn(SECTION_LOW_HEADING, "[animation-delay:90ms]", ENTRANCE)}
+      className={cn("[animation-delay:90ms]", ENTRANCE)}
     >
       <table className="w-full table-fixed border-collapse text-sm">
         <thead>
           <tr>
-            <th className={cn(TH, "w-[84px]")}>Zjedz</th>
+            <th className={cn(TH, "w-[96px]")}>Zjedz</th>
             <th className={cn(TH, "pl-0")}>Pozycja</th>
             <th className={cn(TH, "w-[170px]")}>Ilość</th>
             <th className={cn(TH, "w-[100px] text-right")}>kcal</th>
@@ -148,7 +148,7 @@ export function Plate({
           return (
             <tbody key={m.key}>
               <tr>
-                <td colSpan={8} className={cn(TD, "h-[49px] bg-[#fafafa] py-1.5", m.key === "br" && "border-t-0")}>
+                <td colSpan={8} className={cn(TD, "h-[60px] bg-[#fafafa] py-1.5", m.key === "br" && "border-t-0")}>
                   <div className="flex min-w-0 items-center gap-3">
                     <MealTile meal={m.key} kind="slot" />
                     <b className="font-semibold">{m.label}</b>
@@ -170,7 +170,7 @@ export function Plate({
               {/* An account without recipes: invite once, at the first empty meal */}
               {isEmpty && (data.recipes.length > 0 || m.key === firstEmpty) && (
                 <tr>
-                  <td colSpan={8} className="border-t border-black/[.07] px-6 pt-3 pb-3.5 text-[13px] leading-5 text-[#52525b]">
+                  <td colSpan={8} className="border-t border-black/[.07] px-7 pt-[18px] pb-[22px] text-[13px] leading-5 text-[#52525b]">
                     {data.recipes.length === 0 ? (
                       <>
                         {"Nie masz jeszcze przepisów. Dodaj pierwszy, a podpowiemy, co pasuje do zostałych kcal. "}
@@ -182,22 +182,22 @@ export function Plate({
                       "Żaden przepis nie mieści się w zostałych kcal. Dodaj produkt."
                     ) : (
                       <>
-                        <div className="mb-2.5 flex items-center gap-2">
+                        <div className="mb-3.5 flex items-center gap-2">
                           <Sparkle aria-hidden="true" className="size-3.5 flex-none text-[#3f7350]" />
                           {`Pasuje do zostałych ${fmt(left)} kcal${missingProtein >= 1 ? ` i dobije białko (brakuje ${fmt(missingProtein)} g)` : ""}`}
                         </div>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-3 gap-3">
                           {suggested.map(({ recipe: r, macro }) => (
                             <button
                               key={r.id}
                               type="button"
                               aria-label={`Wstaw na ${m.acc}: ${r.name}`}
                               onClick={() => onAddRecipe(r, m.key)}
-                              className="flex h-14 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border border-dashed border-black/[.16] bg-white px-2.5 text-left outline-none hover:border-solid hover:border-[#3f7350] hover:bg-[#f6faf7] focus-visible:shadow-focus"
+                              className="flex min-h-[68px] min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-dashed border-black/[.16] bg-white px-4 py-2.5 text-left outline-none hover:border-solid hover:border-[#3f7350] hover:bg-[#f6faf7] focus-visible:shadow-focus"
                             >
                               <MealTile meal={r.meal} />
                               <span className="flex min-w-0 flex-1 flex-col">
-                                <b title={r.name} className="truncate text-sm font-medium text-[#18181b]">
+                                <b title={r.name} className="text-sm font-medium break-words text-[#18181b]">
                                   {r.name}
                                 </b>
                                 <small className="truncate font-mono text-xs text-muted-foreground">{`${fmt(macro.kcal)} kcal · B ${mac(macro.p)} g`}</small>

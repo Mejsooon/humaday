@@ -209,7 +209,7 @@ describe("TimePicker: trigger", () => {
     const button = screen.getByRole("button", { name: "Od" });
     expect(button).toHaveTextContent(/^10:00$/);
     expect(button).toHaveClass(
-      "h-8",
+      "h-10",
       "gap-2",
       "border-field-border",
       "rounded-md",

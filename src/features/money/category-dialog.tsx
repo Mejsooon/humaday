@@ -100,11 +100,11 @@ export function CategoryDialog({
       >
         <div className={cn(FLD, "flex-none")}>
           <span className={LABEL}>Przenieś do</span>
-          <ToggleGroup type="single" aria-label="Przenieś do" value={targetId} onValueChange={(v) => v && setTargetId(v)} spacing={1.5} className="w-full flex-wrap">
+          <ToggleGroup type="single" aria-label="Przenieś do" value={targetId} onValueChange={(v) => v && setTargetId(v)} spacing={2} className="w-full flex-wrap">
             {data.categories
               .filter((c) => c.id !== category.id && isPickable(c))
               .map((c) => (
-                <ToggleGroupItem key={c.id} value={c.id} className={cn(CHIP, "max-w-full gap-1.5 text-sm font-normal")}>
+                <ToggleGroupItem key={c.id} value={c.id} className={cn(CHIP, "max-w-full gap-1.5 px-[13px] text-sm font-normal")}>
                   <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: categoryColor(c.color) }} />
                   <span className="truncate">{c.name}</span>
                 </ToggleGroupItem>
@@ -181,7 +181,7 @@ export function CategoryDialog({
                 value={key}
                 aria-label={`Kolor ${label}${busy ? " (już używany)" : ""}`}
                 className={cn(
-                  "size-[25px] min-w-0 rounded-[6px] p-0 transition-[box-shadow] focus-visible:opacity-100 data-[state=on]:opacity-100 data-[state=on]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b]",
+                  "size-7 min-w-0 rounded-[6px] p-0 transition-[box-shadow] focus-visible:opacity-100 data-[state=on]:opacity-100 data-[state=on]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#18181b]",
                   busy && "opacity-[.32]",
                 )}
                 // The inline color beats the "on" background from ToggleGroup

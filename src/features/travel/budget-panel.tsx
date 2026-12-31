@@ -59,7 +59,7 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
 
   return (
     <>
-      <div id="tp-budget" className="flex max-h-[min(600px,70vh)] flex-col gap-2 overflow-y-auto px-5 pt-4 pb-5">
+      <div id="tp-budget" className="flex max-h-[min(600px,calc(var(--radix-popover-content-available-height)-111px))] flex-col gap-3 overflow-y-auto px-6 pt-[22px] pb-6">
         <span
           role="img"
           aria-label={`Wydane ${money(b.paid)}, zaplanowane ${money(b.planned)} z budżetu ${money(trip.budget)}`}
@@ -74,29 +74,29 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
           ))}
         </span>
         {parts.map((p) => (
-          <div key={p.t} className="grid h-6 grid-cols-[8px_minmax(0,1fr)_auto] items-center gap-2.5 text-[13.5px]">
+          <div key={p.t} className="grid h-[26px] flex-none grid-cols-[8px_minmax(0,1fr)_auto] items-center gap-2.5 text-[13.5px]">
             <i aria-hidden="true" className="size-2 rounded-[2px]" style={{ background: p.c }} />
             <span className="truncate text-[#3f3f46]">{p.t}</span>
             <span className="font-mono text-[13px]">{money(p.v)}</span>
           </div>
         ))}
-        <div className="mt-0.5 flex h-8 items-center justify-between border-t border-black/[.07] text-[13.5px]">
+        <div className="mt-0.5 flex h-11 flex-none items-center justify-between border-t border-black/[.07] text-[13.5px]">
           <span>{b.left >= 0 ? "Wolne, do zaplanowania" : "Ponad budżet"}</span>
           <b className={cn("font-mono text-[13px] font-medium", b.left < 0 ? "text-[#b42318]" : "text-[#2f5239]")}>{money(Math.abs(b.left))}</b>
         </div>
-        <span className="kk-12 mt-1.5">Na co idzie</span>
+        <span className="kk-12 mt-2.5">Na co idzie</span>
         {purposes.map((p) => (
-          <div key={p.t} className="grid h-[26px] flex-none grid-cols-[minmax(0,1fr)_auto_84px] items-center gap-2.5 text-[13.5px]">
+          <div key={p.t} className="grid h-[30px] flex-none grid-cols-[minmax(0,1fr)_auto_84px] items-center gap-2.5 text-[13.5px]">
             <span>{p.t}</span>
             <small className="text-xs text-muted-foreground">{p.due ? `niezapłacone ${money(p.due)}` : p.v ? "zapłacone" : ""}</small>
             <span className="text-right font-mono text-[13px]">{money(p.v)}</span>
           </div>
         ))}
-        <span className="kk-12 mt-1.5">Inne wydatki</span>
+        <span className="kk-12 mt-2.5">Inne wydatki</span>
         {expenses.map((e) => {
           const description = paymentText(e);
           return (
-            <div key={e.id} className="grid h-8 grid-cols-[minmax(0,1fr)_auto_24px] items-center gap-2.5 border-t border-black/[.07] text-[13.5px]">
+            <div key={e.id} className="grid h-11 flex-none grid-cols-[minmax(0,1fr)_auto_36px] items-center gap-2.5 border-t border-black/[.07] text-[13.5px]">
               <span className="truncate" title={`${description} · ${dm(e.date)}`}>
                 {description} <small className="text-xs text-muted-foreground">{dm(e.date)}</small>
               </span>
@@ -110,7 +110,7 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
                   focusAfterDelete(ev.currentTarget, "#tp-budget [data-remove]", "bd-n");
                   void save.deleteExpense(e.id, `Usunięto wydatek „${description}”`);
                 }}
-                className="grid size-6 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#b42318] focus-visible:shadow-focus"
+                className="grid size-9 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#b42318] focus-visible:shadow-focus"
               >
                 <X aria-hidden="true" className="size-3.5" />
               </button>
@@ -119,7 +119,7 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
         })}
         <form
           noValidate
-          className="mt-1 grid grid-cols-[minmax(0,1fr)_84px_auto] gap-1.5"
+          className="mt-1.5 grid grid-cols-[minmax(0,1fr)_84px_auto] gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             void add();
@@ -154,7 +154,7 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
               {page.currency}
             </span>
           </span>
-          <Button type="submit" variant="outline" size="sm" className="h-8 border-black/10 bg-white px-2.5 text-[13px] hover:bg-[#f4f4f5]">
+          <Button type="submit" variant="outline" size="sm" className="border-black/10 bg-white px-3.5 hover:bg-[#f4f4f5]">
             Dodaj
           </Button>
         </form>

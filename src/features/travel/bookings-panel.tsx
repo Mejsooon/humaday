@@ -18,8 +18,8 @@ const KIND_STYLE: Record<BookingKind, [string, string]> = {
   ticket: ["BIL", "bg-[#fff7ed] text-[#c2410c]"],
   other: ["INNE", "bg-[#f4f4f5] text-[#3f3f46]"],
 };
-const TH = "h-10 border-b border-black/[.07] bg-[#fafafa] px-3 font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-5";
-const TD = "border-t border-black/[.07] px-3 py-2.5 align-middle first:pl-5 group-first:border-t-0";
+const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-6";
+const TD = "border-t border-black/[.07] px-3 py-4 align-middle first:pl-6 group-first:border-t-0";
 
 export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pick<TripSideProps, "page" | "save" | "onBooking"> & { onRefund: (bookingId: string) => void; onDelete: (bookingId: string) => void }) {
   const { trip, bookings, payments } = page.data;
@@ -45,7 +45,7 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
 
   return (
     <>
-      <div className="max-h-[min(600px,70vh)] overflow-y-auto">
+      <div className="max-h-[min(600px,calc(var(--radix-popover-content-available-height)-131px))] overflow-y-auto">
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr>
@@ -83,7 +83,7 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
                     <span className={cn("grid h-6 w-9 place-items-center rounded-[4px] font-mono text-xs font-semibold tracking-[.02em]", KIND_STYLE[b.kind][1])}>{KIND_STYLE[b.kind][0]}</span>
                   </td>
                   <td className={TD}>
-                    <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex min-w-0 flex-col gap-1.5">
                       <b className="leading-5 font-medium break-words">{b.title}</b>
                       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                         {b.code && (
@@ -92,7 +92,7 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
                             aria-label={`Kopiuj kod ${b.code}`}
                             title="Kopiuj kod"
                             onClick={() => void copy(b.code)}
-                            className="relative inline-flex h-5 max-w-full flex-none after:absolute after:-inset-1 cursor-pointer items-center gap-1 rounded-[4px] border border-black/10 bg-[#fafafa] px-1.5 font-mono text-xs tracking-[.04em] text-[#18181b] outline-none hover:border-[#3f7350] hover:bg-[#f0f0ee] focus-visible:shadow-focus"
+                            className="relative inline-flex h-[26px] max-w-full flex-none after:absolute after:-inset-1.5 cursor-pointer items-center gap-1 rounded-[4px] border border-black/10 bg-[#fafafa] px-2 font-mono text-xs tracking-[.04em] text-[#18181b] outline-none hover:border-[#3f7350] hover:bg-[#f0f0ee] focus-visible:shadow-focus"
                           >
                             <Copy aria-hidden="true" className="size-[11px] flex-none" />
                             <span className="truncate">{b.code}</span>
@@ -125,7 +125,7 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
                     {/* modal={false}: a modal menu would block clicks in the dialog opened from it */}
                     <DropdownMenu modal={false}>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Akcje: ${b.title}`} className="size-[30px] text-[#18181b]">
+                        <Button variant="ghost" size="icon" aria-label={`Akcje: ${b.title}`} className="text-[#18181b]">
                           <Ellipsis aria-hidden="true" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -147,7 +147,7 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
                             Zapisz zwrot…
                           </DropdownMenuItem>
                         )}
-                        <DropdownMenuSeparator className="-mx-1.5 my-1 bg-[#f0f0f2]" />
+                        <DropdownMenuSeparator className="bg-[#f0f0f2]" />
                         {/* We ask about a fully refunded one too: otherwise the payment and the refund would vanish without a question */}
                         <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => (m.last ? openDialog(() => onDelete(b.id)) : onDelete(b.id))}>
                           Usuń
@@ -171,7 +171,7 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
             </>
           )}
         </span>
-        <HeadingPanelButton variant="outline" className="h-8 gap-1.5 border-black/10 bg-white px-3 text-[13px] hover:bg-[#f4f4f5] has-[>svg]:px-3" onClick={() => onBooking(null)}>
+        <HeadingPanelButton variant="outline" className="gap-1.5 border-black/10 bg-white hover:bg-[#f4f4f5] has-[>svg]:px-3.5" onClick={() => onBooking(null)}>
           <Plus aria-hidden="true" className="size-[13px]" />
           Dodaj rezerwację
         </HeadingPanelButton>

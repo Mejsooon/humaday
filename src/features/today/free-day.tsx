@@ -25,9 +25,9 @@ import { PASTEL } from "./today-stats";
 import type { templateBlocks } from "./flow-model";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
-const BANNER = "mx-6 mb-2 overflow-hidden rounded-lg border px-4 py-3.5";
-const STRIP = "-mx-4 -mt-3.5 mb-3.5";
-const BTN = "h-9 rounded-md px-4";
+const BANNER = "mx-7 mt-1 mb-4 overflow-hidden rounded-lg border p-5";
+const STRIP = "-mx-5 -mt-5 mb-5";
+const BTN = "px-4";
 
 export function EveningBanner({
   clock,
@@ -216,14 +216,14 @@ export function FreeDayBanner({
       </div>
       {suggestions.length > 0 && (
         <>
-          <span className="kk-12 mt-3.5 mb-1.5 block">Podpowiedzi na dziś</span>
+          <span className="kk-12 mt-5 mb-2 block">Podpowiedzi na dziś</span>
           <ul className="m-0 flex list-none flex-col border-t border-black/[.07] p-0">
             {suggestions.map((p) => {
               const on = p.s.key in added;
               return (
                 <li
                   key={p.s.key}
-                  className="grid min-h-11 grid-cols-[8px_minmax(0,180px)_minmax(0,1fr)_auto] items-center gap-3 border-b border-black/[.07] text-sm last:border-b-0"
+                  className="grid min-h-[60px] grid-cols-[8px_minmax(0,180px)_minmax(0,1fr)_auto] items-center gap-3 border-b border-black/[.07] text-sm last:border-b-0"
                 >
                   <i aria-hidden="true" className="size-2 rounded-[3px]" style={{ background: colorOf(p.s.categoryId, p.s.habitId !== null) }} />
                   <b className="truncate font-medium">{p.s.title}</b>
@@ -235,7 +235,7 @@ export function FreeDayBanner({
                     size="sm"
                     aria-pressed={on}
                     disabled={busyKey === p.s.key}
-                    className="h-8 px-3 aria-pressed:border-[rgba(63,115,80,.35)] aria-pressed:bg-[rgba(63,115,80,.08)] aria-pressed:text-[#2f5239]"
+                    className="aria-pressed:border-[rgba(63,115,80,.35)] aria-pressed:bg-[rgba(63,115,80,.08)] aria-pressed:text-[#2f5239]"
                     onClick={() => void (on ? undo(p.s.key, p.s.title) : moveToToday(p))}
                   >
                     {on ? "Dodane" : "Na dziś"}

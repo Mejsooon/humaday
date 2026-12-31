@@ -35,13 +35,14 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { useAiBridge } from "@/features/desktop-ai/screens/use-ai-bridge";
 import { AccountPopover, type SidebarUser } from "./account-popover";
 import type { SidebarData } from "./load-sidebar";
-import { CHAT_ITEM, NAV_MODULES } from "./nav-items";
+import { CHAT_ITEM, NAV_MODULES, PROGRAM_CHAT_ITEM } from "./nav-items";
 import { SECTIONS_COOKIE, SectionList, SectionToggle } from "./sidebar-section";
 
 const ITEM =
-  "relative flex h-8 items-center gap-2.5 rounded-[6px] px-2 text-sm font-medium no-underline transition-colors outline-none focus-visible:shadow-focus focus-visible:ring-0";
+  "relative flex h-9 items-center gap-2.5 rounded-[6px] px-2 text-sm font-medium no-underline transition-colors outline-none focus-visible:shadow-focus focus-visible:ring-0";
 // overflow-visible: SidebarMenuButton has overflow-hidden, which clipped the line that sticks out of the item
 const ACTIVE_BACKGROUND =
   "overflow-visible bg-black/5 hover:bg-black/5 active:bg-black/5 before:absolute before:top-[7px] before:bottom-[7px] before:-left-2 before:w-[3px] before:rounded-r-[2px] before:bg-[#3f7350] before:content-['']";
@@ -77,6 +78,7 @@ export function AppSidebar({
   closedSections = NO_CLOSED,
   modules = MODULE_KEYS,
   assistant = false,
+  desktopAi = false,
 }: {
   user: SidebarUser;
   pages?: PageSummary[];
@@ -91,9 +93,12 @@ export function AppSidebar({
   modules?: AccountModule[];
   // The account may use the assistant
   assistant?: boolean;
+  // The account may use its own AI, and the server sees the desktop app that can ask it
+  desktopAi?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const canAskAi = useAiBridge() !== null;
   const [closed, setClosed] = React.useState(closedSections);
   function toggleSection(section: "moduly" | "strony") {
     const next = closed.includes(section) ? closed.filter((k) => k !== section) : [...closed, section];
@@ -268,7 +273,7 @@ export function AppSidebar({
     return `${Math.min(due, Math.max(0, done + unsaved))}/${due}`;
   };
   const moneyIndex = NAV_MODULES.findIndex((m) => m.key === "pieniadze");
-  const topModules = [...NAV_MODULES.slice(0, moneyIndex), ...(assistant ? [CHAT_ITEM] : [])];
+  const topModules = [...NAV_MODULES.slice(0, moneyIndex), ...(assistant ? [CHAT_ITEM] : []), ...(canAskAi && desktopAi ? [PROGRAM_CHAT_ITEM] : [])];
   const onAccount = (key: string) => !(MODULE_KEYS as string[]).includes(key) || (modules as string[]).includes(key);
   const accountModules = NAV_MODULES.slice(moneyIndex).filter((m) => onAccount(m.key));
 
@@ -404,7 +409,7 @@ export function AppSidebar({
         }}
       >
         {editedId === page.id ? (
-          <div className="flex h-8 items-center">
+          <div className="flex h-9 items-center">
             <input
               autoFocus
               aria-label="Nazwa strony"
@@ -425,7 +430,7 @@ export function AppSidebar({
                 }
               }}
               onBlur={() => saveName(page)}
-              className={cn(FIELD, "border-ring shadow-halo")}
+              className={cn(FIELD, "h-9 border-ring shadow-halo")}
             />
           </div>
         ) : (
@@ -444,7 +449,7 @@ export function AppSidebar({
           </SidebarMenuButton>
         )}
         {editedId !== page.id && (
-          <div className="absolute top-1 right-1">
+          <div className="absolute top-1.5 right-1">
             <PageMenu
               page={page}
               pages={pageList}
@@ -505,7 +510,7 @@ export function AppSidebar({
           <button
             type="button"
             onClick={() => openSearch()}
-            className="mt-2 mb-2.5 flex h-[34px] flex-none cursor-pointer items-center gap-2 rounded-[8px] border border-[#ececef] bg-white px-2.5 text-left text-sm text-muted-foreground outline-none hover:bg-[#f4f4f5] focus-visible:shadow-focus"
+            className="mt-2.5 mb-3 flex h-[38px] flex-none cursor-pointer items-center gap-2 rounded-[8px] border border-[#ececef] bg-white px-2.5 text-left text-sm text-muted-foreground outline-none hover:bg-[#f4f4f5] focus-visible:shadow-focus"
           >
             <Search size={16} aria-hidden="true" />
             <span className="flex-1">Szukaj</span>
@@ -537,7 +542,7 @@ export function AppSidebar({
 
           {habits !== null && (
           <SidebarGroup className="gap-[3px] p-0">
-            <SidebarGroupLabel className={cn(GROUP_LABEL, GROUP_RESET, "pt-4 pr-1 pb-1 pl-2")}>
+            <SidebarGroupLabel className={cn(GROUP_LABEL, GROUP_RESET, "pt-5 pr-1 pb-1 pl-2")}>
               Przypięte nawyki
               <span className={cn(COUNT, "mr-1")}>{`${doneCount}/${scheduled.length}`}</span>
               {habitList.length > 0 && (
@@ -554,7 +559,7 @@ export function AppSidebar({
                       <Plus size={14} aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="max-h-72 w-56 rounded-[8px] p-1">
+                  <DropdownMenuContent align="end" className="max-h-72 w-60 rounded-[8px]">
                     {/* preventDefault keeps the list open */}
                     {habitList.map((h) => (
                       <DropdownMenuCheckboxItem
@@ -564,7 +569,7 @@ export function AppSidebar({
                           e.preventDefault();
                           pin(h, !isPinned(h));
                         }}
-                        className="h-8 justify-between rounded-[4px] pl-2 text-[13px] [&>span:first-child]:hidden"
+                        className="justify-between rounded-[4px] pl-2.5 text-[13px] [&>span:first-child]:hidden"
                       >
                         <span className="min-w-0 truncate">{h.name}</span>
                         <Check size={14} aria-hidden="true" className={cn("flex-none text-[#3f7350]", !isPinned(h) && "invisible")} />
@@ -587,7 +592,7 @@ export function AppSidebar({
               )}
               {habitRows.map((h) => (
                 <SidebarMenuItem key={h.id}>
-                  <div className="flex h-[30px] items-center gap-2 rounded-[8px] pr-2 pl-3 text-[13px] text-[#3f3f46] hover:bg-[#f4f4f5]">
+                  <div className="flex h-9 items-center gap-2 rounded-[8px] pr-2 pl-3 text-[13px] text-[#3f3f46] hover:bg-[#f4f4f5]">
                     <Checkbox
                       aria-label={`Odhacz: ${h.name}`}
                       checked={isDone(h)}
@@ -595,7 +600,7 @@ export function AppSidebar({
                       title={!h.scheduledToday ? "Dziś nie wypada" : isDone(h) ? "Zrobione dziś" : "Do zrobienia dziś"}
                       onCheckedChange={(v) => void check(h, v === true)}
                       className={cn(
-                        "size-4 flex-none data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] data-[state=checked]:text-white",
+                        "size-4 flex-none after:-inset-2.5 data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] data-[state=checked]:text-white",
                         !h.scheduledToday && "border-dashed",
                       )}
                     />
@@ -626,7 +631,7 @@ export function AppSidebar({
           >
             {(favorites.length > 0 || draggedId !== null) && (
               <SidebarGroup className="gap-0.5 p-0">
-                <SidebarGroupLabel {...endTarget(true)} className={cn(GROUP_LABEL, GROUP_RESET, "px-2 pt-4 pb-1")}>
+                <SidebarGroupLabel {...endTarget(true)} className={cn(GROUP_LABEL, GROUP_RESET, "px-2 pt-5 pb-1")}>
                   Ulubione
                 </SidebarGroupLabel>
                 <SidebarMenu className="gap-0.5">{favorites.map(row)}</SidebarMenu>
@@ -648,7 +653,7 @@ export function AppSidebar({
             )}
 
             <SidebarGroup className="gap-0.5 p-0">
-              <SidebarGroupLabel className={cn(GROUP_LABEL, GROUP_RESET, "justify-between pt-4 pr-1 pb-1 pl-2")}>
+              <SidebarGroupLabel className={cn(GROUP_LABEL, GROUP_RESET, "justify-between pt-5 pr-1 pb-1 pl-2")}>
                 <SectionToggle id="sidebar-modules" open={!closed.includes("moduly")} onToggle={() => toggleSection("moduly")}>
                   Moduły
                 </SectionToggle>
@@ -680,7 +685,7 @@ export function AppSidebar({
                           </Link>
                         </SidebarMenuButton>
                         {removableKey && (
-                          <div className="absolute top-1 right-1">
+                          <div className="absolute top-1.5 right-1">
                             <ModuleMenu
                               moduleKey={removableKey}
                               label={m.label}
@@ -700,7 +705,7 @@ export function AppSidebar({
             <SidebarGroup className="gap-0.5 p-0">
               <SidebarGroupLabel
                 {...endTarget(false)}
-                className={cn(GROUP_RESET, "justify-between pt-4 pr-1 pb-1 pl-2")}
+                className={cn(GROUP_RESET, "justify-between pt-5 pr-1 pb-1 pl-2")}
               >
                 <SectionToggle id="sidebar-pages" open={!closed.includes("strony")} onToggle={() => toggleSection("strony")}>
                   Strony

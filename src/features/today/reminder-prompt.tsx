@@ -36,7 +36,7 @@ export function ReminderPrompt({ title }: { title: string }) {
   if (postponed || status !== "off") return null;
 
   return (
-    <div role="group" aria-label="Przypomnienia" className="mx-6 mt-3 mb-3.5 flex items-center gap-2 rounded-[8px] bg-[#eef4ef] py-3 pr-3.5 pl-4">
+    <div role="group" aria-label="Przypomnienia" className="mx-7 mt-3 mb-4 flex items-center gap-2 rounded-[8px] bg-[#eef4ef] py-3 pr-3 pl-[18px]">
       <span className="min-w-0 flex-1">
         <b className="block font-medium text-[#1d3527]">Przypomnieć 5 minut przed „{title}”?</b>
         <small role={error ? "alert" : undefined} className={error ? "text-[13px] text-[#b42318]" : "text-[13px] text-[#52525b]"}>
@@ -45,7 +45,6 @@ export function ReminderPrompt({ title }: { title: string }) {
       </span>
       <Button
         size="sm"
-        className="h-8 px-3"
         disabled={busy}
         onClick={() => {
           setAsked(true);
@@ -57,7 +56,6 @@ export function ReminderPrompt({ title }: { title: string }) {
       <Button
         variant="ghost"
         size="sm"
-        className="h-8 px-3"
         onClick={() => {
           setPostponed(true);
           try {

@@ -28,7 +28,7 @@ const TEMPLATE_OPTIONS = [...(Object.keys(TEMPLATES) as Template[]).map((t) => (
 // For a sentence: "sob. 24.04"
 const DAY_SHORT = { ...WEEKDAYS_SHORT, 6: "sob", 7: "nd" } as Record<number, string>;
 const dm = (d: IsoDate) => `${d.slice(8)}.${d.slice(5, 7)}`;
-const SQUARE_BUTTON = "size-9 rounded-[6px] border-black/10 bg-white";
+const SQUARE_BUTTON = "size-10 rounded-[6px] border-black/10 bg-white";
 
 export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: () => void }) {
   const router = useRouter();
@@ -191,7 +191,7 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
       >
         {step === 1 && (
           <>
-            <div className="grid grid-cols-2 items-start gap-3">
+            <div className="grid grid-cols-2 items-start gap-4">
               <div className={FLD}>
                 <label htmlFor="nw-destination" className={LBL}>
                   Dokąd
@@ -222,7 +222,7 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
             </div>
 
             <div className={FLD}>
-              <div className="grid grid-cols-2 items-start gap-3">
+              <div className="grid grid-cols-2 items-start gap-4">
                 <div className={FLD}>
                   <span className={LBL}>Wyjazd</span>
                   <DateField {...dateFieldProps} label="Data wyjazdu" value={start} onChange={setStart} invalid={tried && start === null} describedBy={tried && dateError ? "nw-dates-error" : undefined} />
@@ -251,10 +251,10 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
         )}
         {step === 2 && (
           <>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4">
               <div className={FLD}>
                 <span className={LBL}>Osoby</span>
-                <span role="group" aria-label="Liczba osób" className="inline-flex items-center gap-1.5">
+                <span role="group" aria-label="Liczba osób" className="inline-flex items-center gap-2">
                   <Button variant="outline" aria-label="Mniej osób" disabled={people <= 1} className={SQUARE_BUTTON} onClick={() => setPeople(people - 1)}>
                     <Minus aria-hidden="true" className="size-3.5" />
                   </Button>
@@ -323,7 +323,7 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
 
             {dayAfter &&
               preview?.oneOff.map((b) => (
-                <div key={b.id} className="flex flex-col gap-2 rounded-[8px] border border-[rgba(208,138,42,.35)] bg-[rgba(208,138,42,.06)] p-3 leading-5">
+                <div key={b.id} className="flex flex-col gap-2.5 rounded-[8px] border border-[rgba(208,138,42,.35)] bg-[rgba(208,138,42,.06)] p-4 leading-5">
                   <span>
                     <b className="font-medium">{`${b.title}, ${DAY_SHORT[weekdayOf(b.date)]}. ${dm(b.date)} o ${timeText(b.startMin, data.clock)}`}</b>
                     {" wypada w czasie wyjazdu. To blok jednorazowy."}
@@ -333,7 +333,7 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
                     aria-label={`Co z blokiem ${b.title}`}
                     value={oneOffActions[b.id] ?? "keep"}
                     onValueChange={(v) => v && setOneOffActions({ ...oneOffActions, [b.id]: v })}
-                    spacing={1.5}
+                    spacing={2}
                     className="flex-wrap"
                   >
                     {[
@@ -349,7 +349,7 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
                 </div>
               ))}
 
-            <p aria-live="polite" className="m-0 rounded-[8px] border border-black/[.07] bg-[#fafaf8] px-3.5 py-3 text-xs leading-5 text-muted-foreground">
+            <p aria-live="polite" className="m-0 rounded-[8px] border border-black/[.07] bg-[#fafaf8] p-4 text-xs leading-5 text-muted-foreground">
               {mapNote}
             </p>
           </>

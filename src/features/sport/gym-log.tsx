@@ -372,10 +372,10 @@ export function GymLog({
   }
 
   const scheduleField = (label: string, hint: string, value: string, invalid: boolean, onPick: (v: string) => void) => (
-    <label className="flex w-[120px] flex-none flex-col gap-1.5">
+    <label className="flex w-[132px] flex-none flex-col gap-2">
       <span className={cn(LBL, "leading-[14px]")}>{label}</span>
       <Input
-        className={cn(INPUT, "h-8 text-[13px] md:text-[13px]")}
+        className={INPUT}
         autoComplete="off"
         placeholder={hint}
         value={value}
@@ -417,7 +417,7 @@ export function GymLog({
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-5 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <div className="pb-4">
           <PageHeading
             label={`01 · Sport · trening siłowy · ${editing ? "edycja" : "wpis"}`}
@@ -441,7 +441,7 @@ export function GymLog({
                 )
               }
               ask={{ detail: `${thisLabel} ${formatVolume(volume)} kg${last ? `, ostatnio ${formatVolume(last.kg)} kg` : ""}` }}
-              className="w-[400px]"
+              className="w-[440px] [&>div:first-child]:px-5"
             >
               {last && (
                 <>
@@ -503,8 +503,8 @@ export function GymLog({
         </div>
 
         {/* A value typed while saving or changing the template would be lost, so the fields are locked then */}
-        <fieldset disabled={busy} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-          <section aria-label="Dane treningu" className={cn(CARD, "flex flex-wrap items-end gap-4 px-6 py-4 [animation-delay:40ms]", ENTRANCE)}>
+        <fieldset disabled={busy} className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0">
+          <section aria-label="Dane treningu" className={cn(CARD, "flex flex-wrap items-end gap-5 px-7 py-5 [animation-delay:40ms]", ENTRANCE)}>
             <span className="kk-12 mr-1 self-center">
               :: <b>Dane treningu</b>
             </span>
@@ -525,7 +525,7 @@ export function GymLog({
               </span>
               <b className="text-sm leading-5 font-semibold">Pusty trening</b>
               <span className="text-[13px] leading-[18px] text-[#52525b]">Dodaj pierwsze ćwiczenie, żeby zacząć zapisywać serie.</span>
-              <Button className="h-8 px-3 text-[13.5px]" onClick={() => setDialog("add")}>
+              <Button onClick={() => setDialog("add")}>
                 Dodaj ćwiczenie
               </Button>
             </section>
@@ -552,7 +552,7 @@ export function GymLog({
             <button
               type="button"
               onClick={() => setDialog("add")}
-              className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[12px] border-[1.5px] border-dashed border-black/10 bg-white text-sm font-medium text-[#52525b] outline-none hover:border-[#3f7350] hover:bg-[#f6faf7] hover:text-[#2f5239] focus-visible:shadow-focus"
+              className="flex h-14 cursor-pointer items-center justify-center gap-2 rounded-[12px] border-[1.5px] border-dashed border-black/10 bg-white text-sm font-medium text-[#52525b] outline-none hover:border-[#3f7350] hover:bg-[#f6faf7] hover:text-[#2f5239] focus-visible:shadow-focus"
             >
               <Plus aria-hidden="true" className="size-4" />
               Dodaj ćwiczenie

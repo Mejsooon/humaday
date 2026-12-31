@@ -35,3 +35,5 @@ export const NAV_MODULES: {
 
 // Outside NAV_MODULES, because only some accounts have the assistant
 export const CHAT_ITEM = { key: "rozmowy", label: "Rozmowy", href: "/rozmowy", icon: MessageCircle };
+// Only in the desktop app that can ask the AI of the person
+export const PROGRAM_CHAT_ITEM = { key: "asystent", label: "Asystent", href: "/asystent", icon: MessageCircle };

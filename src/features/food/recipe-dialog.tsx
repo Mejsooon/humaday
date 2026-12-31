@@ -22,7 +22,7 @@ import { NUMBER, MacroBar, RecipeName, ingredients as ingredientsLabel } from ".
 import { LiveMacro, MacroName, MealSeg, PortionStepper } from "./to-today-dialog";
 
 type Ingredient = { product: Product; amount: Amount };
-const ROW = "grid grid-cols-[minmax(0,1fr)_212px_48px_132px_28px] items-center gap-2.5 border-t border-black/[.07] pr-2 pl-3 first:border-t-0";
+const ROW = "grid grid-cols-[minmax(0,1fr)_216px_48px_132px_36px] items-center gap-2.5 border-t border-black/[.07] pr-2.5 pl-4 first:border-t-0";
 const DOT = "size-2 flex-none rounded-[2px]";
 
 export function RecipeDialog({
@@ -139,7 +139,7 @@ export function RecipeDialog({
 
   const whatFields = (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)_110px_auto] items-start gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_110px_auto] items-start gap-4">
         <label className={FLD}>
           <span className={LABEL}>Nazwa</span>
           <Input
@@ -190,7 +190,7 @@ export function RecipeDialog({
 
       <div className={FLD}>
         <span className={LABEL}>Posiłek</span>
-        <MealSeg label="Posiłek" value={meal} onChange={setMeal} item="px-[11px]" />
+        <MealSeg label="Posiłek" value={meal} onChange={setMeal} />
       </div>
     </>
   );
@@ -199,7 +199,7 @@ export function RecipeDialog({
       <div className={FLD}>
         <span className={LABEL}>{`Składniki · ${ingredientsLabel(ingredients.length)} · z bazy produktów`}</span>
         <div className="relative">
-          <label className="flex h-9 items-center gap-1.5 rounded-[6px] border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
+          <label className="flex h-10 items-center gap-1.5 rounded-[6px] border border-black/10 bg-white px-2.5 text-muted-foreground shadow-xs focus-within:border-[#3f7350] focus-within:shadow-[0_0_0_3px_rgba(63,115,80,.15)]">
             <Search aria-hidden="true" className="size-3.5 flex-none" />
             <input
               id="rd-search"
@@ -240,7 +240,7 @@ export function RecipeDialog({
               aria-label="Produkty z bazy"
               // Focus stays in the field, so a click does not close the list before the choice
               onMouseDown={(e) => e.preventDefault()}
-              className="absolute inset-x-0 top-[calc(100%+4px)] z-10 flex flex-col gap-px rounded-[8px] border border-black/[.07] bg-white p-1 shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]"
+              className="absolute inset-x-0 top-[calc(100%+4px)] z-10 flex flex-col gap-px rounded-[8px] border border-black/[.07] bg-white p-1.5 shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]"
             >
               {options.map((p, i) => (
                 <div
@@ -250,7 +250,7 @@ export function RecipeDialog({
                   aria-selected={i === list.active}
                   onMouseMove={() => i !== list.active && setList({ open: true, active: i })}
                   onClick={() => pick(i)}
-                  className="grid h-[34px] cursor-pointer grid-cols-[8px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[6px] px-2.5 text-[13.5px] aria-selected:bg-black/[.04]"
+                  className="grid h-[42px] cursor-pointer grid-cols-[8px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[6px] px-3 text-[13.5px] aria-selected:bg-black/[.04]"
                 >
                   <i aria-hidden="true" className={DOT} style={{ background: dominant(p.per100).color }} />
                   <span className="truncate">{p.name}</span>
@@ -263,7 +263,7 @@ export function RecipeDialog({
                 aria-selected={list.active === options.length}
                 onMouseMove={() => list.active !== options.length && setList({ open: true, active: options.length })}
                 onClick={() => pick(options.length)}
-                className="grid h-[34px] cursor-pointer grid-cols-[16px_minmax(0,1fr)] items-center gap-2.5 rounded-[6px] px-2.5 text-[13.5px] font-medium text-[#2f5239] aria-selected:bg-black/[.04]"
+                className="grid h-[42px] cursor-pointer grid-cols-[16px_minmax(0,1fr)] items-center gap-2.5 rounded-[6px] px-3 text-[13.5px] font-medium text-[#2f5239] aria-selected:bg-black/[.04]"
               >
                 <Plus aria-hidden="true" className="size-3.5" />
                 <span className="truncate">{options.length ? `Nie ma na liście? Nowy produkt „${search.trim()}”` : `Brak w bazie — dodaj produkt „${search.trim()}”`}</span>
@@ -273,7 +273,7 @@ export function RecipeDialog({
         </div>
 
         <ul id="rd-ingredients" aria-label="Składniki przepisu" className={cn("m-0 list-none rounded-[8px] border border-black/[.07] p-0", ingredientsError && "border-[#d92d20]")}>
-          <li aria-hidden="true" className={cn(ROW, "h-[30px] rounded-t-[8px] bg-[#fafafa] font-mono text-xs tracking-[.07em] text-muted-foreground uppercase [&>span+span]:text-right")}>
+          <li aria-hidden="true" className={cn(ROW, "h-10 rounded-t-[8px] bg-[#fafafa] font-mono text-xs tracking-[.07em] text-muted-foreground uppercase [&>span+span]:text-right")}>
             <span>produkt</span>
             <span>ilość</span>
             <span>kcal</span>
@@ -284,7 +284,7 @@ export function RecipeDialog({
             const macro = grams === null ? null : times(p.per100, grams / 100);
             const measure = amount.inMeasure && grams !== null ? `${dec(grams, 2)} ${p.unit}` : measureHint(p);
             return (
-              <li key={p.id} className={cn(ROW, "h-12")}>
+              <li key={p.id} className={cn(ROW, "h-[60px]")}>
                 <span className="flex min-w-0 items-center gap-2 text-[13.5px]">
                   <i aria-hidden="true" className={DOT} style={{ background: dominant(p.per100).color }} />
                   <span className="flex min-w-0 flex-col">
@@ -300,7 +300,7 @@ export function RecipeDialog({
                 <button
                   type="button"
                   aria-label={`Usuń składnik: ${p.name}`}
-                  className="grid size-7 cursor-pointer place-items-center rounded-[6px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#b42318] focus-visible:shadow-focus"
+                  className="grid size-9 cursor-pointer place-items-center rounded-[6px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#b42318] focus-visible:shadow-focus"
                   onClick={() => {
                     setIngredients(ingredients.filter((_, j) => j !== i));
                     document.getElementById("rd-search")?.focus();
@@ -312,7 +312,7 @@ export function RecipeDialog({
             );
           })}
           {rows.length === 0 && (
-            <li className="flex h-[52px] items-center border-t border-black/[.07] px-3 text-[13px] text-[#52525b]">Brak składników. Wyszukaj produkt powyżej — dodamy go z 1 miarą albo 100 g.</li>
+            <li className="flex min-h-[60px] items-center border-t border-black/[.07] px-4 py-2.5 text-[13px] text-[#52525b]">Brak składników. Wyszukaj produkt powyżej — dodamy go z 1 miarą albo 100 g.</li>
           )}
         </ul>
         {ingredientsError && (
@@ -323,7 +323,7 @@ export function RecipeDialog({
       </div>
 
       <LiveMacro m={rows.length ? m : null} kcalLabel="kcal · porcja">
-        <span className="flex min-w-0 flex-col gap-[3px] border-l border-black/[.07] px-3 py-2.5">
+        <span className="flex min-w-0 flex-col gap-1.5 border-l border-black/[.07] px-3 py-3.5">
           <MacroName color={null}>{`proporcje · ${fmt(m.grams * servings)} g razem`}</MacroName>
           <span className="mt-1.5 block">
             <MacroBar m={m} />
@@ -343,13 +343,13 @@ export function RecipeDialog({
           rows={3}
           value={stepsText}
           onChange={(e) => setStepsText(e.target.value)}
-          className="min-h-[78px] resize-y rounded-[6px] border-black/10 px-2.5 py-2 text-sm leading-5"
+          className="min-h-[110px] resize-y rounded-[6px] border-black/10 px-3.5 py-3 text-sm leading-5"
         />
       </label>
 
       <div className={FLD}>
         <span className={LABEL}>Podgląd wiersza w tabeli</span>
-        <div className="grid h-[54px] grid-cols-[minmax(0,1fr)_60px_44px_44px_44px_58px_62px] items-center gap-x-1 rounded-[8px] border border-dashed border-black/10 pr-3 pl-6">
+        <div className="grid h-[68px] grid-cols-[minmax(0,1fr)_60px_44px_44px_44px_58px_62px] items-center gap-x-1 rounded-[8px] border border-dashed border-black/10 pr-3 pl-7">
           <RecipeName name={title || "Nowy przepis"} meal={meal} items={ingredients.length} />
           <span className={cn(NUMBER, "font-medium text-[#18181b]")}>{rows.length ? fmt(m.kcal) : "—"}</span>
           <span className={NUMBER}>{fmt(m.p)}</span>
@@ -387,13 +387,13 @@ export function RecipeDialog({
           onEscapeKeyDown={escape}
           className={cn("w-[min(680px,calc(100vw-32px))]", hideUnderProduct)}
           actions={
-            <Button className="px-4" disabled={pending} onClick={() => (step < 3 ? next() : void save())}>
+            <Button disabled={pending} onClick={() => (step < 3 ? next() : void save())}>
               {step < 3 ? "Dalej" : "Zapisz przepis"}
             </Button>
           }
         >
           <div
-            className="flex flex-col gap-3.5"
+            className="flex flex-col gap-[18px]"
             onKeyDown={(e) => {
               // Enter in a field goes on, except in the search, where it picks a product
               if (step === 3 || e.key !== "Enter" || !(e.target instanceof HTMLInputElement) || e.target.id === "rd-search") return;
@@ -409,7 +409,7 @@ export function RecipeDialog({
           kk=":: przepisy · edycja"
           title="Edytuj przepis"
           description="Wybierz składniki z bazy i wpisz ilość. Kcal i makro policzymy sami."
-          className={cn("w-[min(760px,calc(100vw-32px))]", hideUnderProduct)}
+          className={cn("w-[min(800px,calc(100vw-32px))]", hideUnderProduct)}
           pending={pending}
           onClose={onClose}
           onEscapeKeyDown={escape}

@@ -21,8 +21,8 @@ import { ShoppingList } from "./shopping-list";
 import { useFoodSave } from "./use-food-save";
 import { WeekMacro } from "./week-macro";
 
-const ARROW = "grid h-[30px] w-8 cursor-pointer place-items-center border-0 bg-transparent p-0 text-[#52525b] outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-[inset_0_0_0_2px_#18181b] aria-disabled:cursor-not-allowed aria-disabled:opacity-35";
-const BUTTON = "border-black/10 bg-white text-[13.5px] hover:bg-[#f6f6f6]";
+const ARROW = "grid size-[38px] cursor-pointer place-items-center border-0 bg-transparent p-0 text-[#52525b] outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-[inset_0_0_0_2px_#18181b] aria-disabled:cursor-not-allowed aria-disabled:opacity-35";
+const BUTTON = "border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]";
 const LEGEND = [
   ["w normie ±10%", TONES.ok[0]],
   ["poniżej", TONES.lo[0]],
@@ -75,7 +75,7 @@ export function PlanView({ data: serverData }: { data: FoodData }) {
           title={<b>Makro tygodnia</b>}
           side={<span className="kk-12">{`średnio z ${plPlural(avg.days, "dnia", "dni", "dni")}`}</span>}
           ask={{ detail: macroRows(avg).map((m) => `${m.label} ${m.value}${m.goal === null ? ` ${m.unit}` : ` z ${m.goal} ${m.unit}`}`).join(", ") }}
-          className="w-[420px]"
+          className="w-[460px]"
         >
           <WeekMacro data={data} days={days} />
         </HeadingPanel>
@@ -92,13 +92,13 @@ export function PlanView({ data: serverData }: { data: FoodData }) {
       </div>
 
       <section aria-labelledby="wk-t" aria-busy={loading} className={cn(PANEL, "[animation-delay:60ms]", ENTRANCE)}>
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-black/[.07] px-6 py-2.5">
+        <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-3 border-b border-black/[.07] px-7 py-[9px]">
           <div className="flex min-w-0 items-center gap-3">
             <h2 id="wk-t" className="kk-13 m-0 font-normal whitespace-nowrap">
               {":: 02 · "}
               <b>Tydzień</b>
             </h2>
-            <span className="inline-flex h-8 items-center overflow-hidden rounded-[6px] border border-black/10 bg-white">
+            <span className="inline-flex h-10 items-center overflow-hidden rounded-[6px] border border-black/10 bg-white">
               <button type="button" aria-label="Poprzedni tydzień" className={ARROW} onClick={() => goToWeek(shownWeek - 1)}>
                 <ChevronLeft aria-hidden="true" className="size-[15px]" />
               </button>
@@ -115,7 +115,7 @@ export function PlanView({ data: serverData }: { data: FoodData }) {
               </Button>
             )}
             {gaps.meals > 0 && !isEmpty && (
-              <Button variant="ghost" size="sm" title={`Wypełni tylko puste posiłki: ${gaps.meals}`} className="text-[13.5px]" onClick={copyPrevious}>
+              <Button variant="ghost" size="sm" title={`Wypełni tylko puste posiłki: ${gaps.meals}`} className="px-3.5" onClick={copyPrevious}>
                 Uzupełnij z poprzedniego
               </Button>
             )}
@@ -132,7 +132,7 @@ export function PlanView({ data: serverData }: { data: FoodData }) {
 
         <div className={cn("transition-opacity", loading && "opacity-60")}>
           {isEmpty && (
-            <div className="flex items-center justify-between gap-4 border-b border-black/[.07] bg-[#f6faf7] px-6 py-4">
+            <div className="flex items-center justify-between gap-4 border-b border-black/[.07] bg-[#f6faf7] px-7 py-5">
               <div className="flex flex-col gap-0.5">
                 <b className="text-[15px] font-medium">{data.week < 0 ? "W tym tygodniu nie było planu" : `Tydzień ${range} jest pusty`}</b>
                 <span className="text-[13px] leading-[18px] text-[#52525b]">
@@ -148,7 +148,7 @@ export function PlanView({ data: serverData }: { data: FoodData }) {
           )}
           <PlanGrid data={data} index={index} library={library} days={days} onSave={(ops, text) => void save(ops, text)} />
         </div>
-        <p className="m-0 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground">
+        <p className="m-0 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground">
           {"przeciągnij kartę na inny dzień albo użyj „…” · miniony dzień poprawisz przez 7 dni · trening dokłada kcal ponad spoczynek · "}
           <Link href="/sport" className="text-inherit underline">
             z Sportu

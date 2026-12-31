@@ -62,7 +62,7 @@ export function HabitRemindersCard({
       description={disabled ? "Włącz „Przypomnienia nawyków” w Rodzajach, żeby ustawić godziny." : "Każdy nawyk może mieć własną godzinę albo nie przypominać wcale."}
     >
       {habits.length === 0 ? (
-        <p className="m-0 border-t border-black/[.07] px-6 py-4 text-[13px] text-muted-foreground">
+        <p className="m-0 border-t border-black/[.07] px-7 py-5 text-[13px] text-muted-foreground">
           Nie masz jeszcze nawyków.{" "}
           <Link href="/nawyki" className="font-medium text-foreground underline">
             Przejdź do Nawyków
@@ -80,7 +80,7 @@ export function HabitRemindersCard({
               title={h.name}
               description={h.schedule}
               muted={disabled}
-              icon={<span className="grid size-8 flex-none place-items-center"><HabitIcon icon={h.icon} color={h.color} /></span>}
+              icon={<span className="flex-none [&>span]:size-9"><HabitIcon icon={h.icon} color={h.color} /></span>}
             >
               {enabled && time !== null ? (
                 <Pick

@@ -75,14 +75,14 @@ const MONTHS_SHORT = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "w
 
 const LABEL = "block font-mono text-xs font-normal tracking-[.07em] text-muted-foreground uppercase";
 const CHIP =
-  "h-[30px] gap-1.5 rounded-[6px] border border-black/10 bg-white px-2.5 text-[13px] font-medium text-[#3f3f46] shadow-xs hover:bg-[#f4f4f5] hover:text-[#3f3f46] focus-visible:ring-0 focus-visible:shadow-focus";
+  "h-9 gap-1.5 rounded-[6px] border border-black/10 bg-white px-3.5 text-[13px] font-medium text-[#3f3f46] shadow-xs hover:bg-[#f4f4f5] hover:text-[#3f3f46] focus-visible:ring-0 focus-visible:shadow-focus";
 const WEEKDAY_BUTTON =
   "h-10 w-full min-w-0 rounded-[6px] p-0 text-[13px] font-medium text-[#52525b] transition-colors hover:bg-white hover:text-[#18181b] focus-visible:ring-0 focus-visible:shadow-focus data-[state=on]:bg-[#3f7350] data-[state=on]:font-semibold data-[state=on]:text-white data-[state=on]:shadow-[0_1px_2px_rgba(16,24,40,.15)]";
 const PICKER =
-  "h-9 rounded-[6px] border-black/10 px-2.5 text-[13px] font-semibold shadow-none hover:border-[#c4c4cc] aria-expanded:border-[#3f7350] aria-expanded:shadow-[0_0_0_3px_rgba(63,115,80,.15)]";
+  "h-10 rounded-[6px] border-black/10 px-2.5 text-[13px] font-semibold shadow-none hover:border-[#c4c4cc] aria-expanded:border-[#3f7350] aria-expanded:shadow-[0_0_0_3px_rgba(63,115,80,.15)]";
 const INVALID = "border-[#d92d20] shadow-[0_0_0_3px_rgba(217,45,32,.12)]";
-const BTN = "h-9 rounded-[6px] border-black/10 bg-white px-4 shadow-xs hover:bg-[#f4f4f5] hover:text-foreground";
-const BTN_P = "h-9 rounded-[6px] px-4";
+const BTN = "rounded-[6px] border-black/10 bg-white px-4 shadow-xs hover:bg-[#f4f4f5] hover:text-foreground";
+const BTN_P = "rounded-[6px] px-4";
 
 function toTime(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
@@ -133,6 +133,7 @@ export function BlockDialog({
   const [remind, setRemind] = useState(initial.remind);
   // The reminder is on by default, so on its own it does not expand this section
   const [moreOpen, setMoreOpen] = useState(initial.note !== "");
+  const more = useRef<HTMLDivElement>(null);
   const [added, setAdded] = useState<NewCategory[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -503,8 +504,9 @@ export function BlockDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className="flex max-h-[calc(100vh-48px)] w-[min(540px,calc(100vw-32px))] flex-col gap-0 rounded-[10px] border-black/[.07] p-0 text-sm shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)] sm:max-w-none">
-        <div className="flex-none px-5 pt-5 pr-14 pb-1">
+      {/* A fixed top, not the center: a dialog that gets taller grows only downwards */}
+      <DialogContent className="top-(--top) flex max-h-[calc(100vh-var(--top)-24px)] w-[min(580px,calc(100vw-32px))] translate-y-0 flex-col [--top:max(24px,calc(50vh-380px))] gap-0 rounded-[10px] border-black/[.07] p-0 text-sm shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)] sm:max-w-none">
+        <div className="flex-none pt-7 pr-[72px] pb-1.5 pl-7">
           <DialogTitle className="m-0 mb-0.5 text-lg leading-6 tracking-[-.01em]">
             {mode === "create" ? "Nowy blok" : "Edytuj blok"}
           </DialogTitle>
@@ -517,9 +519,9 @@ export function BlockDialog({
           </DialogPrimitive.Description>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-2 overflow-y-auto px-5 py-3.5">
-          <div className="mb-1.5 flex flex-col gap-1.5">
-            <label className="flex flex-col gap-1.5">
+        <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto px-7 pt-4 pb-[22px]">
+          <div className="mb-2 flex flex-col gap-2">
+            <label className="flex flex-col gap-2">
               <span className={LABEL}>Tytuł</span>
               <Input
                 value={title}
@@ -533,7 +535,7 @@ export function BlockDialog({
                   e.preventDefault();
                   void save();
                 }}
-                className={cn("h-9 rounded-[6px] text-sm", titleError && INVALID)}
+                className={cn("h-11 rounded-[6px] text-sm", titleError && INVALID)}
               />
             </label>
             {titleError && (
@@ -543,17 +545,17 @@ export function BlockDialog({
             )}
           </div>
 
-          <div className="mb-1.5 flex flex-col gap-1.5">
+          <div className="mb-2 flex flex-col gap-2">
             <span className={LABEL}>Kategoria</span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               <ToggleGroup
                 type="single"
                 aria-label="Kategoria"
                 value={categoryId ?? ""}
                 // A second click clears the selection (a block without a category)
                 onValueChange={(v) => setCategoryId(v || null)}
-                spacing={1.5}
-                className="flex-wrap"
+                spacing={2}
+                className="contents"
               >
                 {categoryOptions.map((c) => (
                   <ToggleGroupItem
@@ -591,8 +593,8 @@ export function BlockDialog({
             />
           )}
 
-          <div className="mb-0.5 flex items-end gap-2.5">
-            <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="mb-2 flex items-end gap-2.5">
+            <div className="flex min-w-0 flex-col gap-2">
               <span className={LABEL}>Dzień</span>
               <Popover open={dayOpen} onOpenChange={setDayOpen}>
                 <PopoverPrimitive.Trigger asChild>
@@ -603,7 +605,7 @@ export function BlockDialog({
                   </Button>
                 </PopoverPrimitive.Trigger>
                 {/* The popover is outside the dialog box (a portal), so it does not force scrolling */}
-                <PopoverContent align="start" aria-label="Wybierz dzień" className="w-auto rounded-[8px] border-black/[.07] p-2.5 shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]">
+                <PopoverContent align="start" aria-label="Wybierz dzień" className="w-[300px] rounded-[8px] border-black/[.07] p-3 shadow-[0_10px_15px_-3px_rgba(0,0,0,.1),0_4px_6px_-4px_rgba(0,0,0,.1)]">
                   <Calendar
                     mode="single"
                     required
@@ -617,12 +619,12 @@ export function BlockDialog({
                         `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` as IsoDate,
                       )
                     }
-                    className="p-0"
+                    className="w-full p-0 [--cell-size:--spacing(9)]"
                     classNames={{
                       today: "rounded-md shadow-[inset_0_0_0_1px_#3f7350] text-[#2f5239] font-semibold",
                     }}
                   />
-                  <div className="mt-2 flex gap-1.5 border-t border-[#f0f0f2] pt-2">
+                  <div className="mt-3 flex gap-2 border-t border-[#f0f0f2] pt-3">
                     <Button type="button" variant="outline" onClick={() => pickDay(today)} className={CHIP}>
                       Dziś
                     </Button>
@@ -633,7 +635,7 @@ export function BlockDialog({
                 </PopoverContent>
               </Popover>
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <span className={LABEL}>Od</span>
               <TimePicker
                 clock={clock}
@@ -648,7 +650,7 @@ export function BlockDialog({
                 }}
               />
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <span className={LABEL}>Do</span>
               <TimePicker
                 clock={clock}
@@ -668,7 +670,7 @@ export function BlockDialog({
                 )}
               />
             </div>
-            <span className="flex h-[38px] items-center text-[13px] whitespace-nowrap text-[#52525b] tabular-nums">
+            <span className="flex h-10 items-center text-[13px] whitespace-nowrap text-[#52525b] tabular-nums">
               {durationText}
             </span>
           </div>
@@ -682,7 +684,7 @@ export function BlockDialog({
             <div
               role="status"
               className={cn(
-                "flex items-center gap-2 rounded-[8px] border py-2 pr-2 pl-3 text-[13px] leading-[18px] animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:animate-none",
+                "flex items-center gap-2 rounded-[8px] border py-3 pr-3 pl-4 text-[13px] leading-[18px] animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:animate-none",
                 timeHint === "warn"
                   ? "border-[#f2e2a6] bg-[#fdf8e4] text-[#5c4605]"
                   : "border-[#dcebe0] bg-[#f6faf7] text-[#2f5239]",
@@ -702,7 +704,7 @@ export function BlockDialog({
                     setStartMin(best.from * 60);
                     setEndMin(Math.min(best.from * 60 + durationMin, 1440));
                   }}
-                  className="h-8 rounded-[6px] border-black/10 bg-white px-3 text-[13.5px] text-[#18181b] shadow-xs hover:bg-[#f4f4f5] hover:text-[#18181b]"
+                  className="rounded-[6px] border-black/10 bg-white px-3.5 text-[#18181b] shadow-xs hover:bg-[#f4f4f5] hover:text-[#18181b]"
                 >
                   Ustaw {timeText(best.from * 60)}–{timeText(Math.min(best.from * 60 + durationMin, 1440))}
                 </Button>
@@ -710,7 +712,7 @@ export function BlockDialog({
             </div>
           )}
 
-          <div className="mb-1.5 flex flex-col gap-1.5">
+          <div className="mb-2 flex flex-col gap-2">
             <span className={LABEL}>Powtarzanie</span>
             <Select
               value={repeat}
@@ -774,16 +776,31 @@ export function BlockDialog({
             type="button"
             aria-expanded={moreOpen}
             aria-controls="block-more"
-            onClick={() => setMoreOpen(!moreOpen)}
-            className="-ml-1.5 inline-flex h-8 flex-none cursor-pointer items-center gap-1.5 self-start rounded-[6px] border-0 bg-transparent pr-2.5 pl-1.5 text-[13.5px] font-medium text-[#3f3f46] outline-none hover:bg-black/[.04] focus-visible:shadow-focus"
+            onClick={() => {
+              setMoreOpen(!moreOpen);
+              // On a low screen the expanded part would open below the visible area
+              if (!moreOpen)
+                setTimeout(() => more.current?.scrollIntoView?.({ block: "nearest", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth" }), 260);
+            }}
+            className="-ml-1.5 inline-flex h-10 flex-none cursor-pointer items-center gap-1.5 self-start rounded-[6px] border-0 bg-transparent pr-2.5 pl-1.5 text-[13.5px] font-medium text-[#3f3f46] outline-none hover:bg-black/[.04] focus-visible:shadow-focus"
           >
             <ChevronDownIcon aria-hidden="true" className={cn("size-3.5 transition-transform duration-200", !moreOpen && "-rotate-90")} />
             Więcej opcji
             {!moreOpen && <span className="font-normal text-[#52525b]">{[note.trim() && "notatka", remind && "przypomnienie"].filter(Boolean).join(", ")}</span>}
           </button>
-          {moreOpen && (
-            <div id="block-more" className="flex flex-none flex-col gap-3">
-              <label className="flex flex-col gap-1.5">
+          {/* Stays mounted for the animation; hidden, it takes no focus. The negative margins cancel the gap of the
+              column when closed and leave room for the focus rings. */}
+          <div
+            id="block-more"
+            ref={more}
+            style={{ visibility: moreOpen ? "visible" : "hidden" }}
+            className={cn(
+              "-mx-1 grid flex-none scroll-mb-[22px] transition-[grid-template-rows,margin,opacity,visibility] duration-[240ms] ease-[cubic-bezier(.4,0,.2,1)] motion-reduce:transition-none",
+              moreOpen ? "grid-rows-[1fr]" : "-mt-2.5 grid-rows-[0fr] opacity-0",
+            )}
+          >
+            <div className="flex min-h-0 flex-col gap-2.5 overflow-hidden px-1">
+              <label className="flex flex-col gap-2">
                 <span className={LABEL}>
                   Notatka <span className="font-normal text-[#52525b]">opcjonalnie</span>
                 </span>
@@ -797,7 +814,7 @@ export function BlockDialog({
                 />
               </label>
 
-              <label className="flex w-full cursor-pointer items-center gap-3 rounded-[8px] border border-black/[.07] bg-white px-3 py-2.5">
+              <label className="flex w-full cursor-pointer items-center gap-3 rounded-[8px] border border-black/[.07] bg-white px-4 py-3.5">
                 <Switch
                   checked={remind}
                   onCheckedChange={setRemind}
@@ -810,10 +827,10 @@ export function BlockDialog({
                 </span>
               </label>
             </div>
-          )}
+          </div>
         </div>
 
-        <div className="flex flex-none flex-wrap items-center justify-end gap-2 border-t border-black/[.07] px-5 py-3.5">
+        <div className="flex flex-none flex-wrap items-center justify-end gap-2 border-t border-black/[.07] px-7 py-[18px]">
           {error && (
             <p role="alert" className="mr-auto text-xs text-destructive-foreground">
               {error}

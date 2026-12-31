@@ -35,7 +35,7 @@ export function RefundDialog({ page, save, booking, onClose }: { page: TripPage;
     <SportDialog
       title="Zapisz zwrot"
       description={booking.title}
-      narrow
+      className="w-[min(520px,calc(100vw-32px))]"
       pending={pending}
       onClose={onClose}
       actions={

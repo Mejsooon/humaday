@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { HEADING_BUTTON, PageHeading } from "@/components/page-heading";
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -202,7 +202,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
         }
       />
 
-      <div className="box-border flex w-full flex-col gap-4 px-7 pt-6 pb-10">
+      <div className="box-border flex w-full flex-col gap-6 px-8 pt-8 pb-14">
         <div className="mb-1">
           <PageHeading
             label={
@@ -224,7 +224,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
           >
             <ProjectPanels data={data} project={p} onEdit={edit} />
             {c.key === "all" && (
-              <Button className="h-9 px-4 shadow-none" onClick={() => change(p, { kind: "status", to: "done" })}>
+              <Button className="px-4 shadow-none" onClick={() => change(p, { kind: "status", to: "done" })}>
                 Zakończ projekt
               </Button>
             )}
@@ -246,23 +246,23 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
           name="Zadania"
           meta={tasks.length}
           // Many milestones wrap under the title instead of being cut off
-          className={cn("[animation-delay:120ms] [&>div:first-child]:flex-wrap", SECTION_LOW_HEADING, ENTRANCE)}
+          className={cn("[animation-delay:120ms] [&>div:first-child]:flex-wrap", ENTRANCE)}
           side={
             <div className="flex min-w-0 items-center gap-2">
               {p.milestones.length > 0 && (
                 <ToggleGroup type="single" aria-label="Filtr kamienia milowego" value={milestone?.id ?? "all"} onValueChange={(v) => v && setSelected(v === "all" ? null : v)} className={cn(SEG, "min-w-0")}>
                   {[{ id: "all", name: "Wszystkie", label: "Wszystkie" }, ...p.milestones.map((m) => ({ ...m, label: milestoneLabel(m, p.milestones) }))].map((m) => (
-                    <ToggleGroupItem key={m.id} value={m.id} title={m.name} className={cn(SEG_ITEM, "h-7 px-2.5 text-[13px]", m.id !== "all" && "min-w-0 shrink")}>
+                    <ToggleGroupItem key={m.id} value={m.id} title={m.name} className={cn(SEG_ITEM, m.id !== "all" && "min-w-0 shrink")}>
                       <span className="truncate">{m.label}</span>
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
               )}
               <ToggleGroup type="single" aria-label="Widok zadań" value={view} onValueChange={(v) => v && setView(v as typeof view)} className={cn(SEG, "flex-none")}>
-                <ToggleGroupItem value="board" className={cn(SEG_ITEM, "h-7 px-2.5 text-[13px]")}>
+                <ToggleGroupItem value="board" className={SEG_ITEM}>
                   Tablica
                 </ToggleGroupItem>
-                <ToggleGroupItem value="list" className={cn(SEG_ITEM, "h-7 px-2.5 text-[13px]")}>
+                <ToggleGroupItem value="list" className={SEG_ITEM}>
                   Lista
                 </ToggleGroupItem>
               </ToggleGroup>
@@ -286,7 +286,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
               ) : (
                 <TasksList project={p} milestone={milestone} today={data.today} {...actions} />
               )}
-              <p className="m-0 border-t border-black/[.07] px-6 py-3 font-mono text-xs leading-5 text-muted-foreground">
+              <p className="m-0 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground">
                 {`${milestone ? milestone.name : "wszystkie kamienie"} · ${tasks.filter((t) => t.status === "done").length}/${tasks.length} zrobione · ${
                   view === "board" ? "przeciągnij kartę albo użyj menu „…” → Przenieś do" : "odhacz zadanie albo zmień status w menu „…”"
                 }`}

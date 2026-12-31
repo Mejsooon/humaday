@@ -146,7 +146,7 @@ describe("AppSidebar", () => {
     expect(sidebar).toHaveAttribute("data-state", "expanded");
     expect(nav.closest<HTMLElement>("[data-slot=sidebar-wrapper]")!.style.getPropertyValue("--sidebar-width")).toBe("240px");
     expect(within(nav).getByRole("link", { name: "Dziś" })).toHaveAttribute("data-sidebar", "menu-button");
-    expect(within(nav).getByRole("button", { name: /Szukaj/ })).toHaveClass("h-[34px]", "border", "border-[#ececef]");
+    expect(within(nav).getByRole("button", { name: /Szukaj/ })).toHaveClass("h-[38px]", "border", "border-[#ececef]");
     expect(within(nav).getByRole("link", { name: "Dziś" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Wydatki" })).toHaveAttribute("href", "/wydatki");
     expect(within(nav).getByRole("link", { name: "Hasła" })).toHaveAttribute("href", "/hasla");
@@ -156,6 +156,16 @@ describe("AppSidebar", () => {
     expect(within(nav).getByRole("link", { name: "Odżywianie" })).toHaveAttribute("href", "/odzywianie");
     expect(within(nav).getByRole("link", { name: "Ustawienia" })).toHaveAttribute("href", "/ustawienia/ogolne");
     expect(within(nav).getByRole("link", { name: "Kosz" })).toHaveAttribute("href", "/ustawienia/kosz");
+  });
+
+  it("Asystent shows only in the desktop app that can run an AI", () => {
+    const { unmount } = render(<AppSidebar user={account} desktopAi />);
+    expect(screen.queryByRole("link", { name: "Asystent" })).toBeNull();
+    unmount();
+    vi.stubGlobal("rhytmDesktop", { ai: {} });
+    render(<AppSidebar user={account} desktopAi />);
+    expect(screen.getByRole("link", { name: "Asystent" })).toHaveAttribute("href", "/asystent");
+    vi.unstubAllGlobals();
   });
 
   it("Rozmowy shows only with the assistant, also in the rail, and stays current inside a conversation", () => {

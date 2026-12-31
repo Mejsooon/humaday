@@ -64,7 +64,7 @@ export function CategoryForm({
   }
 
   return (
-    <div className="flex flex-none flex-col gap-2.5 rounded-[8px] border border-black/[.07] bg-[#fafaf8] p-3">
+    <div className="flex flex-none flex-col gap-3.5 rounded-[8px] border border-black/[.07] bg-[#fafaf8] p-4">
       <div className={FLD}>
         <label htmlFor="ct-n" className={LABEL}>
           {category ? "Nazwa kategorii" : "Nowa kategoria"}
@@ -97,10 +97,10 @@ export function CategoryForm({
         </span>
       </div>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" className="border-black/10 bg-white text-[13.5px]" disabled={pending} onClick={onCancel}>
+        <Button size="sm" variant="outline" className="border-black/10 bg-white px-3.5" disabled={pending} onClick={onCancel}>
           Anuluj
         </Button>
-        <Button size="sm" className="text-[13.5px]" disabled={pending} onClick={() => void save()}>
+        <Button size="sm" className="px-3.5" disabled={pending} onClick={() => void save()}>
           {category ? "Zapisz" : "Dodaj"}
         </Button>
       </div>
@@ -129,9 +129,9 @@ export function CategoryField({
   return (
     <div className={FLD}>
       <span className={LABEL}>Kategoria</span>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {/* contents: "+ Nowa" wraps together with the categories */}
-        <ToggleGroup type="single" aria-label="Kategoria" value={value} onValueChange={(v) => v && onChange(v)} spacing={1.5} className="contents">
+        <ToggleGroup type="single" aria-label="Kategoria" value={value} onValueChange={(v) => v && onChange(v)} spacing={2} className="contents">
           {list.map((c) => (
             <ToggleGroupItem key={c.id} value={c.id} className={cn(DIALOG_CHIP, "max-w-full")}>
               <span className="truncate">{c.name}</span>

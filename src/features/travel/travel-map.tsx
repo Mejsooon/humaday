@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { Plus } from "lucide-react";
 
-import { SECTION_LOW_HEADING, SectionCard } from "@/components/section-card";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { plPlural } from "@/features/sport/model";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,7 @@ export function TravelMap({ split, today, selected, onPick, onAdd }: { split: Sp
       name="Mapa wyjazdów"
       meta={starts.every((s) => s.code === HOME.code) ? "z Warszawy" : undefined}
       side={all.length > 0 && <span className="kk-13 flex-none whitespace-nowrap">{plPlural(onMap.length, "znacznik", "znaczniki", "znaczników")}</span>}
-      className={cn(ENTRANCE, SECTION_LOW_HEADING, "flex flex-col overflow-hidden [animation-delay:90ms]")}
+      className={cn(ENTRANCE, "flex flex-col overflow-hidden [animation-delay:90ms]")}
     >
       <div className="flex min-w-0">
         <BaseMap
@@ -69,7 +69,7 @@ export function TravelMap({ split, today, selected, onPick, onAdd }: { split: Sp
         </BaseMap>
 
         {!all.length && (
-          <div className="flex min-w-0 flex-1 flex-col items-start justify-center px-14">
+          <div className="flex min-w-0 flex-1 flex-col items-start justify-center px-16">
             <h3 className="m-0 font-[family-name:var(--font-dm-sans)] text-[28px] leading-[34px] font-medium tracking-[-.03em]">Dokąd jedziesz?</h3>
             <p className="m-0 mt-2 mb-5 max-w-[380px] text-[14.5px] leading-[22px] text-[#52525b]">Loty, noclegi, plan dni, budżet i lista do spakowania będą w jednym miejscu.</p>
             <Button className="gap-1.5 shadow-none has-[>svg]:px-4" onClick={onAdd}>
@@ -81,13 +81,13 @@ export function TravelMap({ split, today, selected, onPick, onAdd }: { split: Sp
       </div>
       {all.length > 0 && (
         <div className="border-t border-black/[.07]">
-          <dl className="m-0 flex justify-between gap-3 px-6 py-3.5 text-[13px]">
+          <dl className="m-0 flex justify-between gap-3 px-7 py-5 text-[13px]">
             {[
               ["Najdalej", farthest ? `${farthest.trip.title} · ${km(farthest.km ?? 0)}` : "—"],
               ["Kraje", countries.length ? `${countries.length} · ${countries.join(", ")}` : "—"],
               [`W drodze ${year}`, `≈ ${km(travelled)}`],
             ].map(([k, v]) => (
-              <div key={k} className="flex min-w-0 flex-col gap-0.5 leading-5 whitespace-nowrap last:flex-none">
+              <div key={k} className="flex min-w-0 flex-col gap-1.5 leading-5 whitespace-nowrap last:flex-none">
                 <dt className="kk-12 leading-5 tracking-[.04em]">{k}</dt>
                 <dd title={v} className="m-0 truncate font-medium tabular-nums">
                   {v}
@@ -95,7 +95,7 @@ export function TravelMap({ split, today, selected, onPick, onAdd }: { split: Sp
               </div>
             ))}
           </dl>
-          <div aria-hidden="true" className="flex flex-wrap gap-x-3 gap-y-1.5 border-t border-black/[.07] px-6 pt-2.5 pb-3.5 font-mono text-xs leading-5 text-muted-foreground *:inline-flex *:items-center *:gap-1.5 [&_i]:border-[#52525b]">
+          <div aria-hidden="true" className="flex flex-wrap gap-x-3 gap-y-1.5 border-t border-black/[.07] px-7 py-4 font-mono text-xs leading-5 text-muted-foreground *:inline-flex *:items-center *:gap-1.5 [&_i]:border-[#52525b]">
             <span>
               <i className="size-[9px] rounded-[2px] bg-[#52525b]" />
               wyjazd

@@ -22,7 +22,7 @@ import { changeProject, undoProject } from "./project-actions";
 import { leaveQuestion, type LeaveChoice, type ProjectInput } from "./project-change";
 import { HoursStepper, SeriesForm, useSeries } from "./series-form";
 
-const GRID = "grid grid-cols-[28px_minmax(0,1fr)_124px_124px_60px_32px] items-center gap-2 border-t border-black/[.07] pr-2 pl-3 first:border-t-0";
+const GRID = "grid grid-cols-[28px_minmax(0,1fr)_138px_138px_60px_40px] items-center gap-2 border-t border-black/[.07] pr-2 pl-3.5 first:border-t-0";
 
 export function EditProjectDialog({ project, data, onClose, onSaved }: { project: Project; data: ProjectsData; onClose: () => void; onSaved: (p: ProjectInput) => void }) {
   // The version from when the dialog opened: the fields come from it, so a newer change made elsewhere has to reject
@@ -141,7 +141,7 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
 
   return (
     <SportDialog
-      wide
+      className="w-[min(740px,calc(100vw-32px))]"
       title="Edytuj projekt"
       description="Termin, kamienie i plan czasu przeliczają kondycję i prognozę po zapisie."
       pending={pending}
@@ -166,7 +166,7 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
     >
       <div
         role="presentation"
-        className="flex flex-none flex-col gap-2"
+        className="flex flex-none flex-col gap-2.5"
         onKeyDown={(e) => {
           if (e.key === "Enter" && e.target instanceof HTMLInputElement) save();
         }}
@@ -232,7 +232,7 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
           </div>
         )}
 
-        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3">
+        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-4">
           <OptionalDate name="Start" label="Start projektu" value={start} onChange={setStart} data={data} />
           {/* A past due date may stay, a new one cannot be picked */}
           <OptionalDate
@@ -279,7 +279,7 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
             placeholder="Po co jest ten projekt"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className={cn(DESCRIPTION, "min-h-[72px]")}
+            className={cn(DESCRIPTION, "min-h-[88px]")}
           />
         </div>
 
@@ -287,7 +287,7 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
           <span className={LABEL}>Kamienie milowe</span>
           {milestones.length > 0 && (
             <div className="flex flex-col overflow-hidden rounded-[8px] border border-black/[.07]">
-              <div aria-hidden="true" className={cn(GRID, "h-8 bg-[#fafafa] font-mono text-xs tracking-[.07em] text-muted-foreground uppercase")}>
+              <div aria-hidden="true" className={cn(GRID, "h-10 bg-[#fafafa] font-mono text-xs tracking-[.07em] text-muted-foreground uppercase")}>
                 <span>Nr</span>
                 <span>Nazwa</span>
                 <span>Od</span>
@@ -299,7 +299,7 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
                 const n = taskCount(m.id);
                 const badField = tried && badMilestone?.key === m.key ? badMilestone.field : "";
                 return (
-                  <div key={m.key} role="group" aria-label={`Kamień ${i + 1}`} className={cn(GRID, "py-1.5")}>
+                  <div key={m.key} role="group" aria-label={`Kamień ${i + 1}`} className={cn(GRID, "py-2")}>
                     <span aria-hidden="true" className="font-mono text-xs text-muted-foreground">
                       {i + 1}
                     </span>
@@ -313,7 +313,7 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
                       aria-invalid={badField === "name"}
                       aria-describedby={badField ? "pj-milestones-error" : undefined}
                       onChange={(e) => changeMilestone(m.key, { name: e.target.value })}
-                      className={cn(INPUT, "h-8 font-sans text-[13px] md:text-[13px]")}
+                      className={cn(INPUT, "font-sans")}
                     />
                     {(["from", "to"] as const).map((field) => (
                       <DateField
@@ -327,11 +327,10 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
                         shortcuts={[]}
                         invalid={badField === field}
                         describedBy={badField ? "pj-milestones-error" : undefined}
-                        className="h-8"
                       />
                     ))}
                     <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">{n > 0 ? `${n} zad.` : "pusty"}</span>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Usuń kamień ${i + 1}`} className="size-8 rounded-md" onClick={() => removeMilestone(m)}>
+                    <Button variant="ghost" size="icon" aria-label={`Usuń kamień ${i + 1}`} onClick={() => removeMilestone(m)}>
                       <X aria-hidden="true" className="size-3.5" />
                     </Button>
                   </div>
@@ -349,7 +348,7 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
               {badMilestone?.text}
             </span>
           )}
-          <Button variant="ghost" size="sm" className="self-start rounded-md px-2 text-[13px] font-normal text-[#52525b] has-[>svg]:px-2" onClick={addMilestone}>
+          <Button variant="ghost" size="sm" className="self-start font-normal text-[#52525b] has-[>svg]:px-3.5" onClick={addMilestone}>
             <Plus aria-hidden="true" className="size-3.5" />
             Dodaj kamień
           </Button>
