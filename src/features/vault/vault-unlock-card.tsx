@@ -18,7 +18,7 @@ import { VaultResetDialog } from "./vault-reset-dialog";
 // Shared with the card that creates the vault
 export const CARD =
   "flex w-full animate-in flex-col gap-4 rounded-[12px] border border-black/[.07] bg-white px-8 pt-8 pb-[26px] text-sm text-[#18181b] shadow-[0_1px_2px_rgba(0,0,0,.05),0_24px_60px_rgba(16,24,40,.14)] duration-[450ms] ease-[cubic-bezier(.16,1,.3,1)] fade-in-0 zoom-in-98 slide-in-from-bottom-2.5";
-export const CARD_TITLE = "m-0 mt-0.5 font-[family-name:var(--font-dm-sans)] text-xl leading-[26px] font-medium tracking-[-.02em]";
+export const CARD_TITLE = "m-0 mt-0.5 font-[family-name:var(--font-heading)] text-xl leading-[26px] font-medium tracking-[-.02em]";
 export const CARD_TEXT = "m-0 text-[13px] leading-[18px] text-[#52525b]";
 export const CARD_FOOTER = "flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 font-mono text-xs leading-5 tracking-[.04em] whitespace-nowrap text-muted-foreground tabular-nums";
 export const DOT = <i aria-hidden="true" className="size-[3px] rounded-[1px] bg-[#c4c4cc]" />;

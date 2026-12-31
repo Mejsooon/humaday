@@ -100,7 +100,7 @@ export function SportWeek({
     >
       <div className="px-7 pt-6 pb-1">
         {model.title && (
-          <h2 className="m-0 mb-1 font-[family-name:var(--font-dm-sans)] text-[22px] leading-7 font-medium tracking-[-.02em]">
+          <h2 className="m-0 mb-1 font-[family-name:var(--font-heading)] text-[22px] leading-7 font-medium tracking-[-.02em]">
             {model.title}
           </h2>
         )}

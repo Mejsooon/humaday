@@ -108,7 +108,7 @@ export function SportEmpty({
             </span>
           ))}
         </div>
-        <h2 id="sport-start" className="m-0 mt-1.5 text-2xl leading-[30px] font-medium tracking-[-.02em]">
+        <h2 id="sport-start" className="m-0 mt-1.5 font-[family-name:var(--font-heading)] text-2xl leading-[30px] font-medium tracking-[-.02em]">
           Zacznij od pierwszego treningu
         </h2>
         <p className="m-0 mb-1.5 max-w-[520px] text-sm leading-5 text-[#52525b]">

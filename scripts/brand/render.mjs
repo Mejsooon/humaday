@@ -8,7 +8,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 
 import { figure, landscape } from "../../src/components/brand/line-art.ts";
-import { MARK, SMALL_MARK, WORDMARK } from "../../src/components/brand/logo-paths.ts";
+import { LOGO_INK, LOGO_WIDTH, MARK, WORDMARK } from "../../src/components/brand/logo-paths.ts";
 
 const PUBLIC = new URL("../../public/", import.meta.url);
 const DESKTOP = new URL("../../desktop/", import.meta.url);
@@ -19,7 +19,8 @@ const element = ({ d, fill = "none", stroke, width = 1, opacity = 1 }) =>
   `<path d="${d}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${+width.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"` : ""}${opacity === 1 ? "" : ` opacity="${opacity}"`}/>`;
 const svg = (content, w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${content}</svg>`;
 const draw = (shapes) => shapes.map(element).join("");
-const mark = (paths) => paths.map(([color, d]) => `<path fill="${color}" fill-rule="evenodd" d="${d}"/>`).join("");
+const mark = (color) => svg(`<path fill="${color}" d="${MARK}"/>`, 256, 256);
+const logo = `<path fill="${LOGO_INK}" d="${MARK}${WORDMARK}"/>`;
 
 const save = (name, data, folder = PUBLIC) => writeFileSync(new URL(name, folder), data);
 // The density keeps the edges sharp: the drawing is turned into pixels at its final size or larger
@@ -45,12 +46,10 @@ function ico(images) {
   return Buffer.concat([header, ...images.map(({ data }) => data)]);
 }
 
-const smallMark = svg(mark(SMALL_MARK), 256, 256);
-save("icons/tab.png", await png(smallMark, 192));
-// The sun and the hills of the night logo, for a dark tab bar
-const NIGHT = ["#FFE3A8", "#6FC3A6"];
-save("icons/tab-night.png", await png(svg(mark(SMALL_MARK.map(([, d], i) => [NIGHT[i], d])), 256, 256), 192));
-save("favicon.ico", ico(await Promise.all([16, 32, 48].map(async (size) => ({ size, data: await png(smallMark, size) })))));
+save("icons/tab.png", await png(mark(LOGO_INK), 192));
+// For a dark tab bar
+save("icons/tab-night.png", await png(mark("#fff"), 192));
+save("favicon.ico", ico(await Promise.all([16, 32, 48].map(async (size) => ({ size, data: await png(mark(LOGO_INK), size) })))));
 
 for (const [name, size] of [["icon-192", 192], ["icon-512", 512], ["maskable-512", 512], ["apple-touch-icon", 180]]) {
   // iOS paints transparent pixels black, so the background has no alpha channel
@@ -73,8 +72,8 @@ const STRIP = { w: 2560, h: 108 };
 
 // The banner of the e-mails; mail programs do not show SVG
 const mail = landscape(1, 1120, 360, { horizon: 0.66, unit: 1.1, sunX: 0.86, sunRadius: 36, lift: 1.6, clouds: [[0.12, 0.3, 1], [0.7, 0.24, 0.7]] });
-const logo = `<g transform="translate(390 84) scale(${340 / 1108})">${mark(MARK)}<path fill="#101411" d="${WORDMARK}"/></g>`;
-save("landscape/mail.png", await sharp(Buffer.from(svg(draw(mail) + logo, 1120, 360))).removeAlpha().png({ palette: true, quality: 95, compressionLevel: 9 }).toBuffer());
+const mailLogo = `<g transform="translate(390 84) scale(${340 / LOGO_WIDTH})">${logo}</g>`;
+save("landscape/mail.png", await sharp(Buffer.from(svg(draw(mail) + mailLogo, 1120, 360))).removeAlpha().png({ palette: true, quality: 95, compressionLevel: 9 }).toBuffer());
 
 // The desktop program. Windows shows the icon as it is, so the corners are cut here; macOS also expects a margin
 async function desktopIcon(size, margin = 0, corner = 0.22) {
@@ -103,4 +102,4 @@ const template = svg('<rect x="1.75" y="2.25" width="12.5" height="11.5" rx="4" 
 save("assets/trayTemplate.png", await png(template, 16), DESKTOP);
 save("assets/trayTemplate@2x.png", await png(template, 32), DESKTOP);
 
-save("assets/logo.svg", svg(`${mark(MARK)}<path fill="#101411" d="${WORDMARK}"/>`, 1108, 256), DESKTOP);
+save("assets/logo.svg", svg(logo, LOGO_WIDTH, 256), DESKTOP);

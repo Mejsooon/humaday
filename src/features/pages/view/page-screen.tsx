@@ -259,7 +259,7 @@ function PageContent({ data, open, fresh }: { data: LoadedPage; open: OpenRow[];
               e.preventDefault();
               editor.current?.focusStart();
             }}
-            className="field-sizing-content block w-full resize-none overflow-hidden bg-transparent p-0 font-[family-name:var(--font-dm-sans)] text-[42px] leading-[52px] font-semibold tracking-[-.03em] text-[#18181b] outline-none placeholder:text-[#737373]"
+            className="field-sizing-content block w-full resize-none overflow-hidden bg-transparent p-0 font-[family-name:var(--font-heading)] text-[42px] leading-[52px] font-semibold tracking-[-.03em] text-[#18181b] outline-none placeholder:text-[#737373]"
           />
         </div>
 

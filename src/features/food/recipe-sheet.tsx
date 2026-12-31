@@ -75,7 +75,7 @@ export function RecipeSheet({
           <MealTile meal={r.meal} tone="soft" size={48} />
           <div className="min-w-0 flex-1">
             <span className="kk-12 block">{`:: przepis · ${mealOf(r.meal).label}`}</span>
-            <SheetTitle className="m-0 mt-1 mb-0.5 font-[family-name:var(--font-dm-sans)] text-xl leading-[26px] tracking-[-.02em] break-words">{r.name}</SheetTitle>
+            <SheetTitle className="m-0 mt-1 mb-0.5 font-[family-name:var(--font-heading)] text-xl leading-[26px] tracking-[-.02em] break-words">{r.name}</SheetTitle>
             <SheetDescription className="m-0 font-mono text-xs leading-5 text-muted-foreground">
               {`${r.timeMin} min · gotowane ${r.cooked}× ${inMonth(data.today.slice(0, 7))} · ${ingredients(r.items.length)}`}
             </SheetDescription>

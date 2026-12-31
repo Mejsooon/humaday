@@ -291,7 +291,7 @@ function Title({ store }: { store: DatabaseStore }) {
           setDraft(null);
         }
       }}
-      className="block h-9 w-full truncate border-0 bg-transparent p-0 font-[family-name:var(--font-dm-sans)] text-[21px] leading-9 font-semibold tracking-[-.015em] text-[#18181b] outline-none placeholder:text-[#737373]"
+      className="block h-9 w-full truncate border-0 bg-transparent p-0 font-[family-name:var(--font-heading)] text-[21px] leading-9 font-semibold tracking-[-.015em] text-[#18181b] outline-none placeholder:text-[#737373]"
     />
   );
 }

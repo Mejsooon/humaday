@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 vi.mock("geist/font/sans", () => ({ GeistSans: { variable: "sans" } }));
 vi.mock("geist/font/mono", () => ({ GeistMono: { variable: "mono" } }));
-vi.mock("next/font/google", () => ({ DM_Sans: () => ({ variable: "dm-sans" }) }));
+vi.mock("next/font/google", () => ({ Public_Sans: () => ({ variable: "public-sans" }) }));
 
 import RootLayout from "@/app/layout";
 import { Toaster } from "./sonner";

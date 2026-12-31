@@ -66,7 +66,7 @@ export function AddButton({
         className="p-2"
         ariaLabel="Więcej sposobów dodawania"
         trigger={
-          <Button ref={menuButton} aria-label="Więcej sposobów dodawania" className={`${BTN_P} w-10 rounded-l-none border-l border-l-white/20 px-0 has-[>svg]:px-0`}>
+          <Button ref={menuButton} aria-label="Więcej sposobów dodawania" className={`${BTN_P} w-10 rounded-l-none px-0 has-[>svg]:px-0`}>
             <ChevronDown size={16} aria-hidden="true" />
           </Button>
         }

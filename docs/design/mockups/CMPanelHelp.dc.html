@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#fafafa}
 .o-ov{position:relative;min-height:100vh;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:20px;color:#18181b;-webkit-font-smoothing:antialiased}
@@ -21,8 +21,8 @@ body{margin:0;background:#fafafa}
 .o-xs{font-size:12px;line-height:16px}
 .o-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;color:#18181b;text-decoration:none;font-weight:500;cursor:pointer;white-space:nowrap}
 .o-btn:hover{background:#f4f4f5}
-.o-btn.o-p{background:#f1e2db;border-color:#dcbfb2;color:#2a1a14}
-.o-btn.o-p:hover{background:#ead6cc}
+.o-btn.o-p{background:#4d5056;border-color:#3b3e44;color:#fff}
+.o-btn.o-p:hover{background:#3b3e44;color:#fff}
 .o-btn.o-g{border-color:transparent;background:transparent}
 .o-btn.o-g:hover{background:#f4f4f5}
 .o-btn.o-s{height:30px;padding:0 10px;font-size:13px}
@@ -92,7 +92,7 @@ textarea:focus{outline:2px solid #3f7350;outline-offset:1px}
 .o-panel{border:1px solid var(--bd);border-radius:10px;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)}
 .o-btn{height:36px;padding:0 16px;border:1px solid var(--inp);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.05);font-size:14px}
 .o-btn:hover{background:#f6f6f6}
-.o-btn.o-p{box-shadow:none}.o-btn.o-p:hover{background:#ead6cc}
+.o-btn.o-p{box-shadow:none}.o-btn.o-p:hover{background:#3b3e44;color:#fff}
 .o-btn.o-g{box-shadow:none}.o-btn.o-g:hover{background:var(--mut)}
 .o-btn.o-s{height:32px;padding:0 12px;font-size:13.5px}
 .o-btn.o-ic{width:32px;padding:0}
@@ -131,8 +131,8 @@ textarea{border-color:var(--inp);border-radius:6px;box-shadow:0 1px 2px rgba(0,0
 .o-toast2{border-radius:8px}
 .o-dh h2{letter-spacing:-.01em}
 
-/* branding: nagłówki DM Sans 500 */
-:where(h1,h2,h3,h4){font-family:'DM Sans',Inter,system-ui,sans-serif;font-weight:500;font-optical-sizing:auto}
+/* branding: nagłówki Public Sans 500 */
+:where(h1,h2,h3,h4){font-family:'Public Sans',Inter,system-ui,sans-serif;font-weight:500}
 
 /* czytelność wg WCAG AA (15.12): ramka pustego pola wyboru 3:1, obszar kliknięcia większy niż samo pole */
 .sb-pc[data-on="false"],.ck:not(td)[aria-pressed="false"],.cbx[aria-checked="false"],.cbx[aria-pressed="false"],.hck[aria-checked="false"],.hck[aria-pressed="false"],[aria-checked="false"]>.cbx2,[aria-checked="false"]>.rd,.nd-ck[aria-checked="false"],.nd-ck[aria-pressed="false"],.nr-ck[aria-checked="false"],.nr-ck[aria-pressed="false"],.sb-pc[aria-checked="false"],[aria-checked="false"]>.tck,[aria-checked="false"]>.rgd,[aria-checked="false"] .rgd{border-color:#8a8a86}
@@ -145,6 +145,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 .o-toast2{padding:12px 12px 12px 20px}.o-toast2 button{height:36px;padding:0 14px}
 .o-tabs button,.o-seg button{height:40px}
 .o-mi{height:44px;padding:0 12px}.o-hm-f{padding:10px 12px}.o-dh{padding:28px 28px 6px}.o-db{gap:18px;padding:18px 28px 22px}.o-df{padding:18px 28px}.o-seg button{padding:0 16px}textarea{padding:14px 16px}.o-info{padding:14px 16px}.o-kb{padding:0 28px 14px}.o-kb div{padding:14px 0}.o-tl{padding:0 28px 14px 44px}.o-tl::before{left:32px}
+.o-btn.o-p:disabled,.o-btn.o-p:disabled:hover,.o-btn.o-p[aria-disabled="true"],.o-btn.o-p[aria-disabled="true"]:hover{background:#fafafa !important;border-color:#ececef !important;color:#8a8a86 !important;opacity:1 !important}
 </style>
 </helmet>
 <div class="o-ov o-pn">

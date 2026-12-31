@@ -78,7 +78,7 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
             <CreditCard className="size-[15px]" />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <b className="font-[family-name:var(--font-dm-sans)] text-lg leading-6 font-semibold tracking-[-.02em]">{`${APP_NAME} ${label}`}</b>
+            <b className="font-[family-name:var(--font-heading)] text-lg leading-6 font-semibold tracking-[-.02em]">{`${APP_NAME} ${label}`}</b>
             <span className="truncate font-mono text-xs tracking-[.05em] text-muted-foreground">
               {pro ? "bez opłat, dopóki płatności nie są aktywne" : "0 zł · na zawsze · bez karty"}
             </span>

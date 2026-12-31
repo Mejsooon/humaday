@@ -120,7 +120,7 @@ export function CalendarHeader({
       {/* Up to 1500 px the gaps are smaller, so that the longest month and three layers fit in one row */}
       <header data-ask-keep="" className="flex flex-none flex-wrap items-center justify-between gap-3 px-8 pt-8 pb-5 max-[1500px]:gap-x-2">
         <div className="flex flex-wrap items-center gap-3 max-[1500px]:gap-x-2.5">
-          <h2 className="m-0 text-[30px] leading-9 font-semibold tracking-[-0.035em] whitespace-nowrap">
+          <h2 className="m-0 font-[family-name:var(--font-heading)] text-[28px] leading-9 font-medium tracking-[-.03em] whitespace-nowrap">
             {`${monthTitle} ${year}`}
           </h2>
           <Badge variant="secondary" className="h-6 rounded-[4px] bg-[#f4f4f5] px-[9px] text-[#52525b] tabular-nums">

@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;min-height:100%;background:#fafafa}
 a{color:#2f5239}a:hover{color:#1f3a28}
@@ -52,8 +52,8 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;color:#18181b;text-decoration:none;font-weight:500;cursor:pointer;white-space:nowrap}
 .btn:hover{background:#f4f4f5;color:#18181b}
-.btn.p{background:#f1e2db;border-color:#dcbfb2;color:#2a1a14}
-.btn.p:hover{background:#ead6cc;color:#2a1a14}
+.btn.p{background:#4d5056;border-color:#3b3e44;color:#fff}
+.btn.p:hover{background:#3b3e44;color:#fff}
 .btn.g{border-color:transparent;background:transparent}
 .btn.g:hover{background:#f4f4f5}
 .btn.ic{width:34px;padding:0;justify-content:center}
@@ -89,7 +89,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .up{color:#2f5239}.dn{color:#b42318}.ac{color:#b54708}
 /* masthead */
 .mh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
-.mh h1{margin:6px 0 0;font-size:44px;line-height:46px;font-weight:500;letter-spacing:-.04em}
+.mh h1{margin:6px 0 0;font-size:38px;line-height:46px;font-weight:500;letter-spacing:-.03em}
 .mh h1 span{color:#8a8a86;font-weight:500}
 /* odczyt */
 .ro{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -532,7 +532,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 /* Button: rounded-md; default h-9 px-4; sm h-8 px-3; outline = border + shadow-xs; ghost = hover:bg-accent */
 .btn{height:36px;padding:0 16px;border-radius:6px;border:1px solid var(--inp);background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);font-size:14px;font-weight:500;gap:8px}
 .btn:hover{background:#f6f6f6}
-.btn.p{background:#f1e2db;border-color:#dcbfb2;color:#2a1a14;box-shadow:none}.btn.p:hover{background:#ead6cc}
+.btn.p{background:#4d5056;border-color:#3b3e44;color:#fff;box-shadow:none}.btn.p:hover{background:#3b3e44;color:#fff}
 .btn.s{height:32px;padding:0 12px;gap:6px}
 .q .ok,.q .no{width:32px;height:32px;border-radius:6px;border:1px solid var(--inp);box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .bp-c{width:32px;height:32px;border-radius:6px}.bp-c:hover{background:var(--mut)}
@@ -607,8 +607,8 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .acts .bdg{height:28px;padding:0 10px;font-size:12.5px}
 .ex .ferr{color:#b42318}
 
-/* branding: nagłówki DM Sans 500 */
-:where(h1,h2,h3,h4){font-family:'DM Sans',Inter,system-ui,sans-serif;font-weight:500;font-optical-sizing:auto}
+/* branding: nagłówki Public Sans 500 */
+:where(h1,h2,h3,h4){font-family:'Public Sans',Inter,system-ui,sans-serif;font-weight:500}
 
 /* czytelność wg WCAG AA (15.12): ramka pustego pola wyboru 3:1, obszar kliknięcia większy niż samo pole */
 .sb-pc[data-on="false"],.ck:not(td)[aria-pressed="false"],.cbx[aria-checked="false"],.cbx[aria-pressed="false"],.hck[aria-checked="false"],.hck[aria-pressed="false"],[aria-checked="false"]>.cbx2,[aria-checked="false"]>.rd,.nd-ck[aria-checked="false"],.nd-ck[aria-pressed="false"],.nr-ck[aria-checked="false"],.nr-ck[aria-pressed="false"],.sb-pc[aria-checked="false"],[aria-checked="false"]>.tck,[aria-checked="false"]>.rgd,[aria-checked="false"] .rgd{border-color:#8a8a86}
@@ -622,7 +622,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 .sb-l{flex:none;display:grid;grid-template-rows:1fr;margin:0 -8px;transition:grid-template-rows .18s ease,visibility .18s}.sb-l[data-open="false"]{grid-template-rows:0fr;visibility:hidden}
 .sb-l>div{display:flex;flex-direction:column;gap:2px;min-height:0;padding:0 8px;overflow:hidden}.sb-l .sb-i{flex:none}
 @media (prefers-reduced-motion:reduce){.sb-l,.sb-t svg{transition:none}}
-.ad-sp{position:relative;display:flex}.ad-sp .btn.p{border-radius:6px 0 0 6px}.ad-sp .btn.ad-v{width:32px;padding:0;justify-content:center;border-radius:0 6px 6px 0;border-left-color:rgba(255,255,255,.2)}
+.ad-sp{position:relative;display:flex}.ad-sp .btn.p{border-radius:6px 0 0 6px}.ad-sp .btn.ad-v{width:32px;padding:0;justify-content:center;border-radius:0 6px 6px 0;border-left-color:#3b3e44}
 /* ===== 30.12: więcej oddechu (wariant A). Ten sam blok mają CMTodayFlow, CMEmptyToday, CMFeedback i CMServerError ===== */
 .page{padding:32px 32px 56px;gap:24px}.dz,.col{gap:24px}.mh{margin-bottom:4px}
 .top{min-height:64px;padding-left:32px;padding-right:32px}
@@ -643,7 +643,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   <!-- Sidebar: shadcn Sidebar (sidebar-07, collapsible="icon") -->
   <nav class="sb" aria-label="Główna nawigacja">
     <div style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px">
-      <img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none">
+      <img src="/_blob/d4edf53d624cd7aabe1eafe211f14b75" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none">
 
     </div>
     <a href="#" class="sb-search" onClick="{{openCmd}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Szukaj<span class="kbd">Ctrl K</span></a>

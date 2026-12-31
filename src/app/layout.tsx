@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
-import { DM_Sans } from "next/font/google";
+import { Public_Sans } from "next/font/google";
 import "@fontsource-variable/inter";
 import { Toaster } from "@/components/ui/sonner";
 import { APP_NAME } from "@/lib/brand";
 import "./globals.css";
 
-// DM Sans for titles; the opsz axis tightens large text as in the mockups
-const dmSans = DM_Sans({ subsets: ["latin", "latin-ext"], axes: ["opsz"], variable: "--font-dm-sans" });
+// Titles, as on the website
+const publicSans = Public_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-heading" });
 
 export const metadata: Metadata = {
   title: APP_NAME,
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   // remembers the icon by its address.
   icons: {
     icon: [
-      { url: "/icons/tab-night.png?v=1", type: "image/png", sizes: "192x192", media: "(prefers-color-scheme: dark)" },
-      { url: "/icons/tab.png?v=6", type: "image/png", sizes: "192x192", media: "(prefers-color-scheme: light)" },
+      { url: "/icons/tab-night.png?v=2", type: "image/png", sizes: "192x192", media: "(prefers-color-scheme: dark)" },
+      { url: "/icons/tab.png?v=7", type: "image/png", sizes: "192x192", media: "(prefers-color-scheme: light)" },
     ],
     apple: "/icons/apple-touch-icon.png?v=5",
   },
@@ -48,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="pl"
       // The script below adds data-sidebar before hydration
       suppressHydrationWarning
-      className={`${GeistMono.variable} ${dmSans.variable} h-full antialiased`}
+      className={`${GeistMono.variable} ${publicSans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <script dangerouslySetInnerHTML={{ __html: SIDEBAR_SCRIPT }} />

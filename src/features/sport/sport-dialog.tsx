@@ -132,7 +132,7 @@ export function SportDialog({
       >
         <div className="flex-none px-7 pt-7 pb-1.5">
           {kk && <span className={"kk-12 mt-1 block"}>{kk}</span>}
-          <DialogTitle className="m-0 mb-0.5 pr-9 font-[family-name:var(--font-dm-sans)] text-lg leading-6 font-medium tracking-[-.01em]">{title}</DialogTitle>
+          <DialogTitle className="m-0 mb-0.5 pr-9 font-[family-name:var(--font-heading)] text-lg leading-6 font-medium tracking-[-.01em]">{title}</DialogTitle>
           {description && (
             <DialogPrimitive.Description className={cn("m-0 text-[13px] leading-5 text-[#52525b]", mono && "font-mono tabular-nums")}>
               {description}

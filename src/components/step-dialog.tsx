@@ -74,7 +74,7 @@ export function StepDialog({
         </div>
         <div className="flex-none px-7 pt-[18px] pb-1.5">
           <span className="kk-12 block text-muted-foreground">{`:: ${kick} · krok ${step} z ${of}`}</span>
-          <DialogTitle aria-live="polite" className="m-0 mt-1 pr-9 font-[family-name:var(--font-dm-sans)] text-[22px] leading-7 font-medium tracking-[-.01em]">
+          <DialogTitle aria-live="polite" className="m-0 mt-1 pr-9 font-[family-name:var(--font-heading)] text-[22px] leading-7 font-medium tracking-[-.01em]">
             {title}
           </DialogTitle>
           {sub && <DialogPrimitive.Description className="m-0 text-[13px] leading-5 text-[#52525b]">{sub}</DialogPrimitive.Description>}
