@@ -3,11 +3,11 @@ import { fakeTable } from "@/test-utils/fake-supabase";
 import { runKcal } from "./kcal";
 import type { SportItem } from "./model";
 
-const { getUser, from, rpc, revalidatePath, loadSportAll } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, loadSportAll } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   loadSportAll: vi.fn(),
 }));
 
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
 vi.mock("./load-sport", async (original) => ({ ...(await original<typeof import("./load-sport")>()), loadSportAll }));
 
@@ -160,8 +160,7 @@ describe("saveRun", () => {
         weight_kg_snapshot: null,
       }),
     );
-    expect(revalidatePath).toHaveBeenCalledWith("/sport");
-    expect(revalidatePath).toHaveBeenCalledWith("/kalendarz");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("with a duration counts kcal from the profile weight and saves weight_kg_snapshot", async () => {
@@ -423,7 +422,7 @@ describe("deleteSets", () => {
     const t = tables.gym_sets as Fake;
     expect(t.in).toHaveBeenCalledWith("id", [SET, SET2]);
     expect(t.eq.mock.calls).toEqual([["user_id", "u1"]]);
-    expect(revalidatePath).toHaveBeenCalledWith("/sport/trening/[id]", "page");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("an empty list, a bad id and a database error return an error", async () => {
@@ -826,11 +825,7 @@ describe("setExerciseBodyweight", () => {
     });
     expect((tables.exercises as Fake).eq).toHaveBeenCalledWith("id", SQUAT);
     expect((tables.exercises as Fake).eq).toHaveBeenCalledWith("user_id", "u1");
-    expect(revalidatePath).toHaveBeenCalledWith("/sport");
-    expect(revalidatePath).toHaveBeenCalledWith(
-      "/sport/cwiczenia/[id]",
-      "page",
-    );
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("someone else's or missing exercise → error", async () => {

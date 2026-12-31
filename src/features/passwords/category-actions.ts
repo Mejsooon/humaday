@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -47,10 +47,6 @@ async function requireUser() {
   return { supabase };
 }
 
-function refresh() {
-  for (const path of ["/hasla", "/ustawienia/kosz"]) revalidatePath(path);
-}
-
 // A new category (id null) or a rename. "Cofnij" of a rename = saveCategory with `before`, of a new one =
 // deleteCategory(id, null).
 export async function saveCategory(i: { id: string | null; name: string }): Promise<ActionResult & { id?: string; before?: Category }> {
@@ -77,7 +73,7 @@ export async function saveCategory(i: { id: string | null; name: string }): Prom
 
   const { data, error } = await supabase.rpc("save_password_category", { p_id: id, p_name: name });
   if (error || typeof data !== "string") return { ok: false, message: MESSAGES[error?.message ?? ""] ?? SAVE_ERROR };
-  refresh();
+  refreshApp();
   return before ? { ok: true, id: data, before } : { ok: true, id: data };
 }
 
@@ -88,7 +84,7 @@ export async function deleteCategory(id: string, to: string | null): Promise<Act
   if (to !== null && (to === id || !idSchema.safeParse(to).success)) return { ok: false, message: "Wybierz kategorię z listy." };
   const { data, error } = await supabase.rpc("delete_password_category", { p_id: id, p_to: to });
   if (error) return { ok: false, message: MESSAGES[error.message] ?? SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true, undo: data };
 }
 
@@ -102,6 +98,6 @@ export async function undoDeleteCategory(undo: Json): Promise<ActionResult> {
     if (error.message === "category_taken") return { ok: false, message: "Nie można cofnąć: taka kategoria już jest." };
     return { ok: false, message: MESSAGES[error.message] ?? SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true };
 }

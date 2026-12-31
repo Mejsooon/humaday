@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Deleting and restoring the account (requestAccountDeletion, restoreAccount): a separate file, because it needs from()
 // and storage
-const { getUser, signOut, revalidatePath, queries, profileResults, remove } =
+const { getUser, signOut, refresh, queries, profileResults, remove } =
   vi.hoisted(() => ({
     getUser: vi.fn(),
     signOut: vi.fn(),
-    revalidatePath: vi.fn(),
+    refresh: vi.fn(),
     // Every from() call: the table, the operation and its arguments
     queries: [] as {
       table: string;
@@ -57,7 +57,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/auth/hibp", () => ({ isPasswordPwned: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);

@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ account: null as unknown as { getStore(): { client: unknown } }, usd: 0 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => mocks.account.getStore().client }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 // The account in memory has no joins and views, which some facts need; the actions read the rows by themselves

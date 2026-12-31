@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ session: vi.fn(), token: vi.fn(), secret: vi.fn(), updateSession: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", async (original) => ({ ...(await original<object>()), revalidatePath: vi.fn() }));
+vi.mock("next/cache", async (original) => ({ ...(await original<object>()), refresh: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ getAll: () => [], set: () => {} }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.session }));
 vi.mock("@/lib/supabase/token-client", () => ({ createTokenClient: mocks.token }));

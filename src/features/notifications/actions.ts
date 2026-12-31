@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import * as webpush from "web-push";
 import { z } from "zod";
 
@@ -60,7 +60,7 @@ export async function saveNotificationSettings(
     .upsert({ user_id: user.id, ...parsed.data }, { onConflict: "user_id" });
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/ustawienia/powiadomienia");
+  refreshApp();
   return { ok: true };
 }
 
@@ -87,9 +87,7 @@ export async function setHabitReminder(
   if (!data || data.length === 0)
     return { ok: false, message: "Nie znaleziono nawyku." };
 
-  revalidatePath("/nawyki");
-  revalidatePath("/nawyki/[id]", "page");
-  revalidatePath("/ustawienia/powiadomienia");
+  refreshApp();
   return { ok: true };
 }
 
@@ -184,7 +182,7 @@ export async function sendTestPush(): Promise<
   if (expired.length > 0) {
     // A failed delete does not change the test result: the next cron delivery removes the device
     await supabase.from("push_subscriptions").delete().in("endpoint", expired);
-    revalidatePath("/ustawienia/powiadomienia");
+    refreshApp();
   }
 
   if (sent === 0) {

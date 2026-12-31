@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 
 import { deleteExercise, saveExercise, setExerciseHidden } from "./exercise-actions";
 

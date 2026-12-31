@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { z } from "zod";
@@ -38,9 +38,7 @@ export async function saveKindColor(kind: string, color: string, hasDistance?: b
     ? await supabase.from("activity_kinds").update({ color: parsed.data.color }).eq("id", row.id).eq("user_id", user.id)
     : await supabase.from("activity_kinds").insert({ user_id: user.id, name, color: parsed.data.color, has_distance: distance });
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/sport");
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true };
 }
 
@@ -197,8 +195,6 @@ export async function saveActivity(input: ActivityInput): Promise<ActionResult &
     });
   }
 
-  revalidatePath("/sport");
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true, id: sessionId };
 }

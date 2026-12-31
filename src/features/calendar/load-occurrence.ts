@@ -16,19 +16,13 @@ export async function loadOccurrence(
   date: IsoDate,
   { strict = false } = {},
 ): Promise<{ block: BlockRow; occurrence: Occurrence } | null> {
-  const { data: block, error: blockError } = await supabase
-    .from("blocks")
-    .select("*")
-    .eq("id", blockId)
-    .maybeSingle();
+  const [{ data: block, error: blockError }, { data: exceptions, error: exceptionsError }] = await Promise.all([
+    supabase.from("blocks").select("*").eq("id", blockId).maybeSingle(),
+    supabase.from("block_exceptions").select("*").eq("block_id", blockId).eq("occurrence_date", date),
+  ]);
   if (strict && blockError) throw new Error("blocks not read");
   if (!block) return null;
 
-  const { data: exceptions, error: exceptionsError } = await supabase
-    .from("block_exceptions")
-    .select("*")
-    .eq("block_id", blockId)
-    .eq("occurrence_date", date);
   if (strict && exceptionsError) throw new Error("block_exceptions not read");
   const exceptionRows = exceptions ?? [];
 

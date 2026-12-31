@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import { formatDatePl, todayIso, type IsoDate } from "@/components/controls/calendar-math";
@@ -59,12 +59,7 @@ async function loadAndSyncRenewals(supabase: SupabaseClient<Database>, userId: s
 }
 
 function refresh() {
-  revalidatePath("/subskrypcje");
-  revalidatePath("/wydatki");
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  // the counter in the sidebar
-  revalidatePath("/", "layout");
+  refreshApp();
 }
 
 const dateError = (today: IsoDate) => `Data od jutra, np. ${formatDatePl(addDays(today, 1))}.`;

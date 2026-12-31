@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -38,7 +38,7 @@ export async function saveProfile(input: ProfilePatch): Promise<SaveOutcome> {
     return { ok: false, message: SAVE_ERROR };
   }
 
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -58,7 +58,7 @@ export async function saveGoals(input: GoalsPatch): Promise<SaveOutcome> {
   // The database makes sure that workouts or kilometers stay on
   if (error) return { ok: false, message: error.message.includes("profiles_training_goal_on_check") ? "Zostaw cel treningów albo kilometrów biegu." : SAVE_ERROR };
 
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -78,7 +78,7 @@ export async function saveClock(
   const { error } = await supabase.from("profiles").update({ clock }).eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -114,7 +114,7 @@ export async function saveTrackedSports(
     .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -161,7 +161,7 @@ export async function saveAvatar(path: string): Promise<AvatarResult> {
     await supabase.storage.from("avatars").remove([previous.avatar_path]);
   }
 
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -196,6 +196,6 @@ export async function removeAvatar(): Promise<AvatarResult> {
     .eq("user_id", user.id);
   if (error) return failure;
 
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }

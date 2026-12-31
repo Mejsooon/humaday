@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), revalidatePath: vi.fn() }));
+const { getUser, from, rpc, refresh } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import { deleteArea, saveArea, undoDeleteArea } from "./area-actions";
 
@@ -38,7 +38,7 @@ describe("saveArea", () => {
     expect(areas.insert).toHaveBeenCalledWith({ user_id: "u1", name: "Wolontariat", position: 4 });
     expect(await saveArea({ id: A, name: "Uczelnia" })).toEqual({ ok: true, id: A, before: { id: A, name: "Studia" } });
     expect(areas.update).toHaveBeenCalledExactlyOnceWith({ name: "Uczelnia" });
-    expect(revalidatePath).toHaveBeenCalledWith("/projekty");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("empty, too long and taken name", async () => {
@@ -88,6 +88,6 @@ describe("deleting an area", () => {
     expect((await undoDeleteArea({ area: {} })).ok).toBe(false);
     rpc.mockResolvedValue(error("23505"));
     expect(await undoDeleteArea(undo)).toEqual({ ok: false, message: "Nie można cofnąć: obszar „Studia” już jest." });
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

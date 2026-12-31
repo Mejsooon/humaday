@@ -1,7 +1,7 @@
 "use client";
 
 // A local copy of the page list with optimistic changes (order, name, icon, favorites). An error undoes the change and
-// shows a toast. New server data (after revalidatePath) replaces the copy through the previous-props pattern, because
+// shows a toast. New server data (after refreshApp) replaces the copy through the previous-props pattern, because
 // Next 16 Activity does not mount the route again.
 import { useEffect, useState } from "react";
 import { toast } from "sonner";

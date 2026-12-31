@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath, loadCalendar } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, loadCalendar } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   loadCalendar: vi.fn(),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("@/features/calendar/load-calendar", async (original) => ({ ...(await original<object>()), loadCalendar }));
 
 import {
@@ -121,7 +121,7 @@ describe("new course", () => {
       p_log: null,
       p_blocks: null,
     });
-    for (const path of ["/nauka", "/nauka/kursy", "/kalendarz", "/dzis", "/projekty"]) expect(revalidatePath).toHaveBeenCalledWith(path);
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("an active one creates blocks from the nearest day, today only before the time", async () => {
@@ -174,7 +174,7 @@ describe("changing a course", () => {
     rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "course_changed" } });
     expect(await changeCourse(COURSE, { kind: "progress", to: 5 })).toEqual({ ok: false, message: CHANGED });
     expect(rpc).toHaveBeenCalledTimes(2);
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
     rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "x" } });
     expect(await completeNext(COURSE)).toEqual({ ok: false, message: ERROR });
     expect(rpc).toHaveBeenCalledTimes(3);

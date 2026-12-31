@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
 
@@ -28,10 +28,6 @@ async function signedIn() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
   return { supabase, userId: user.id };
-}
-
-function refresh() {
-  revalidatePath("/sport", "layout");
 }
 
 // A new, custom (without `id` = new) or built-in exercise. A built-in one changes only its rest and note, and the
@@ -62,7 +58,7 @@ export async function saveExercise(input: ExerciseInput): Promise<ExerciseResult
       const { error } = await supabase.from("exercises").update(meta).eq("id", id).eq("user_id", userId);
       if (error) return { ok: false, message: SAVE_ERROR };
     }
-    refresh();
+    refreshApp();
     return { ok: true, id };
   }
   if (oldRow?.name.toLowerCase() !== values.name.toLowerCase() && fromLibrary(values.name)) return { ok: false, message: NAME_TAKEN, field: "name" };
@@ -82,7 +78,7 @@ export async function saveExercise(input: ExerciseInput): Promise<ExerciseResult
       .select("id")
       .single();
     if (error || !inserted) return error?.code === "23505" ? { ok: false, message: NAME_TAKEN, field: "name" } : { ok: false, message: SAVE_ERROR };
-    refresh();
+    refreshApp();
     return { ok: true, id: inserted.id };
   }
 
@@ -131,7 +127,7 @@ export async function saveExercise(input: ExerciseInput): Promise<ExerciseResult
     await saveTargets(oldTargets);
     return error.code === "23505" ? { ok: false, message: NAME_TAKEN, field: "name" } : { ok: false, message: SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true, id: values.id, ...(kindChanged && { targets: oldTargets }) };
 }
 
@@ -151,7 +147,7 @@ export async function setExerciseHidden(target: z.input<typeof exerciseTargetSch
   const { data, error } = await supabase.from("exercises").update({ hidden }).eq("id", id).eq("user_id", userId).select("id");
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data?.length) return { ok: false, message: NO_EXERCISE };
-  refresh();
+  refreshApp();
   return { ok: true, id };
 }
 
@@ -174,6 +170,6 @@ export async function deleteExercise(id: string): Promise<ActionResult> {
   // database function when it happens
   const { error } = await supabase.from("exercises").delete().eq("id", id).eq("user_id", userId);
   if (error) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true };
 }

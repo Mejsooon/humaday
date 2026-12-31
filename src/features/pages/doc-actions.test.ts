@@ -1,14 +1,14 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), revalidatePath: vi.fn() }));
+const { getUser, from, rpc, refresh } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import { createBlankPage, createSubpage, duplicatePage, fillDatabase, restoreDatabase, savePageBody, setDatabase, setRowIcon, updatePage } from "./doc-actions";
 
@@ -34,10 +34,10 @@ it("without a session the actions send to sign-in", async () => {
 it("a blank page goes to the end of the list and refreshes the sidebar; a subpage knows its parent and row and leaves the sidebar alone", async () => {
   expect(await createBlankPage()).toEqual({ ok: true, id: id(1) });
   expect(tables.pages.insert).toHaveBeenCalledWith({ title: "", icon: "", body: [], position: 5, parent_id: null, row_id: null });
-  expect(revalidatePath).toHaveBeenCalledTimes(1);
+  expect(refresh).toHaveBeenCalledTimes(1);
   await createSubpage(id(1), id(3));
   expect(tables.pages.insert).toHaveBeenLastCalledWith(expect.objectContaining({ parent_id: id(1), row_id: id(3) }));
-  expect(revalidatePath).toHaveBeenCalledTimes(1);
+  expect(refresh).toHaveBeenCalledTimes(1);
   expect((await createSubpage("x", null)).ok).toBe(false);
 });
 

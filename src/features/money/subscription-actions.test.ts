@@ -4,11 +4,11 @@ import { fakeTable } from "@/test-utils/fake-supabase";
 import { FIELDS, TIME_ZONE, row } from "./test-data";
 import type { SubscriptionRow } from "./subscriptions";
 
-const { getUser, from, rpc, revalidatePath, loadSubscriptions, syncRenewals } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, loadSubscriptions, syncRenewals } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   loadSubscriptions: vi.fn(),
   syncRenewals: vi.fn(),
 }));
@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("./subscriptions", async (original) => ({ ...(await original<object>()), loadSubscriptions }));
 vi.mock("./renewals-sync", () => ({ syncRenewals }));
 
@@ -77,7 +77,7 @@ describe("editing a subscription", () => {
     expect(rpc).toHaveBeenCalledWith("save_money_subscription", {
       p_row: SUB, p_block: null, p_values: { n: "Netflix", p: { amount: 49, cycle: "month" }, k: "Rozrywka" }, p_remind: true, p_account: null,
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(refresh).toHaveBeenCalled();
     expect(tables.page_rows.select).toHaveBeenCalledWith("updated_at");
     expect(tables.page_rows.eq).toHaveBeenCalledWith("user_id", "u1");
   });

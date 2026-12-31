@@ -2,14 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, revalidatePath } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), revalidatePath: vi.fn() }));
+const { getUser, from, refresh } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from }) }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import {
   addBook,
@@ -68,8 +68,7 @@ describe("books: adding", () => {
       user_id: "u1", title: "Dune", author: "Autor nieznany", status: "now", pages: 600, page: 120, progress_pct: null,
       genre_id: GENRE, rating: 0, finished_on: null, note: "",
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/nauka");
-    expect(revalidatePath).toHaveBeenCalledWith("/nauka/kursy");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("a bad title, number of pages, page, rating or date saves nothing", async () => {
@@ -272,7 +271,7 @@ describe("books: trash and goal", () => {
     tables.learn_books = fakeTable({ single: { id: BOOK } });
     expect((await deleteBook(BOOK)).ok).toBe(true);
     expect(tables.learn_books.update).toHaveBeenLastCalledWith({ deleted_at: expect.any(String) });
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/kosz");
+    expect(refresh).toHaveBeenCalled();
     expect((await restoreBook(BOOK)).ok).toBe(true);
     expect(tables.learn_books.update).toHaveBeenLastCalledWith({ deleted_at: null });
     expect((await deleteBookForever(BOOK)).ok).toBe(true);

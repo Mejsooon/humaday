@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, revalidatePath } = vi.hoisted(() => ({
+const { getUser, from, refresh } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import {
   addTask,
@@ -87,9 +87,7 @@ describe("task actions", () => {
       done: false,
       done_at: null,
     });
-    for (const route of ["/kalendarz", "/dzis", "/nawyki"])
-      expect(revalidatePath).toHaveBeenCalledWith(route);
-  });
+    expect(refresh).toHaveBeenCalled(););
 
   it("toggleTask keeps the moment of a decision sent later", async () => {
     const at = new Date(Date.now() - 3_600_000).toISOString();
@@ -105,10 +103,9 @@ describe("task actions", () => {
       () => renameTask({ id, title: "B" }),
       () => deleteTask({ id }),
     ]) {
-      revalidatePath.mockClear();
+      refresh.mockClear();
       expect((await action()).ok).toBe(true);
-      expect(revalidatePath).toHaveBeenCalledWith("/projekty");
-      expect(revalidatePath).toHaveBeenCalledWith("/projekty/[id]", "page");
+      expect(refresh).toHaveBeenCalled();
     }
   });
 

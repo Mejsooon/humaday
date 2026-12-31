@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getUser, from, revalidatePath, remove, refreshGoalAfterWeight } = vi.hoisted(() => ({
+const { getUser, from, refresh, remove, refreshGoalAfterWeight } = vi.hoisted(() => ({
   refreshGoalAfterWeight: vi.fn(),
   getUser: vi.fn(),
   from: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   remove: vi.fn(),
 }));
 
@@ -16,7 +16,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/features/food/goal-actions", () => ({ refreshGoalAfterWeight }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
@@ -74,7 +74,7 @@ describe("settings: actions", () => {
       height_cm: null,
     });
     expect(eq).toHaveBeenCalledWith("user_id", "u1");
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("saveClock saves the time format and refreshes the layout", async () => {
@@ -82,7 +82,7 @@ describe("settings: actions", () => {
     expect(from).toHaveBeenCalledWith("profiles");
     expect(update).toHaveBeenCalledWith({ clock: "12" });
     expect(eq).toHaveBeenCalledWith("user_id", "u1");
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("saveClock with an unknown format gives a validation error, no update", async () => {
@@ -94,7 +94,7 @@ describe("settings: actions", () => {
   it("saveClock: a database error gives ok: false", async () => {
     eq.mockResolvedValue({ error: { message: "x" } });
     expect(await saveClock("24")).toEqual({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." });
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("saveProfile: a changed weight recomputes macro goals, the same one does not; a failed recompute restores the old weight", async () => {
@@ -122,7 +122,7 @@ describe("settings: actions", () => {
       ok: false,
       message: "Nie udało się zapisać. Spróbuj ponownie.",
     });
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("saveGoals with 0 km gives a field error, no update", async () => {
@@ -166,7 +166,7 @@ describe("settings: actions", () => {
     const result = await saveGoals(goals);
     expect(result).toEqual({ ok: true });
     expect(update).toHaveBeenCalledWith(goals);
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(refresh).toHaveBeenCalled();
   });
 
   describe("profile photo", () => {
@@ -212,7 +212,7 @@ describe("settings: actions", () => {
       expect(update).toHaveBeenCalledWith({ avatar_path: PHOTO });
       expect(eq).toHaveBeenCalledWith("user_id", "u1");
       expect(remove).not.toHaveBeenCalled();
-      expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+      expect(refresh).toHaveBeenCalled();
     });
 
     it("saveAvatar: the same path as before keeps the file", async () => {
@@ -242,7 +242,7 @@ describe("settings: actions", () => {
         ok: false,
         error: "Nie udało się wgrać zdjęcia.",
       });
-      expect(revalidatePath).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
     });
 
     it("saveAvatar without a session redirects to sign-in", async () => {
@@ -262,7 +262,7 @@ describe("settings: actions", () => {
       expect(remove).toHaveBeenCalledWith(["u1/avatar.webp"]);
       expect(update).toHaveBeenCalledWith({ avatar_path: null });
       expect(eq).toHaveBeenCalledWith("user_id", "u1");
-      expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+      expect(refresh).toHaveBeenCalled();
     });
 
     it("removeAvatar: a failed file removal gives ok: false, avatar_path unchanged", async () => {
@@ -304,7 +304,7 @@ describe("saveTrackedSports", () => {
     expect(from).toHaveBeenCalledWith("profiles");
     expect(update).toHaveBeenCalledWith({ tracked_sports: sports });
     expect(eq).toHaveBeenCalledWith("user_id", "u1");
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("refuses a selection without any sport", async () => {

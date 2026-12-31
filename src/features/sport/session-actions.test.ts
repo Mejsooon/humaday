@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, revalidatePath, planGymSession } = vi.hoisted(() => ({
+const { getUser, from, refresh, planGymSession } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   planGymSession: vi.fn(),
 }));
 
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("./actions", () => ({ planGymSession }));
 
 import {
@@ -429,7 +429,7 @@ describe("deleteItems", () => {
       ],
       { onConflict: "template_id,date" },
     );
-    expect(revalidatePath).toHaveBeenCalledWith("/dzis");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("a session that is already gone counts as deleted", async () => {
@@ -464,7 +464,7 @@ describe("deleteItems", () => {
     );
     expect(deletion.delete).toHaveBeenCalled();
     expect(deletion.in).toHaveBeenCalledWith("id", ids.slice(0, 100));
-    expect(revalidatePath).toHaveBeenCalledWith("/sport");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("bad data and more than 500 items are rejected without a query", async () => {

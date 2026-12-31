@@ -1,5 +1,5 @@
 // Travel for the agent: trips with the plan of their days, bookings, packing list and expenses
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { z } from "zod";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
@@ -339,7 +339,7 @@ const deletePacking = action({
   // The screen cannot remove a thing yet, so the app has no action for it
   async run({ tripId, ids }, { supabase, userId }) {
     const { error } = await supabase.from("trip_items").delete().in("id", ids).eq("trip_id", tripId).eq("user_id", userId);
-    if (!error) for (const path of ["/podroze", "/dzis"]) revalidatePath(path, "layout");
+    if (!error) refreshApp();
     return { ok: !error };
   },
 });

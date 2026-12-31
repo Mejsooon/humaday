@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -52,7 +52,7 @@ export async function requestEmailChange(
     };
   }
 
-  revalidatePath("/ustawienia/ogolne");
+  refreshApp();
   return { ok: true };
 }
 
@@ -149,8 +149,7 @@ export async function changePassword(input: {
   const { error: signOutError } = await supabase.auth.signOut({
     scope: "others",
   });
-  revalidatePath("/ustawienia/konto");
-  revalidatePath("/ustawienia/ogolne");
+  refreshApp();
   if (signOutError)
     return {
       ok: false,
@@ -218,7 +217,7 @@ export async function sendSetPasswordLink(
 export async function signOutOtherSessions(): Promise<{ ok: boolean }> {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut({ scope: "others" });
-  revalidatePath("/ustawienia/konto");
+  refreshApp();
   return { ok: !error };
 }
 
@@ -238,7 +237,7 @@ export async function revokeSession(id: string): Promise<AccountResult> {
       message: "Nie udało się wylogować sesji. Spróbuj ponownie.",
     };
   if (data !== true) return { ok: false, message: "Ta sesja już wygasła." };
-  revalidatePath("/ustawienia/konto");
+  refreshApp();
   return { ok: true };
 }
 

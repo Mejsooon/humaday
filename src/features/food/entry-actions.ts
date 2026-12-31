@@ -1,9 +1,10 @@
 "use server";
 
+import { refreshApp } from "@/lib/refresh-app";
 import { addDays } from "@/features/calendar/view-range";
 import type { ActionResult } from "@/lib/action-result";
 import type { Json } from "@/types/database";
-import { SAVE_ERROR, ensureProducts, refresh, authenticate, type Saved } from "./food-db";
+import { SAVE_ERROR, ensureProducts, authenticate, type Saved } from "./food-db";
 import { loadCatalog, loadEntries, loadFoodProfile, toEntryRow } from "./load-food";
 import { applyOps, foodIndex, MAX_DAYS_BACK, MAX_WEEKS_AHEAD, weekDays, type EntryOp } from "./model";
 import { entriesUndoSchema, idSchema, opsSchema, shoppingSchema, type EntriesUndo } from "./schemas";
@@ -41,7 +42,7 @@ async function save(supabase: Awaited<ReturnType<typeof authenticate>>["supabase
   const { data, error } = await supabase.rpc("food_apply_entries", { p_upsert: upsert as unknown as Json, p_delete: remove });
   if (error) return { ok: false, message: SAVE_ERROR };
   const { before, added } = data as unknown as { before: EntriesUndo["upsert"]; added: string[] };
-  refresh();
+  refreshApp();
   return { ok: true, undo: { upsert: before, remove: added } };
 }
 
@@ -78,7 +79,7 @@ async function writePurchase(supabase: Awaited<ReturnType<typeof authenticate>>[
   const { error } = await supabase
     .from("food_shopping")
     .upsert({ product_id: s.productId, at_home: s.atHome, bought_qty: s.boughtQty, bought_at: s.boughtAt }, { onConflict: "user_id,product_id" });
-  if (!error) refresh();
+  if (!error) refreshApp();
   return !error;
 }
 

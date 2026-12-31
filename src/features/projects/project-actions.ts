@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
@@ -42,11 +42,6 @@ async function authenticate() {
   return { supabase, userId: user.id };
 }
 
-function refresh() {
-  for (const path of ["/projekty", "/kalendarz", "/dzis", "/ustawienia/kosz"]) revalidatePath(path);
-  revalidatePath("/projekty/[id]", "page");
-}
-
 // The moment in the profile time zone; null on a read error (the action then returns an error instead of counting in
 // the server's zone)
 async function loadNow(supabase: Client, userId: string): Promise<ChangeTime | null> {
@@ -67,7 +62,7 @@ async function saveChange(supabase: Client, id: string | null, version: string |
     };
     return limitResult(error) ?? { ok: false, message: messages[error.message] ?? SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   const saved = data as { id: string; saved_at: string };
   return { ok: true, id: saved.id, undo: data, updatedAt: saved.saved_at };
 }
@@ -130,7 +125,7 @@ export async function undoProject(undo: Json): Promise<ActionResult> {
     const message = error.message === "project_changed" ? "Dane są nowsze, nie można cofnąć." : error.message === "project_not_found" ? PROJECT_NOT_FOUND : SAVE_ERROR;
     return limitResult(error) ?? { ok: false, message };
   }
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -155,7 +150,7 @@ export async function restoreProject(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: PROJECT_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -173,7 +168,7 @@ export async function deleteProjectForever(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: PROJECT_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 

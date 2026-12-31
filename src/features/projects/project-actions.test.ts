@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath, loadProjects, loadCalendar } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, loadProjects, loadCalendar } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   loadProjects: vi.fn(),
   loadCalendar: vi.fn(),
 }));
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("./load-projects", () => ({ loadProjects }));
 vi.mock("@/features/calendar/load-calendar", async (original) => ({ ...(await original<object>()), loadCalendar }));
 
@@ -93,8 +93,7 @@ describe("new project", () => {
       milestones: [{ id: null, name: "VLAN", start_on: "2026-11-24", end_on: "2026-12-08", position: 0 }],
       blocks: [],
     });
-    for (const a of ["/projekty", "/kalendarz", "/dzis", "/ustawienia/kosz"]) expect(revalidatePath).toHaveBeenCalledWith(a);
-    expect(revalidatePath).toHaveBeenCalledWith("/projekty/[id]", "page");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("in progress creates the series; without room before the due date returns a notice", async () => {
@@ -147,7 +146,7 @@ describe("changing a project", () => {
     expect(rpc).not.toHaveBeenCalled();
     rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "project_changed" } });
     expect(await changeProject(P, { kind: "status", to: "hold" }, V)).toEqual({ ok: false, message: CHANGED });
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("the same status is a success without a save", async () => {
@@ -234,7 +233,7 @@ describe("undo and trash", () => {
     const undo = result({ fresh: 1 });
     expect(await undoProject(undo)).toEqual({ ok: true });
     expect(rpc).toHaveBeenCalledExactlyOnceWith("undo_project", { p_undo: undo });
-    expect(revalidatePath).toHaveBeenCalledWith("/projekty");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("newer data → a message; a bad shape does not reach the database", async () => {

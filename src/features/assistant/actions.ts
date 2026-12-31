@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -72,7 +72,7 @@ function finish({ data, error }: Reply, failed: string, missing?: string): Actio
     return { ok: false, message: failed };
   }
   if (missing && !data?.length) return { ok: false, message: missing };
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 

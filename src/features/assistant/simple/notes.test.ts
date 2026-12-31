@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type * as Agent from "./agent";
 
 const mocks = vi.hoisted(() => ({ doStream: vi.fn() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("../requests", () => ({ finishRequest: vi.fn(), addCost: vi.fn(), saveCost: vi.fn(), refundRequest: vi.fn(async () => ({ refunded: true })) }));
 vi.mock("./agent", async (original) => {
   const real = await original<typeof Agent>();

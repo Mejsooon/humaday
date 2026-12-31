@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({
     rpc,
   }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
 vi.mock("./load-sport", () => ({ loadSportAll }));
