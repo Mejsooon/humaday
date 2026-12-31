@@ -58,7 +58,7 @@ const MONTHS = [
   "listopada",
   "grudnia",
 ];
-const TEMP_PREFIX = "tmp-";
+export const TEMP_PREFIX = "tmp-";
 const STATUS: Record<OccStatus, { text: string; className: string }> = {
   done: { text: "Zrobione", className: "bg-[#ecf5ee] text-[#2f5239]" },
   partial: { text: "Częściowo", className: "bg-[#fbf3e2] text-[#8a6a1f]" },
@@ -80,7 +80,10 @@ export type TasksChange = <D extends { tasks: TaskRow[] }>(data: D) => D;
 
 type ApplyOptimistic = (
   change: TasksChange,
-  action: () => Promise<ActionResult>,
+  // Gets the id of the block that the server knows
+  action: (blockId: string) => Promise<ActionResult>,
+  // The task: its last choice wins and an error has "Ponów"
+  item?: string,
 ) => Promise<boolean>;
 
 export function BlockPopover({
@@ -133,7 +136,6 @@ export function BlockPopover({
   // null = the list is closed
   const [picking, setPicking] = useState<string[] | null>(null);
   const options = useTaskOptions(picking && project ? project.id : null, { blockId: o.blockId, date: o.key.slice(o.blockId.length + 1) });
-  const tempCount = useRef(0);
   const content = useRef<HTMLDivElement>(null);
   // The task or habit just checked: its row flashes
   const [flashed, setFlashed] = useState<string | null>(null);
@@ -200,7 +202,7 @@ export function BlockPopover({
         ...d,
         tasks: [
           ...d.tasks,
-          ...chosen.map((x): TaskRow => ({
+          ...chosen.filter((x) => !d.tasks.some((t) => t.block_id === o.blockId && t.project_task_id === x.id)).map((x): TaskRow => ({
             id: `${TEMP_PREFIX}${x.id}`,
             user_id: "",
             title: x.title,
@@ -215,7 +217,7 @@ export function BlockPopover({
           })),
         ],
       }),
-      async () => (result = await setBlockTasks({ blockId: o.blockId, date: originalDate, taskIds: picking, mode: "add" })),
+      async (blockId) => (result = await setBlockTasks({ blockId, date: originalDate, taskIds: picking, mode: "add" })),
     );
     const outcome = result as Awaited<ReturnType<typeof setBlockTasks>> | null;
     // After an error the list returns with the same selection
@@ -247,6 +249,7 @@ export function BlockPopover({
         ),
       }),
       () => toggleTask({ id: task.id, done }),
+      task.id,
     );
   }
 
@@ -265,6 +268,7 @@ export function BlockPopover({
     void applyOptimistic(
       (d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== task.id) }),
       () => deleteTask({ id: task.id }),
+      task.id,
     );
   }
 
@@ -272,9 +276,9 @@ export function BlockPopover({
     const title = newTitle.trim();
     if (title === "") return;
     setNewTitle("");
-    tempCount.current += 1;
+    const id = crypto.randomUUID();
     const tempTask: TaskRow = {
-      id: `${TEMP_PREFIX}${o.key}-${tempCount.current}`,
+      id: `${TEMP_PREFIX}${id}`,
       user_id: "",
       title,
       done: false,
@@ -287,8 +291,9 @@ export function BlockPopover({
       project_task_id: null,
     };
     void applyOptimistic(
-      (d) => ({ ...d, tasks: [...d.tasks, tempTask] }),
-      () => addTask({ blockId: o.blockId, date: originalDate, title }),
+      (d) => (d.tasks.some((t) => t.id === id || t.id === tempTask.id) ? d : { ...d, tasks: [...d.tasks, tempTask] }),
+      (blockId) => addTask({ id, blockId, date: originalDate, title }),
+      id,
     );
   }
 

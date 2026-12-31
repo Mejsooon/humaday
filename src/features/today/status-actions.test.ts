@@ -26,7 +26,6 @@ vi.mock("@/features/calendar/actions", () => ({ changeOccurrence }));
 vi.mock("@/features/calendar/load-occurrence", () => ({ loadOccurrence }));
 
 import {
-  extendOccurrence,
   finishBlock,
   insertFromTemplate,
   moveOccurrence,
@@ -674,27 +673,6 @@ describe("undoFinishBlock: project", () => {
     tables.project_blocks = fakeTable({ single: { block_id: B1 } });
     tables.project_blocks.delete = vi.fn(() => fakeTable({ error: { message: "x" } }));
     expect((await runUndo({ movedIds: [T2], pinned: B3 })).ok).toBe(false);
-  });
-});
-
-describe("extendOccurrence", () => {
-  it("+15 min only for this occurrence, undo = the previous slot", async () => {
-    const result = await extendOccurrence({ blockId: B1, date: "2026-12-08" });
-    expect(changeOccurrence).toHaveBeenCalledWith({
-      blockId: B1,
-      date: "2026-12-08",
-      scope: "this",
-      patch: { durationMin: 75 },
-    });
-    expect(result).toEqual({ ok: true, undo: { date: "2026-12-08", startMin: 480, durationMin: 60 } });
-  });
-
-  it("a change error (such as midnight) → the same message", async () => {
-    changeOccurrence.mockResolvedValue({ ok: false, message: "Blok nie może przechodzić przez północ." });
-    expect(await extendOccurrence({ blockId: B1, date: "2026-12-08" })).toEqual({
-      ok: false,
-      message: "Blok nie może przechodzić przez północ.",
-    });
   });
 });
 

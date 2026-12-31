@@ -2,11 +2,14 @@
 
 // Client state of the Today screen with optimistic changes (the pattern of useCalendarStore). All places count from the
 // same `data.tasks` and `data.checks`, so one check changes them at once.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { IsoDate } from "@/components/controls/calendar-math";
+import { useBlockSaves } from "@/features/calendar/block-saves";
+import { expandOccurrences } from "@/features/calendar/occurrences";
 import { applyChange, saveDay, type DayValue, type DayQueue } from "@/features/habits/use-habits-store";
 import type { ActionResult } from "@/lib/action-result";
+import { beginSave } from "@/lib/unsaved";
 import type { TodayData } from "./load-today";
 
 export type TodayChange = (data: TodayData) => TodayData;
@@ -60,6 +63,7 @@ export function useTodayStore(initial: TodayData) {
       const id = ++lastId.current;
       if (item) latestIds.current.set(item, id);
       const source = latest.current;
+      const end = beginSave();
       setState((s) => ({
         ...s,
         pending: [...s.pending, { id, change, source, item }],
@@ -76,6 +80,7 @@ export function useTodayStore(initial: TodayData) {
         saved = false;
       }
 
+      end();
       setState((s) => {
         const remaining = s.pending.filter((o) => o.id !== id);
         // Success: the change enters the base if the base comes from the same server data or the change is repeatable;
@@ -102,7 +107,12 @@ export function useTodayStore(initial: TodayData) {
     [],
   );
 
-  const data = current.pending.reduce((d, o) => o.change(d), current.base);
+  const own = current.pending.reduce((d, o) => o.change(d), current.base);
+  const merged = useBlockSaves(initial, own);
+  const { blocks, exceptions, range } = merged;
+  const blocksChanged = blocks !== initial.blocks || exceptions !== initial.exceptions;
+  const changedOccurrences = useMemo(() => (blocksChanged ? expandOccurrences(blocks, exceptions, range.from, range.to) : null), [blocksChanged, blocks, exceptions, range]);
+  const data = changedOccurrences ? { ...merged, occurrences: changedOccurrences } : merged;
 
   const pendingItems = new Set(current.pending.map((o) => o.item));
 

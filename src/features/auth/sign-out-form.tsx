@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { clearBlockSaves, finishBlockSaves } from "@/features/calendar/block-saves";
 import { lockVaultTabs } from "@/features/vault/channel";
 
 import { signOut } from "./actions";
@@ -21,6 +22,8 @@ export function SignOutForm({
       className={className}
       action={async (formData: FormData) => {
         lockVaultTabs();
+        await finishBlockSaves();
+        clearBlockSaves();
         try {
           // Unsaved entries of this account, such as a workout in progress
           sessionStorage.clear();

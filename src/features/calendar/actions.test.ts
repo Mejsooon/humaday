@@ -112,6 +112,16 @@ describe("createBlock", () => {
     expect(tables.blocks.insert).not.toHaveBeenCalled();
   });
 
+  it("the same id sent again: the user's block is there → ok, someone else's → an error, never a second insert", async () => {
+    tables.blocks = fakeTable({ single: { id: BLOCK_ID } });
+    tables.blocks.insert = vi.fn(() => fakeTable({ error: { code: "23505", message: "duplicate" } }));
+    expect(await createBlock({ ...input, id: BLOCK_ID })).toEqual({ ok: true, id: BLOCK_ID });
+    tables.blocks = fakeTable({ single: null });
+    tables.blocks.insert = vi.fn(() => fakeTable({ error: { code: "23505", message: "duplicate" } }));
+    expect(await createBlock({ ...input, id: BLOCK_ID })).toEqual({ ok: false, message: SAVE_ERROR });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("a valid block → insert with the profile time zone, revalidate", async () => {
     tables.profiles = fakeTable({ single: { timezone: "Europe/Berlin" } });
     const result = await createBlock(input);

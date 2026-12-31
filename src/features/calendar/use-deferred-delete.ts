@@ -17,7 +17,8 @@ export function useDeferredDelete<J extends { id: string } = DeleteJob>({
   onCommitted,
 }: {
   delayMs?: number;
-  commit: (job: J) => Promise<ActionResult>;
+  // superseded = the save has already shown its own message
+  commit: (job: J) => Promise<ActionResult | { ok: false; message: string; superseded: true }>;
   onCommitted?: (job: J) => void;
 }) {
   // Waiting for the action and already done (after a data refresh their occurrences are gone anyway)
@@ -43,7 +44,7 @@ export function useDeferredDelete<J extends { id: string } = DeleteJob>({
     // The Undo toast disappears when the delete runs (sonner pauses its countdown on hover)
     toast.dismiss(entry.toastId);
     const work = (async () => {
-      let result: ActionResult;
+      let result: Awaited<ReturnType<typeof commit>>;
       try {
         result = await commitRef.current(entry.job);
       } catch {
@@ -51,7 +52,7 @@ export function useDeferredDelete<J extends { id: string } = DeleteJob>({
       }
       if (!result.ok) {
         setHidden((h) => h.filter((j) => j.id !== id));
-        toast.error(result.message || SAVE_ERROR);
+        if (!("superseded" in result)) toast.error(result.message || SAVE_ERROR);
         return false;
       }
       onCommittedRef.current?.(entry.job);
@@ -90,8 +91,16 @@ export function useDeferredDelete<J extends { id: string } = DeleteJob>({
 
   useEffect(() => {
     const onPageHide = () => void flush();
+    // A delete that still waits for a possible undo starts now, and the browser asks before closing
+    const onClosing = (event: BeforeUnloadEvent) => {
+      if (waiting.current.size === 0) return;
+      void flush();
+      event.preventDefault();
+    };
     window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("beforeunload", onClosing);
     return () => {
+      window.removeEventListener("beforeunload", onClosing);
       window.removeEventListener("pagehide", onPageHide);
       void flush();
     };

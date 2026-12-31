@@ -3,21 +3,32 @@ import { expect, test } from "./helpers/test";
 
 import { adminClient } from "./helpers/account";
 import { shiftDate } from "./helpers/habits";
+import { clickSlot, createCalendarAccount, TUESDAY } from "./helpers/calendar";
 import { createNoonAccount, seedProject } from "./helpers/projects";
 
 // Holds every save in the browser until `release`, so a test never depends on how slow the save is. With `fail` the
-// connection breaks instead.
+// connection breaks instead, and with `loseAnswer` it breaks only after the server has saved. Later saves go through.
 async function holdSaves(page: Page) {
-  let open!: (fail: boolean) => void;
-  const gate = new Promise<boolean>((resolve) => (open = resolve));
+  type Outcome = "continue" | "fail" | "lose";
+  let open!: (outcome: Outcome) => void;
+  const gate = new Promise<Outcome>((resolve) => (open = resolve));
   let held = 0;
+  let opened = false;
   await page.route("**/*", async (route) => {
     const request = route.request();
     if (request.method() !== "POST" || request.headers()["next-action"] === undefined || request.postData() === "[]") return route.fallback();
+    if (opened) return route.fallback();
     held += 1;
-    await ((await gate) ? route.abort() : route.continue());
+    const outcome = await gate;
+    if (outcome === "continue") return route.continue();
+    if (outcome === "lose") await route.fetch();
+    await route.abort();
   });
-  return { held: () => held, release: () => open(false), fail: () => open(true) };
+  const end = (outcome: Outcome) => () => {
+    opened = true;
+    open(outcome);
+  };
+  return { held: () => held, release: end("continue"), fail: end("fail"), loseAnswer: end("lose") };
 }
 
 const openHabits = (page: Page) => page.locator('a[href="/nawyki"]:visible').first().click();
@@ -142,5 +153,102 @@ test.describe("saves in the background", () => {
     await page.keyboard.press("Escape");
     await expectTabOpensDuringSave(page, saves);
     await expect.poll(() => rowOf("profiles", userId, "today_show_renewals")).toEqual({ today_show_renewals: false });
+  });
+
+  const WEEK_URL = `/kalendarz?widok=tydzien&data=${TUESDAY}`;
+  const block = (page: Page, title: string) => page.locator("#tresc").getByRole("button", { name: new RegExp(`^${title}`) });
+  async function blocksOf(userId: string) {
+    const { data, error } = await adminClient().from("blocks").select("title, start_local").eq("user_id", userId);
+    if (error) throw error;
+    return data;
+  }
+  // The new block dialog, filled in and ready to save; what it loads is loaded before the saves are held
+  async function fillNewBlock(page: Page, title: string) {
+    await page.goto(WEEK_URL);
+    await clickSlot(page, TUESDAY, 600);
+    await page.getByRole("dialog", { name: "Nowy wpis" }).getByRole("button", { name: /^Blok/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Nowy blok" });
+    await dialog.getByLabel("Tytuł").fill(title);
+    await page.waitForLoadState("networkidle");
+    const saves = await holdSaves(page);
+    return { dialog, saves, add: () => dialog.getByRole("button", { name: "Dodaj blok" }).click() };
+  }
+
+  test("Calendar: a new block shows and another tab opens before the save ends", async ({ page }, info) => {
+    const { userId } = await createCalendarAccount(page, info.project.name);
+    const { dialog, saves, add } = await fillNewBlock(page, "Algebra");
+    await add();
+    await expect(dialog).toBeHidden();
+    await expect(block(page, "Algebra")).toBeVisible();
+    await expectTabOpensDuringSave(page, saves);
+    await expect.poll(() => blocksOf(userId)).toEqual([{ title: "Algebra", start_local: `${TUESDAY}T10:00:00` }]);
+    await page.locator('a[href="/kalendarz"]:visible').first().click();
+    await expect(block(page, "Algebra")).toBeVisible();
+  });
+
+  test("Calendar: a failed new block says so on another tab, and \"Ponów\" adds it once", async ({ page }, info) => {
+    const { userId } = await createCalendarAccount(page, info.project.name);
+    const { saves, add } = await fillNewBlock(page, "Algebra");
+    await add();
+    await expect.poll(saves.held).toBe(1);
+    await openHabits(page);
+    await expect(page).toHaveURL(/\/nawyki$/);
+    saves.fail();
+    const failure = toast(page, "Nie udało się zapisać");
+    await expect(failure).toBeVisible();
+    expect(await blocksOf(userId)).toEqual([]);
+    await failure.getByRole("button", { name: "Ponów" }).click();
+    await expect.poll(() => blocksOf(userId)).toHaveLength(1);
+    await page.goto(WEEK_URL);
+    await expect(block(page, "Algebra")).toHaveCount(1);
+  });
+
+  test("Calendar: \"Ponów\" after a lost answer makes no second block", async ({ page }, info) => {
+    const { userId } = await createCalendarAccount(page, info.project.name);
+    const { saves, add } = await fillNewBlock(page, "Algebra");
+    await add();
+    await expect.poll(saves.held).toBe(1);
+    saves.loseAnswer();
+    const failure = toast(page, "Nie udało się zapisać");
+    await failure.getByRole("button", { name: "Ponów" }).click();
+    await expect(toast(page, "Dodano „Algebra”")).toBeVisible();
+    expect(await blocksOf(userId)).toHaveLength(1);
+    await expect(block(page, "Algebra")).toHaveCount(1);
+  });
+
+  test("Calendar: quick changes of a block that is still being added end with the last one", async ({ page }, info) => {
+    const { userId } = await createCalendarAccount(page, info.project.name);
+    const { saves, add } = await fillNewBlock(page, "Wersja 1");
+    await add();
+    for (const version of [2, 3]) {
+      await block(page, `Wersja ${version - 1}`).click();
+      await page.getByRole("dialog", { name: "Szczegóły bloku" }).getByRole("button", { name: "Edytuj" }).click();
+      const dialog = page.getByRole("dialog", { name: "Edytuj blok" });
+      await dialog.getByLabel("Tytuł").fill(`Wersja ${version}`);
+      await dialog.getByRole("button", { name: "Zapisz zmiany" }).click();
+      await expect(block(page, `Wersja ${version}`)).toBeVisible();
+    }
+    saves.release();
+    await expect.poll(() => blocksOf(userId)).toEqual([{ title: "Wersja 3", start_local: `${TUESDAY}T10:00:00` }]);
+    await expect(block(page, "Wersja 3")).toHaveCount(1);
+  });
+
+  test("Quick add: a block shows on Today and another tab opens before the save ends", async ({ page }, info) => {
+    const { userId, today } = await createNoonAccount(page, info.project.name);
+    await page.goto("/dzis");
+    const dialog = page.getByRole("dialog", { name: "Szybkie dodawanie" });
+    // The shortcut works only after hydration
+    await expect(async () => {
+      await page.keyboard.press("Control+Shift+K");
+      await expect(dialog).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await dialog.getByLabel("Co chcesz dodać?").fill("blok matma 18:00");
+    await page.waitForLoadState("networkidle");
+    const saves = await holdSaves(page);
+    await dialog.getByLabel("Co chcesz dodać?").press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId("web-today").getByText(/matma/i).first()).toBeVisible();
+    await expectTabOpensDuringSave(page, saves);
+    await expect.poll(async () => (await blocksOf(userId)).map((b) => b.start_local)).toEqual([`${today}T18:00:00`]);
   });
 });
