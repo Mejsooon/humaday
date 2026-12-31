@@ -1,7 +1,5 @@
 "use client";
 
-// Saving is not optimistic: the dialog is locked meanwhile, an error stays in it, and success closes it and shows a
-// toast with an undo.
 import { useState, type KeyboardEvent } from "react";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
@@ -11,12 +9,12 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
 import { hhmm, parseHour } from "@/features/sport/model";
-import { LBL as LABEL, FERR, FLD, SEG as SEGMENT, STEP, INPUT, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { LBL as LABEL, FERR, FLD, SEG as SEGMENT, STEP, INPUT, SportDialog } from "@/features/sport/sport-dialog";
 import { shortDay } from "@/features/sport/week-model";
 import { CHIP } from "@/features/today/move-dialog";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
-import { deleteSleepLog, saveSleepLog } from "./actions";
+import { saveSleep } from "./habit-saves";
 import { FEELINGS, nightTitle, SLEEP_TAGS, sleepMinutes, type SleepLog, TAG_LABELS } from "./sleep";
 import { formatDuration } from "./text";
 
@@ -59,9 +57,6 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
   // A new entry is added in two steps, an edit is one dialog. The night chosen inside does not change the dialog.
   const [isEdit] = useState(savedEntry !== undefined);
   const [step, setStep] = useState(1);
-  const [error, setError] = useState("");
-  const { pending, save: send } = useSave();
-  const undoToast = useUndoToast();
 
   // Every night shows its draft or its saved entry. Between nights without an entry the entered values move along (a
   // correction of a wrongly chosen night), unless the new night has its own draft.
@@ -69,7 +64,6 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
     const draft = drafts[date];
     if (draft && !savedEntry && !drafts[newDate] && !logs.some((l) => l.date === newDate)) setDrafts({ ...drafts, [newDate]: draft });
     setDate(newDate);
-    setError("");
     setTried(false);
   }
 
@@ -111,27 +105,17 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
     if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
     e.preventDefault();
     if (step === 1) next();
-    else void save();
+    else save();
   };
 
-  async function save() {
+  function save() {
     setTried(true);
     if (sleptMin === null || wokeMin === null || minutes === null) return focusBadTime();
-    setError("");
-    const result = await send(() =>
-      saveSleepLog({
-        date,
-        sleptAt: hhmm(sleptMin),
-        wokeAt: hhmm(wokeMin),
-        feeling,
-        tags,
-        note: note?.trim() ? note : null,
-        wakeups,
-      }),
+    saveSleep(
+      savedEntry ?? null,
+      { date, sleptAt: hhmm(sleptMin), wokeAt: hhmm(wokeMin), feeling, tags, note: note?.trim() ? note : null, wakeups },
+      `Zapisano sen: ${formatDuration(minutes)} h, ${nightShort(date)}`,
     );
-    if (!result) return;
-    if (!result.ok) return setError(result.message);
-    undoToast(`Zapisano sen: ${formatDuration(minutes)} h, ${nightShort(date)}`, () => (savedEntry ? saveSleepLog(savedEntry) : deleteSleepLog(date)));
     onOpenChange(false);
   }
 
@@ -336,16 +320,14 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
         title={step === 1 ? "Od której do której?" : "Jak się spało?"}
         sub={savedEntry ? "Ta noc ma już wpis, więc go zmienisz." : undefined}
         crumbs={step === 2 && sleptMin !== null && wokeMin !== null && minutes !== null ? [`${clockText(sleptMin)}–${clockText(wokeMin)}, ${formatDuration(minutes)} h`] : []}
-        error={error || undefined}
-        pending={pending}
+        pending={false}
         onStep={(n) => {
           setTried(false);
-          setError("");
           setStep(n);
         }}
         onClose={() => onOpenChange(false)}
         actions={
-          <Button className="px-4" disabled={pending} onClick={() => (step === 1 ? next() : void save())}>
+          <Button className="px-4" onClick={() => (step === 1 ? next() : save())}>
             {step === 1 ? "Dalej" : saveLabel}
           </Button>
         }
@@ -361,19 +343,10 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
     <SportDialog
       title={savedEntry ? "Edytuj wpis snu" : "Wpis snu"}
       description={`${nightTitle(date)}${savedEntry ? " · zapisane wcześniej" : ""}`}
-      pending={pending}
       onClose={() => onOpenChange(false)}
-      info={
-        error ? (
-          <p role="alert" className={cn(FERR, "mr-auto max-w-[240px]")}>
-            {error}
-          </p>
-        ) : (
-          <span className="mr-auto text-xs text-[#52525b]">Zapis trafi do wykresu snu</span>
-        )
-      }
+      info={<span className="mr-auto text-xs text-[#52525b]">Zapis trafi do wykresu snu</span>}
       actions={
-        <Button className="px-4" disabled={pending} onClick={() => void save()}>
+        <Button className="px-4" onClick={save}>
           {saveLabel}
         </Button>
       }

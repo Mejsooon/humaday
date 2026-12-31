@@ -6,7 +6,7 @@ const m = vi.hoisted(() => ({
   push: vi.fn(),
   replace: vi.fn(),
   refresh: vi.fn(),
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   saveRun: vi.fn(),
   extendRun: vi.fn(),
   undoSession: vi.fn(),
@@ -17,6 +17,7 @@ vi.mock("./actions", () => ({ saveRun: m.saveRun }));
 vi.mock("./session-actions", () => ({ extendRun: m.extendRun, undoSession: m.undoSession, deleteItems: vi.fn() }));
 vi.mock("@/features/notifications/inbox", () => ({ NotificationBell: () => null }));
 
+import { clearSaves } from "@/lib/saves";
 import { RunStats } from "./run-stats";
 import { run, sportData } from "./sport-test-data";
 
@@ -40,6 +41,7 @@ const readout = (name: string) => screen.getByRole("group", { name });
 afterEach(() => vi.useRealTimers());
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   m.saveRun.mockResolvedValue({ ok: true, id: "nowy" });
   m.extendRun.mockResolvedValue({ ok: true, id: "a1000000-0000-4000-8000-000000000104", before: BEFORE });
   m.undoSession.mockResolvedValue({ ok: true });
@@ -69,22 +71,21 @@ describe("RunStats", () => {
     await userEvent.click(within(dialog).getByRole("radio", { name: "5" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Zapisz bieg" }));
 
-    expect(m.saveRun).toHaveBeenCalledWith(expect.objectContaining({ distanceKm: 8, durationS: 2880 }));
+    expect(m.saveRun).toHaveBeenCalledWith(expect.objectContaining({ distanceKm: 8, durationS: 2880 }), expect.any(String));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(m.refresh).toHaveBeenCalled();
     expect(m.push).not.toHaveBeenCalled();
     expect(m.replace).not.toHaveBeenCalled();
   });
 
-  it("\"Wydłuż do 15 km\" extends the run, shows a toast with \"Cofnij\" and refreshes", async () => {
+  it("\"Wydłuż do 15 km\" extends the run, shows a toast with \"Cofnij\"", async () => {
     renderView();
     await userEvent.click(screen.getByRole("button", { name: "Następny bieg" }));
     await userEvent.click(screen.getByRole("button", { name: "Wydłuż do 15 km" }));
     expect(m.extendRun).toHaveBeenCalledWith("a1000000-0000-4000-8000-000000000104", 15);
     await waitFor(() => expect(m.toast).toHaveBeenCalled());
     expect(m.toast.mock.calls[0][0]).toContain("wydłużony do 15 km");
-    await m.toast.mock.calls[0][1].action.onClick();
-    expect(m.undoSession).toHaveBeenCalledWith("a1000000-0000-4000-8000-000000000104", BEFORE);
+    await act(async () => m.toast.mock.calls[0][1].action.onClick());
+    expect(m.undoSession).toHaveBeenCalledWith("a1000000-0000-4000-8000-000000000104", { ...BEFORE, distanceKm: 14 });
   });
 
   it("a failed \"Wydłuż\" shows an error, without \"Cofnij\"", async () => {
@@ -92,7 +93,7 @@ describe("RunStats", () => {
     renderView();
     await userEvent.click(screen.getByRole("button", { name: "Następny bieg" }));
     await userEvent.click(screen.getByRole("button", { name: "Wydłuż do 15 km" }));
-    await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith("Nie udało się zapisać."));
+    await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith("Nie udało się zapisać.", expect.anything()));
     expect(m.toast).not.toHaveBeenCalled();
     expect(m.undoSession).not.toHaveBeenCalled();
   });

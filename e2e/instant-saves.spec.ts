@@ -253,6 +253,37 @@ test.describe("saves in the background", () => {
     await expect.poll(async () => (await blocksOf(userId)).map((b) => b.start_local)).toEqual([`${today}T18:00:00`]);
   });
 
+  test("Expenses: a new one shows at once, a failed save says so on another tab, and \"Ponów\" adds it once", async ({ page }, info) => {
+    const { userId } = await createNoonAccount(page, info.project.name);
+    const expenses = async () => {
+      const { data, error } = await adminClient().from("money_transactions").select("description, amount").eq("user_id", userId);
+      if (error) throw error;
+      return data;
+    };
+    await page.goto("/wydatki");
+    await page.getByRole("button", { name: "Dodaj wydatek", exact: true }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Dodaj wydatek" });
+    await dialog.getByRole("textbox", { name: /Kwota/ }).fill("24,50");
+    await dialog.getByRole("textbox", { name: /Na co/ }).fill("Biedronka");
+    await page.waitForLoadState("networkidle");
+    const saves = await holdSaves(page);
+    await dialog.getByRole("button", { name: "Dodaj wydatek", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const row = page.getByRole("row").filter({ hasText: "Biedronka" });
+    await expect(row).toContainText("24,50");
+    await expect.poll(saves.held).toBe(1);
+    await openHabits(page);
+    await expect(page).toHaveURL(/\/nawyki$/);
+    saves.loseAnswer();
+    const failure = toast(page, "Nie udało się zapisać");
+    await expect(failure).toBeVisible();
+    await failure.getByRole("button", { name: "Ponów" }).click();
+    await expect(toast(page, "Biedronka")).toBeVisible();
+    expect(await expenses()).toEqual([{ description: "Biedronka", amount: 24.5 }]);
+    await page.locator('a[href="/wydatki"]:visible').first().click();
+    await expect(row).toHaveCount(1);
+  });
+
   test("a save asks the server for nothing but itself, and another visited tab still shows it", async ({ page }, info) => {
     const { userId, today } = await createNoonAccount(page, info.project.name);
     await seedMeal(userId, today);

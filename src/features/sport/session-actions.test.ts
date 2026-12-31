@@ -127,6 +127,15 @@ describe("duplicateSession", () => {
     expect(table("gym_sets").insert.mock.calls[0][0]).toHaveLength(2);
   });
 
+  it("a repeated copy with the same id (23505) is a success without copying the details again", async () => {
+    const sessions = fakeTable({ single: { ...row({ type: "run", title: "Bieg" }), id: COPY } });
+    sessions.insert = vi.fn(() => fakeTable({ error: { code: "23505" } }));
+    tables.sport_sessions = sessions;
+    expect(await duplicateSession({ sessionId: SESSION }, "2026-12-05", "18:30", COPY)).toEqual({ ok: true, id: COPY, before: null });
+    expect(sessions.insert).toHaveBeenCalledWith(expect.objectContaining({ id: COPY }));
+    expect(table("runs").insert).not.toHaveBeenCalled();
+  });
+
   it("without its details the copy is removed", async () => {
     const inserted = copyOf(row({ type: "run", title: "Spokojny" }));
     tables.runs = [fakeTable({ single: { kind: "easy", distance_km: 8, duration_s: null } }), fakeTable({ error: { message: "x" } })];
@@ -372,6 +381,11 @@ describe("undoSession", () => {
     expect(t.eq).toHaveBeenCalledWith("completed", false);
     expect(t.eq).toHaveBeenCalledWith("user_id", "u1");
     expect(table("template_skips").upsert).not.toHaveBeenCalled();
+  });
+
+  it("a new session that is already gone counts as undone", async () => {
+    tables.sport_sessions = fakeTable({ single: null });
+    expect(await undoSession(SESSION, null)).toEqual({ ok: true });
   });
 
   it("does not delete a new session with a filled set", async () => {

@@ -59,6 +59,28 @@ describe("saveArea", () => {
   });
 });
 
+describe("a repeated save, because the first answer got lost", () => {
+  const taken = () => areas.insert.mockReturnValue(fakeTable({ error: { code: "23505" } }));
+
+  it("a new area with an id the user already has is a success, any other taken id or name is not", async () => {
+    taken();
+    expect(await saveArea({ id: null, name: "Wolontariat" }, A)).toEqual({ ok: true, id: A });
+    expect(areas.insert).toHaveBeenCalledWith({ id: A, user_id: "u1", name: "Wolontariat", position: 4 });
+    expect(areas.eq).toHaveBeenCalledWith("user_id", "u1");
+    areas = fakeTable({ single: null });
+    taken();
+    expect(await saveArea({ id: null, name: "Wolontariat" }, B)).toEqual(TAKEN);
+    expect((await saveArea({ id: null, name: "Wolontariat" }, "x")).ok).toBe(false);
+  });
+
+  it("deleting and undoing twice is a success", async () => {
+    rpc.mockResolvedValue(error("P0001", "area_not_found"));
+    expect(await deleteArea(A, null)).toEqual({ ok: true });
+    rpc.mockResolvedValue(error("23505"));
+    expect(await undoDeleteArea({ area: { id: A, name: "Studia" }, to: B, projects: [] })).toEqual({ ok: true });
+  });
+});
+
 describe("deleting an area", () => {
   const undo = { area: { id: A, name: "Studia", position: 0 }, to: B, projects: [{ id: uuid(5), old_at: "2026-11-16T10:00:00.1+00:00", new_at: "2026-11-17T10:00:00.1+00:00" }] };
 
@@ -80,13 +102,14 @@ describe("deleting an area", () => {
 
   it("database refusals have readable messages", async () => {
     for (const [code, text] of [
-      ["area_not_empty", "Ten obszar ma projekty. Wybierz, dokąd je przenieść."], ["last_area", "Ostatniego obszaru nie da się usunąć."], ["area_not_found", "Nie znaleziono obszaru."],
+      ["area_not_empty", "Ten obszar ma projekty. Wybierz, dokąd je przenieść."], ["last_area", "Ostatniego obszaru nie da się usunąć."],
     ]) {
       rpc.mockResolvedValue(error("P0001", code));
       expect(await deleteArea(A, null)).toEqual({ ok: false, message: text });
     }
     expect((await undoDeleteArea({ area: {} })).ok).toBe(false);
     rpc.mockResolvedValue(error("23505"));
+    areas = fakeTable({ single: null });
     expect(await undoDeleteArea(undo)).toEqual({ ok: false, message: "Nie można cofnąć: obszar „Studia” już jest." });
     expect(refresh).not.toHaveBeenCalled();
   });

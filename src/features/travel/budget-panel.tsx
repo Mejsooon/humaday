@@ -14,9 +14,9 @@ import type { TripSideProps } from "./trip-side";
 import { PANEL_FIELD, PANEL_FOOT } from "./trip-ui";
 import { useRowFocus } from "./use-row-focus";
 
-export const EMPTY_EXPENSE = { id: "", name: "", amount: "" };
+export const EMPTY_EXPENSE = { name: "", amount: "" };
 
-// The typed expense lives above the block, which unmounts when it closes, also before the server answers
+// The typed expense lives above the block, which unmounts when it closes
 type Props = Pick<TripSideProps, "page" | "save"> & { fields: typeof EMPTY_EXPENSE; setFields: Dispatch<SetStateAction<typeof EMPTY_EXPENSE>> };
 
 export function BudgetPanel({ page, save, fields, setFields }: Props) {
@@ -42,19 +42,15 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
   const amount = parseAmount(fields.amount) ?? 0;
   const invalid = tried && (!name || amount <= 0);
 
-  async function add() {
+  function add() {
     if (!name || amount <= 0) {
       setTried(true);
       return document.getElementById(name ? "bd-v" : "bd-n")?.focus();
     }
-    // A failed entry returns to the fields with its id: a retry after a lost response does not add it twice
-    const entry = { ...fields, id: fields.id || crypto.randomUUID() };
     setTried(false);
     setFields(EMPTY_EXPENSE);
     document.getElementById("bd-n")?.focus();
-    const ok = await save.addExpense({ id: entry.id, description: name, amount }, `Dodano wydatek ${money(amount)}`);
-    // Unless the fields already hold the next one
-    if (!ok) setFields((p) => (p.name || p.amount ? p : entry));
+    save.addExpense({ id: crypto.randomUUID(), description: name, amount }, `Dodano wydatek ${money(amount)}`);
   }
 
   return (
@@ -108,7 +104,7 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
                 title="Usuń"
                 onClick={(ev) => {
                   focusAfterDelete(ev.currentTarget, "#tp-budget [data-remove]", "bd-n");
-                  void save.deleteExpense(e.id, `Usunięto wydatek „${description}”`);
+                  save.deleteExpense(e.id, `Usunięto wydatek „${description}”`);
                 }}
                 className="grid size-9 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#b42318] focus-visible:shadow-focus"
               >
@@ -122,7 +118,7 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
           className="mt-1.5 grid grid-cols-[minmax(0,1fr)_84px_auto] gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void add();
+            add();
           }}
         >
           <Input

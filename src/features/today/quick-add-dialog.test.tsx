@@ -22,6 +22,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
 vi.mock("@/features/plan/limits", () => ({ showLimit: vi.fn() }));
 
+import { clearSaves } from "@/lib/saves";
 import { toast } from "sonner";
 
 import { activityKinds } from "@/features/sport/activities";
@@ -41,6 +42,7 @@ const props = {
 describe("QuickAddDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearSaves();
     saveActivity.mockResolvedValue({ ok: true });
     saveRun.mockResolvedValue({ ok: true });
   });
@@ -56,20 +58,20 @@ describe("QuickAddDialog", () => {
     expect(screen.getByText("Zapiszemy jako trening „Pole dance” w Sporcie, w jej kolorze.")).toBeInTheDocument();
   });
 
-  it("Enter saves the sport with the existing activity action and refreshes the page", async () => {
+  it("Enter saves the sport with the existing activity action", async () => {
     render(<QuickAddDialog {...props} />);
     await userEvent.type(screen.getByRole("textbox", { name: "Co chcesz dodać?" }), "tenis sob 10–12{Enter}");
     expect(saveActivity).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "Tenis", date: "2026-11-21", start: "10:00", durationS: 7200, done: false }),
+      expect.any(String),
     );
-    expect(refresh).toHaveBeenCalled();
     expect(props.onClose).toHaveBeenCalled();
   });
 
   it("a run with a distance is saved as a planned run", async () => {
     render(<QuickAddDialog {...props} />);
     await userEvent.type(screen.getByRole("textbox", { name: "Co chcesz dodać?" }), "bieg 10 km jutro 18:00{Enter}");
-    expect(saveRun).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-18", start: "18:00", distanceKm: 10 }));
+    expect(saveRun).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-18", start: "18:00", distanceKm: 10 }), expect.any(String));
     expect(toast.success).toHaveBeenCalledWith("Dodano: bieg · jutro, śr 18.11, 18:00", { duration: 6000 });
   });
 
@@ -77,14 +79,10 @@ describe("QuickAddDialog", () => {
     planGymSession.mockResolvedValue({ ok: true, id: "plan", before: null });
     render(<QuickAddDialog {...props} templates={[{ id: "t1", name: "Push" }]} />);
     await userEvent.type(screen.getByRole("textbox", { name: "Co chcesz dodać?" }), "siłownia push jutro 23:00{Enter}");
-    expect(planGymSession).toHaveBeenCalledWith({
-      templateId: "t1",
-      date: "2026-11-18",
-      start: "23:00",
-      end: "00:30",
-      endDate: "2026-11-19",
-      showInCalendar: true,
-    });
+    expect(planGymSession).toHaveBeenCalledWith(
+      { templateId: "t1", date: "2026-11-18", start: "23:00", end: "00:30", endDate: "2026-11-19", showInCalendar: true },
+      expect.any(String),
+    );
     expect(openGymLog).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });
@@ -104,7 +102,7 @@ describe("QuickAddDialog", () => {
     const { unmount } = render(<QuickAddDialog {...props} />);
     const field = () => screen.getByRole("textbox", { name: "Co chcesz dodać?" });
     await userEvent.type(field(), "siłownia dziś 18:00–19:15{Enter}");
-    expect(planGymSession).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-17", start: "18:00", end: "19:15", endDate: "2026-11-17" }));
+    expect(planGymSession).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-17", start: "18:00", end: "19:15", endDate: "2026-11-17" }), expect.any(String));
     expect(openGymLog).not.toHaveBeenCalled();
     unmount();
     render(<QuickAddDialog {...props} />);
@@ -125,7 +123,7 @@ describe("QuickAddDialog", () => {
     createHabit.mockResolvedValue({ ok: true, id: "n", hiddenFromToday: true });
     render(<QuickAddDialog {...props} />);
     await userEvent.type(screen.getByRole("textbox", { name: "Co chcesz dodać?" }), "nawyk joga{Enter}");
-    expect(createHabit).toHaveBeenCalledWith(expect.objectContaining({ showOnToday: true }), { fitToday: true });
+    expect(createHabit).toHaveBeenCalledWith(expect.objectContaining({ showOnToday: true }), { fitToday: true, id: expect.any(String) });
     expect(toast.success).toHaveBeenCalledWith(expect.any(String), {
       duration: 6000,
       description: "Bez ekranu Dziś: jest tam już 5 nawyków.",
@@ -151,6 +149,20 @@ describe("QuickAddDialog", () => {
     const { action } = vi.mocked(toast.error).mock.calls[0][1] as unknown as { action: { onClick: () => void } };
     await act(async () => action.onClick());
     expect(createBlock.mock.calls[1][0]).toEqual(createBlock.mock.calls[0][0]);
+    expect(toast.success).toHaveBeenCalledOnce();
+  });
+
+  it("a run closes the dialog before the server answers; \"Ponów\" sends the same id", async () => {
+    let answer: (result: { ok: boolean; message?: string }) => void = () => {};
+    saveRun.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    render(<QuickAddDialog {...props} />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Co chcesz dodać?" }), "bieg 10 km jutro 18:00{Enter}");
+    expect(props.onClose).toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    await act(async () => answer({ ok: false, message: "Błąd" }));
+    const { action } = vi.mocked(toast.error).mock.calls[0][1] as unknown as { action: { onClick: () => void } };
+    await act(async () => action.onClick());
+    expect(saveRun.mock.calls[1]).toEqual(saveRun.mock.calls[0]);
     expect(toast.success).toHaveBeenCalledOnce();
   });
 

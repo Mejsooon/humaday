@@ -4,17 +4,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: { patchBook: vi.fn(), setBookGoal: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("./book-actions", () => actions);
 
+import { clearSaves } from "@/lib/saves";
 import { BooksView } from "./books-view";
 import { makeBook, BOOKS, learnData } from "./test-data";
 
 beforeEach(() => {
+  clearSaves();
   vi.clearAllMocks();
   actions.patchBook.mockResolvedValue({ ok: true });
   actions.setBookGoal.mockResolvedValue({ ok: true });
@@ -58,7 +60,7 @@ describe("reading now", () => {
     expect(page()).toHaveValue("162");
     await act(async () => second.resolve({ ok: false, message: "Brak sieci" }));
     expect(page()).toHaveValue("152");
-    expect(toast.error).toHaveBeenCalledWith("Brak sieci");
+    expect(toast.error).toHaveBeenCalledWith("Brak sieci", expect.anything());
   });
 
   it("new server data during a save does not revert the chosen page", async () => {
@@ -114,7 +116,7 @@ describe("challenge", () => {
 
     await act(async () => pendingSave.resolve({ ok: false, message: "Brak sieci" }));
     expect(readTile()).toHaveTextContent("6 z 7");
-    expect(toast.error).toHaveBeenCalledWith("Brak sieci");
+    expect(toast.error).toHaveBeenCalledWith("Brak sieci", expect.anything());
   });
 
   it("several quick clicks on the goal: each one counts, the first and the last are saved", async () => {

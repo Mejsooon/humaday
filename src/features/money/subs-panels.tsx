@@ -2,18 +2,17 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
 
 import { HEADING_PANEL_LINK, HeadingPanel, HeadingPanelButton } from "@/components/page-heading";
 import { saveCalendarSettings } from "@/features/calendar/settings-actions";
 import { updateField } from "@/features/pages/actions";
 import { plPlural } from "@/features/sport/model";
-import { SAVE_ERROR, SwitchRow } from "@/features/sport/sport-dialog";
+import { SwitchRow } from "@/features/sport/sport-dialog";
 import { monthNameOf } from "@/features/sport/stats-model";
-import { useOptimisticState } from "@/lib/use-optimistic-state";
 import { cn } from "@/lib/utils";
 import { dayMonth, formatMoney, inDays, type MoneyData } from "./model";
 import { setTodayRenewals } from "./subscription-actions";
+import { saveRenewalSetting } from "./subscription-saves";
 import { SUB_KINDS, subscriptionFields, subsTotals, upcomingRenewals, type Subscription } from "./subscriptions";
 
 const NUMBER = "text-right font-mono text-sm font-medium whitespace-nowrap";
@@ -32,19 +31,7 @@ export function SubsPanels({
   onShowClouds: () => void;
 }) {
   const money = (cents: number) => formatMoney(cents, data.currency);
-  const [{ showRenewals: inCalendar, todayRenewals: onToday }, show] = useOptimisticState(data, (state, change: Partial<MoneyData>) => ({ ...state, ...change }));
-  // Showing renewals can take two requests, so a quick second click waits for both
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-
-  async function flip(change: Partial<MoneyData>, action: () => Promise<{ ok: true } | { ok: false; message: string }>, text?: string) {
-    const settle = show(change);
-    const saving = queue.current.then(() => action().catch(() => null));
-    queue.current = saving;
-    const result = await saving;
-    settle(result?.ok === true);
-    if (!result?.ok) toast.error(result?.message ?? SAVE_ERROR);
-    else if (text) toast(text);
-  }
+  const { showRenewals: inCalendar, todayRenewals: onToday } = data;
 
   const upcoming = upcomingRenewals(data.subs.subs, data.today);
   const upcomingSum = money(upcoming.reduce((a, o) => a + (o.sub.price ?? 0), 0));
@@ -117,7 +104,7 @@ export function SubsPanels({
             hint={inCalendar ? "w dniu płatności" : "ukryte, lista zostaje tutaj"}
             checked={inCalendar}
             onChange={(v) =>
-              void flip(
+              saveRenewalSetting(
                 { showRenewals: v },
                 async () => {
                   // A field hidden by the old column menu hides renewals and switches off notifications despite the
@@ -137,7 +124,7 @@ export function SubsPanels({
             label="Odnowienia na ekranie Dziś"
             hint="w przycisku „Odnowienia” dzień przed płatnością i w jej dniu"
             checked={onToday}
-            onChange={(v) => void flip({ todayRenewals: v }, () => setTodayRenewals(v))}
+            onChange={(v) => saveRenewalSetting({ todayRenewals: v }, () => setTodayRenewals(v))}
           />
         </div>
       </HeadingPanel>

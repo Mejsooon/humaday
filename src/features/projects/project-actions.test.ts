@@ -154,7 +154,21 @@ describe("changing a project", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("a repeated save, because the first answer got lost, is a success", async () => {
+    const seen = "2026-11-15T10:00:00+00:00";
+    const done = { ok: true, id: P, updatedAt: V };
+    setProject({ status: "hold", title: "New", milestones: [{ id: MILESTONE, name: "K", from: "2026-11-01", to: "2026-11-24" }] });
+    expect(await changeProject(P, { kind: "status", to: "hold" }, seen)).toEqual(done);
+    const values = valuesOf({ milestones: [{ ...p.milestones[0], id: null, newId: MILESTONE }] });
+    expect(await changeProject(P, { kind: "edit", values }, seen)).toEqual(done);
+    expect(await changeProject(P, { kind: "edit", values: { ...values, title: "Other" } }, seen)).toEqual({ ok: false, message: CHANGED });
+    // Already in the trash
+    expect(await changeProject(FOREIGN, { kind: "delete" }, seen)).toEqual({ ok: true, id: FOREIGN });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("someone else's or deleted project, a read error and a database error", async () => {
+    tables.projects = fakeTable({ single: null });
     for (const id of [FOREIGN, "x"]) expect(await changeProject(id, { kind: "delete" }, V)).toEqual({ ok: false, message: "Nie znaleziono projektu." });
     expect((await changeProject(P, { kind: "other" } as never, V)).ok).toBe(false);
     expect(rpc).not.toHaveBeenCalled();
@@ -241,6 +255,20 @@ describe("undo and trash", () => {
     expect(rpc).not.toHaveBeenCalled();
     rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "project_changed" } });
     expect(await undoProject(result())).toEqual({ ok: false, message: "Dane są nowsze, nie można cofnąć." });
+  });
+
+  it("a repeated undo is a success when the old version is back", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "project_changed" } });
+    tables.projects = fakeTable({ single: { updated_at: V } });
+    expect(await undoProject(result({ before: { id: P, updated_at: V } }))).toEqual({ ok: true });
+    expect((await undoProject(result({ before: { id: P, updated_at: V2 } }))).ok).toBe(false);
+    tables.project_tasks = fakeTable({ data: [{ id: FOREIGN, updated_at: V }] });
+    const tasksOnly = { before: null, tasks_before: [{ id: FOREIGN, updated_at: V }], tasks_created: [BLOCK] };
+    expect(await undoProject(result(tasksOnly))).toEqual({ ok: true });
+    tables.project_tasks = fakeTable({ data: [{ id: FOREIGN, updated_at: V }, { id: BLOCK, updated_at: V }] });
+    expect((await undoProject(result(tasksOnly))).ok).toBe(false);
+    tables.projects = fakeTable({ error: { message: "x" } });
+    expect(await undoProject(result(tasksOnly))).toEqual({ ok: false, message: ERROR });
   });
 
   it("restoring and deleting forever only from the trash", async () => {

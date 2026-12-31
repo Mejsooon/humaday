@@ -5,13 +5,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   saveRun: vi.fn(),
   undoSession: vi.fn(),
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("./actions", () => ({ saveRun: m.saveRun }));
 vi.mock("./session-actions", () => ({ undoSession: m.undoSession }));
 
+import { clearSaves } from "@/lib/saves";
 import { RunDialog } from "./run-dialog";
 import { run, sportData } from "./sport-test-data";
 
@@ -32,6 +33,7 @@ const undo = () => act(async () => m.toast.mock.calls.at(-1)![1].action.onClick(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   m.saveRun.mockResolvedValue({ ok: true, id: "nowy" });
   m.undoSession.mockResolvedValue({ ok: true });
 });
@@ -65,7 +67,7 @@ describe("RunDialog", () => {
       expect.objectContaining({ id: "b1", distanceKm: 11, durationS: 3300, difficulty: 7, feeling: "great", note: "las", showInCalendar: false }),
     );
     await waitFor(() => expect(m.toast).toHaveBeenCalled());
-    expect(m.toast.mock.calls[0][1]).toBeUndefined();
+    expect(m.toast.mock.calls[0][1]?.action).toBeUndefined();
   });
 
   it("editing a plan sends the block length and changes it together with the distance", async () => {
@@ -73,32 +75,6 @@ describe("RunDialog", () => {
     await fill("Dystans", "12");
     await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
     expect(m.saveRun).toHaveBeenCalledWith(expect.objectContaining({ id: "b1", distanceKm: 12, durationS: null, plannedMin: 66 }));
-  });
-
-  it("Escape and \"Anuluj\" while saving do not close the dialog, and the error is visible", async () => {
-    let finish: (r: unknown) => void = () => {};
-    m.saveRun.mockReturnValueOnce(new Promise((r) => (finish = r)));
-    const { onClose } = renderDialog();
-    await fill("Dystans", "8");
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("button", { name: "Zamknij" }));
-    expect(screen.getByRole("button", { name: "Anuluj" })).toBeDisabled();
-    expect(onClose).not.toHaveBeenCalled();
-    await act(async () => finish({ ok: false, message: "Brak sieci." }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Brak sieci.");
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-  });
-
-  it("a server error of a field outside the dialog goes to the footer, and a change of date or note clears it", async () => {
-    m.saveRun.mockResolvedValue({ ok: false, message: "Bieg może trwać maksymalnie 24 godziny.", field: "plannedMin" });
-    renderDialog();
-    await fill("Dystans", "8");
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Bieg może trwać maksymalnie 24 godziny.");
-    await fill("Notatka opcjonalnie", "las");
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("an unchanged distance over 100 km does not block an edit", async () => {
@@ -133,16 +109,14 @@ describe("RunDialog", () => {
     expect(m.saveRun).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-20", durationS: null }));
   });
 
-  it("a server error at a field keeps the dialog open, and a failed deletion does not save", async () => {
-    m.saveRun.mockResolvedValue({ ok: false, message: "Czas musi być krótszy niż 24 h.", field: "durationS" });
-    const flush = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
-    const { onClose } = renderDialog({ flush });
+  it("the save waits for a deletion that has not been sent yet, and the dialog does not", async () => {
+    let deleted: (r: boolean) => void = () => {};
+    const { onClose } = renderDialog({ flush: () => new Promise<boolean>((r) => (deleted = r)) });
     await fill("Czas", "45:52");
     await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+    expect(onClose).toHaveBeenCalled();
     expect(m.saveRun).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Czas musi być krótszy niż 24 h.");
-    expect(screen.getByRole("textbox", { name: "Czas" })).toBeInvalid();
-    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => deleted(true));
+    expect(m.saveRun).toHaveBeenCalledWith(expect.objectContaining({ id: "b1", durationS: 2752 }));
   });
 });

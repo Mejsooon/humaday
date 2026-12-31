@@ -21,21 +21,28 @@ async function authenticate() {
   return { supabase, userId: user.id };
 }
 
-// Undoing a change = saveArea with `before`, undoing a new area = deleteArea(id, null)
-export async function saveArea(i: { id: string | null; name: string }): Promise<ActionResult & { id?: string; before?: Area }> {
+// Undoing a change = saveArea with `before`, undoing a new area = deleteArea(id, null). newId: the id of a new area in a
+// browser that already shows it; saving it again with the same one adds nothing.
+export async function saveArea(i: { id: string | null; name: string }, newId?: string): Promise<ActionResult & { id?: string; before?: Area }> {
   const { supabase, userId } = await authenticate();
   const parsed = areaInputSchema.safeParse(i);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   const { id, name } = parsed.data;
 
   if (id === null) {
+    if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
     const { data: last, error: positionError } = await supabase.from("project_areas").select("position").eq("user_id", userId).order("position", { ascending: false }).limit(1).maybeSingle();
     if (positionError) return { ok: false, message: SAVE_ERROR };
     const { data, error } = await supabase
       .from("project_areas")
-      .insert({ user_id: userId, name, position: (last?.position ?? -1) + 1 })
+      .insert({ ...(newId !== undefined && { id: newId }), user_id: userId, name, position: (last?.position ?? -1) + 1 })
       .select("id")
       .single();
+    if (error?.code === "23505" && newId !== undefined) {
+      const saved = await supabase.from("project_areas").select("id").eq("id", newId).eq("user_id", userId).maybeSingle();
+      if (saved.error) return { ok: false, message: SAVE_ERROR };
+      if (saved.data) return { ok: true, id: newId };
+    }
     if (error || !data) return { ok: false, message: error?.code === "23505" ? AREA_TAKEN : SAVE_ERROR };
     refreshApp();
     return { ok: true, id: data.id };
@@ -51,7 +58,8 @@ export async function saveArea(i: { id: string | null; name: string }): Promise<
   return { ok: true, id, before: { id: saved.id, name: saved.name } };
 }
 
-// to: where the projects go; null only for an area without live projects
+// to: where the projects go; null only for an area without live projects. An area that is already gone is a success
+// without `undo`: the delete is repeated when its first answer got lost.
 export async function deleteArea(id: string, to: string | null): Promise<ActionResult & { undo?: Json }> {
   const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(id).success) return { ok: false, message: AREA_NOT_FOUND };
@@ -64,8 +72,8 @@ export async function deleteArea(id: string, to: string | null): Promise<ActionR
   }
   const { data, error } = await supabase.rpc("delete_project_area", { p_id: id, p_to: to });
   if (error) {
+    if (error.message === "area_not_found") return { ok: true };
     const messages: Record<string, string> = {
-      area_not_found: AREA_NOT_FOUND,
       area_not_empty: "Ten obszar ma projekty. Wybierz, dokąd je przenieść.",
       last_area: "Ostatniego obszaru nie da się usunąć.",
     };
@@ -76,11 +84,16 @@ export async function deleteArea(id: string, to: string | null): Promise<ActionR
 }
 
 export async function undoDeleteArea(undo: Json): Promise<ActionResult> {
-  const { supabase } = await authenticate();
+  const { supabase, userId } = await authenticate();
   const parsed = areaUndoSchema.safeParse(undo);
   if (!parsed.success) return { ok: false, message: SAVE_ERROR };
   const { error } = await supabase.rpc("undo_delete_project_area", { p_undo: undo });
-  // The name was taken in the meantime
+  if (error?.code === "23505") {
+    // Already undone, or the name was taken in the meantime
+    const saved = await supabase.from("project_areas").select("id").eq("id", parsed.data.area.id).eq("user_id", userId).maybeSingle();
+    if (saved.error) return { ok: false, message: SAVE_ERROR };
+    if (saved.data) return { ok: true };
+  }
   if (error) return { ok: false, message: error.code === "23505" ? `Nie można cofnąć: obszar „${parsed.data.area.name}” już jest.` : SAVE_ERROR };
   refreshApp();
   return { ok: true };

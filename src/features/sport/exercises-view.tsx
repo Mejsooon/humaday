@@ -1,10 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal, PlusIcon, SearchIcon } from "lucide-react";
-import { toast } from "sonner";
 
 import { KpiRow, type Kpi } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
@@ -15,16 +14,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useDeferredDelete } from "@/features/calendar/use-deferred-delete";
 import { CHIP } from "@/features/today/move-dialog";
-import type { ActionResult } from "@/lib/action-result";
+import { afterSaves } from "@/lib/saves";
 import { cn } from "@/lib/utils";
-import { deleteExercise, saveExercise, setExerciseHidden, type ExerciseTargets } from "./exercise-actions";
-import { ExerciseDialog, exerciseInput } from "./exercise-dialog";
+import { deleteExercise } from "./exercise-actions";
+import { ExerciseDialog } from "./exercise-dialog";
+import { addExercise, changeExercise, hideExercise, useExerciseSaves } from "./exercise-saves";
 import { bestSet, exerciseSessions } from "./exercise-stats";
 import { ExerciseIcon } from "./gym-dialogs";
 import { exerciseCatalog, MUSCLE_GROUPS, type CatalogItem } from "./library";
 import type { ExercisesData } from "./load-sport";
 import { plPlural } from "./model";
-import { SAVE_ERROR, BTN, useUndoToast } from "./sport-dialog";
+import { BTN } from "./sport-dialog";
 import { SEG_ITEM } from "./sport-filters";
 import { plainText } from "./sport-table-model";
 import { inMonthOf } from "./stats-model";
@@ -37,9 +37,9 @@ const MENU_ITEM = "cursor-pointer rounded-[8px] text-sm font-medium";
 
 type Tab = "all" | "own" | "hidden";
 
-export function ExercisesView({ data }: { data: ExercisesData }) {
+export function ExercisesView({ data: server }: { data: ExercisesData }) {
   const router = useRouter();
-  const undoToast = useUndoToast();
+  const data = useExerciseSaves(server);
   const { today, profile, templates, setsHistory, draftSets } = data;
 
   const [tab, setTab] = useState<Tab>("all");
@@ -53,7 +53,7 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
     delayMs: 6000,
     commit: async ({ id }) => {
       try {
-        return await deleteExercise(id);
+        return await afterSaves(id, deleteExercise);
       } finally {
         router.refresh();
       }
@@ -89,6 +89,8 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
   const list = (selected === "hidden" ? hidden : selected === "own" ? own : visible).filter(
     (r) => (muscleGroup === "Wszystkie" || r.c.group === muscleGroup) && plainText(r.c.name).includes(query),
   );
+  // One added a moment ago has no page until it is saved
+  const withPage = new Set(server.exercises.map((e) => e.id));
   const nameFree = q.trim() !== "" && !all.some((r) => r.c.name.toLowerCase() === q.trim().toLowerCase());
   const month = today.slice(0, 7);
   const workouts = setsHistory.filter((h) => h.completed && h.startLocal.slice(0, 7) === month).length;
@@ -108,36 +110,15 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
     },
   ];
 
-  // One save at a time, undo makes the opposite change
-  const inProgress = useRef(false);
-  const [waiting, setWaiting] = useState(false);
-  async function hide(c: CatalogItem, hidden: boolean) {
-    if (inProgress.current) return;
-    inProgress.current = true;
-    setWaiting(true);
-    const result = await setExerciseHidden(c.id ? { id: c.id } : { name: c.name }, hidden).catch(() => null);
-    inProgress.current = false;
-    setWaiting(false);
-    if (!result?.ok) {
-      toast.error(result?.message ?? SAVE_ERROR);
-      return;
-    }
-    const { id } = result;
-    undoToast(`${hidden ? "Ukryto" : "Przywrócono"} „${c.name}”`, () => setExerciseHidden({ id }, !hidden));
-    router.refresh();
-  }
+  const hide = (c: CatalogItem, hidden: boolean) => hideExercise(c, hidden, `${hidden ? "Ukryto" : "Przywrócono"} „${c.name}”`);
 
-  function afterSave(saved: CatalogItem, previous: CatalogItem | null, targets?: ExerciseTargets) {
+  function submit(item: CatalogItem, previous: CatalogItem | null) {
     setDialog(null);
-    const id = saved.id as string;
-    const undo: () => Promise<ActionResult> = previous ? () => saveExercise({ ...exerciseInput(previous), id, ...(targets && { targets }) }) : () => deleteExercise(id);
-    undoToast(previous ? `Zapisano „${saved.name}”` : `Dodano „${saved.name}” do Ćwiczeń`, undo);
-    if (!previous) {
-      setQ("");
-      setTab("own");
-      setMuscleGroup("Wszystkie");
-    }
-    router.refresh();
+    if (previous) return changeExercise(item, previous, `Zapisano „${item.name}”`, { flush: deferred.flush, undoable: true });
+    addExercise(item, `Dodano „${item.name}” do Ćwiczeń`, deferred.flush);
+    setQ("");
+    setTab("own");
+    setMuscleGroup("Wszystkie");
   }
 
   const newExercise = () => setDialog({ item: null });
@@ -243,12 +224,12 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
                 </thead>
                 <tbody>
                   {list.map(({ c, lastText, record, templates, locked, used }) => (
-                    <tr key={c.id ?? c.name} aria-label={c.name} className="hover:bg-[#fcfcfb]">
+                    <tr key={c.id || c.name} aria-label={c.name} className="hover:bg-[#fcfcfb]">
                       <td className={TD}>
                         <span className="flex items-center gap-2.5">
                           <ExerciseIcon name={c.name} group={c.group} />
                           {/* A built-in exercise that nobody has used yet has no page of its own */}
-                          {c.id ? (
+                          {c.id && withPage.has(c.id) ? (
                             <Link
                               href={`/sport/cwiczenia/${c.id}`}
                               title="Historia i rekordy"
@@ -273,7 +254,7 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
                       <td className={TD}>
                         <span className="flex items-center justify-end gap-1.5">
                           {c.hidden ? (
-                            <Button variant="outline" size="sm" className="border-black/10 bg-white" aria-label={`Przywróć: ${c.name}`} disabled={waiting} onClick={() => void hide(c, false)}>
+                            <Button variant="outline" size="sm" className="border-black/10 bg-white" aria-label={`Przywróć: ${c.name}`} onClick={() => hide(c, false)}>
                               Przywróć
                             </Button>
                           ) : (
@@ -283,12 +264,12 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
                               </Button>
                               <DropdownMenu modal={false}>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" aria-label={`Opcje: ${c.name}`} disabled={waiting}>
+                                  <Button variant="ghost" size="icon" aria-label={`Opcje: ${c.name}`}>
                                     <MoreHorizontal aria-hidden="true" className="size-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" sideOffset={6} className="w-[260px] rounded-[12px] border-black/10 p-2 shadow-lg">
-                                  {c.id && (
+                                  {c.id && withPage.has(c.id) && (
                                     <>
                                       <DropdownMenuItem asChild className={MENU_ITEM}>
                                         <Link href={`/sport/cwiczenia/${c.id}`}>Historia i rekordy</Link>
@@ -301,7 +282,7 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
                                       Usuń
                                     </DropdownMenuItem>
                                   ) : (
-                                    <DropdownMenuItem className={MENU_ITEM} onSelect={() => void hide(c, true)}>
+                                    <DropdownMenuItem className={MENU_ITEM} onSelect={() => hide(c, true)}>
                                       <span className="flex flex-col">
                                         <b className="font-medium">Ukryj z wyboru</b>
                                         <small className="text-xs leading-4 font-normal text-[#52525b]">historia, rekordy i szablony zostają</small>
@@ -341,8 +322,7 @@ export function ExercisesView({ data }: { data: ExercisesData }) {
           name={nameFree ? q.trim() : ""}
           group={muscleGroup === "Wszystkie" ? "" : muscleGroup}
           catalog={all.map((r) => r.c)}
-          flush={deferred.flush}
-          onSaved={afterSave}
+          onSubmit={submit}
           onClose={() => setDialog(null)}
         />
       )}

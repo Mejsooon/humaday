@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: { changeProject: vi.fn(), undoProject: vi.fn(), planAttention: vi.fn(), loadProjectBusy: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -13,6 +13,8 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("./project-actions", () => actions);
 vi.mock("./area-actions", () => ({}));
 
+import { clearSaves } from "@/lib/saves";
+import { clearVersions } from "./project-saves";
 import type { ProjectsData } from "./model";
 import { PortfolioView } from "./portfolio-view";
 import { pickPlace } from "@/features/assistant/ask/pick-place";
@@ -22,6 +24,8 @@ const UNDO = { id: "u" };
 const NO_QUESTION = { closeOpen: false, removeCalendar: false };
 beforeEach(() => {
   vi.resetAllMocks();
+  clearSaves();
+  clearVersions();
   let v = 0;
   actions.changeProject.mockImplementation(async () => ({ ok: true, undo: UNDO, updatedAt: `2026-11-17T15:00:0${++v}+00:00` }));
   actions.undoProject.mockResolvedValue({ ok: true });
@@ -70,8 +74,32 @@ describe("Board", () => {
 
     await act(async () => saving.resolve({ ok: true, undo: UNDO, updatedAt: "2026-11-17T15:00:00+00:00" }));
     expect(toastTexts()).toEqual(["Wstrzymano „rhytm v3” · usunięto 2 bloki · został 1 blok"]);
-    await act(() => toast.mock.lastCall![1].action.onClick());
+    await act(async () => toast.mock.lastCall![1].action.onClick());
     expect(actions.undoProject).toHaveBeenCalledExactlyOnceWith(UNDO);
+    expect(onBoard("W toku", "rhytm v3")).toBeInTheDocument();
+  });
+
+  it("a change after undo is made on the version undo brought back", async () => {
+    const user = userEvent.setup();
+    show();
+    await board(user);
+    drag("NetScope", "Wstrzymane");
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    await act(async () => toast.mock.lastCall![1].action.onClick());
+    drag("NetScope", "Wstrzymane");
+    await waitFor(() => expect(actions.changeProject).toHaveBeenCalledTimes(2));
+    expect(actions.changeProject.mock.lastCall![2]).toBe(PROJECTS.find((p) => p.id === "ns")!.updatedAt);
+  });
+
+  it("undoing a delete puts the project back", async () => {
+    const user = userEvent.setup();
+    show({ projects: [makeProject({ id: "a", title: "Sieci" })] });
+    await user.click(button("Akcje: Sieci"));
+    await user.click(screen.getByRole("menuitem", { name: "Usuń projekt" }));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(screen.queryByRole("link", { name: /Sieci/ })).not.toBeInTheDocument();
+    await act(async () => toast.mock.lastCall![1].action.onClick());
+    expect(button("Akcje: Sieci")).toBeInTheDocument();
   });
 
   it("a failed save returns the card and shows the error", async () => {
@@ -85,7 +113,7 @@ describe("Board", () => {
     expect(onBoard("W toku", "NetScope")).toBeInTheDocument();
     await act(async () => saving.resolve({ ok: false, message: "Projekt zmienił się w innym oknie. Odśwież stronę." }));
     expect(onBoard("Planowane", "NetScope")).toBeInTheDocument();
-    expect(toast.error).toHaveBeenCalledWith("Projekt zmienił się w innym oknie. Odśwież stronę.");
+    expect(toast.error).toHaveBeenCalledWith("Projekt zmienił się w innym oknie. Odśwież stronę.", expect.anything());
     expect(toast).not.toHaveBeenCalled();
   });
 

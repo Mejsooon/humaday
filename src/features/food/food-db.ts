@@ -19,6 +19,13 @@ export async function authenticate() {
   return { supabase, userId: user.id };
 }
 
+// For a repeated save whose first answer was lost: whether its work is already done
+export async function rowState(supabase: SupabaseClient<Database>, userId: string, table: "food_products" | "food_recipes", id: string): Promise<"live" | "trashed" | "none" | "error"> {
+  const { data, error } = await supabase.from(table).select("deleted_at").eq("id", id).eq("user_id", userId).maybeSingle();
+  if (error) return "error";
+  return !data ? "none" : data.deleted_at === null ? "live" : "trashed";
+}
+
 // "lib:<key>" → the user's product id. A library product is saved on first use; null = error.
 export async function ensureProducts(supabase: SupabaseClient<Database>, userId: string, ids: string[]): Promise<Map<string, string> | null> {
   const result = new Map<string, string>();

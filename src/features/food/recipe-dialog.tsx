@@ -9,15 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { StepDialog } from "@/components/step-dialog";
-import { FERR, FLD, INPUT, LBL as LABEL, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { FERR, FLD, INPUT, LBL as LABEL, SportDialog, useSave } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
+import { createRecipe, recipeSavedToast, saveRecipeChange } from "./food-saves";
 import { AmountField, dominant } from "./food-ui";
 import { amountGrams, dec, fmt, measureHint, parseNumber, startAmount, type Amount } from "./format";
 import { plain } from "./library";
 import { recipeMacro, times, type FoodData, type FoodIndex, type Meal, type Product, type Recipe } from "./model";
 import { ProductDialog } from "./product-dialog";
 import { capitalize } from "./products-table";
-import { saveRecipe, undoSaveRecipe } from "./recipe-actions";
 import { NUMBER, MacroBar, RecipeName, ingredients as ingredientsLabel } from "./recipes-table";
 import { LiveMacro, MacroName, MealSeg, PortionStepper } from "./to-today-dialog";
 
@@ -62,7 +62,6 @@ export function RecipeDialog({
   const [step, setStep] = useState(1);
   const inSteps = !recipe;
   const { pending, save: submit } = useSave();
-  const undoToast = useUndoToast();
 
   // After adding an ingredient focus goes to its amount
   const focusAmount = useRef(false);
@@ -125,14 +124,20 @@ export function RecipeDialog({
       // The step's fields show after the render
       return void setTimeout(focusFirstError);
     }
-    setError("");
     const steps = stepsText.split("\n").map((k) => k.trim()).filter(Boolean);
-    const result = await submit(() => saveRecipe(recipe?.id ?? null, { name: title, meal, timeMin: minutes, servings, steps, items: valid }));
+    const input = { name: title, meal, timeMin: minutes, servings, steps, items: valid };
+    const text = `Zapisano przepis: ${title} · ${fmt(m.kcal)} kcal na porcję`;
+    if (recipe) {
+      saveRecipeChange(recipe.id, input, text);
+      return onClose();
+    }
+    setError("");
+    const result = await submit(() => createRecipe(input));
     if (!result) return;
     if (!result.ok) return setError(result.message);
     if (!("undo" in result)) return;
     const { undo } = result;
-    undoToast(`Zapisano przepis: ${title} · ${fmt(m.kcal)} kcal na porcję`, () => undoSaveRecipe(undo));
+    recipeSavedToast(text, undo);
     onSaved(undo.id);
     onClose();
   }

@@ -5,21 +5,18 @@
 import { useCallback, useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import { toast } from "sonner";
 
 import { KpiRow, type Kpi } from "@/components/kpi-row";
 import { Button } from "@/components/ui/button";
 import { inMonth } from "@/features/money/model";
 import { plPlural } from "@/features/sport/model";
-import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
-import { useOptimisticState } from "@/lib/use-optimistic-state";
 import { cn } from "@/lib/utils";
+import { flipFavorite, removeRecipe } from "./food-saves";
 import { FoodPage, ENTRANCE } from "./food-ui";
 import { dayTarget, recipeMacro, type FoodData, type FoodIndex, type Product, type Recipe } from "./model";
 import { ProductDialog } from "./product-dialog";
 import { ProductsTable } from "./products-table";
 import { RecentPanel } from "./recent-panel";
-import { deleteRecipe, toggleFavorite, undoDeleteRecipe } from "./recipe-actions";
 import { RecipeDialog } from "./recipe-dialog";
 import { RecipeSheet } from "./recipe-sheet";
 import { RecipesTable } from "./recipes-table";
@@ -72,14 +69,9 @@ function recipesReadout(data: FoodData, index: FoodIndex): Kpi[] {
 }
 
 export function RecipesView({ data: serverData, openRecipe = null, openNew = false }: { data: FoodData; openRecipe?: string | null; openNew?: boolean }) {
-  const { data: liveData, library, index, save } = useFoodSave(serverData);
+  const { data, library, index, save } = useFoodSave(serverData);
   const { replace } = useRouter();
-  const undoToast = useUndoToast();
-  // The star and the delete show at once
-  const [recipes, show] = useOptimisticState(liveData.recipes, (list, change: { id: string; favorite: boolean | null }) =>
-    change.favorite === null ? list.filter((r) => r.id !== change.id) : list.map((r) => (r.id === change.id ? { ...r, favorite: change.favorite! } : r)),
-  );
-  const data: FoodData = { ...liveData, recipes };
+  const { recipes } = data;
 
   const [panelId, setPanelId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
@@ -116,25 +108,6 @@ export function RecipesView({ data: serverData, openRecipe = null, openNew = fal
   const newRecipe = () => setDialog({ kind: "recipe", recipe: null });
   const productToToday = useCallback((product: Product) => setDialog({ kind: "today", pick: { product } }), [setDialog]);
   const editProduct = useCallback((product: Product) => setDialog({ kind: "product", product }), [setDialog]);
-
-  async function flipFavorite(r: Recipe) {
-    const favorite = !r.favorite;
-    const settle = show({ id: r.id, favorite });
-    const result = await toggleFavorite(r.id, favorite).catch(() => null);
-    settle(result?.ok === true);
-    if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
-    undoToast(favorite ? `Dodano do ulubionych: ${r.name}` : `Usunięto z ulubionych: ${r.name}`, () => toggleFavorite(r.id, !favorite));
-  }
-
-  async function remove(r: Recipe) {
-    closeSheet();
-    const settle = show({ id: r.id, favorite: null });
-    const result = await deleteRecipe(r.id).catch(() => null);
-    settle(result?.ok === true);
-    if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
-    const { undo, removed = 0 } = result;
-    undoToast(`Usunięto przepis: ${r.name}${removed ? ` · z planu ${plPlural(removed, "zniknęła", "zniknęły", "zniknęło").split(" ")[1]} ${plPlural(removed, "pozycja", "pozycje", "pozycji")}` : ""}`, () => undoDeleteRecipe(undo));
-  }
 
   const panel = recipes.find((r) => r.id === panelId);
 
@@ -187,7 +160,10 @@ export function RecipesView({ data: serverData, openRecipe = null, openNew = fal
           recipe={panel}
           onFavorite={() => flipFavorite(panel)}
           onEdit={() => setDialog({ kind: "recipe", recipe: panel })}
-          onDelete={() => remove(panel)}
+          onDelete={() => {
+            closeSheet();
+            removeRecipe(panel, data);
+          }}
           onAdd={(op, text) => void save([op], text)}
           onClose={closeSheet}
         />

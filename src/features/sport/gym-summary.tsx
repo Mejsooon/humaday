@@ -37,7 +37,7 @@ import {
   formatRest,
   formatSet,
   formatVolume,
-  hhmm,
+  sessionItems,
   historyOrder,
   isBodyweightKind,
   kindOf,
@@ -47,8 +47,8 @@ import {
   sessionVolume,
   setLabels,
 } from "./model";
-import { duplicateSession, undoSession } from "./session-actions";
 import { SAVE_ERROR, BTN, difficultyText, useUndoToast } from "./sport-dialog";
+import { copyWorkout } from "./sport-saves";
 import { shortDay } from "./week-model";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
@@ -236,13 +236,8 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
   }
 
   async function copy(to: Slot) {
-    const result = await duplicateSession({ sessionId: session.id }, to.date, hhmm(to.startMin)).catch(() => null);
-    if (!result?.ok) {
-      toast.error(result?.message ?? SAVE_ERROR);
-      return;
-    }
+    copyWorkout(sessionItems([session], [])[0], to, `Skopiowano „${session.title}” na ${slotText(to, profile.clock)}`);
     setCopyAt(null);
-    undoToast(`Skopiowano „${session.title}” na ${slotText(to, profile.clock)}`, () => undoSession(result.id, null));
   }
 
   async function logNext() {

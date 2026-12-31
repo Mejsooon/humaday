@@ -35,9 +35,12 @@ test.describe("habits and sleep (web)", () => {
       dialog.getByRole("radio", { name: "Codziennie" }),
     ).toHaveAttribute("aria-checked", "true");
     await dialog.getByRole("button", { name: "Dalej" }).click();
+    // The row is there before the server answers; the save has its own wait, so the next one is the check
+    const added = waitForSave(page);
     await dialog.getByRole("button", { name: "Dodaj nawyk" }).click();
     await expect(dialog).toBeHidden();
     await expect(web.getByRole("link", { name: "Woda 2 l" })).toBeVisible();
+    await added;
 
     // The field in the table row; another one with a similar name is on the day axis
     const table = web.getByRole("region", { name: /· Nawyki · / });
@@ -173,9 +176,11 @@ test.describe("habits and sleep (web)", () => {
     await dialog.getByLabel("Pobudka", { exact: true }).fill("07:00");
     await expect(dialog.getByRole("group", { name: "Czas snu" })).toContainText("7:30");
     await dialog.getByRole("button", { name: "Dalej" }).click();
+    const added = waitForSave(page);
     await dialog.getByRole("button", { name: "Zapisz sen", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(night).toContainText("7:30h");
+    await added;
 
     // The second "Wpis snu" opens the newest night without an entry, so it does not overwrite today's
     await web.getByRole("button", { name: "Wpis snu", exact: true }).click();
@@ -189,10 +194,11 @@ test.describe("habits and sleep (web)", () => {
     const editDialog = page.getByRole("dialog", { name: "Edytuj wpis snu" });
     await expect(editDialog.getByLabel("Zaśnięcie", { exact: true })).toHaveValue("23:30");
     await editDialog.getByLabel("Zaśnięcie", { exact: true }).fill("23:00");
+    const saved = waitForSave(page);
     await editDialog.getByRole("button", { name: "Zapisz zmiany", exact: true }).click();
-    // A save error would leave the dialog open with a message, so closing means there was no error
     await expect(editDialog).toBeHidden();
     await expect(night).toContainText("8:00h");
+    await saved;
 
     const entries = await loadSleepEntries(userId);
     expect(entries).toHaveLength(1);
@@ -221,6 +227,7 @@ test.describe("habits and sleep (web)", () => {
     const dialog = page.getByRole("alertdialog", {
       name: "Usunąć „Do usunięcia”?",
     });
+    const deleted = waitForSave(page);
     await dialog.getByRole("button", { name: "Usuń nawyk", exact: true }).click();
 
     await expect(page).toHaveURL(/\/nawyki$/);
@@ -229,6 +236,7 @@ test.describe("habits and sleep (web)", () => {
     await expect(web.getByRole("link", { name: "Do usunięcia" })).toHaveCount(
       0,
     );
+    await deleted;
 
     await page.reload();
     await expect(web.getByText("Dodaj pierwszy nawyk albo wpis snu")).toBeVisible();
@@ -365,8 +373,10 @@ test.describe("Today: habits for today (web)", () => {
     await dialog.getByLabel("Nazwa").fill("Woda");
     await dialog.getByRole("button", { name: "Dalej" }).click();
     await dialog.getByRole("button", { name: "Dalej" }).click();
+    const added = waitForSave(page);
     await dialog.getByRole("button", { name: "Dodaj nawyk" }).click();
     await expect(dialog).toBeHidden();
+    await added;
 
     const water = habits.getByRole("button", { name: /^(Odhacz|Odznacz): Woda$/ });
     await expect(water).toHaveAttribute("aria-pressed", "false");

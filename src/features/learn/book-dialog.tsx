@@ -10,11 +10,12 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
 import { plPlural } from "@/features/sport/model";
 import { StepDialog } from "@/components/step-dialog";
-import { DateField, FERR, FLD, INPUT, LBL as LABEL, SEG, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { DateField, FERR, FLD, INPUT, LBL as LABEL, SEG, SportDialog } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
-import { addBook, deleteBook, finishBook, undoBook, updateBook, type BookInput } from "./book-actions";
+import type { BookInput } from "./book-actions";
 import { BookCover } from "./book-cover";
 import { DIALOG_CHIP, GenreChip, GenreForm } from "./genres-dialog";
+import { saveBook, saveFinishedBook, saveNewBook, saveNewGenre } from "./learn-saves";
 import { NO_AUTHOR, BOOK_STATUS, challenge, type Book, type BookStatus, type Genre, type LearnData } from "./model";
 import { MAX_AUTHOR, MAX_TITLE } from "./schemas";
 import { Stars } from "./stars";
@@ -49,14 +50,9 @@ export function BookDialog({
   const [note, setNote] = useState(book?.note ?? "");
   const [addingGenre, setAddingGenre] = useState(false);
   const newGenreButton = useRef<HTMLButtonElement>(null);
-  // Genres added in this dialog, before they arrive from the server
-  const [added, setAdded] = useState<Genre[]>([]);
   const [tried, setTried] = useState(false);
-  const [error, setError] = useState("");
-  const { pending, save: send } = useSave();
-  const undoToast = useUndoToast();
 
-  const genres = [...data.genres, ...added.filter((d) => !data.genres.some((g) => g.id === d.id))];
+  const { genres } = data;
   const isRead = status === "read";
   const n = pages === "" ? null : Number(pages);
   const withoutPages = book !== null && book.pages === null;
@@ -81,21 +77,16 @@ export function BookDialog({
   };
   const invalid = (field: keyof typeof errors) => tried && errors[field];
 
-  async function save() {
+  function save() {
     setTried(true);
     const field = finishing ? undefined : (["title", "pages", "page", "date"] as const).find((p) => errors[p]);
     if (field) {
       const el = document.getElementById(`ks-${field}`);
       return (field === "date" ? el?.querySelector("button") : el)?.focus();
     }
-    setError("");
 
     if (finishing && book && date) {
-      const result = await send(() => finishBook(book.id, { rating, finishedOn: date, note }));
-      if (!result) return;
-      if (!result.ok) return setError(result.message);
-      const undo = "undo" in result ? result.undo : undefined;
-      undoToast(`Przeczytana: „${book.title}”${challengeText ? ` · wyzwanie ${challengeText}` : ""}`, undo && (() => undoBook(undo)));
+      saveFinishedBook(book, { rating, finishedOn: date, note }, `Przeczytana: „${book.title}”${challengeText ? ` · wyzwanie ${challengeText}` : ""}`);
       return onClose();
     }
 
@@ -107,26 +98,15 @@ export function BookDialog({
       // An abandoned book stays at the page it stopped at; for an imported one with a percentage the server counts the
       // page (0)
       page: status === "want" ? 0 : status === "now" ? (n === null ? (book?.page ?? 0) : Number(page)) : isRead && n !== null ? n : Math.min(book?.page ?? 0, n ?? Infinity),
-      genreId,
+      // A genre added here may have failed to save by now, and then no genre is selected
+      genreId: genres.some((g) => g.id === genreId) || genreId === book?.genreId ? genreId : null,
       // The dialog does not change fields that are hidden for this status
       rating: isRead ? rating : (book?.rating ?? 0),
       finishedOn: isRead ? date : (book?.finishedOn ?? null),
       note: isRead ? note : (book?.note ?? ""),
     };
-    if (book) {
-      const result = await send(() => updateBook(book.id, input));
-      if (!result) return;
-      if (!result.ok) return setError(result.message);
-      const undo = "undo" in result ? result.undo : undefined;
-      undoToast(`Zapisano „${input.title}”`, undo && (() => undoBook(undo)));
-    } else {
-      const result = await send(() => addBook(input));
-      if (!result) return;
-      if (!result.ok) return setError(result.message);
-      const id = "id" in result ? result.id : undefined;
-      undoToast(`Dodano „${input.title}” · ${BOOK_STATUS[status].label}`, id === undefined ? undefined : () => deleteBook(id));
-      if (id !== undefined) onAdded?.(id);
-    }
+    if (book) saveBook(book, input);
+    else onAdded?.(saveNewBook(input));
     onClose();
   }
 
@@ -144,7 +124,7 @@ export function BookDialog({
     if (e.key !== "Enter") return;
     e.preventDefault();
     if (adding && step === 1) next();
-    else void save();
+    else save();
   };
   const footer = finishing
     ? challengeText && `Wyzwanie: ${challengeText}`
@@ -237,9 +217,8 @@ export function BookDialog({
         <GenreForm
           genres={genres}
           genre={null}
-          onSaved={(g) => {
-            setAdded((d) => [...d, g]);
-            setGenreId(g.id);
+          onSave={(g) => {
+            setGenreId(saveNewGenre(g));
             closeGenre();
           }}
           onCancel={closeGenre}
@@ -371,17 +350,15 @@ export function BookDialog({
         of={2}
         title={step === 1 ? "Jaka to książka?" : "Na jakim jest etapie?"}
         crumbs={step > 1 ? [title.trim()] : []}
-        error={error || undefined}
-        pending={pending}
+        pending={false}
         onStep={(s) => {
           setTried(false);
-          setError("");
           setStep(s);
         }}
         onClose={onClose}
         onEscapeKeyDown={escape}
         actions={
-          <Button className="px-4" disabled={pending} onClick={() => (step === 1 ? next() : void save())}>
+          <Button className="px-4" onClick={() => (step === 1 ? next() : save())}>
             {step === 1 ? "Dalej" : "Dodaj"}
           </Button>
         }
@@ -404,20 +381,12 @@ export function BookDialog({
     <SportDialog
       title={finishing ? "Skończone!" : "Edytuj książkę"}
       description={finishing ? `Oceń książkę. Trafi do przeczytanych i wyzwania ${year}.` : "Trafi do biblioteki; „Czytam” pokaże ją też na górze ekranu."}
-      pending={pending}
+      pending={false}
       onClose={onClose}
       onEscapeKeyDown={escape}
-      info={
-        error ? (
-          <p role="alert" className={cn(FERR, "mr-auto max-w-[260px]")}>
-            {error}
-          </p>
-        ) : (
-          <span className="mr-auto text-xs leading-4 text-[#52525b]">{footer}</span>
-        )
-      }
+      info={<span className="mr-auto text-xs leading-4 text-[#52525b]">{footer}</span>}
       actions={
-        <Button className="px-4" disabled={pending} onClick={() => void save()}>
+        <Button className="px-4" onClick={save}>
           {finishing ? "Zapisz jako przeczytaną" : "Zapisz zmiany"}
         </Button>
       }

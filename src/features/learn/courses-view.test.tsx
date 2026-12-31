@@ -4,19 +4,34 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), replace: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: { completeNext: vi.fn(), changeCourse: vi.fn(), undoCourse: vi.fn(), dropLessonTime: vi.fn(), setLearnGoal: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("./course-actions", () => actions);
 
-import { CoursesView, useCourseActions, useCoursePanel } from "./courses-view";
+import { clearSaves } from "@/lib/saves";
+import type { CourseChange } from "./course-model";
+import { CoursesView, useCoursePanel } from "./courses-view";
+import { nextVersion, saveCourse, useLearnSaves } from "./learn-saves";
+import type { Course, LearnData } from "./model";
 import { makeCourse, COURSES, learnData } from "./test-data";
 
 const UNDO = { id: "u" };
 const DATA = learnData();
+// What the screen does with a course
+function useCourseActions(server: LearnData) {
+  const data = useLearnSaves(server);
+  return {
+    courses: data.courses,
+    next: (c: Course) => saveCourse(data, c, { kind: "progress", to: c.done + 1 }, undefined, true),
+    change: (c: Course, ch: CourseChange) => saveCourse(data, c, ch),
+  };
+}
 beforeEach(() => {
+  clearSaves();
+  nextVersion.clear();
   vi.resetAllMocks();
   // Every save gives the course a new version: v1, v2…
   let v = 0;
@@ -52,7 +67,7 @@ describe("finishing a lesson", () => {
     await waitFor(() => expect(actions.completeNext).toHaveBeenCalledTimes(1));
 
     await act(async () => first.resolve({ ok: true, undo: UNDO, updatedAt: "first" }));
-    expect(actions.completeNext.mock.calls).toEqual([["jpt"], ["jpt"]]);
+    expect(actions.completeNext.mock.calls).toEqual([["jpt", 15], ["jpt", 16]]);
     expect(screen.getByText("Lekcja 17: Burp Suite — Intruder")).toBeInTheDocument();
     expect(toast.mock.calls.map((c) => c[0])).toEqual(["Ukończono: Burp Suite — podstawy", "Ukończono: Burp Suite — Repeater"]);
   });
@@ -78,8 +93,7 @@ describe("finishing a lesson", () => {
     show();
     await user.click(button("Ukończ lekcję"));
     expect(screen.getByText("Lekcja 15: Burp Suite — podstawy")).toBeInTheDocument();
-    expect(toast.error).toHaveBeenCalledWith("Kurs zmienił się w innym oknie. Odśwież stronę.");
-    expect(router.refresh).toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith("Kurs zmienił się w innym oknie. Odśwież stronę.", expect.anything());
   });
 
   it("the last lesson ends the course and removes the blocks, \"Cofnij\" returns \"W trakcie\"", async () => {
@@ -93,7 +107,7 @@ describe("finishing a lesson", () => {
     await user.keyboard("{Escape}");
     expect(toast.mock.lastCall![0]).toBe("Ukończono kurs „Git” — certyfikat dodany, przyszłe bloki usunięte");
 
-    await act(() => options().action.onClick());
+    await act(async () => options().action.onClick());
     expect(actions.undoCourse).toHaveBeenCalledExactlyOnceWith(UNDO);
     expect(button("Ukończ lekcję: Git")).toBeInTheDocument();
     expect(card(/Kontynuuj naukę/).getByText("Lekcja 10")).toBeInTheDocument();
@@ -110,8 +124,6 @@ describe("finishing a lesson", () => {
     const { result } = renderHook(() => useCourseActions(DATA));
     await act(async () => void (await result.current.next(COURSES[0])));
     expect(toast).not.toHaveBeenCalled();
-    // The screen was showing a stale course
-    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -123,23 +135,25 @@ describe("useCourseActions", () => {
     expect(toast.mock.lastCall![0]).toBe("Ukończono 2 lekcje · +1 h 30 min dziś");
     expect([options().action.label, options().cancel?.label]).toEqual(["Nie licz czasu", "Cofnij"]);
 
-    await act(() => options().action.onClick());
+    await act(async () => options().action.onClick());
     expect(actions.dropLessonTime).toHaveBeenCalledExactlyOnceWith(["l1", "l2"]);
     expect(options().action.label).toBe("Cofnij");
-    await act(() => options().action.onClick());
+    await act(async () => options().action.onClick());
     expect(actions.undoCourse).toHaveBeenCalledExactlyOnceWith(UNDO);
   });
 
-  it("a failed \"Nie licz czasu\" shows an error and offers \"Cofnij\" again", async () => {
+  it("a failed \"Nie licz czasu\" can be sent again, and then offers \"Cofnij\"", async () => {
     actions.changeCourse.mockResolvedValueOnce({ ok: true, undo: UNDO, updatedAt: "v2", logIds: ["l1", "l2"], grew: 90 });
     actions.dropLessonTime.mockResolvedValueOnce({ ok: false, message: "Brak sieci" });
     const { result } = renderHook(() => useCourseActions(DATA));
     await act(async () => void (await result.current.change(COURSES[0], { kind: "progress", to: 16 })));
     const latest = options();
-    toast.mockClear();
-    await act(() => latest.action.onClick());
-    expect(toast.error).toHaveBeenCalledWith("Brak sieci");
-    expect([options().action.label, options().cancel?.label]).toEqual(["Nie licz czasu", "Cofnij"]);
+    await act(async () => latest.action.onClick());
+    expect(toast.error).toHaveBeenCalledWith("Brak sieci", expect.anything());
+    await act(async () => toast.error.mock.lastCall![1].action.onClick());
+    expect(actions.dropLessonTime.mock.calls).toEqual([[["l1", "l2"]], [["l1", "l2"]]]);
+    expect(toast.mock.lastCall![0]).toBe("Czas tych lekcji nie jest liczony");
+    expect(options().action.label).toBe("Cofnij");
   });
 
   it("one lesson and finishing with one lesson do not mention time, even when the server counted it", async () => {
@@ -152,56 +166,43 @@ describe("useCourseActions", () => {
     expect(toast.mock.lastCall![0]).toBe("Ukończono kurs „Git” — certyfikat dodany");
   });
 
-  it("after a failed save the next one in the queue does not touch a course that is not visible", async () => {
+  it("after a failed save the changes counted on it wait too, and \"Ponów\" sends them in order", async () => {
     const first = deferred();
     actions.changeCourse.mockReturnValueOnce(first.promise);
     const { result } = renderHook(() => useCourseActions(DATA));
-    await act(async () => {
-      void result.current.change(COURSES[0], { kind: "removeLesson", index: 2 });
-      void result.current.change(COURSES[0], { kind: "removeLesson", index: 2 });
-      first.resolve({ ok: false, message: "Brak sieci" });
-    });
-    // A version the server does not know, so it will refuse
-    expect(actions.changeCourse.mock.calls[1]).toEqual(["jpt", { kind: "removeLesson", index: 2 }, ""]);
+    const removeThird = () => act(async () => void result.current.change(result.current.courses[0], { kind: "removeLesson", index: 2 }));
+    await removeThird();
+    await removeThird();
+    const [a, b, , , ...rest] = COURSES[0].lessons;
+    expect(result.current.courses[0].lessons).toEqual([a, b, ...rest]);
+    await act(async () => first.resolve({ ok: false, message: "Brak sieci" }));
+    expect(actions.changeCourse).toHaveBeenCalledTimes(1);
+    expect(result.current.courses[0].lessons).toEqual(COURSES[0].lessons);
+
+    await act(async () => toast.error.mock.lastCall![1].action.onClick());
+    expect(actions.changeCourse.mock.calls.slice(1)).toEqual([
+      ["jpt", { kind: "removeLesson", index: 2, left: COURSES[0].lessons.toSpliced(2, 1) }, version("jpt")],
+      ["jpt", { kind: "removeLesson", index: 2, left: [a, b, ...rest] }, "v1"],
+    ]);
+    expect(result.current.courses[0].lessons).toEqual([a, b, ...rest]);
   });
 
-  it("\"Ukończ lekcję\" queued after \"Cofnij\" does not give the version back to later changes, and without \"Cofnij\" it does", async () => {
+  it("a change made during \"Cofnij\" waits for it and carries the version it returned", async () => {
     const { result } = renderHook(() => useCourseActions(DATA));
-    const trash = { kind: "removeLesson", index: 2 } as const;
-    await act(async () => {
-      void result.current.next(COURSES[0]);
-      void result.current.next(COURSES[0]);
-      void result.current.change(COURSES[0], trash);
-    });
-    expect(actions.changeCourse.mock.calls).toEqual([["jpt", trash, "v2"]]);
-
-    await act(async () => {
-      void options().action.onClick();
-      void result.current.next(COURSES[0]);
-      void result.current.change(COURSES[0], trash);
-    });
-    expect(actions.completeNext).toHaveBeenCalledTimes(3);
-    expect(actions.changeCourse.mock.calls[1]).toEqual(["jpt", trash, ""]);
-  });
-
-  it("a change made during \"Cofnij\" is rejected, and after it the version from the screen counts again", async () => {
-    const { result } = renderHook(() => useCourseActions(DATA));
-    await act(async () => void (await result.current.change(COURSES[0], { kind: "removeLesson", index: 0 })));
+    await act(async () => void result.current.next(result.current.courses[0]));
+    await act(async () => void result.current.change(result.current.courses[0], { kind: "removeLesson", index: 0 }));
+    expect(actions.changeCourse.mock.lastCall![2]).toBe("v1");
     const undoCall = deferred();
     actions.undoCourse.mockReturnValueOnce(undoCall.promise);
-    await act(async () => {
-      void options().action.onClick();
-      void result.current.change(result.current.courses[0], { kind: "removeLesson", index: 2 });
-      void result.current.change(result.current.courses[0], { kind: "status", to: "plan" });
-      // The server returns the version from before the change, which the second save would pass with
-      undoCall.resolve({ ok: true, updatedAt: version("jpt") });
-    });
-    expect(actions.changeCourse.mock.calls[1]).toEqual(["jpt", { kind: "removeLesson", index: 2 }, ""]);
-
-    actions.changeCourse.mockClear();
-    await act(() => options().action.onClick());
-    await act(async () => void (await result.current.change(result.current.courses[0], { kind: "progress", to: 3 })));
-    expect(actions.changeCourse).toHaveBeenCalledExactlyOnceWith("jpt", { kind: "progress", to: 3 }, version("jpt"));
+    await act(async () => void options().action.onClick());
+    expect(result.current.courses[0]).toMatchObject({ done: 15, lessons: COURSES[0].lessons });
+    await act(async () => void result.current.change(result.current.courses[0], { kind: "status", to: "plan" }));
+    expect(actions.changeCourse).toHaveBeenCalledTimes(1);
+    await act(async () => undoCall.resolve({ ok: true, updatedAt: "v1" }));
+    expect(actions.changeCourse.mock.lastCall).toEqual(["jpt", { kind: "status", to: "plan" }, "v1"]);
+    // And the next one the version of that change
+    await act(async () => void result.current.change(result.current.courses[0], { kind: "progress", to: 3 }));
+    expect(actions.changeCourse.mock.lastCall).toEqual(["jpt", { kind: "progress", to: 3 }, "v3"]);
   });
 
   it("later changes carry the version from the previous save, a repeated one in progress is not sent twice", async () => {
@@ -221,7 +222,7 @@ describe("useCourseActions", () => {
       ]),
     );
     expect(actions.changeCourse).toHaveBeenCalledTimes(3);
-    expect(result.current.courses.find((c) => c.id === "jpt")).toMatchObject({ done: 12, updatedAt: expect.stringMatching(/^v/) });
+    expect(result.current.courses.find((c) => c.id === "jpt")).toMatchObject({ done: 12 });
   });
 });
 
@@ -257,7 +258,7 @@ describe("my courses", () => {
     expect(actions.changeCourse).toHaveBeenCalledExactlyOnceWith("jpt", { kind: "delete" }, version("jpt"));
     expect(screen.queryByRole("button", { name: "Otwórz kurs: Jr Penetration Tester" })).toBeNull();
     expect(toast.mock.lastCall![0]).toBe("Usunięto kurs „Jr Penetration Tester” i przyszłe bloki");
-    await act(() => options().action.onClick());
+    await act(async () => options().action.onClick());
     expect(button("Otwórz kurs: Jr Penetration Tester")).toBeInTheDocument();
   });
 
@@ -282,7 +283,7 @@ describe("blocks beside the title and the week", () => {
     await act(async () => first.resolve({ ok: true }));
     expect(actions.setLearnGoal.mock.calls).toEqual([[6], [8]]);
     expect(screen.getByText("6 h")).toBeInTheDocument();
-    expect(toast.error).toHaveBeenCalledWith("Brak sieci");
+    expect(toast.error).toHaveBeenCalledWith("Brak sieci", expect.anything());
   });
 
   it("terms: four and \"Pokaż wszystkie\", a past one is \"po terminie\"", async () => {

@@ -143,6 +143,16 @@ describe("switches and deleting", () => {
     expect(await deleteSubscription(SUB)).toEqual({ ok: false, message: ERROR });
     expect(tables.page_rows.update).not.toHaveBeenCalled();
   });
+
+  it("a repeated delete is done, and a failed read is an error, not \"not found\"", async () => {
+    tables.page_rows = fakeTable({ single: { id: ACCOUNT } });
+    expect(await deleteSubscription(ACCOUNT)).toEqual({ ok: true });
+    expect(tables.page_rows.eq).toHaveBeenCalledWith("user_id", "u1");
+    tables.page_rows = fakeTable();
+    expect(await deleteSubscription(ACCOUNT)).toEqual({ ok: false, message: "Nie znaleziono subskrypcji." });
+    tables.page_rows = fakeTable({ error: { message: "" } });
+    expect(await deleteSubscription(ACCOUNT)).toEqual({ ok: false, message: ERROR });
+  });
 });
 
 describe("adding", () => {
@@ -165,7 +175,8 @@ describe("adding", () => {
   });
 
   it("undo deletes for good only the module's row", async () => {
-    expect((await undoAddSubscription(ACCOUNT)).ok).toBe(false);
+    // Not there = a repeated undo: done, and nothing else is deleted
+    expect(await undoAddSubscription(ACCOUNT)).toEqual({ ok: true });
     expect(tables.money_transactions.delete).not.toHaveBeenCalled();
     expect(tables.page_rows.delete).not.toHaveBeenCalled();
     expect(await undoAddSubscription(SUB)).toEqual({ ok: true });

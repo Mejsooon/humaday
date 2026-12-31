@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: {
     addBook: vi.fn(), updateBook: vi.fn(), patchBook: vi.fn(), finishBook: vi.fn(), undoBook: vi.fn(), deleteBook: vi.fn(),
     restoreBook: vi.fn(), setBookGoal: vi.fn(), saveGenre: vi.fn(), deleteGenre: vi.fn(), restoreGenre: vi.fn(),
@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("./book-actions", () => actions);
 
+import { clearSaves } from "@/lib/saves";
 import { BooksView } from "./books-view";
 import type { Book } from "./model";
 import { makeBook, BOOKS, learnData } from "./test-data";
@@ -21,6 +22,7 @@ import { makeBook, BOOKS, learnData } from "./test-data";
 const undoOf = (b: Book) => Object.fromEntries(Object.entries(b).filter(([k]) => k !== "createdAt"));
 
 beforeEach(() => {
+  clearSaves();
   vi.clearAllMocks();
   for (const action of Object.values(actions)) action.mockResolvedValue({ ok: true });
 });
@@ -57,10 +59,11 @@ describe("list", () => {
     expect(library().getByText("Zmień zakładkę albo wyszukiwanie.")).toBeInTheDocument();
   });
 
-  it("an added book is visible despite the earlier tab and search", async () => {
+  it("an added book shows before the server answers, despite the earlier tab and search; a failed one disappears and \"Ponów\" sends the same id", async () => {
     const user = userEvent.setup();
-    actions.addBook.mockResolvedValue({ ok: true, id: "new" });
-    const { rerender } = render(<BooksView data={learnData()} />);
+    let resolve!: (result: object) => void;
+    actions.addBook.mockReturnValue(new Promise((r) => (resolve = r)));
+    render(<BooksView data={learnData()} />);
     await user.click(library().getByRole("tab", { name: "Porzucone 1" }));
     await user.type(library().getByRole("textbox", { name: "Szukaj książki" }), "mindset");
 
@@ -71,13 +74,21 @@ describe("list", () => {
     await user.click(screen.getByRole("button", { name: "Dodaj" }));
     expect(actions.addBook).toHaveBeenCalledExactlyOnceWith({
       title: "Dune", author: "", status: "want", pages: 600, page: 0, genreId: null, rating: 0, finishedOn: null, note: "",
-    });
-    rerender(<BooksView data={learnData({ books: [...BOOKS, makeBook({ id: "new", title: "Dune" })] })} />);
+    }, expect.any(String));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(library().getByRole("tab", { name: "Wszystkie 13" })).toHaveAttribute("aria-selected", "true");
     expect(library().getByRole("button", { name: "Akcje: Dune" })).toBeInTheDocument();
 
+    await act(async () => resolve({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." }));
+    expect(library().queryByRole("button", { name: "Akcje: Dune" })).toBeNull();
+    actions.addBook.mockResolvedValue({ ok: true });
+    await act(async () => toast.error.mock.lastCall![1].action.onClick());
+    expect(actions.addBook.mock.calls[1]).toEqual(actions.addBook.mock.calls[0]);
+    expect(library().getByRole("button", { name: "Akcje: Dune" })).toBeInTheDocument();
+
     await clickUndo();
-    expect(actions.deleteBook).toHaveBeenCalledExactlyOnceWith("new");
+    expect(actions.deleteBook).toHaveBeenCalledExactlyOnceWith(actions.addBook.mock.calls[0][1]);
+    expect(library().queryByRole("button", { name: "Akcje: Dune" })).toBeNull();
   });
 });
 
@@ -98,7 +109,7 @@ describe("book menu", () => {
 
     await clickUndo();
     expect(actions.restoreBook).toHaveBeenCalledExactlyOnceWith("b11");
-    expect(router.refresh).toHaveBeenCalled();
+    expect(library().getByRole("button", { name: "Akcje: Clean Code" })).toBeInTheDocument();
   });
 
   it("\"Przenieś do\" changes the status, and \"Cofnij\" writes back the book from before the change", async () => {

@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { actions, toast } = vi.hoisted(() => ({
   actions: Object.fromEntries(
-    ["addItem", "addTripExpense", "deleteBooking", "deletePoint", "deleteTripExpense", "markPackingSeen", "movePoint", "payBooking", "refundBooking", "saveBooking", "savePoint", "setBookingCalendar", "setPointCalendar", "toggleItem", "uncheckItems", "undoTrip", "updateTrip"].map(
+    ["addItem", "addTripExpense", "deleteBooking", "deletePoint", "deleteTrip", "deleteTripExpense", "markPackingSeen", "movePoint", "payBooking", "refundBooking", "restoreTrip", "saveBooking", "savePoint", "setBookingCalendar", "setPointCalendar", "toggleItem", "uncheckItems", "undoTrip", "updateTrip"].map(
       (n) => [n, vi.fn()],
     ),
   ),
@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("./actions", () => actions);
 
+import { clearSaves } from "@/lib/saves";
 import { BookingDialog } from "./booking-dialog";
 import { EditTripDialog } from "./edit-trip-dialog";
 import { nextPayments, type TripData, type TripPage } from "./model";
@@ -23,6 +24,7 @@ import { TripSide, type TripPanel } from "./trip-side";
 import { useTripSave } from "./use-trip-save";
 
 beforeEach(() => {
+  clearSaves();
   vi.resetAllMocks();
   for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true, undo: { trip: "before" } });
 });
@@ -181,8 +183,9 @@ describe("booking", () => {
     expect(afterSave("lis-lot", 138000)).toEqual([]);
   });
 
-  it("a failed save keeps the dialog with the typed data", async () => {
-    actions.saveBooking.mockResolvedValue({ ok: false, message: "Błąd" });
+  it("the dialog closes before the answer; after an error the booking is gone and \"Ponów\" sends the same one", async () => {
+    let respond!: (x: unknown) => void;
+    actions.saveBooking.mockImplementation(() => new Promise((r) => (respond = r)));
     const u = renderTrip();
     await newBooking(u);
     type("Nazwa", "Auto");
@@ -190,12 +193,14 @@ describe("booking", () => {
     await clickOn(u, "button", "Dalej");
     type("Cena", "50");
     await clickOn(u, "button", "Dodaj rezerwację");
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Błąd"));
-    expect(field("Cena")).toHaveValue("50");
-    // The retry uses the same id
-    await clickOn(u, "button", "Dodaj rezerwację");
-    await waitFor(() => expect(actions.saveBooking).toHaveBeenCalledTimes(2));
-    expect(actions.saveBooking.mock.calls[1][1].id).toBe(actions.saveBooking.mock.calls[0][1].id);
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Cena" })).not.toBeInTheDocument());
+    if (!screen.queryByRole("button", { name: `Akcje: ${CASA}` })) await openPanel(u, /^Rezerwacje/);
+    expect(screen.getByRole("button", { name: "Akcje: Auto" })).toBeInTheDocument();
+    await act(async () => respond({ ok: false, message: "Błąd" }));
+    expect(screen.queryByRole("button", { name: "Akcje: Auto" })).not.toBeInTheDocument();
+    await act(async () => (toast.error.mock.lastCall![1] as { action: { onClick: () => void } }).action.onClick());
+    expect(screen.getByRole("button", { name: "Akcje: Auto" })).toBeInTheDocument();
+    expect(actions.saveBooking.mock.calls[1]).toEqual(actions.saveBooking.mock.calls[0]);
   });
 
   it("a refund only within the payments", async () => {
@@ -251,37 +256,6 @@ describe("budget and packing", () => {
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Nowy wydatek: nazwa" })).toHaveFocus());
   });
 
-  it("a failed expense returns to the fields and is retried with the same id, the next one has a new id", async () => {
-    actions.addTripExpense.mockResolvedValueOnce({ ok: false, message: "Błąd" });
-    const u = renderTrip();
-    await openPanel(u, /^Budżet/);
-    await u.type(field("Nowy wydatek: nazwa"), "Metro");
-    await u.type(field("Nowy wydatek: kwota"), "12{Enter}");
-    await waitFor(() => expect(field("Nowy wydatek: nazwa")).toHaveValue("Metro"));
-    await clickOn(u, "button", "Dodaj");
-    await waitFor(() => expect(actions.addTripExpense).toHaveBeenCalledTimes(2));
-    await u.type(field("Nowy wydatek: nazwa"), "Metro");
-    await u.type(field("Nowy wydatek: kwota"), "12{Enter}");
-    await waitFor(() => expect(actions.addTripExpense).toHaveBeenCalledTimes(3));
-    const [a, b, c] = actions.addTripExpense.mock.calls.map((x) => x[1].id);
-    expect([b === a, c === a]).toEqual([true, false]);
-  });
-
-  it("a failed expense returns also when the block was closed before the answer", async () => {
-    let respond!: (x: unknown) => void;
-    actions.addTripExpense.mockImplementation(() => new Promise((r) => (respond = r)));
-    const u = renderTrip();
-    await openPanel(u, /^Budżet/);
-    await u.type(field("Nowy wydatek: nazwa"), "Metro");
-    await u.type(field("Nowy wydatek: kwota"), "12{Enter}");
-    await u.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("textbox")).not.toBeInTheDocument());
-    respond({ ok: false, message: "Błąd" });
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    await openPanel(u, /^Budżet/);
-    expect(field("Nowy wydatek: nazwa")).toHaveValue("Metro");
-  });
-
   it("an item goes to the chosen group, a repeated one does not", async () => {
     const u = renderTrip();
     await openPanel(u, /^Do spakowania/);
@@ -305,7 +279,7 @@ describe("editing a trip", () => {
     expect(actions.updateTrip).not.toHaveBeenCalled();
     await clickOn(u, "checkbox", "Usuń punkty z dnia 5");
     await clickOn(u, "button", "Zapisz zmiany");
-    await waitFor(() => expect(actions.updateTrip).toHaveBeenCalledWith("lis", expect.objectContaining({ start: "2027-02-12", end: "2027-02-14", dropPoints: true })));
+    await waitFor(() => expect(actions.updateTrip).toHaveBeenCalledWith("lis", expect.objectContaining({ start: "2027-02-12", end: "2027-02-14", dropPoints: true }), { title: "Lizbona", route: "WAW → LIS" }));
   });
 
   it("bookings outside the new term only warn, and the save goes through", async () => {
@@ -320,7 +294,7 @@ describe("editing a trip", () => {
     type("Data wyjazdu", "01.03.2027");
     expect(alerts()).toEqual(["2 rezerwacje mają daty poza nowym terminem. Popraw je po zapisie."]);
     await clickOn(u, "button", "Zapisz zmiany");
-    await waitFor(() => expect(actions.updateTrip).toHaveBeenCalledWith("lis", expect.objectContaining({ start: "2027-03-01", end: "2027-03-05" })));
+    await waitFor(() => expect(actions.updateTrip).toHaveBeenCalledWith("lis", expect.objectContaining({ start: "2027-03-01", end: "2027-03-05" }), expect.anything()));
   });
 
   it("bad dates and a bad budget do not save", async () => {

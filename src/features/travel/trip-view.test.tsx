@@ -6,7 +6,7 @@ const { toast, actions } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: Object.fromEntries(
     [
-      "addItem", "addTripExpense", "deleteBooking", "deletePoint", "deleteTripExpense", "findPlaces", "loadRoute", "lookupCity", "markPackingSeen", "movePoint", "payBooking", "payPoint", "refundBooking", "saveBooking", "savePoint",
+      "addItem", "addTripExpense", "deleteBooking", "deletePoint", "deleteTrip", "deleteTripExpense", "findPlaces", "loadRoute", "lookupCity", "markPackingSeen", "movePoint", "payBooking", "payPoint", "refundBooking", "restoreTrip", "saveBooking", "savePoint",
       "setBookingCalendar", "setPointCalendar", "setTravel", "toggleItem", "uncheckItems", "undoTrip", "updateTrip",
     ].map((n) => [n, vi.fn()]),
   ) as Record<string, ReturnType<typeof vi.fn>>,
@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("./actions", () => actions);
 
+import { clearSaves } from "@/lib/saves";
 import { dayRoute, type TripData } from "./model";
 import { placeLabels } from "./route-map";
 import { copenhagen, lisbon, tripPage } from "./test-data";
@@ -25,6 +26,7 @@ const SAVED = { ok: true, undo: { trip: "before" } };
 vi.setConfig({ testTimeout: 15_000 });
 
 beforeEach(() => {
+  clearSaves();
   vi.resetAllMocks();
   for (const a of Object.values(actions)) a.mockResolvedValue(SAVED);
   actions.findPlaces.mockResolvedValue([]);
@@ -61,13 +63,22 @@ it("new point: a bad time and an end before the start do not save, and “930”
   await waitFor(() => expect(toast.mock.calls[0][0]).toMatch(/^Dodano „Oceanarium” do dnia 4 · \+80,50\szł do budżetu$/));
 });
 
-it("when a point fails to save, the typed text returns to the form", async () => {
-  actions.savePoint.mockResolvedValue({ ok: false, message: "Brak połączenia" });
+it("a new point shows before the answer; after an error it is gone and \"Ponów\" sends the same one, leaving the next form alone", async () => {
+  let respond!: (x: unknown) => void;
+  actions.savePoint.mockImplementation(() => new Promise((r) => (respond = r)));
   const { user } = renderTrip();
+  const nameField = () => screen.getByRole("textbox", { name: "Dzień 2: nowy punkt planu" });
   await user.click(buttonNamed("Dodaj punkt: Dzień 2"));
-  await user.type(screen.getByRole("textbox", { name: "Dzień 2: nowy punkt planu" }), "Oceanarium{Enter}");
-  expect(await screen.findByDisplayValue("Oceanarium")).toBeInTheDocument();
-  expect(toast.error).toHaveBeenCalledWith("Brak połączenia");
+  await user.type(nameField(), "Oceanarium{Enter}");
+  expect(buttonNamed("Edytuj: Oceanarium")).toBeInTheDocument();
+  await user.click(buttonNamed("Dodaj punkt: Dzień 2"));
+  await user.type(nameField(), "Muzeum");
+  await act(async () => respond({ ok: false, message: "Brak połączenia" }));
+  expect(screen.queryByRole("button", { name: "Edytuj: Oceanarium" })).not.toBeInTheDocument();
+  expect(nameField()).toHaveValue("Muzeum");
+  await act(async () => (toast.error.mock.lastCall![1] as { action: { onClick: () => void } }).action.onClick());
+  expect(buttonNamed("Edytuj: Oceanarium")).toBeInTheDocument();
+  expect(actions.savePoint.mock.calls[1]).toEqual(actions.savePoint.mock.calls[0]);
 });
 
 it("another day and reopening the same one keep the typed text", async () => {
@@ -85,20 +96,6 @@ it("another day and reopening the same one keep the typed text", async () => {
   await user.click(buttonNamed("Anuluj"));
   await user.click(buttonNamed("Dodaj punkt: Dzień 2"));
   expect(screen.getByRole("textbox", { name: "Dzień 2: nowy punkt planu" })).toHaveValue("");
-});
-
-it("a save error does not clear the next point already open and reports the first one in a message", async () => {
-  let respond!: (x: unknown) => void;
-  actions.savePoint.mockImplementation(() => new Promise((r) => (respond = r)));
-  const { user } = renderTrip();
-  await user.click(buttonNamed("Dodaj punkt: Dzień 2"));
-  await user.type(screen.getByRole("textbox", { name: "Dzień 2: godzina" }), "930");
-  await user.type(screen.getByRole("textbox", { name: "Dzień 2: nowy punkt planu" }), "Oceanarium{Enter}");
-  await user.click(buttonNamed("Dodaj punkt: Dzień 2"));
-  await user.type(screen.getByRole("textbox", { name: "Dzień 2: nowy punkt planu" }), "Muzeum");
-  await act(async () => respond({ ok: false, message: "Brak połączenia" }));
-  expect(screen.getByRole("textbox", { name: "Dzień 2: nowy punkt planu" })).toHaveValue("Muzeum");
-  expect(toast.error).toHaveBeenCalledWith("Nie zapisano punktu: Dzień 2 · 930 · Oceanarium", expect.anything());
 });
 
 it("after deleting a point the focus moves to its neighbour, and in an empty day to the add plan button", async () => {

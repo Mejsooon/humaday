@@ -9,20 +9,13 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CHIP, RGI } from "@/features/today/move-dialog";
 import { cn } from "@/lib/utils";
-import { saveExercise, type ExerciseInput, type ExerciseTargets } from "./exercise-actions";
+import { saveExercise } from "./exercise-actions";
+import { exerciseInput } from "./exercise-saves";
 import { fromLibrary, MUSCLE_GROUPS, EQUIPMENT, type CatalogItem } from "./library";
 import { DEFAULT_REST_S, EXERCISE_KINDS, formatRest, parseRest, type ExerciseKind } from "./model";
+import { exerciseInputSchema } from "./schemas";
 import { FERR, FLD, LBL, INPUT, SportDialog, useSave } from "./sport-dialog";
-
-export const exerciseInput = (c: CatalogItem): ExerciseInput => ({
-  ...(c.id && { id: c.id }),
-  name: c.name,
-  group: c.group as ExerciseInput["group"],
-  equipment: c.equipment as ExerciseInput["equipment"],
-  kind: c.kind,
-  restS: c.restS,
-  note: c.note,
-});
+import { inputError } from "./sport-saves";
 
 export function ExerciseDialog({
   item = null,
@@ -33,6 +26,7 @@ export function ExerciseDialog({
   catalog,
   saveLabel = "Dodaj ćwiczenie",
   flush,
+  onSubmit,
   onSaved,
   onClose,
 }: {
@@ -49,9 +43,10 @@ export function ExerciseDialog({
   saveLabel?: string;
   // Unsent values go before the save; false = they failed (the message was already shown)
   flush?: () => Promise<boolean>;
-  // `previous`: state before the edit, null = new exercise; `targets`: set targets for undo. The caller closes the
-  // dialog.
-  onSaved: (saved: CatalogItem, previous: CatalogItem | null, targets?: ExerciseTargets) => void;
+  // The caller saves in the background and closes the dialog; `previous`: state before the edit, null = new exercise
+  onSubmit?: (item: CatalogItem, previous: CatalogItem | null) => void;
+  // Without onSubmit the dialog saves by itself and waits: a workout and a template need the exercise to exist
+  onSaved?: (saved: CatalogItem, previous: CatalogItem | null) => void;
   onClose: () => void;
 }) {
   // "Utwórz nowe" in a locked edit turns the dialog into a new exercise
@@ -103,6 +98,11 @@ export function ExerciseDialog({
       restS: edited ? rest : null,
       note: f.note.trim(),
     };
+    if (onSubmit) {
+      const problem = inputError(exerciseInputSchema, exerciseInput({ ...newItem, id: null }));
+      if (problem) return setServerError({ message: problem });
+      return onSubmit(newItem, edited);
+    }
     const result = await send(() => saveExercise(exerciseInput(newItem)));
     if (!result) return;
     if (!result.ok) {
@@ -110,7 +110,7 @@ export function ExerciseDialog({
       if (result.field === "name") setStep(1);
       return setServerError(result);
     }
-    onSaved({ ...newItem, id: result.id }, edited, result.targets);
+    onSaved?.({ ...newItem, id: result.id }, edited);
   }
   // Only the step on the screen is checked
   function next() {

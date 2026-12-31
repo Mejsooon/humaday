@@ -8,11 +8,12 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
 import { cn } from "@/lib/utils";
 import { ACTIVITY_COLORS, activityKinds, parseActivityTime, type ActivityKindRow } from "./activities";
-import { saveActivity, type ActivityInput } from "./activity-actions";
+import type { ActivityInput } from "./activity-actions";
 import type { SportProfile } from "./load-sport";
 import { FUTURE_ERROR, hhmm, parseHour, parseKm, type IsoDate, type SportItem } from "./model";
-import { undoSession } from "./session-actions";
-import { DateField, FERR, FLD, LBL, INPUT, RpeScale, SportDialog, useSave, useUndoToast } from "./sport-dialog";
+import { activityInputSchema } from "./schemas";
+import { DateField, FERR, FLD, LBL, INPUT, RpeScale, SportDialog } from "./sport-dialog";
+import { changeActivity, inputError } from "./sport-saves";
 import { shortDay, formatNumber } from "./week-model";
 
 const GYM_WIDE =
@@ -36,7 +37,7 @@ export function ActivityDialog({
   today: IsoDate;
   profile: SportProfile;
   kinds: ActivityKindRow[];
-  // Deferred deletions go before the save; false = they failed (the message was already shown)
+  // Deferred deletions go before the save
   flush?: () => Promise<boolean>;
   onClose: () => void;
   onDelete?: (item: SportItem) => void;
@@ -56,8 +57,6 @@ export function ActivityDialog({
   const [difficulty, setDifficulty] = useState<number | null>(item.difficulty);
   const [note, setNote] = useState(item.note ?? "");
   const [error, setError] = useState<{ field: "date" | "schedule" | "distance" | "difficulty" | null; text: string } | null>(null);
-  const { pending, save: send } = useSave(flush);
-  const undoToast = useUndoToast();
 
   const known = allKinds.find((k) => k.name.toLowerCase() === kind.toLowerCase());
   const name = known?.name ?? kind;
@@ -66,7 +65,7 @@ export function ActivityDialog({
   const seconds = duration === initialDuration ? initialSeconds : parseActivityTime(duration);
   const distance = withDistance ? parseKm(km) : null;
 
-  async function save() {
+  function save() {
     const startMin = parseHour(time);
     if (day > today) return setError({ field: "date", text: FUTURE_ERROR });
     if (startMin === null) return setError({ field: "schedule", text: "Podaj godzinę w formacie GG:MM." });
@@ -76,58 +75,22 @@ export function ActivityDialog({
     // The plan is becoming a completed workout, which cannot be saved without a rating
     if (item.planned && difficulty === null) return setError({ field: "difficulty", text: "Wybierz trudność, żeby zapisać trening." });
 
-    setError(null);
-    const result = await send(() =>
-      saveActivity({
-        id: item.sessionId ?? undefined,
-        kind: name,
-        color,
-        hasDistance: withDistance,
-        done: true,
-        date: day,
-        start: hhmm(startMin),
-        durationS: seconds,
-        distanceKm: distance,
-        difficulty,
-        note,
-        showInCalendar: item.showInCalendar,
-      }),
-    );
-    if (!result) return;
-    if (!result.ok) return setError({ field: result.field === "date" ? "date" : null, text: result.message });
-    // An edited workout has no undo: the save has overwritten the previous values
-    let undo: Parameters<typeof undoToast>[1];
-    // Result of a plan: back to the plan, then the exact schedule and skip from before the result
-    if (item.planned && item.sessionId) {
-      const sessionId = item.sessionId;
-      const plan: ActivityInput = {
-        id: sessionId,
-        kind: item.title,
-        color: item.color ?? color,
-        hasDistance: allKinds.find((k) => k.name === item.title)?.hasDistance ?? item.distanceKm !== null,
-        done: false,
-        date: item.date,
-        start: hhmm(item.startMin),
-        durationS: item.durationS,
-        distanceKm: item.distanceKm,
-        difficulty: item.difficulty,
-        note: item.note ?? "",
-        showInCalendar: item.showInCalendar,
-      };
-      undo = async () => {
-        const reverted = await saveActivity(plan);
-        return reverted.ok
-          ? undoSession(sessionId, {
-              startLocal: item.startLocal ?? `${item.date}T${hhmm(item.startMin)}:00`,
-              endLocal: item.endLocal,
-              showInCalendar: item.showInCalendar,
-              skippedAt: item.skippedAt ?? null,
-              skipReason: item.skipReason,
-            })
-          : reverted;
-      };
-    }
-    undoToast(`Zapisano „${name}” · ${shortDay(day)}`, undo);
+    const input: ActivityInput = {
+      kind: name,
+      color,
+      hasDistance: withDistance,
+      done: true,
+      date: day,
+      start: hhmm(startMin),
+      durationS: seconds,
+      distanceKm: distance,
+      difficulty,
+      note,
+      showInCalendar: item.showInCalendar,
+    };
+    const problem = inputError(activityInputSchema, input);
+    if (problem) return setError({ field: null, text: problem });
+    changeActivity(item, input, known?.met ?? 5, profile.weightKg, { text: `Zapisano „${name}” · ${shortDay(day)}`, undoable: item.planned, flush });
     onClose();
   }
 
@@ -143,11 +106,10 @@ export function ActivityDialog({
       wide
       title={item.planned ? "Zapisz wynik" : "Edytuj trening"}
       onClose={onClose}
-      pending={pending}
       info={
         <>
           {onDelete && (
-            <Button variant="ghost" className="mr-auto px-4 text-[#b42318] hover:text-[#b42318]" disabled={pending} onClick={() => onDelete(item)}>
+            <Button variant="ghost" className="mr-auto px-4 text-[#b42318] hover:text-[#b42318]" onClick={() => onDelete(item)}>
               Usuń trening
             </Button>
           )}
@@ -155,7 +117,7 @@ export function ActivityDialog({
         </>
       }
       actions={
-        <Button className="px-4" disabled={pending} onClick={() => void save()}>
+        <Button className="px-4" onClick={save}>
           {item.planned ? "Zapisz trening" : "Zapisz zmiany"}
         </Button>
       }

@@ -25,7 +25,6 @@ function TestHistory({ items, month = "2026-11" }: { items?: SportItem[]; month?
       onMode={setMode}
       selectedKey={selected}
       onSelect={setSelected}
-      busy={false}
       onOpen={noop}
       onDelete={noop}
       onResult={noop}

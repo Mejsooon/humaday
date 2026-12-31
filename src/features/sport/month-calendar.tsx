@@ -25,7 +25,6 @@ export function MonthCalendar({
   recordKeys,
   selectedKey,
   onSelect,
-  busy,
   onAdd,
   ...actions
 }: HistoryActions & {
@@ -38,7 +37,6 @@ export function MonthCalendar({
   recordKeys: Set<string>;
   selectedKey: string | null;
   onSelect: Dispatch<SetStateAction<string | null>>;
-  busy: boolean;
   onAdd: (kind: SportItem["kind"], date: IsoDate) => void;
 }) {
   const { profile } = details;
@@ -127,7 +125,6 @@ export function MonthCalendar({
                                 data={details}
                                 clock={clock}
                                 record={recordKeys.has(item.key)}
-                                busy={busy}
                                 side={d < 5 ? "right" : "left"}
                                 align={w < 3 ? "start" : "end"}
                                 onClose={close}

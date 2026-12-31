@@ -64,7 +64,9 @@ test.describe("Food", () => {
     await eaten.click();
     await expect(page.getByRole("checkbox", { name: "Cofnij „zjedzone”: Ryż z bananem" })).toBeChecked();
     await expect(readout(page, "Białko")).not.toContainText(/^Białko0[\s\u00a0]/);
+    const undone = waitForSave(page);
     await toast(page, "zjedzone").getByRole("button", { name: "Cofnij" }).click();
+    await undone;
     await expect(eaten).not.toBeChecked();
 
     await page.reload();

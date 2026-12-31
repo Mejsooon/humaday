@@ -455,8 +455,10 @@ test.describe("Trash", () => {
       await page.goto(`/nawyki/${id}`);
       await page.getByTestId("web-habit").getByRole("button", { name: "Więcej akcji" }).click();
       await page.getByRole("menuitem", { name: "Usuń nawyk…" }).click();
+      const deleted = waitForSave(page);
       await page.getByRole("alertdialog").getByRole("button", { name: "Usuń nawyk", exact: true }).click();
       await expect(page).toHaveURL(/\/nawyki$/);
+      await deleted;
       await page.goto("/ustawienia/kosz");
       await expect(trashRow(page, "Medytacja")).toContainText("Nawyk · 1 wpis");
     };

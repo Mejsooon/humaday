@@ -12,23 +12,20 @@ import type { useTripSave } from "./use-trip-save";
 export function RefundDialog({ page, save, booking, onClose }: { page: TripPage; save: ReturnType<typeof useTripSave>; booking: TripBooking; onClose: () => void }) {
   const { trip, payments } = page.data;
   const money = (cents: number) => tripMoney(cents, page.currency);
-  // The state as of opening: during the save the refund is already subtracted
+  // The state as of opening: an earlier save that ends now must not move the limit
   const [m] = useState(() => bookingMoney(booking, trip.people, payments));
-  // A retried save after a lost response updates the same refund
+  // A second click is the same refund
   const [id] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState(tripMoney(m.over || m.net, "").replace(/\s/g, ""));
   const [tried, setTried] = useState(false);
-  const [pending, setPending] = useState(false);
   const cents = parseAmount(amount) ?? 0;
   const invalid = cents <= 0 || cents > m.net;
 
-  async function submit() {
-    if (pending) return;
+  function submit() {
     setTried(true);
     if (invalid) return document.getElementById("rf-v")?.focus();
-    setPending(true);
-    if (await save.refundBooking(booking.id, { id, amount: cents }, `Zwrot ${money(cents)} · koszt wyjazdu niższy`)) onClose();
-    else setPending(false);
+    save.refundBooking(booking.id, { id, amount: cents }, `Zwrot ${money(cents)} · koszt wyjazdu niższy`);
+    onClose();
   }
 
   return (
@@ -36,10 +33,9 @@ export function RefundDialog({ page, save, booking, onClose }: { page: TripPage;
       title="Zapisz zwrot"
       description={booking.title}
       className="w-[min(520px,calc(100vw-32px))]"
-      pending={pending}
       onClose={onClose}
       actions={
-        <Button className="px-4" disabled={pending} onClick={() => void submit()}>
+        <Button className="px-4" onClick={submit}>
           Zapisz zwrot
         </Button>
       }
@@ -55,7 +51,7 @@ export function RefundDialog({ page, save, booking, onClose }: { page: TripPage;
             aria-invalid={tried && invalid}
             aria-describedby={tried && invalid ? "rf-e" : undefined}
             onChange={(e) => setAmount(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && void submit()}
+            onKeyDown={(e) => e.key === "Enter" && submit()}
           />
           {tried && invalid && (
             <span id="rf-e" role="alert" className={FERR}>

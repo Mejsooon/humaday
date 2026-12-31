@@ -9,11 +9,12 @@ const { actions, toast } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("@/features/travel/actions", () => ({
-  addItem: vi.fn(), deleteBooking: vi.fn(), deletePoint: vi.fn(), deleteTripExpense: vi.fn(), markPackingSeen: vi.fn(), movePoint: vi.fn(), refundBooking: vi.fn(), saveBooking: vi.fn(), savePoint: vi.fn(),
+  addItem: vi.fn(), deleteBooking: vi.fn(), deletePoint: vi.fn(), deleteTrip: vi.fn(), restoreTrip: vi.fn(), deleteTripExpense: vi.fn(), markPackingSeen: vi.fn(), movePoint: vi.fn(), refundBooking: vi.fn(), saveBooking: vi.fn(), savePoint: vi.fn(),
   setBookingCalendar: vi.fn(), setPointCalendar: vi.fn(), uncheckItems: vi.fn(), updateTrip: vi.fn(), ...actions,
 }));
 
 import { lisbon } from "@/features/travel/test-data";
+import { clearSaves } from "@/lib/saves";
 import { todayTripData } from "./test-trip";
 import { TripDayCard, TripSoonPanel } from "./trip-card";
 
@@ -24,6 +25,7 @@ const NO_PLAN = "2027-02-15T11:20:00Z";
 const spaced = (t: string) => t.replace(/\s/g, "\\s");
 
 beforeEach(() => {
+  clearSaves();
   vi.resetAllMocks();
   for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true, undo: { trip: "before" } });
 });
@@ -134,19 +136,18 @@ it("another name typed over a planned one is an ordinary expense", async () => {
   expect(actions.payPoint).not.toHaveBeenCalled();
 });
 
-it("a failed expense returns to the fields", async () => {
-  actions.addTripExpense.mockResolvedValue({ ok: false, message: "Nie udało się zapisać." });
+it("a failed expense leaves the total, and \"Ponów\" sends it with the same id", async () => {
+  actions.addTripExpense.mockResolvedValueOnce({ ok: false, message: "Nie udało się zapisać." });
   const user = userEvent.setup();
   renderCard(DURING);
   await user.type(screen.getByRole("textbox", { name: "Nowy wydatek: nazwa" }), "Kawa");
   await user.type(screen.getByRole("textbox", { name: "Nowy wydatek: kwota" }), "12{Enter}");
-  await vi.waitFor(() => expect(screen.getByRole("textbox", { name: "Nowy wydatek: nazwa" })).toHaveValue("Kawa"));
-  expect(toast.error).toHaveBeenCalledWith("Nie udało się zapisać.");
-  // A retry after a broken response has the same id
-  await user.click(screen.getByRole("button", { name: "Dodaj" }));
-  await vi.waitFor(() => expect(actions.addTripExpense).toHaveBeenCalledTimes(2));
-  const [a, b] = actions.addTripExpense.mock.calls.map((x) => x[1].id);
-  expect(b).toBe(a);
+  await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
+  const spent = () => screen.queryByText(new RegExp(`^${spaced("12 zł")}$`));
+  await vi.waitFor(() => expect(spent()).not.toBeInTheDocument());
+  (toast.error.mock.lastCall![1] as { action: { onClick: () => void } }).action.onClick();
+  await vi.waitFor(() => expect(spent()).toBeInTheDocument());
+  expect(actions.addTripExpense.mock.calls[1]).toEqual(actions.addTripExpense.mock.calls[0]);
 });
 
 it("a day without a plan leads to adding a point on that day", () => {

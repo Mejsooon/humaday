@@ -53,7 +53,8 @@ import {
 export type TripResult = ActionResult & { undo?: Json };
 type Db = SupabaseClient<Database>;
 type Failure = { ok: false; message: string; limit?: LimitKind };
-type Change = { supabase: Db; userId: string; state: TripData; getToday: () => Promise<IsoDate> };
+type TrashedRows = "points" | "bookings" | "payments";
+type Change = { supabase: Db; userId: string; state: TripData; inTrash: (rows: TrashedRows, id: string) => boolean; getToday: () => Promise<IsoDate> };
 
 const NO_TRIP = "Nie ma już takiego wyjazdu.";
 const NO_POINT = "Nie ma już takiego punktu planu.";
@@ -96,7 +97,9 @@ async function changeTrip<S extends z.ZodType>(
     const before = await loadSnapshot(supabase, tripId);
     if (!before) return { ok: false, message: NO_TRIP };
     const getToday = async () => (await loadTripProfile(supabase, userId)).today;
-    const failure = await write({ supabase, userId, data: parsed.data, state: before.data, getToday });
+    // A repeated delete finds the row of this trip already in the trash
+    const inTrash = (rows: TrashedRows, id: string) => (before.snapshot as Record<TrashedRows, { id: string; deleted_at: string | null }[]>)[rows].some((r) => r.id === id && r.deleted_at !== null);
+    const failure = await write({ supabase, userId, data: parsed.data, state: before.data, inTrash, getToday });
     if (failure) return failure;
     refresh();
     return { ok: true, undo: before.snapshot };
@@ -181,7 +184,9 @@ export async function undoCreateTrip(undo: Json): Promise<ActionResult> {
 
 // A new destination or stay address is looked up again. When the map does not answer, the old position stays; when it
 // does not know the place, the old one goes only if the name really differs (not just the country or an added word).
-export async function updateTrip(tripId: string, input: EditTripInput): Promise<TripResult> {
+// before: what the form was changed from. A repeated save finds the new title already saved, and without it the route
+// would go back to the old one.
+export async function updateTrip(tripId: string, input: EditTripInput, before?: Pick<Trip, "title" | "route">): Promise<TripResult> {
   return changeTrip(tripId, editTripSchema, input, async ({ supabase, userId, data: t, state }) => {
     const previous = state.trip;
     const sameDestination = samePlaceName(t.title, previous.title);
@@ -199,7 +204,8 @@ export async function updateTrip(tripId: string, input: EditTripInput): Promise<
     // A route we filled in follows the new destination, one changed by hand stays. "Lizbona z Olą" is still LIS, not
     // LIZ.
     const routeFor = (title: string) => `${tripHome(previous).code} → ${cityCode(title)}`;
-    const route = t.route === previous.route && t.route === routeFor(previous.title) && (isKnownCity(t.title) || !sameDestination) ? routeFor(t.title) : t.route;
+    const from = before ?? previous;
+    const route = t.route === from.route && t.route === routeFor(from.title) && (isKnownCity(t.title) || !samePlaceName(t.title, from.title)) ? routeFor(t.title) : t.route;
     const { error } = await supabase.rpc("update_trip", {
       p_id: tripId,
       p: {
@@ -236,21 +242,30 @@ export async function fillPackingList(tripId: string, template: Template): Promi
   return changeTrip(tripId, packTemplateSchema, template, ({ supabase, data, state }) => changeField(supabase, state.trip, { template: data }, templateItems(data)));
 }
 
+// A repeated save finds the trip where the first one put it
+async function checkMoved(supabase: Db, userId: string, tripId: string, toTrash: boolean) {
+  const { data, error } = await supabase.from("trips").select("deleted_at").eq("id", tripId).eq("user_id", userId).maybeSingle();
+  if (error) return { ok: false as const, message: SAVE_ERROR };
+  return data && (data.deleted_at !== null) === toTrash ? null : { ok: false as const, message: NO_TRIP };
+}
+
 // To the trash together with the payments, which come back with the trip (restore_trip)
 export async function deleteTrip(tripId: string): Promise<ActionResult> {
-  const { supabase } = await authenticate();
+  const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(tripId).success) return { ok: false, message: NO_TRIP };
   const { error } = await supabase.rpc("delete_trip", { p_id: tripId, p_payments: "remove" });
-  if (error) return fromDbError(error);
+  const failure = error?.message === "trip_not_found" ? await checkMoved(supabase, userId, tripId, true) : error && fromDbError(error);
+  if (failure) return failure;
   refresh();
   return { ok: true };
 }
 
 export async function restoreTrip(tripId: string): Promise<ActionResult> {
-  const { supabase } = await authenticate();
+  const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(tripId).success) return { ok: false, message: NO_TRIP };
   const { error } = await supabase.rpc("restore_trip", { p_id: tripId });
-  if (error) return fromDbError(error);
+  const failure = error?.message === "trip_not_found" ? await checkMoved(supabase, userId, tripId, false) : error && fromDbError(error);
+  if (failure) return failure;
   refresh();
   return { ok: true };
 }
@@ -375,6 +390,7 @@ export async function savePoint(tripId: string, input: PointInput, pay?: PointPa
   return changeTrip(tripId, z.object({ point: pointSchema, pay: pointPaySchema.nullish() }), { point: input, pay }, async (change) => {
     const { supabase, state } = change;
     const { point: p } = change.data;
+    if (change.inTrash("points", p.id)) return { ok: false, message: NO_POINT };
     if (p.day > nights(state.trip) + 1) return { ok: false, message: OUTSIDE_TRIP };
     if (change.data.pay && change.data.pay.date > (await change.getToday())) return { ok: false, message: BAD_PAID_DAY };
     const columns = {
@@ -403,7 +419,8 @@ export async function savePoint(tripId: string, input: PointInput, pay?: PointPa
 
 // keep: the payment stays among other expenses
 export async function deletePoint(tripId: string, pointId: string, keep: boolean): Promise<TripResult> {
-  return changeTrip(tripId, idSchema, pointId, async ({ supabase, data, state }) => {
+  return changeTrip(tripId, idSchema, pointId, async ({ supabase, data, state, inTrash }) => {
+    if (inTrash("points", data)) return null;
     if (!state.points.some((p) => p.id === data)) return { ok: false, message: NO_POINT };
     const { error } = await supabase.rpc("delete_trip_point", { p_id: data, p_keep: keep === true });
     return error && fromDbError(error);
@@ -488,7 +505,8 @@ export async function saveBooking(tripId: string, input: BookingInput): Promise<
 
 // keep: the payment stays among other expenses
 export async function deleteBooking(tripId: string, bookingId: string, keep: boolean): Promise<TripResult> {
-  return changeTrip(tripId, idSchema, bookingId, async ({ supabase, data, state }) => {
+  return changeTrip(tripId, idSchema, bookingId, async ({ supabase, data, state, inTrash }) => {
+    if (inTrash("bookings", data)) return null;
     if (!state.bookings.some((b) => b.id === data)) return { ok: false, message: NO_BOOKING };
     const { error } = await supabase.rpc("delete_trip_booking", { p_id: data, p_keep: keep === true });
     return error && fromDbError(error);
@@ -541,7 +559,8 @@ export async function addTripExpense(tripId: string, input: ExpenseInput): Promi
 }
 
 export async function deleteTripExpense(tripId: string, paymentId: string): Promise<TripResult> {
-  return changeTrip(tripId, idSchema, paymentId, async ({ supabase, data, state }) => {
+  return changeTrip(tripId, idSchema, paymentId, async ({ supabase, data, state, inTrash }) => {
+    if (inTrash("payments", data)) return null;
     const missing = "Nie ma już takiego wydatku.";
     if (!otherExpenses(state.payments).some((p) => p.id === data)) return { ok: false, message: missing };
     return check(supabase.from("money_transactions").update({ deleted_at: new Date().toISOString() }).eq("id", data).eq("trip_id", tripId).is("deleted_at", null).select("id"), missing);
@@ -557,6 +576,8 @@ export async function toggleItem(tripId: string, itemId: string, done: boolean):
 
 export async function addItem(tripId: string, input: z.input<typeof itemSchema>): Promise<TripResult> {
   return changeTrip(tripId, itemSchema, input, async ({ supabase, data, state }) => {
+    // The first try did save it
+    if (state.items.some((i) => i.id === data.id)) return null;
     const { error } = await supabase.from("trip_items").insert({ ...data, trip_id: tripId, position: Math.max(0, ...state.items.map((i) => i.position)) + 1 });
     return error && (error.code === "23505" ? { ok: false, message: `„${data.title}” jest już na liście.` } : fromDbError(error));
   });

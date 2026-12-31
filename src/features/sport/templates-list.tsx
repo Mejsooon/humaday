@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DumbbellIcon, MoreHorizontal, PlusIcon, SearchIcon } from "lucide-react";
@@ -17,8 +17,8 @@ import { addDays, weekdayOf } from "@/features/calendar/view-range";
 import { useDeferredDelete } from "@/features/calendar/use-deferred-delete";
 import { AskSwitch } from "@/features/assistant/ask/ask-switch";
 import { NotificationBell } from "@/features/notifications/inbox";
-import { showLimit } from "@/features/plan/limits";
 import { APP_NAME } from "@/lib/brand";
+import { afterSaves, save, savedToast, useSaves } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { deleteTemplate, saveTemplate } from "./actions";
 import { openGymLog } from "./gym-actions";
@@ -40,10 +40,12 @@ const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-3 max-[1439px]:px-2
 const TD = "border-t border-black/[.07] px-3 max-[1439px]:px-2 h-[63px] py-2 align-middle first:pl-7 last:pr-7";
 const NUMBERS = "text-right font-mono text-[12.5px] whitespace-nowrap tabular-nums";
 
+const SCOPE = "templates";
+
 type Deletion = { id: string; name: string };
 
 export function TemplatesList({
-  data,
+  data: server,
   deleteId,
 }: {
   data: TemplatesData;
@@ -51,13 +53,14 @@ export function TemplatesList({
   deleteId: string | null;
 }) {
   const router = useRouter();
+  const data = useSaves(SCOPE, server, server);
   const { profile, today } = data;
 
   const deferred = useDeferredDelete<Deletion>({
     delayMs: 6000,
     commit: async ({ id }) => {
       try {
-        return await deleteTemplate(id);
+        return await afterSaves(id, deleteTemplate);
       } finally {
         // Also after an error: the template may have been deleted
         router.refresh();
@@ -139,13 +142,14 @@ export function TemplatesList({
     setStarting(key);
     try {
       const forToday = t !== null && t.weekdays.includes(todayWeekday) && t.plan_since <= today;
-      const result = await openGymLog({ date: today, ...(t && { templateId: t.id }), ...(forToday && { occurrenceDate: today }) });
+      const log = () => openGymLog({ date: today, ...(t && { templateId: t.id }), ...(forToday && { occurrenceDate: today }) });
+      const result = await (t ? afterSaves(t.id, log) : log());
       if (result.ok && result.id) {
         // Stay locked until the log screen opens
         router.push(`/sport/trening/${result.id}`);
         return;
       }
-      toast.error(result.ok ? SAVE_ERROR : result.message);
+      if (!("superseded" in result)) toast.error(result.ok ? SAVE_ERROR : result.message);
     } catch {
       toast.error(SAVE_ERROR);
     }
@@ -154,39 +158,35 @@ export function TemplatesList({
   }
 
   // A copy without days, at the end of the list; saveTemplate handles the Free plan limit
-  const copying = useRef(false);
-  async function duplicate(t: TemplateWithItems) {
-    if (copying.current) return;
-    copying.current = true;
-    const name = `${t.name.slice(0, 52)} (kopia)`;
-    try {
-      const result = await saveTemplate({
-        name,
-        weekdays: [],
-        startTime: t.start_time.slice(0, 5),
-        items: t.items.map((i) => ({ exerciseName: i.exerciseName, setsCount: i.sets_count, repsText: i.reps_text, restS: i.rest_s })),
-      });
-      if (result.ok) {
-        const id = result.id;
-        toast(`Zduplikowano „${t.name}”`, {
-          duration: 6000,
-          action: {
-            label: "Cofnij",
-            onClick: async () => {
-              const result = id ? await deleteTemplate(id).catch(() => null) : null;
-              if (!result?.ok) toast.error(result?.message ?? SAVE_ERROR);
-              router.refresh();
-            },
+  function duplicate(t: TemplateWithItems) {
+    const copy: TemplateWithItems = { ...t, id: crypto.randomUUID(), name: `${t.name.slice(0, 52)} (kopia)`, weekdays: [], last_used_at: null };
+    void save({
+      scope: SCOPE,
+      key: copy.id,
+      creates: true,
+      change: (d: TemplatesData) => (d.templates.some((x) => x.id === copy.id) ? d : { ...d, templates: [...d.templates, copy] }),
+      send: () =>
+        saveTemplate(
+          {
+            name: copy.name,
+            weekdays: [],
+            startTime: t.start_time.slice(0, 5),
+            items: t.items.map((i) => ({ exerciseName: i.exerciseName, setsCount: i.sets_count, repsText: i.reps_text, restS: i.rest_s })),
           },
-        });
-        router.refresh();
-      } else if (!showLimit(result)) {
-        toast.error(result.message);
-      }
-    } catch {
-      toast.error(SAVE_ERROR);
-    }
-    copying.current = false;
+          copy.id,
+        ),
+      onSaved: () =>
+        savedToast(`Zduplikowano „${t.name}”`, () =>
+          save({ scope: SCOPE, key: copy.id, change: (d: TemplatesData) => ({ ...d, templates: d.templates.filter((x) => x.id !== copy.id) }), send: deleteTemplate }),
+        ),
+    });
+  }
+
+  // A copy made a moment ago has no page until it is saved
+  function openEditor(e: MouseEvent, id: string) {
+    if (server.templates.some((t) => t.id === id)) return;
+    e.preventDefault();
+    void afterSaves(id, async () => ({ ok: true })).then((saved) => saved.ok && router.push(`/sport/szablony/${id}`));
   }
 
   return (
@@ -384,7 +384,9 @@ export function TemplatesList({
                             <td className={TD}>
                               <span className="flex items-center justify-end gap-1.5">
                                 <Button asChild variant="outline" size="sm" className="border-black/10 bg-white hover:bg-[#f4f4f5]">
-                                  <Link href={`/sport/szablony/${t.id}`}>Edytuj</Link>
+                                  <Link href={`/sport/szablony/${t.id}`} onClick={(e) => openEditor(e, t.id)}>
+                                    Edytuj
+                                  </Link>
                                 </Button>
                                 <Button
                                   size="sm"
@@ -402,9 +404,11 @@ export function TemplatesList({
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end" sideOffset={6} className="w-[180px] rounded-[12px] border-black/10 p-2 shadow-lg">
                                     <DropdownMenuItem asChild className="cursor-pointer rounded-[8px] text-sm font-medium">
-                                      <Link href={`/sport/szablony/${t.id}`}>Edytuj</Link>
+                                      <Link href={`/sport/szablony/${t.id}`} onClick={(e) => openEditor(e, t.id)}>
+                                        Edytuj
+                                      </Link>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem className="cursor-pointer rounded-[8px] text-sm font-medium" onSelect={() => void duplicate(t)}>
+                                    <DropdownMenuItem className="cursor-pointer rounded-[8px] text-sm font-medium" onSelect={() => duplicate(t)}>
                                       Duplikuj
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />

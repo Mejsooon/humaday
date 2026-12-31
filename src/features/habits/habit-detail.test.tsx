@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("./actions", () => actions);
 
+import { clearSaves } from "@/lib/saves";
 import { HabitDetail } from "./habit-detail";
 import type { HabitDetailData } from "./load-habits";
 import type { Habit, ScheduleVersion } from "./model";
@@ -81,6 +82,7 @@ vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduc
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true });
 });
 
@@ -188,21 +190,23 @@ describe("habit details: notes", () => {
     expect(actions.addHabitNote).not.toHaveBeenCalled();
   });
 
-  it("the text survives an error and a click on another day; a second click while saving does not duplicate", async () => {
+  it("a new note shows at once; after an error it goes away and \"Ponów\" sends the same one", async () => {
     let respond!: (result: { ok: boolean; message?: string }) => void;
     actions.addHabitNote.mockImplementation(() => new Promise((r) => (respond = r)));
     render(<HabitDetail data={detailData()} />);
     await userEvent.click(day("13 listopada"));
     await userEvent.type(field(), "Lekko");
     await userEvent.click(screen.getByRole("button", { name: "Dodaj notatkę" }));
-    await userEvent.click(screen.getByRole("button", { name: "Dodaj notatkę" }));
-    expect(actions.addHabitNote.mock.calls).toEqual([["h1", "2026-11-13", "Lekko"]]);
+    const note = () => screen.queryByRole("button", { name: "Usuń notatkę „Lekko”" });
+    expect(note()).toBeInTheDocument();
     await act(async () => respond({ ok: false, message: "Nie wyszło." }));
-    expect(toast.error).toHaveBeenCalledWith("Nie wyszło.");
-    await userEvent.click(day("11 listopada"));
-    expect(field()).toHaveValue("");
-    await userEvent.click(day("13 listopada"));
-    expect(field()).toHaveValue("Lekko");
+    expect(note()).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+    act(() => toast.error.mock.lastCall![1].action.onClick());
+    expect(note()).toBeInTheDocument();
+    const [first, second] = actions.addHabitNote.mock.calls;
+    expect(first).toEqual(["h1", "2026-11-13", "Lekko", expect.any(String)]);
+    expect(second).toEqual(first);
   });
 
   it("deletes at once, the undo adds the note back to its day", async () => {
@@ -213,8 +217,8 @@ describe("habit details: notes", () => {
     // The button is gone, so the focus stays in the day panel
     expect(screen.getByRole("group", { name: "Dzień 16 listopada" })).toHaveFocus();
     await clickUndo();
-    expect(actions.addHabitNote).toHaveBeenCalledWith("h1", "2026-11-16", "Po bieganiu idzie dużo łatwiej.");
-    expect(router.refresh).toHaveBeenCalled();
+    expect(actions.addHabitNote).toHaveBeenCalledWith("h1", "2026-11-16", "Po bieganiu idzie dużo łatwiej.", "n1");
+    expect(screen.getAllByText(/Po bieganiu/)).not.toHaveLength(0);
   });
 
   it("a failed delete brings the note back; several notes of a day have separate delete buttons", async () => {
@@ -231,16 +235,16 @@ describe("habit details: notes", () => {
 });
 
 describe("habit details: menu, delete dialog and plan", () => {
-  it("deleting: an error stays in the dialog, success goes back to the list", async () => {
-    actions.deleteHabit.mockResolvedValueOnce({ ok: false, message: "Nie wyszło." });
+  it("deleting goes back to the list before the server answers", async () => {
+    actions.deleteHabit.mockReturnValue(new Promise(() => {}));
     render(<HabitDetail data={detailData()} />);
     await menu(/Usuń nawyk/);
     const dialog = screen.getByRole("alertdialog", { name: "Usunąć „Rozciąganie”?" });
     expect(dialog).toHaveTextContent("6 odhaczeń i notatki (1)");
     expect(dialog).toHaveTextContent("z bloku Poranna rutyna");
     await userEvent.click(within(dialog).getByRole("button", { name: "Usuń nawyk" }));
-    expect(within(dialog).getByRole("alert")).toHaveTextContent("Nie wyszło.");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Usuń nawyk" }));
+    expect(actions.deleteHabit).toHaveBeenCalledWith("h1");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(router.push).toHaveBeenCalledWith("/nawyki");
   });
 

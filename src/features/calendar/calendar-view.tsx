@@ -17,11 +17,10 @@ import { duplicateSession, moveSession, undoSession, type SessionBefore } from "
 import { hhmm, sportStatus, type SportItem } from "@/features/sport/model";
 import { useUndoToast } from "@/features/sport/sport-dialog";
 import { targetOf } from "@/features/sport/week-model";
-import { movePoint, restoreSkipped, setBookingCalendar, setPointCalendar, undoTrip, type TripResult } from "@/features/travel/actions";
-import { isLastTripToast, nextTripToast } from "@/features/travel/use-trip-save";
+import { movePoint, restoreSkipped, setBookingCalendar, setPointCalendar, type TripResult } from "@/features/travel/actions";
+import { saveTripChange, useTripData } from "@/features/travel/use-trip-save";
 import { tripDays, tripEvents, type TripData, type TripEvent } from "@/features/travel/model";
 import { formatClockTime } from "@/lib/time/timezones";
-import type { Json } from "@/types/database";
 import { changeOccurrence, createBlock, loadMoveBusy } from "./actions";
 import { addBlock, changeBlock, changeBlockLater } from "./block-change";
 import { afterBlockSaves, realBlockId, saveBlock } from "./block-saves";
@@ -74,7 +73,7 @@ import {
   type Scope,
 } from "./scope";
 import { TimeGrid } from "./time-grid";
-import { useCalendarStore, type CalendarChange } from "./use-calendar-store";
+import { useCalendarStore } from "./use-calendar-store";
 import { useDeferredDelete } from "./use-deferred-delete";
 import { viewRange, weekdayOf, type CalendarView } from "./view-range";
 import { hoursText, weekHours } from "./week-hours";
@@ -96,6 +95,8 @@ type OpenDialog =
   | { type: "delete"; occurrence: Occurrence }
   // A dragged recurring block waits for the scope of the change
   | { type: "drag"; occurrence: Occurrence; result: DragResult };
+
+const NO_TRIPS: TripData[] = [];
 
 export function CalendarView({
   view,
@@ -288,7 +289,8 @@ export function CalendarView({
   const openRenewal = openEntry
     ? renewals.find((i) => i.key === openEntry.key)
     : undefined;
-  const tripCalendar = data.trips;
+  const trips = useTripData(storeData, data.trips?.trips ?? NO_TRIPS);
+  const tripCalendar = useMemo(() => data.trips && { ...data.trips, trips }, [data.trips, trips]);
   const tripEntries = useMemo(
     () => tripCalendar?.trips.flatMap((t) => tripEvents(t, range.from, range.to, tripCalendar.context)) ?? [],
     [tripCalendar, range.from, range.to],
@@ -340,34 +342,12 @@ export function CalendarView({
     setOpenEntry({ key, anchor: entry });
   }, [view, date]);
 
-  // Trip saves run in order and there is one toast: Undo restores the whole trip from before the last change
   const undoToast = useUndoToast();
-  const tripQueue = useRef<Promise<unknown>>(Promise.resolve());
-  async function saveTrip(text: string, change: CalendarChange, action: () => Promise<TripResult>) {
-    const enqueue = <T,>(save: () => Promise<T>): Promise<T> => {
-      const result = tripQueue.current.then(save);
-      tripQueue.current = result.catch(() => null);
-      return result;
-    };
+  function saveTrip(tripId: string, text: string, patch: (t: TripData) => TripData, action: () => Promise<TripResult>) {
     setOpenEntry(null);
-    const toastId = nextTripToast();
-    let undo: Json | undefined;
-    const saved = await applyOptimistic(
-      change,
-      () =>
-        enqueue(async () => {
-          const result = await action();
-          if (result.ok) undo = result.undo;
-          return result;
-        }),
-      true,
-    );
-    if (saved && isLastTripToast(toastId)) undoToast(text, undo === undefined ? undefined : async () => (isLastTripToast(toastId) ? enqueue(() => undoTrip(undo!)) : { ok: true }), undefined, toastId);
+    const before = trips.find((t) => t.trip.id === tripId);
+    if (before) void saveTripChange(before, patch, action, text);
   }
-  const patchTrip =
-    (tripId: string, change: (t: TripData) => TripData): CalendarChange =>
-    (d) =>
-      d.trips ? { ...d, trips: { ...d.trips, trips: d.trips.trips.map((t) => (t.trip.id === tripId ? change(t) : t)) } } : d;
 
   // A dragged plan point is saved in the trip plan; the times of a flight or a ticket are changed in the booking
   function dragTripEntry(e: TripBlock, result: DragResult) {
@@ -389,9 +369,10 @@ export function CalendarView({
     const to = { day: tripDay.day, startMin: result.startMin, endMin: result.startMin + result.durationMin };
     const clockText = (min: number) => formatClockTime(Math.floor(min / 60), min % 60, data.profile.clock);
     const moved = result.date !== e.date || result.startMin !== e.startMin;
-    void saveTrip(
+    saveTrip(
+      trip.id,
       `„${e.title}” · ${moved ? `${WEEKDAYS_SHORT[weekdayOf(result.date)]} ` : ""}${clockText(to.startMin)}–${clockText(to.endMin)} · w planie wyjazdu też`,
-      patchTrip(trip.id, (t) => ({ ...t, points: t.points.map((p) => (p.id === pointId ? { ...p, ...to } : p)) })),
+      (t) => ({ ...t, points: t.points.map((p) => (p.id === pointId ? { ...p, ...to } : p)) }),
       () => movePoint(trip.id, pointId, to),
     );
   }
@@ -399,17 +380,19 @@ export function CalendarView({
   function removeFromCalendar(e: TripEvent) {
     const { tripId, pointId, bookingId } = e;
     if (pointId) {
-      void saveTrip(
+      saveTrip(
+        tripId,
         "Usunięto z Kalendarza. Punkt zostaje w planie wyjazdu.",
-        patchTrip(tripId, (t) => ({ ...t, points: t.points.map((p) => (p.id === pointId ? { ...p, inCalendar: false } : p)) })),
+        (t) => ({ ...t, points: t.points.map((p) => (p.id === pointId ? { ...p, inCalendar: false } : p)) }),
         () => setPointCalendar(tripId, pointId, false),
       );
     } else if (bookingId) {
       const booking = tripCalendar?.trips.flatMap((t) => t.bookings).find((b) => b.id === bookingId);
-      void saveTrip(
+      saveTrip(
+        tripId,
         // A return booking has one switch, so both flights disappear
         `Usunięto z Kalendarza. ${e.kind !== "flight" ? "Rezerwacja zostaje w wyjeździe." : booking?.date2 ? "Oba loty zostają w rezerwacjach." : "Lot zostaje w rezerwacjach."}`,
-        patchTrip(tripId, (t) => ({ ...t, bookings: t.bookings.map((b) => (b.id === bookingId ? { ...b, inCalendar: false } : b)) })),
+        (t) => ({ ...t, bookings: t.bookings.map((b) => (b.id === bookingId ? { ...b, inCalendar: false } : b)) }),
         () => setBookingCalendar(tripId, bookingId, false),
       );
     }
@@ -417,9 +400,10 @@ export function CalendarView({
 
   // The occurrence returns with the server data (the database removes the exception), so nothing is guessed on screen
   function restoreSkippedItem(s: SkippedItem) {
-    void saveTrip(
+    saveTrip(
+      s.tripId,
       `„${s.title}” wraca do planu · ${WEEKDAYS_SHORT[weekdayOf(s.date)]} ${s.date.slice(8)}.${s.date.slice(5, 7)}`,
-      (d) => d,
+      (t) => t,
       () => restoreSkipped(s.tripId, s.key),
     );
   }

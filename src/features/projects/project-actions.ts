@@ -17,8 +17,8 @@ import type { Database, Json } from "@/types/database";
 import { blockLabel } from "./blocks-model";
 import { loadProjects } from "./load-projects";
 import { PROJECT_COLORS } from "./model";
-import { newProjectChange, projectChange, projectError, type ChangeTime, type ProjectChange, type ProjectInput, type SaveChange } from "./project-change";
-import { idSchema, projectChangeSchema, projectInputSchema, projectUndoSchema, slotsSchema } from "./schemas";
+import { alreadyChanged, newProjectChange, projectChange, projectError, type ChangeTime, type ProjectChange, type ProjectInput, type SaveChange } from "./project-change";
+import { idSchema, projectChangeSchema, projectInputSchema, projectUndoSchema, slotsSchema, type ProjectUndo } from "./schemas";
 
 const PROJECT_NOT_FOUND = "Nie znaleziono projektu.";
 const AREA_NOT_FOUND = "Wybierz obszar z listy.";
@@ -97,8 +97,14 @@ export async function changeProject(id: string, ch: ProjectChange, seenUpdatedAt
   const data = await loadProjects(supabase, userId, id).catch(() => null);
   if (!data) return { ok: false, message: SAVE_ERROR };
   const p = data.projects[0];
-  if (!p) return { ok: false, message: PROJECT_NOT_FOUND };
-  if (seenUpdatedAt !== p.updatedAt) return { ok: false, message: PROJECT_CHANGED };
+  if (!p) {
+    if (parsed.data.kind !== "delete") return { ok: false, message: PROJECT_NOT_FOUND };
+    // A repeated delete: the answer to the first one got lost
+    const deleted = await supabase.from("projects").select("id").eq("id", id).eq("user_id", userId).not("deleted_at", "is", null).maybeSingle();
+    if (deleted.error) return { ok: false, message: SAVE_ERROR };
+    return deleted.data ? { ok: true, id } : { ok: false, message: PROJECT_NOT_FOUND };
+  }
+  if (seenUpdatedAt !== p.updatedAt) return alreadyChanged(p, parsed.data) ? { ok: true, id, updatedAt: p.updatedAt } : { ok: false, message: PROJECT_CHANGED };
   if (parsed.data.kind === "edit") {
     const { values } = parsed.data;
     if (!data.areas.some((a) => a.id === values.areaId)) return { ok: false, message: AREA_NOT_FOUND };
@@ -116,12 +122,32 @@ export async function changeProject(id: string, ch: ProjectChange, seenUpdatedAt
   return result.ok && notice ? { ...result, notice } : result;
 }
 
+// Whether the undo is already done: its first answer got lost. null = a read error.
+async function alreadyUndone(supabase: Client, userId: string, undo: ProjectUndo): Promise<boolean | null> {
+  const { data: project, error } = await supabase.from("projects").select("updated_at").eq("id", undo.id).eq("user_id", userId).maybeSingle();
+  if (error) return null;
+  if (undo.created) return project === null;
+  // Undo brings the old versions back
+  if (undo.before) return typeof undo.before.updated_at === "string" && project?.updated_at === undo.before.updated_at;
+  const ids = [...undo.tasks_before.map((t) => t.id), ...undo.tasks_created];
+  if (ids.length === 0) return false;
+  const tasks = await supabase.from("project_tasks").select("id, updated_at").eq("user_id", userId).in("id", ids);
+  if (tasks.error) return null;
+  return tasks.data.length === undo.tasks_before.length && undo.tasks_before.every((t) => tasks.data.some((x) => x.id === t.id && x.updated_at === t.updated_at));
+}
+
 // Undoes the result of every save from project-actions and task-actions
 export async function undoProject(undo: Json): Promise<ActionResult> {
-  const { supabase } = await authenticate();
-  if (!projectUndoSchema.safeParse(undo).success) return { ok: false, message: SAVE_ERROR };
+  const { supabase, userId } = await authenticate();
+  const parsed = projectUndoSchema.safeParse(undo);
+  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
   const { error } = await supabase.rpc("undo_project", { p_undo: undo });
   if (error) {
+    if (["project_changed", "project_not_found"].includes(error.message)) {
+      const undone = await alreadyUndone(supabase, userId, parsed.data);
+      if (undone === null) return { ok: false, message: SAVE_ERROR };
+      if (undone) return { ok: true };
+    }
     const message = error.message === "project_changed" ? "Dane są nowsze, nie można cofnąć." : error.message === "project_not_found" ? PROJECT_NOT_FOUND : SAVE_ERROR;
     return limitResult(error) ?? { ok: false, message };
   }

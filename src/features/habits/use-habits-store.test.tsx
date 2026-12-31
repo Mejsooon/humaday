@@ -6,9 +6,10 @@ const { toastError, setHabitCheck, setHabitProgress } = vi.hoisted(() => ({
   setHabitCheck: vi.fn(),
   setHabitProgress: vi.fn(),
 }));
-vi.mock("sonner", () => ({ toast: { error: toastError } }));
+vi.mock("sonner", () => ({ toast: { error: toastError, dismiss: vi.fn() } }));
 vi.mock("./actions", () => ({ setHabitCheck, setHabitProgress }));
 
+import { clearSaves } from "@/lib/saves";
 import type { HabitsPageData } from "./load-habits";
 import { useHabitsStore } from "./use-habits-store";
 
@@ -30,7 +31,10 @@ function pageData(checks: HabitsPageData["checks"] = []): HabitsPageData {
   };
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  clearSaves();
+});
 
 describe("useHabitsStore", () => {
   it("a check shows at once, and success keeps it", async () => {
@@ -57,7 +61,7 @@ describe("useHabitsStore", () => {
     act(() => {
       void result.current.toggle("h1", "2026-11-16");
     });
-    expect(result.current.checks.get("h1")?.has("2026-11-16")).toBe(false);
+    expect(result.current.checks.get("h1")?.has("2026-11-16") ?? false).toBe(false);
     expect(setHabitCheck).toHaveBeenCalledWith("h1", "2026-11-16", false);
   });
 
@@ -69,9 +73,7 @@ describe("useHabitsStore", () => {
     expect(result.current.checks.get("h1")?.has("2026-11-17") ?? false).toBe(
       false,
     );
-    expect(toastError).toHaveBeenCalledWith(
-      "Nie udało się zapisać. Spróbuj ponownie.",
-    );
+    expect(toastError).toHaveBeenCalledWith("x", expect.anything());
   });
 
   it("new server data replace the base", () => {
@@ -83,30 +85,42 @@ describe("useHabitsStore", () => {
     expect(result.current.checks.get("h1")?.has("2026-11-15")).toBe(true);
   });
 
-  it("three quick changes of one day: they go in order, the middle one drops out", async () => {
+  it("quick changes of one habit go in order, another habit does not wait", async () => {
     const responses: ((result: { ok: boolean }) => void)[] = [];
     setHabitCheck.mockImplementation(() => new Promise((r) => responses.push(r)));
     const { result } = renderHook(({ d }) => useHabitsStore(d), { initialProps: { d: pageData() } });
-    for (let i = 0; i < 3; i++) act(() => void result.current.toggle("h1", "2026-11-17"));
-    act(() => void result.current.toggle("h1", "2026-11-16"));
-    // Another day does not wait
-    expect(setHabitCheck.mock.calls).toEqual([["h1", "2026-11-17", true], ["h1", "2026-11-16", true]]);
+    for (let i = 0; i < 2; i++) act(() => void result.current.toggle("h1", "2026-11-17"));
+    act(() => void result.current.toggle("h2", "2026-11-17"));
+    expect(setHabitCheck.mock.calls).toEqual([["h1", "2026-11-17", true], ["h2", "2026-11-17", true]]);
     await act(async () => responses[0]({ ok: true }));
-    expect(setHabitCheck.mock.calls.slice(2)).toEqual([["h1", "2026-11-17", true]]);
+    expect(setHabitCheck.mock.calls.slice(2)).toEqual([["h1", "2026-11-17", false]]);
     await act(async () => responses[2]({ ok: true }));
-    expect(result.current.checks.get("h1")?.has("2026-11-17")).toBe(true);
+    expect(result.current.checks.get("h1")?.has("2026-11-17") ?? false).toBe(false);
+  });
+
+  it("an undo of unchecking gives back the minutes also when the unchecking was saved only after \"Ponów\"", async () => {
+    setHabitProgress.mockResolvedValueOnce(null).mockResolvedValue({ ok: true, removedMinutes: 45 });
+    setHabitCheck.mockResolvedValue({ ok: true });
+    const d = pageData([{ habitId: "h1", date: "2026-11-16" }]);
+    const { result } = renderHook(() => useHabitsStore(d));
+    let undoes!: ReturnType<typeof result.current.save>;
+    act(() => void (undoes = result.current.save("h1", "2026-11-16", { done: false, qty: 0 })));
+    await act(async () => void (await result.current.save("h1", "2026-11-16", { done: true, qty: null, undoes })));
+    expect(setHabitCheck).not.toHaveBeenCalled();
+    await act(async () => toastError.mock.lastCall![1].action.onClick());
+    expect(setHabitCheck).toHaveBeenCalledExactlyOnceWith("h1", "2026-11-16", true, 45);
   });
 
   it("new data during a save do not lose the last choice, and an error returns to the saved state", async () => {
-    const responses: ((result: { ok: boolean }) => void)[] = [];
+    const responses: ((result: { ok: boolean; message?: string }) => void)[] = [];
     setHabitCheck.mockImplementation(() => new Promise((r) => responses.push(r)));
     const { result, rerender } = renderHook(({ d }) => useHabitsStore(d), { initialProps: { d: pageData() } });
     act(() => void result.current.toggle("h1", "2026-11-17"));
     act(() => void result.current.toggle("h1", "2026-11-17"));
     await act(async () => responses[0]({ ok: true }));
     rerender({ d: pageData([{ habitId: "h1", date: "2026-11-17" }]) });
-    expect(result.current.checks.get("h1")?.has("2026-11-17")).toBe(false);
-    await act(async () => responses[1]({ ok: false }));
+    expect(result.current.checks.get("h1")?.has("2026-11-17") ?? false).toBe(false);
+    await act(async () => responses[1]({ ok: false, message: "x" }));
     expect(result.current.checks.get("h1")?.has("2026-11-17")).toBe(true);
     expect(toastError).toHaveBeenCalledTimes(1);
   });

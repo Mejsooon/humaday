@@ -61,12 +61,11 @@ export type NowProps = {
   queue: SportItem[];
   details: SportDetails;
   clock: SportClock;
-  busy: boolean;
   onResult: (item: SportItem, mode: "save" | "done") => void;
   onMissed: (item: SportItem) => void;
 };
 
-export function SportNow({ items, queue, details, clock, busy, onResult, onMissed }: NowProps) {
+export function SportNow({ items, queue, details, clock, onResult, onMissed }: NowProps) {
   const { today } = clock;
   const isLive = (i: SportItem) => sportStatus(i, clock) === "live";
   // Live ones go first, then those to confirm; within a group the latest first
@@ -115,7 +114,6 @@ export function SportNow({ items, queue, details, clock, busy, onResult, onMisse
           size="sm"
           variant="link"
           className="h-auto flex-none p-0 text-[13px] font-normal text-[#52525b] underline"
-          disabled={busy}
           onClick={() => setPickedKey(queued[(queued.indexOf(item) + 1) % queued.length].key)}
         >
           {`Pokaż kolejny (${queued.length - 1})`}
@@ -124,14 +122,13 @@ export function SportNow({ items, queue, details, clock, busy, onResult, onMisse
       <span className={cn("flex-none font-mono text-[13px] font-medium whitespace-nowrap", live ? "text-[#a8430a]" : "text-[#7a5a06]")}>
         {live ? `zostało ${formatMinutes(item.durationMin - elapsed)}` : "do potwierdzenia"}
       </span>
-      <Button size="sm" disabled={busy} onClick={() => onResult(item, "save")}>
+      <Button size="sm" onClick={() => onResult(item, "save")}>
         Zapisz wynik
       </Button>
       <Button
         size="sm"
         variant="outline"
         className="border-black/10 bg-white text-[#b42318] hover:bg-[#f6f6f6] hover:text-[#b42318]"
-        disabled={busy}
         onClick={() => onMissed(item)}
       >
         Niezrobiony

@@ -110,7 +110,7 @@ export const courseChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("progress"), to: integer(0, 500, SAVE_ERROR) }),
   z.object({ kind: z.literal("status"), to: z.enum(["plan", "active", "fin"]) }),
   z.object({ kind: z.literal("lessons"), lessons }),
-  z.object({ kind: z.literal("removeLesson"), index: integer(0, 499, SAVE_ERROR) }),
+  z.object({ kind: z.literal("removeLesson"), index: integer(0, 499, SAVE_ERROR), left: lessons.optional() }),
   z.object({ kind: z.literal("details"), ...courseDetails }),
   z.object({ kind: z.literal("plan"), plan: blockPlanSchema.nullable() }),
   z.object({ kind: z.literal("delete") }),

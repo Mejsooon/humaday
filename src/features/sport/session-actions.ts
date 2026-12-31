@@ -18,7 +18,7 @@ import {
   skipReasonSchema,
   sportTargetSchema,
 } from "./schemas";
-import { templateDuration, setsForPlan, setsFromTemplate, sessionsWithValues } from "./template-sets";
+import { ownSession, templateDuration, setsForPlan, setsFromTemplate, sessionsWithValues } from "./template-sets";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const NO_WORKOUT = "Nie znaleziono treningu.";
@@ -251,11 +251,12 @@ export async function moveSession(
 }
 
 // Plans a copy without results and the note; it does not take a plan day of the template. Undo: undoSession(id, null).
-export async function duplicateSession(target: SportTarget, date: IsoDate, start: string): Promise<ChangeResult> {
+// `newId`: as in saveRun
+export async function duplicateSession(target: SportTarget, date: IsoDate, start: string, newId?: string): Promise<ChangeResult> {
   const { supabase, userId } = await signedIn();
   const parsedTarget = sportTargetSchema.safeParse(target);
   const parsedSchedule = moveSchema.required({ start: true }).safeParse({ date, start });
-  if (!parsedTarget.success || !parsedSchedule.success) return { ok: false, message: SAVE_ERROR };
+  if (!parsedTarget.success || !parsedSchedule.success || (newId !== undefined && !idSchema.safeParse(newId).success)) return { ok: false, message: SAVE_ERROR };
   const newStart = `${parsedSchedule.data.date}T${parsedSchedule.data.start}:00`;
 
   const query = supabase
@@ -314,9 +315,15 @@ export async function duplicateSession(target: SportTarget, date: IsoDate, start
 
   const { data: inserted, error: insertError } = await supabase
     .from("sport_sessions")
-    .insert({ ...copy, user_id: userId, start_local: newStart, end_local: durationMin === null ? null : plusMinutes(newStart, durationMin) })
+    .insert({ ...(newId && { id: newId }), ...copy, user_id: userId, start_local: newStart, end_local: durationMin === null ? null : plusMinutes(newStart, durationMin) })
     .select("id")
     .single();
+  if (newId && insertError?.code === "23505") {
+    const { data: repeated, error: ownError } = await ownSession(supabase, userId, newId, copy.type as "run" | "gym" | "other");
+    if (ownError || !repeated) return { ok: false, message: SAVE_ERROR };
+    refreshApp();
+    return { ok: true, id: newId, before: null };
+  }
   if (insertError || !inserted) return { ok: false, message: SAVE_ERROR };
 
   const own = { user_id: userId, session_id: inserted.id };
@@ -391,7 +398,8 @@ export async function undoSession(id: string, before: SessionBefore): Promise<Ac
   if (previous === null) {
     const { data: session, error: sessionError } = await findSession(supabase, userId, { sessionId: id });
     if (sessionError) return { ok: false, message: SAVE_ERROR };
-    if (!session) return { ok: false, message: NO_WORKOUT };
+    // Already gone, for example when the answer of the first try was lost
+    if (!session) return { ok: true };
     if (session.completed) return { ok: false, message: ALREADY_DONE };
     // shortcut: a set entered between this check and the deletion is lost; move to a database function when it happens
     const filled = await sessionsWithValues(supabase, userId, [id]);
@@ -404,8 +412,7 @@ export async function undoSession(id: string, before: SessionBefore): Promise<Ac
       .eq("user_id", userId)
       .eq("completed", false)
       .select("id");
-    if (error) return { ok: false, message: SAVE_ERROR };
-    if (!data?.length) return { ok: false, message: NO_WORKOUT };
+    if (error || !data?.length) return { ok: false, message: SAVE_ERROR };
   } else {
     const saved = await updateSession(
       supabase,

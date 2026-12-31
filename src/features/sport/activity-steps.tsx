@@ -12,12 +12,13 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CHIP } from "@/features/today/move-dialog";
 import { cn } from "@/lib/utils";
 import { ACTIVITY_COLORS, activityKinds, durationLabel, parseActivityTime, type ActivityKind, type ActivityKindRow } from "./activities";
-import { saveActivity, saveKindColor } from "./activity-actions";
+import { saveKindColor, type ActivityInput } from "./activity-actions";
 import { metKcal } from "./kcal";
 import type { SportProfile } from "./load-sport";
 import { hhmm, parseHour, parseKm, type IsoDate, type SportItem } from "./model";
-import { deleteItems } from "./session-actions";
-import { SAVE_ERROR, FERR, FLD, LBL, INPUT, useSave, useUndoToast } from "./sport-dialog";
+import { activityInputSchema } from "./schemas";
+import { SAVE_ERROR, FERR, FLD, LBL, INPUT } from "./sport-dialog";
+import { addActivity, inputError } from "./sport-saves";
 import { DayPicker, HowFields, TILE_ROW, INPUT_UNIT, WeekAfter, MUTED_BUTTON } from "./steps";
 import { shortDay } from "./week-model";
 
@@ -56,7 +57,7 @@ export function ActivitySteps({
   kinds: ActivityKindRow[];
   // Dots at days that already have something saved
   items: SportItem[];
-  // Deferred deletions go before the save; false = they failed (the message was already shown)
+  // Deferred deletions go before the save
   flush?: () => Promise<boolean>;
   onClose: () => void;
 }) {
@@ -75,8 +76,6 @@ export function ActivitySteps({
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
-  const { pending, save: send } = useSave(flush);
-  const undoToast = useUndoToast();
 
   const saved = activityKinds(kinds);
   const newKinds = added && !saved.some((k) => k.name.toLowerCase() === added.name.toLowerCase()) ? [added] : [];
@@ -123,29 +122,25 @@ export function ActivitySteps({
     toast.error(result.message);
   }
 
-  async function save() {
+  function save() {
     setTried(true);
     if (!selected || startMin === null || seconds === null || difficulty === null) return;
-    setError("");
-    const result = await send(() =>
-      saveActivity({
-        kind: selected.name,
-        color: selected.color,
-        hasDistance: selected.hasDistance,
-        done: true,
-        date: day,
-        start: hhmm(startMin),
-        durationS: seconds,
-        distanceKm: distance,
-        difficulty,
-        note,
-        showInCalendar: true,
-      }),
-    );
-    if (!result) return;
-    if (!result.ok) return setError(result.message);
-    const { id } = result;
-    undoToast(`Zapisano „${selected.name}” · ${shortDay(day)}`, id ? () => deleteItems({ sessionIds: [id], occurrences: [] }) : undefined);
+    const input: ActivityInput = {
+      kind: selected.name,
+      color: selected.color,
+      hasDistance: selected.hasDistance,
+      done: true,
+      date: day,
+      start: hhmm(startMin),
+      durationS: seconds,
+      distanceKm: distance,
+      difficulty,
+      note,
+      showInCalendar: true,
+    };
+    const problem = inputError(activityInputSchema, input);
+    if (problem) return setError(problem);
+    addActivity(input, selected.met, profile.weightKg, { text: `Zapisano „${selected.name}” · ${shortDay(day)}`, flush });
     onClose();
   }
 
@@ -170,7 +165,7 @@ export function ActivitySteps({
             : leftButton(view === "colors" ? "Gotowe" : "Zmień kolory", () => setView(view === "colors" ? "list" : "colors"))
       }
       error={error}
-      pending={pending}
+      pending={false}
       onStep={(n) => {
         setStep(n);
         setView("list");
@@ -179,7 +174,7 @@ export function ActivitySteps({
       onClose={onClose}
       actions={
         step === 3 ? (
-          <Button className={cn("px-4", MUTED_BUTTON)} aria-disabled={difficulty === null} disabled={pending} onClick={() => void save()}>
+          <Button className={cn("px-4", MUTED_BUTTON)} aria-disabled={difficulty === null} onClick={save}>
             Zapisz trening
           </Button>
         ) : step === 2 ? (

@@ -9,13 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { StepDialog } from "@/components/step-dialog";
-import { FERR, FLD, INPUT, LBL as LABEL, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { FERR, FLD, INPUT, LBL as LABEL, SportDialog, useSave } from "@/features/sport/sport-dialog";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
+import { savedToast } from "@/lib/saves";
 import { cn } from "@/lib/utils";
+import { removeProduct, saveProductChange } from "./food-saves";
 import { dec, fmt, parseNumber } from "./format";
 import { MEASURES, type Measure } from "./measures";
 import type { FoodData, Product } from "./model";
-import { deleteProduct, restoreProduct, saveProduct, undoSaveProduct } from "./product-actions";
+import { saveProduct } from "./product-actions";
 import { HINT } from "./to-today-dialog";
 
 const FIELDS = [
@@ -61,7 +63,6 @@ export function ProductDialog({
   const [step, setStep] = useState(1);
   const inSteps = !product;
   const { pending, save: submit } = useSave();
-  const undoToast = useUndoToast();
 
   const title = nameText.trim();
   const nameTaken = library.some((p) => p.id !== product?.id && p.name.toLowerCase() === title.toLowerCase());
@@ -123,26 +124,27 @@ export function ProductDialog({
       // The step's fields show after the render
       return void setTimeout(focusFirstError);
     }
+    const input = { name: title, unit, ...valid, measure, weight: measure && grams };
+    const saved = (id: string) => ({ id, libraryKey: product?.libraryKey ?? null, name: title, unit, per100: valid, measure, weight: measure && grams, aisle: product?.aisle ?? "inne", createdAt: null });
+    if (!forRecipe) {
+      onSaved(saved(saveProductChange(product, input)));
+      return onClose();
+    }
+    // Waits for the answer: the recipe takes only a product that is in the database
     setError("");
-    const result = await submit(() => saveProduct(product?.id ?? null, { name: title, unit, ...valid, measure, weight: measure && grams }));
+    const result = await submit(() => saveProduct(null, input));
     if (!result) return;
     if (!result.ok) return setError(result.message);
     if (!("undo" in result)) return;
-    const { undo, recipes = 0 } = result;
-    const description = product ? `Zapisano produkt: ${title}${recipes ? ` · przeliczone przepisy: ${recipes}` : ""}` : `Dodano produkt: ${title}${forRecipe ? " · jest już w składnikach" : ""}`;
-    // Undo would take the ingredient out of the open recipe
-    undoToast(description, forRecipe ? undefined : () => undoSaveProduct(undo));
-    onSaved({ id: undo.id, libraryKey: product?.libraryKey ?? null, name: title, unit, per100: valid, measure, weight: measure && grams, aisle: product?.aisle ?? "inne", createdAt: null });
+    // No undo: it would take the ingredient out of the open recipe
+    savedToast(`Dodano produkt: ${title} · jest już w składnikach`);
+    onSaved(saved(result.undo.id));
     onClose();
   }
 
-  async function remove() {
+  function remove() {
     if (!product) return;
-    setError("");
-    const result = await submit(() => deleteProduct(product.id));
-    if (!result) return;
-    if (!result.ok) return setError(result.message);
-    undoToast(product.libraryKey ? `Usunięto Twoją wersję produktu: ${product.name} · wraca wersja z biblioteki` : `Usunięto produkt: ${product.name}`, () => restoreProduct(product.id));
+    removeProduct(product);
     onClose();
   }
 
@@ -344,7 +346,7 @@ export function ProductDialog({
       onClose={onClose}
       info={
         isOwn && (
-          <Button variant="ghost" className="mr-auto px-3 text-[#b42318] hover:text-[#b42318]" disabled={pending || usedIn.length > 0} aria-describedby={usedIn.length ? "np-used" : undefined} onClick={() => void remove()}>
+          <Button variant="ghost" className="mr-auto px-3 text-[#b42318] hover:text-[#b42318]" disabled={pending || usedIn.length > 0} aria-describedby={usedIn.length ? "np-used" : undefined} onClick={remove}>
             Usuń produkt
           </Button>
         )

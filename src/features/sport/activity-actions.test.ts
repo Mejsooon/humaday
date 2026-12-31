@@ -138,6 +138,16 @@ describe("saveActivity", () => {
     expect(tables.sport_sessions.delete).toHaveBeenCalled();
   });
 
+  it("a repeated save with the same id (23505) of the user's own workout is a success without saving it again", async () => {
+    const id = "b1000000-0000-4000-8000-0000000000aa";
+    tables.sport_sessions = fakeTable({ single: { id } });
+    tables.sport_sessions.insert = vi.fn(() => fakeTable({ error: { code: "23505" } }));
+    tables.activities = fakeTable({ single: { session_id: id } });
+    expect(await saveActivity(input, id)).toEqual({ ok: true, id });
+    expect(tables.sport_sessions.insert).toHaveBeenCalledWith(expect.objectContaining({ id }));
+    expect(tables.activities.upsert).not.toHaveBeenCalled();
+  });
+
   it("rejects a completed one without a duration", async () => {
     expect(await saveActivity({ ...input, durationS: null })).toEqual({ ok: false, message: "Podaj czas trwania." });
   });

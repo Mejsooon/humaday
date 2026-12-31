@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), replace: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: { changeEntries: vi.fn(), undoEntries: vi.fn(), setShopping: vi.fn(), undoShopping: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -12,13 +12,15 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("./entry-actions", () => actions);
 
 import type { FoodData, Training } from "./model";
+import { clearSaves } from "@/lib/saves";
 import { entry, foodData } from "./test-data";
 import { TodayView } from "./today-view";
 
 const TODAY = "2026-11-17";
 const YESTERDAY = "2026-11-16";
-const UNDO = { upsert: [], remove: [] };
+const UNDO = { upsert: [], remove: ["x"] };
 beforeEach(() => {
+  clearSaves();
   vi.resetAllMocks();
   actions.changeEntries.mockResolvedValue({ ok: true, undo: UNDO });
   actions.undoEntries.mockResolvedValue({ ok: true });
@@ -65,8 +67,7 @@ describe("Plate", () => {
       p.click();
       p.click();
     });
-    expect(ops()).toHaveLength(0);
-    await waitFor(() => expect(ops()).toHaveLength(1));
+    expect(ops()).toHaveLength(1);
 
     await user.click(field("Cofnij „zjedzone”: Kurczak teriyaki z ryżem"));
     expect(field("Zjedz: Kurczak teriyaki z ryżem")).not.toBeChecked();

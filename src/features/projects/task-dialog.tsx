@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 
 import { formatDatePl, type IsoDate } from "@/components/controls/calendar-math";
 import { StepDialog } from "@/components/step-dialog";
@@ -11,7 +11,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
 import { DIALOG_CHIP } from "@/features/learn/genres-dialog";
 import { hhmm, parseHour } from "@/features/sport/model";
-import { DateField, FERR, FLD, INPUT, SEG, SportDialog, SwitchRow, useSave } from "@/features/sport/sport-dialog";
+import { DateField, FERR, FLD, INPUT, SEG, SportDialog, SwitchRow } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
 import { LABEL } from "./area-field";
 import { DESCRIPTION, OptionalDate } from "./add-project-dialog";
@@ -74,8 +74,7 @@ export function TaskDialog({
   task: Task | null;
   data: ProjectsData;
   milestoneId: string | null;
-  // false = not saved, the reason goes to `onError`
-  onSave: (i: TaskInput, onError: (message: string) => void) => Promise<boolean>;
+  onSave: (i: TaskInput) => void;
   onDelete: (t: Task) => void;
   onClose: () => void;
 }) {
@@ -96,8 +95,8 @@ export function TaskDialog({
   // A new task is added in two steps; only the step on the screen is checked
   const [step, setStep] = useState(1);
   const [tried, setTried] = useState(false);
-  const [error, setError] = useState("");
-  const { pending, save: send } = useSave();
+  // The second click of a double click comes before the dialog closes
+  const saved = useRef(false);
 
   const title = name.trim();
   const startMin = parseHour(startTime);
@@ -114,14 +113,14 @@ export function TaskDialog({
       : reason;
   const badBlock = tried && blockError !== undefined;
 
-  async function save() {
-    if (pending) return;
+  function save() {
+    if (saved.current) return;
     setTried(true);
     if (!title) return document.getElementById("task-name")?.focus();
     if (blockError !== undefined) return document.getElementById("task-from")?.focus();
-    setError("");
-    const result = await send(async () => ({ ok: await onSave({ title, milestoneId: milestone, status, priority, due, note, block }, setError) }));
-    if (result?.ok) onClose();
+    saved.current = true;
+    onSave({ title, milestoneId: milestone, status, priority, due, note, block });
+    onClose();
   }
 
   function next() {
@@ -136,7 +135,7 @@ export function TaskDialog({
     if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
     e.preventDefault();
     if (!t && step === 1) next();
-    else void save();
+    else save();
   };
   const what = (
     <>
@@ -242,16 +241,14 @@ export function TaskDialog({
         of={2}
         title={step === 1 ? "Co jest do zrobienia?" : "Na kiedy?"}
         crumbs={step === 2 ? [title] : []}
-        error={error || undefined}
-        pending={pending}
+        pending={false}
         onStep={(n) => {
           setTried(false);
-          setError("");
           setStep(n);
         }}
         onClose={onClose}
         actions={
-          <Button className="px-4" disabled={pending} onClick={() => (step === 1 ? next() : void save())}>
+          <Button className="px-4" onClick={() => (step === 1 ? next() : save())}>
             {step === 1 ? "Dalej" : "Dodaj zadanie"}
           </Button>
         }
@@ -268,22 +265,15 @@ export function TaskDialog({
       // Tighter content, so that the whole dialog fits in a 900 px window
       className="[&>div:nth-child(2)]:pt-3 [&>div:nth-child(2)]:pb-4"
       description={`${p.title} · ${p.milestones.find((m) => m.id === t.milestoneId)?.name ?? "bez kamienia"}`}
-      pending={pending}
+      pending={false}
       onClose={onClose}
       info={
-        <>
-          {error && (
-            <p role="alert" className={cn(FERR, "w-full")}>
-              {error}
-            </p>
-          )}
-          <Button variant="ghost" disabled={pending} className="mr-auto px-4 font-normal text-[#b42318] hover:bg-[#fdecec] hover:text-[#b42318]" onClick={() => onDelete(t)}>
-            Usuń zadanie
-          </Button>
-        </>
+        <Button variant="ghost" className="mr-auto px-4 font-normal text-[#b42318] hover:bg-[#fdecec] hover:text-[#b42318]" onClick={() => onDelete(t)}>
+          Usuń zadanie
+        </Button>
       }
       actions={
-        <Button className="px-4" disabled={pending} onClick={() => void save()}>
+        <Button className="px-4" onClick={save}>
           Zapisz
         </Button>
       }

@@ -27,7 +27,7 @@ export const PRIORITY: Record<Priority, { label: string; color: string }> = {
 };
 export const STATUSES = Object.keys(TASK_STATUS) as TaskStatus[];
 export const byDue = (a: Task, b: Task) => (a.due ?? "9999").localeCompare(b.due ?? "9999");
-// Just added: it has no id from the server yet
+// Just added: the server has not sent it yet
 export const isUnsaved = (t: Task) => t.updatedAt === "";
 const RECENT_DONE_LIMIT = 6;
 // The focus returns here after a status change
@@ -113,8 +113,7 @@ export function TasksBoard({
   project: Project;
   tasks: Task[];
   today: IsoDate;
-  // false = not added
-  onAdd: (title: string, status: TaskStatus) => Promise<boolean>;
+  onAdd: (title: string, status: TaskStatus) => void;
   onDrop: (t: Task, to: TaskStatus) => void;
 }) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -248,9 +247,7 @@ export function TasksBoard({
                   const title = field.value.trim();
                   if (!title) return;
                   field.value = "";
-                  void onAdd(title, status).then((ok) => {
-                    if (!ok && !field.value) field.value = title;
-                  });
+                  onAdd(title, status);
                 }}
                 className="rounded-md border-black/10 bg-white px-2.5"
               />

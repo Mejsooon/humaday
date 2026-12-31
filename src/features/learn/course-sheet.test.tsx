@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), replace: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: {
     completeNext: vi.fn(), changeCourse: vi.fn(), undoCourse: vi.fn(), dropLessonTime: vi.fn(), loadStudyBusy: vi.fn(),
     saveTerm: vi.fn(), setTermDone: vi.fn(), deleteTerm: vi.fn(), restoreTerm: vi.fn(), undoTerm: vi.fn(),
@@ -14,13 +14,17 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("./course-actions", () => actions);
 
+import { clearSaves } from "@/lib/saves";
 import { CoursesView } from "./courses-view";
+import { nextVersion } from "./learn-saves";
 import { makeCourse, COURSES, learnData } from "./test-data";
 
 const UNDO = { id: "u" };
 const JPT = COURSES[0];
 const PAST = { id: "old", courseId: "k", name: "Kolokwium", date: "2026-11-05", startMin: 600, done: false };
 beforeEach(() => {
+  clearSaves();
+  nextVersion.clear();
   vi.resetAllMocks();
   let v = 0;
   actions.changeCourse.mockImplementation(async () => ({ ok: true, undo: UNDO, updatedAt: `v${++v}` }));
@@ -43,7 +47,7 @@ const field = (name: string | RegExp) => inSheet().getByRole("textbox", { name }
 const lesson = (name: string) => inSheet().getByRole("checkbox", { name });
 const changes = () => actions.changeCourse.mock.calls.map((x) => x[1]);
 const toastText = () => toast.mock.lastCall![0];
-const undo = () => act(() => toast.mock.lastCall![1].action.onClick());
+const undo = () => act(async () => toast.mock.lastCall![1].action.onClick());
 
 describe("progress", () => {
   it("checking a lesson finishes it and the earlier ones, unchecking reverts from it upwards", async () => {
@@ -167,7 +171,7 @@ describe("names and the lesson list", () => {
   it("a double click deletes one lesson, and the last one cannot be deleted", async () => {
     const user = open("k", makeCourse({ lessons: ["A", "B", "C"] }));
     await user.dblClick(button("Usuń lekcję 1"));
-    expect(changes()).toEqual([{ kind: "removeLesson", index: 0 }]);
+    expect(changes()).toEqual([{ kind: "removeLesson", index: 0, left: ["B", "C"] }]);
     await user.click(button("Usuń lekcję 2"));
     expect(changes()).toHaveLength(2);
     expect(inSheet().getAllByRole("checkbox")).toHaveLength(1);
@@ -191,15 +195,18 @@ describe("names and the lesson list", () => {
     expect(inSheet().queryByRole("textbox")).toBeNull();
   });
 
-  it("a failed list save keeps the pasted text", async () => {
+  it("a failed list save returns the previous list, and \"Ponów\" sends the pasted text", async () => {
     actions.changeCourse.mockResolvedValue({ ok: false, message: "Brak sieci" });
     const user = open("k", makeCourse({ lessons: ["", ""] }));
     await user.click(button("Wklej listę lekcji"));
     await user.type(field("Lista lekcji"), "Wstęp");
     await user.click(button("Zapisz listę"));
-    expect(toast.error).toHaveBeenCalledWith("Brak sieci");
-    expect(field("Lista lekcji")).toHaveValue("Wstęp");
-    expect(button("Zapisz listę")).toBeEnabled();
+    expect(inSheet().queryByRole("textbox")).toBeNull();
+    expect(inSheet().queryByRole("checkbox", { name: "Wstęp" })).toBeNull();
+    actions.changeCourse.mockResolvedValue({ ok: true, undo: UNDO, updatedAt: "v1" });
+    await act(async () => toast.error.mock.lastCall![1].action.onClick());
+    expect(changes()).toEqual(Array(2).fill({ kind: "lessons", lessons: ["Wstęp"] }));
+    expect(lesson("Wstęp")).toBeInTheDocument();
   });
 });
 
@@ -214,8 +221,7 @@ it("\"Ukończ następną\" with the list open does not block saving it", async (
   expect(inSheet().queryByRole("textbox")).toBeNull();
 });
 
-it("lessons changed after opening the whole list: the save carries the version from the opening, and a refusal keeps the text", async () => {
-  actions.changeCourse.mockResolvedValue({ ok: false, message: "Kurs zmienił się w innym oknie. Odśwież stronę." });
+it("lessons changed after opening the whole list: nothing is saved, and the form keeps the text", async () => {
   const user = userEvent.setup();
   const view = (lessons: string[], updatedAt: string) => <CoursesView data={learnData({ courses: [makeCourse({ lessons, updatedAt })] })} openCourse="k" />;
   const { rerender } = render(view(["A", "B"], "v1"));
@@ -223,8 +229,8 @@ it("lessons changed after opening the whole list: the save carries the version f
   await user.type(field("Lista lekcji"), "1");
   rerender(view(["A", "B", "C"], "v2"));
   await user.click(button("Zapisz listę"));
-  expect(actions.changeCourse).toHaveBeenCalledExactlyOnceWith("k", { kind: "lessons", lessons: ["A", "B1"] }, "v1");
-  expect(toast.error).toHaveBeenCalledWith("Kurs zmienił się w innym oknie. Odśwież stronę.");
+  expect(actions.changeCourse).not.toHaveBeenCalled();
+  expect(toast.error).toHaveBeenCalledWith("Lista lekcji się zmieniła. Spróbuj ponownie.");
   expect(field("Lista lekcji")).toHaveValue("A\nB1");
 });
 
@@ -276,11 +282,11 @@ describe("terms", () => {
     expect(days.getByRole("button", { name: /16 listopada/ })).toBeDisabled();
     await user.click(days.getByRole("button", { name: /18 listopada/ }));
     await user.click(button("Dodaj termin"));
-    expect(actions.saveTerm).toHaveBeenCalledExactlyOnceWith({ id: null, courseId: "jpt", name: "Egzamin", date: "2026-11-18", startMin: 570 });
+    expect(actions.saveTerm).toHaveBeenCalledExactlyOnceWith({ id: null, courseId: "jpt", name: "Egzamin", date: "2026-11-18", startMin: 570 }, expect.any(String));
     expect(toastText()).toBe("Dodano termin „Egzamin” · 18.11, 09:30");
     expect(button("Edytuj termin: Egzamin")).toBeInTheDocument();
     await undo();
-    expect(actions.deleteTerm).toHaveBeenCalledExactlyOnceWith("new");
+    expect(actions.deleteTerm).toHaveBeenCalledExactlyOnceWith(actions.saveTerm.mock.calls[0][1]);
     expect(inSheet().queryByText(/Egzamin · /)).toBeNull();
   });
 
@@ -297,42 +303,31 @@ describe("terms", () => {
     expect(button("Edytuj termin: Kolokwium")).toBeInTheDocument();
   });
 
-  it("a server refusal leaves the form, and Esc closes the form first", async () => {
-    actions.saveTerm.mockResolvedValue({ ok: false, message: "Brak sieci" });
-    const user = open("k", makeCourse({ terms: [PAST] }));
-    await user.click(button("Edytuj termin: Kolokwium"));
-    await user.type(field("Nazwa"), " 1{Enter}");
-    expect(await inSheet().findByRole("alert")).toHaveTextContent("Brak sieci");
-    expect(button("Edytuj termin: Kolokwium")).toBeInTheDocument();
-    expect(button("Zapisz termin")).toBeEnabled();
-    await user.keyboard("{Escape}");
-    expect(inSheet().queryByRole("textbox")).toBeNull();
-  });
-
-  it("a save that ends after the form was closed: the error goes to a toast, and a success does not close the next form", async () => {
-    const user = open("net");
-    for (const result of [{ ok: false, message: "Brak sieci" }, { ok: true, id: "m7" }]) {
-      let resolve!: (result: unknown) => void;
-      actions.saveTerm.mockReturnValueOnce(new Promise((r) => (resolve = r)));
-      await user.click(button("Edytuj termin: Test modułu 7"));
-      await user.type(field("Nazwa"), "a{Enter}");
-      await user.click(button("Edytuj termin: Test modułu 8"));
-      await act(async () => resolve(result));
-      expect(field("Nazwa")).toHaveValue("Test modułu 8");
-      expect(inSheet().queryByRole("alert")).toBeNull();
-    }
-    expect(toast.error.mock.calls).toEqual([["Brak sieci"]]);
-  });
-
-  it("another click on the edited term does not stop the form from closing after the save", async () => {
+  it("a new term shows before the server answers; a failed one disappears and \"Ponów\" sends the same id", async () => {
     let resolve!: (result: unknown) => void;
     actions.saveTerm.mockReturnValueOnce(new Promise((r) => (resolve = r)));
-    const user = open("net");
-    await user.click(button("Edytuj termin: Test modułu 8"));
-    await user.type(field("Nazwa"), "a{Enter}");
-    await user.click(button("Edytuj termin: Test modułu 8a"));
-    await act(async () => resolve({ ok: true, id: "m8" }));
+    const user = open();
+    await user.click(button("Dodaj termin"));
+    await user.type(field("Nazwa"), "Egzamin");
+    await user.click(button(/^Data:/));
+    await user.click(within(screen.getByRole("dialog", { name: "Wybierz datę" })).getByRole("button", { name: /18 listopada/ }));
+    await user.click(button("Dodaj termin"));
     expect(inSheet().queryByRole("textbox")).toBeNull();
+    expect(button("Edytuj termin: Egzamin")).toBeInTheDocument();
+
+    await act(async () => resolve({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." }));
+    expect(inSheet().queryByRole("button", { name: "Edytuj termin: Egzamin" })).toBeNull();
+    await act(async () => toast.error.mock.lastCall![1].action.onClick());
+    expect(actions.saveTerm.mock.calls[1]).toEqual(actions.saveTerm.mock.calls[0]);
+    expect(button("Edytuj termin: Egzamin")).toBeInTheDocument();
+  });
+
+  it("Esc closes the term form first", async () => {
+    const user = open("k", makeCourse({ terms: [PAST] }));
+    await user.click(button("Edytuj termin: Kolokwium"));
+    await user.keyboard("{Escape}");
+    expect(inSheet().queryByRole("textbox")).toBeNull();
+    expect(panel()).not.toBeNull();
   });
 
   it("checking off works at once, quick clicks are saved one by one", async () => {
@@ -355,7 +350,7 @@ describe("terms", () => {
     actions.deleteTerm.mockResolvedValueOnce({ ok: false, message: "Brak sieci" });
     const user = open("net");
     await user.click(button("Usuń termin: Test modułu 8"));
-    expect(toast.error).toHaveBeenCalledWith("Brak sieci");
+    expect(toast.error).toHaveBeenCalledWith("Brak sieci", expect.anything());
     await user.click(button("Usuń termin: Test modułu 8"));
     expect(inSheet().queryByText("Test modułu 8")).toBeNull();
     await undo();
@@ -375,7 +370,7 @@ describe("terms", () => {
     await user.click(button(/^Data:/));
     await user.click(within(screen.getByRole("dialog", { name: "Wybierz datę" })).getByRole("button", { name: /17 listopada/ }));
     await user.click(button("Dodaj termin"));
-    expect(actions.saveTerm).toHaveBeenCalledExactlyOnceWith({ id: null, courseId: "mat", name: "Egzamin", date: "2026-11-17", startMin: null });
+    expect(actions.saveTerm).toHaveBeenCalledExactlyOnceWith({ id: null, courseId: "mat", name: "Egzamin", date: "2026-11-17", startMin: null }, expect.any(String));
     await waitFor(() => expect(panel()).toBeNull());
     await user.click(screen.getByRole("button", { name: /^Terminy/ }));
     expect(screen.getByRole("button", { name: /^Otwórz kurs: Egzamin/ })).toBeInTheDocument();

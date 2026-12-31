@@ -128,14 +128,17 @@ describe("createHabit", () => {
     tables.habits = fakeTable({ single: { id: HABIT } });
     const result = await createHabit(input);
     expect(result).toEqual({ ok: true, id: HABIT });
-    expect(tables.habit_schedules.insert).toHaveBeenCalledWith({
-      habit_id: HABIT,
-      user_id: "u1",
-      valid_from: "2026-11-18",
-      schedule_type: "daily",
-      weekdays: [],
-      times_per_week: null,
-    });
+    expect(tables.habit_schedules.upsert).toHaveBeenCalledWith(
+      {
+        habit_id: HABIT,
+        user_id: "u1",
+        valid_from: "2026-11-18",
+        schedule_type: "daily",
+        weekdays: [],
+        times_per_week: null,
+      },
+      { onConflict: "habit_id,valid_from", ignoreDuplicates: true },
+    );
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -149,8 +152,9 @@ describe("createHabit", () => {
         timesPerWeek: null,
       },
     });
-    expect(tables.habit_schedules.insert).toHaveBeenCalledWith(
+    expect(tables.habit_schedules.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ schedule_type: "daily", weekdays: [] }),
+      expect.anything(),
     );
   });
 
@@ -160,6 +164,40 @@ describe("createHabit", () => {
     const result = await createHabit(input);
     expect(result).toEqual({ ok: false, message: ERROR });
     expect(tables.habits.delete).toHaveBeenCalled();
+  });
+});
+
+describe("createHabit, repeated with the same id", () => {
+  // The insert fails and the lookup of the user's own row answers `own`
+  function failedInsert(error: object, own: object | null) {
+    tables.habits = fakeTable({ single: own });
+    const failed = fakeTable({ error });
+    tables.habits.insert = vi.fn(() => failed);
+  }
+
+  it.each([
+    ["the id exists", { code: "23505", message: "duplicate key" }],
+    ["the plan limit already counts this habit", { code: "P0001", message: "plan_limit:habits" }],
+  ])("%s: the first save is finished, not added again", async (_, error) => {
+    failedInsert(error, { id: HABIT, habit_schedules: [] });
+    expect(await createHabit(input, { id: HABIT })).toEqual({ ok: true, id: HABIT });
+    expect(tables.habits.insert).toHaveBeenCalledWith(expect.objectContaining({ id: HABIT }));
+    expect(tables.habits.eq).toHaveBeenCalledWith("user_id", "u1");
+    expect(tables.habit_schedules.upsert).toHaveBeenCalledWith(expect.objectContaining({ habit_id: HABIT }), expect.objectContaining({ ignoreDuplicates: true }));
+    expect(tables.habits.delete).not.toHaveBeenCalled();
+  });
+
+  it("saved before midnight: no second schedule", async () => {
+    failedInsert({ code: "23505", message: "duplicate key" }, { id: HABIT, habit_schedules: [{ valid_from: "2026-11-17" }] });
+    expect(await createHabit(input, { id: HABIT })).toEqual({ ok: true, id: HABIT });
+    expect(tables.habit_schedules.upsert).not.toHaveBeenCalled();
+  });
+
+  it("someone else's id and an invalid one → an error", async () => {
+    failedInsert({ code: "23505", message: "duplicate key" }, null);
+    expect(await createHabit(input, { id: HABIT })).toEqual({ ok: false, message: ERROR });
+    expect(tables.habit_schedules.upsert).not.toHaveBeenCalled();
+    expect(await createHabit(input, { id: "x" })).toEqual({ ok: false, message: ERROR });
   });
 });
 
@@ -187,8 +225,9 @@ describe("time zone", () => {
   it("createHabit computes valid_from in the profile time zone", async () => {
     tables.habits = fakeTable({ single: { id: HABIT } });
     await createHabit(input);
-    expect(tables.habit_schedules.insert).toHaveBeenCalledWith(
+    expect(tables.habit_schedules.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ valid_from: "2026-11-19" }),
+      expect.anything(),
     );
   });
 
@@ -213,7 +252,7 @@ describe("updateHabit", () => {
       expect.objectContaining({ name: "Czytanie książek" }),
     );
     expect(tables.habit_schedules.upsert).not.toHaveBeenCalled();
-    expect(tables.habit_schedules.insert).not.toHaveBeenCalled();
+    expect(tables.habit_schedules.upsert).not.toHaveBeenCalled();
     expect(tables.habits.eq).toHaveBeenCalledWith("id", HABIT);
     expect(tables.habits.eq).toHaveBeenCalledWith("user_id", "u1");
     expect(refresh).toHaveBeenCalled();
@@ -376,7 +415,10 @@ describe("deleteHabit", () => {
     expect(tables.habits.delete).not.toHaveBeenCalled();
     expect(refresh).toHaveBeenCalled();
     rpc.mockResolvedValue({ data: null, error: { code: "P0002", message: "habit_not_found" } });
-    expect(await deleteHabit(HABIT)).toEqual({ ok: false, message: NOT_FOUND });
+    // A repeated delete: already gone
+    expect(await deleteHabit(HABIT)).toEqual({ ok: true });
+    rpc.mockResolvedValue({ data: null, error: { code: "57014", message: "timeout" } });
+    expect(await deleteHabit(HABIT)).toEqual({ ok: false, message: ERROR });
     expect((await deleteHabit("x")).ok).toBe(false);
   });
 });
@@ -388,9 +430,9 @@ describe("discardHabit", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("0 deleted rows → ok: false", async () => {
-    tables.habits = fakeTable({ data: [] });
-    expect(await discardHabit(HABIT)).toEqual({ ok: false, message: NOT_FOUND });
+  it("a database error → ok: false", async () => {
+    tables.habits = fakeTable({ error: { message: "x" } });
+    expect(await discardHabit(HABIT)).toEqual({ ok: false, message: ERROR });
   });
 
   it("narrows the delete to id and user_id", async () => {
@@ -754,6 +796,16 @@ describe("addHabitNote", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it("repeated with the same id: ok for the user's own note, an error for someone else's", async () => {
+    const failed = fakeTable({ error: { code: "23505", message: "duplicate key" } });
+    for (const [own, result] of [[{ id: HABIT }, { ok: true, id: HABIT }], [null, { ok: false, message: ERROR }]] as const) {
+      tables.habit_notes = fakeTable({ single: own });
+      tables.habit_notes.insert = vi.fn(() => failed);
+      expect(await addHabitNote(HABIT, "2026-11-10", "x", HABIT)).toEqual(result);
+      expect(tables.habit_notes.eq).toHaveBeenCalledWith("user_id", "u1");
+    }
+  });
+
   it.each([
     ["from the future", "2026-11-19"],
     ["from before the habit started", "2026-09-30"],
@@ -778,12 +830,11 @@ describe("addHabitNote", () => {
 });
 
 describe("deleting a note and a sleep entry", () => {
-  it("note: only the user's own, 0 rows is an error", async () => {
-    tables.habit_notes = fakeTable({ data: [{ id: HABIT }] });
+  it("note: only the user's own, reports a database error", async () => {
     expect(await deleteHabitNote(HABIT)).toEqual({ ok: true });
     expect(tables.habit_notes.eq).toHaveBeenCalledWith("id", HABIT);
     expect(tables.habit_notes.eq).toHaveBeenCalledWith("user_id", "u1");
-    tables.habit_notes = fakeTable({ data: [] });
+    tables.habit_notes = fakeTable({ error: { message: "x" } });
     expect((await deleteHabitNote(HABIT)).ok).toBe(false);
     expect((await deleteHabitNote("x")).ok).toBe(false);
   });
@@ -1154,7 +1205,7 @@ describe("a habit in a block", () => {
 
   it("a link error while adding leaves no habit behind", async () => {
     const db = dbWithHabits(0);
-    db.errors.add("habit_blocks.insert");
+    db.errors.add("habit_blocks.upsert");
     expect(await createHabit({ ...input, blockId: A })).toEqual({
       ok: false,
       message: ERROR,

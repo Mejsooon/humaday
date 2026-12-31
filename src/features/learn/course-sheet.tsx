@@ -14,21 +14,22 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { plPlural } from "@/features/sport/model";
 import { useReturnFocus } from "@/components/use-return-focus";
-import { INPUT, LBL as LABEL, SEG, useSave } from "@/features/sport/sport-dialog";
+import { INPUT, LBL as LABEL, SEG } from "@/features/sport/sport-dialog";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { BlocksForm, blocksPlan, blocksValue, DAYS_ID, TIME_ID, type BlocksValue } from "./blocks-form";
-import { loadStudyBusy, type CourseResult } from "./course-actions";
-import { cleanLessons, courseChange, lessonName, planLabel, suggestPlan, type BusySlot, type CourseChange } from "./course-model";
+import { loadStudyBusy } from "./course-actions";
+import { cleanLessons, courseChange, lessonName, planLabel, sameList, suggestPlan, type BusySlot, type CourseChange } from "./course-model";
 import { LINK } from "./courses-side";
 import { LIST_ID, LessonListField, LESSON_LIMIT } from "./lesson-list-field";
+import { saveTermDone, saveTermFields, trashTerm } from "./learn-saves";
 import { blockLabel, COURSE_STATUS, courseInitials, PLATFORM_ICON, type Course, type LearnData, type Term } from "./model";
-import { TermForm, type TermActions } from "./term-form";
+import { TermForm } from "./term-form";
 
 // `name` and `count` from the moment the field was opened: they show that the list shifted under it
 type NameEdit = { kind: "lesson"; index: number; name: string; count: number };
 type Edit = NameEdit | { kind: "list" } | { kind: "blocks" } | { kind: "term"; term: Term | null };
-type ChangeFn = (ch: CourseChange, text: string, seen?: string) => Promise<CourseResult | null>;
+type ChangeFn = (ch: CourseChange, text: string) => void;
 
 const CARD = "flex flex-none flex-col gap-3 rounded-[8px] border border-black/[.07] p-5";
 const SMALL = "border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]";
@@ -46,7 +47,6 @@ const nameId = (i: number) => `lesson-${i}`;
 export function CourseSheet({
   data,
   course,
-  terms,
   onNext,
   onChange,
   onEdit,
@@ -54,10 +54,8 @@ export function CourseSheet({
 }: {
   data: LearnData;
   course: Course;
-  terms: TermActions;
   onNext: (c: Course) => void;
-  // Saves through useCourseActions: the course queue, a toast with "Cofnij" and the error message
-  onChange: (c: Course, ch: CourseChange, text?: string, seen?: string) => Promise<CourseResult | null>;
+  onChange: (c: Course, ch: CourseChange, text?: string) => void;
   onEdit: (c: Course) => void;
   onClose: () => void;
 }) {
@@ -67,10 +65,10 @@ export function CourseSheet({
   // Only this form: the next one may already be open after the save
   const close = () => setEdit((e) => (e === edit ? null : e));
 
-  const change: ChangeFn = (ch, text, seen) => {
+  const change: ChangeFn = (ch, text) => {
     const { status } = courseChange(course, ch, data.today).course;
     const effect = status === "fin" ? " · kurs ukończony" : status === "active" ? " · kurs wraca do „W trakcie”" : "";
-    return onChange(course, ch, text + effect, seen);
+    onChange(course, ch, text + effect);
   };
 
   const pct = Math.round((course.done / n) * 100);
@@ -134,7 +132,7 @@ export function CourseSheet({
               variant="outline"
               aria-label="Status"
               value={course.status}
-              onValueChange={(v) => v && void onChange(course, { kind: "status", to: v as Course["status"] })}
+              onValueChange={(v) => v && onChange(course, { kind: "status", to: v as Course["status"] })}
               className="w-full"
             >
               {(Object.keys(COURSE_STATUS) as Course["status"][]).map((s) => (
@@ -187,7 +185,7 @@ export function CourseSheet({
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {course.terms.map((t) => (
                   <li key={t.id} data-done={t.done} className={ROW}>
-                    <Tick checked={t.done} label={`${t.done ? "Cofnij odhaczenie" : "Odhacz termin"}: ${t.name}`} onToggle={() => terms.setDone(t, !t.done)} />
+                    <Tick checked={t.done} label={`${t.done ? "Cofnij odhaczenie" : "Odhacz termin"}: ${t.name}`} onToggle={() => saveTermDone(t, !t.done)} />
                     <span className="w-10 flex-none font-mono text-xs leading-4 text-[#52525b] tabular-nums">{formatDatePl(t.date).slice(0, 5)}</span>
                     <button
                       type="button"
@@ -206,7 +204,7 @@ export function CourseSheet({
                       className={TRASH}
                       onClick={() => {
                         if (edit?.kind === "term" && edit.term?.id === t.id) setEdit(null);
-                        terms.remove(t);
+                        trashTerm(t);
                       }}
                     >
                       <Trash2 aria-hidden="true" className="size-3.5" />
@@ -220,10 +218,9 @@ export function CourseSheet({
                 key={edit.term?.id ?? "new"}
                 value={edit.term}
                 data={data}
-                onSave={async (t) => {
-                  const result = await terms.save(course.id, edit.term, t);
-                  if (result.ok) close();
-                  return result;
+                onSave={(t) => {
+                  saveTermFields(data.clock, course.id, edit.term, t);
+                  close();
                 }}
                 onCancel={close}
               />
@@ -260,7 +257,7 @@ export function CourseSheet({
                   course={course}
                   edited={edit?.kind === "lesson" ? edit : null}
                   onEdit={setEdit}
-                  onProgress={(to) => void onChange(course, { kind: "progress", to })}
+                  onProgress={(to) => onChange(course, { kind: "progress", to })}
                   change={change}
                 />
               </>
@@ -275,7 +272,7 @@ export function CourseSheet({
             className={REMOVE}
             onClick={() => {
               onClose();
-              void onChange(course, { kind: "delete" });
+              onChange(course, { kind: "delete" });
             }}
           >
             Usuń kurs
@@ -345,12 +342,12 @@ function Lessons({
     if (action === "check") return onProgress(i < done ? i : i + 1);
     if (action === "type") return void (typed.current = name);
     if (action === "edit") return onEdit({ kind: "lesson", index: i, name: lessons[i], count: lessons.length });
-    if (action === "remove") return void change({ kind: "removeLesson", index: i }, `Usunięto lekcję „${lessonName(course, i)}”`);
+    if (action === "remove") return change({ kind: "removeLesson", index: i }, `Usunięto lekcję „${lessonName(course, i)}”`);
     onEdit(null);
     const trimmed = name.trim();
     if (action === "cancel" || !edited || trimmed === edited.name) return;
     if (lessons[i] !== edited.name || lessons.length !== edited.count) return void toast.error(LIST_CHANGED);
-    void change(
+    change(
       { kind: "lessons", lessons: lessons.map((x, j) => (j === i ? trimmed : x)) },
       trimmed ? `Zmieniono nazwę lekcji ${i + 1}` : `Lekcja ${i + 1} jest bez nazwy`,
     );
@@ -395,7 +392,7 @@ function Lessons({
         className="self-start has-[>svg]:px-3.5"
         onClick={() => {
           if (lessons.length >= LESSON_LIMIT) return void toast(`Kurs może mieć najwyżej ${LESSON_LIMIT} lekcji.`);
-          void change({ kind: "lessons", lessons: [...lessons, ""] }, `Dodano lekcję ${lessons.length + 1}`);
+          change({ kind: "lessons", lessons: [...lessons, ""] }, `Dodano lekcję ${lessons.length + 1}`);
           onEdit({ kind: "lesson", index: lessons.length, name: "", count: lessons.length + 1 });
         }}
       >
@@ -519,9 +516,8 @@ function ListEdit({ course, change, onClose }: { course: Course; change: ChangeF
   // Empty lines drop out of the list, so unnamed lessons carry a number
   const [text, setText] = useState(() => (course.lessons.some(Boolean) ? course.lessons.map((_, i) => lessonName(course, i)).join("\n") : ""));
   // The text comes from these lessons, so it must not overwrite newer ones; a change of progress or status is fine
-  const [opened] = useState({ lessons: course.lessons, version: course.updatedAt });
+  const [opened] = useState(course.lessons);
   const [tried, setTried] = useState(false);
-  const { pending, save: send } = useSave();
   const lessons = cleanLessons(text);
   const n = lessons.length;
   const warning =
@@ -535,14 +531,12 @@ function ListEdit({ course, change, onClose }: { course: Course; change: ChangeF
 
   useEffect(() => document.getElementById(LIST_ID)?.focus(), []);
 
-  async function save() {
+  function save() {
     setTried(true);
     if (n === 0 || n > LESSON_LIMIT) return document.getElementById(LIST_ID)?.focus();
-    const differs = JSON.stringify(course.lessons) !== JSON.stringify(opened.lessons);
-    const result = await send(
-      async () => (await change({ kind: "lessons", lessons }, `Zapisano listę: ${plPlural(n, "lekcja", "lekcje", "lekcji")}`, differs ? opened.version : undefined)) ?? { ok: false as const },
-    );
-    if (result?.ok) onClose();
+    if (!sameList(course.lessons, opened)) return void toast.error(LIST_CHANGED);
+    change({ kind: "lessons", lessons }, `Zapisano listę: ${plPlural(n, "lekcja", "lekcje", "lekcji")}`);
+    onClose();
   }
 
   return (
@@ -557,7 +551,7 @@ function ListEdit({ course, change, onClose }: { course: Course; change: ChangeF
         <Button size="sm" variant="outline" className={SMALL} onClick={onClose}>
           Anuluj
         </Button>
-        <Button size="sm" className="px-3.5" disabled={pending} onClick={() => void save()}>
+        <Button size="sm" className="px-3.5" onClick={save}>
           Zapisz listę
         </Button>
       </div>
@@ -572,7 +566,6 @@ function BlocksEdit({ data, course, change, onClose }: { data: LearnData; course
   // A late suggestion does not change times that already exist or that the user has chosen
   const blocksChosen = useRef(course.plan !== null);
   const [tried, setTried] = useState(false);
-  const { pending, save: send } = useSave();
 
   useEffect(() => document.getElementById(DAYS_ID)?.querySelector("button")?.focus(), []);
 
@@ -592,7 +585,7 @@ function BlocksEdit({ data, course, change, onClose }: { data: LearnData; course
     };
   }, [course.id, today]);
 
-  async function save(remove: boolean) {
+  function save(remove: boolean) {
     const plan = remove ? null : blocksPlan(blocks);
     if (!remove && !plan) {
       setTried(true);
@@ -601,8 +594,8 @@ function BlocksEdit({ data, course, change, onClose }: { data: LearnData; course
     const text = plan
       ? `Bloki nauki: ${planLabel(plan, data.clock)}${course.status === "plan" ? ", od startu kursu" : ""}`
       : `Usunięto przyszłe bloki kursu „${course.title}”`;
-    const result = await send(async () => (await change({ kind: "plan", plan }, text)) ?? { ok: false as const });
-    if (result?.ok) onClose();
+    change({ kind: "plan", plan }, text);
+    onClose();
   }
 
   return (
@@ -612,7 +605,9 @@ function BlocksEdit({ data, course, change, onClose }: { data: LearnData; course
         role="presentation"
         className="*:border-0 *:p-0"
         onKeyDown={(e) => {
-          if (e.key === "Enter" && e.target instanceof HTMLInputElement) void save(false);
+          if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+          e.preventDefault();
+          save(false);
         }}
       >
         <BlocksForm
@@ -632,14 +627,14 @@ function BlocksEdit({ data, course, change, onClose }: { data: LearnData; course
       </div>
       <div className="flex items-center gap-2">
         {(course.plan || course.nextBlock) && (
-          <Button size="sm" variant="ghost" className={REMOVE} disabled={pending} onClick={() => void save(true)}>
+          <Button size="sm" variant="ghost" className={REMOVE} onClick={() => save(true)}>
             Usuń bloki
           </Button>
         )}
         <Button size="sm" variant="outline" className={cn(SMALL, "ml-auto")} onClick={onClose}>
           Anuluj
         </Button>
-        <Button size="sm" className="px-3.5" disabled={pending} onClick={() => void save(false)}>
+        <Button size="sm" className="px-3.5" onClick={() => save(false)}>
           Zapisz termin
         </Button>
       </div>

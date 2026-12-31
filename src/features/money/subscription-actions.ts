@@ -208,7 +208,8 @@ export async function undoAddSubscription(rowId: string): Promise<ActionResult> 
   const loaded = await loadData(supabase, userId);
   if (!loaded) return { ok: false, message: SAVE_ERROR };
   // Only a row of the module's table, never of another page
-  if (!loaded.data.rows.some((r) => r.id === rowId)) return { ok: false, message: NO_SUBSCRIPTION };
+  // Gone already = a repeated undo
+  if (!loaded.data.rows.some((r) => r.id === rowId)) return { ok: true };
   const { error: renewalsError } = await supabase.from("money_transactions").delete().eq("user_id", userId).eq("subscription_row_id", rowId);
   if (renewalsError) return { ok: false, message: SAVE_ERROR };
   const { error } = await supabase.from("page_rows").delete().eq("id", rowId).eq("block_id", loaded.data.blockId).eq("user_id", userId);
@@ -222,7 +223,12 @@ export async function deleteSubscription(rowId: string): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   const loaded = await loadAndSyncRenewals(supabase, userId);
   if (!loaded) return { ok: false, message: SAVE_ERROR };
-  if (!loaded.data.subs.some((x) => x.rowId === rowId)) return { ok: false, message: NO_SUBSCRIPTION };
+  if (!loaded.data.subs.some((x) => x.rowId === rowId)) {
+    // In the Trash already = a repeated delete
+    const { data: trashed, error } = await supabase.from("page_rows").select("id").eq("id", rowId).eq("block_id", loaded.data.blockId).eq("user_id", userId).not("deleted_at", "is", null).maybeSingle();
+    if (error) return { ok: false, message: SAVE_ERROR };
+    return trashed ? { ok: true } : { ok: false, message: NO_SUBSCRIPTION };
+  }
   const { error } = await supabase
     .from("page_rows")
     .update({ deleted_at: new Date().toISOString() })

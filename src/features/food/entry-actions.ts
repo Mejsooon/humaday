@@ -32,7 +32,10 @@ export async function changeEntries(ops: EntryOp[]): Promise<Saved<EntriesUndo>>
       return { ok: false, message: "Tego przepisu albo produktu już nie ma." };
     const result = applyOps(entries, changes, { today, weekStart, index: foodIndex(catalog), now: new Date().toISOString(), newId: () => crypto.randomUUID() });
     if (!result.ok) return result;
-    return await save(supabase, result.upsert.map(toEntryRow), result.remove);
+    const saved = await save(supabase, result.upsert.map(toEntryRow), result.remove);
+    // What an earlier try of this save added also goes away with "Cofnij"
+    const addedBefore = changes.flatMap((o) => ("newId" in o && o.newId && entries.some((e) => e.id === o.newId) ? [o.newId] : []));
+    return saved.ok ? { ok: true, undo: { ...saved.undo, remove: [...saved.undo.remove, ...addedBefore] } } : saved;
   } catch {
     return { ok: false, message: SAVE_ERROR };
   }

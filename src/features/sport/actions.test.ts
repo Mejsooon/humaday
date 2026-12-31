@@ -253,6 +253,45 @@ describe("saveRun: end, feeling and a failed save", () => {
   });
 });
 
+describe("a repeated save with an id from the browser (23505)", () => {
+  const NEW = "b1000000-0000-4000-8000-0000000000aa";
+  const repeated = (single: object | null, error: object | null = null) => {
+    const table = fakeTable({ single, error });
+    table.insert = vi.fn(() => fakeTable({ error: { code: "23505" } }));
+    return table;
+  };
+  const template = { name: "Push", weekdays: [], startTime: "15:00", items: [{ exerciseName: "Przysiad", setsCount: 3, repsText: "5", restS: 90 }] };
+  const plan = { date: "2026-11-19", start: "18:00", end: "19:00", endDate: "2026-11-19", showInCalendar: true };
+
+  it("saveRun: the user's own run is a success without saving it again; an unknown state is a save error", async () => {
+    tables.sport_sessions = repeated({ id: NEW });
+    tables.runs = fakeTable({ single: { session_id: NEW } });
+    expect(await saveRun(run, NEW)).toEqual({ ok: true, id: NEW });
+    expect((tables.sport_sessions as Fake).insert).toHaveBeenCalledWith(expect.objectContaining({ id: NEW }));
+    expect((tables.sport_sessions as Fake).eq).toHaveBeenCalledWith("user_id", "u1");
+    expect((tables.runs as Fake).upsert).not.toHaveBeenCalled();
+    tables.sport_sessions = repeated(null);
+    expect(await saveRun(run, NEW)).toEqual({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." });
+  });
+
+  it("planGymSession: the user's own plan is a success", async () => {
+    tables.sport_sessions = repeated({ id: NEW });
+    expect(await planGymSession(plan, NEW)).toEqual({ ok: true, id: NEW, before: null });
+    expect((tables.sport_sessions as Fake).insert).toHaveBeenCalledTimes(1);
+  });
+
+  it("saveTemplate: the user's own template is a success, also when the plan limit answers first", async () => {
+    tables.workout_templates = repeated({ id: NEW, workout_template_items: [{ id: "i1" }] });
+    expect(await saveTemplate(template, NEW)).toEqual({ ok: true, id: NEW });
+    expect((tables.workout_template_items as Fake).insert).not.toHaveBeenCalled();
+  });
+
+  it("a bad id saves nothing", async () => {
+    for (const result of [await saveRun(run, "x"), await planGymSession(plan, "x"), await saveTemplate(template, "x")]) expect(result.ok).toBe(false);
+    expect(from).not.toHaveBeenCalled();
+  });
+});
+
 describe("saveRun: record notification", () => {
   // A Sport entry with only the fields runRecords reads
   const entry = (id: string, distanceKm: number | null, durationS: number | null, p: Partial<SportItem> = {}) =>

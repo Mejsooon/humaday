@@ -148,7 +148,7 @@ it("after \"Usuń z Kalendarza\" the focus returns to the trip bar, and a refusa
   within(await screen.findByRole("dialog")).getByRole("button", { name: "Usuń z Kalendarza" }).focus();
   await userEvent.keyboard("{Enter}");
   await waitFor(() => expect(screen.getByRole("button", { name: /^Wyjazd Lizbona/ })).toHaveFocus());
-  await waitFor(() => expect(toastError).toHaveBeenCalledWith("Tego punktu już nie ma."));
+  await waitFor(() => expect(toastError).toHaveBeenCalledWith("Tego punktu już nie ma.", expect.anything()));
 });
 
 function renderUi(data = calendarData()) {

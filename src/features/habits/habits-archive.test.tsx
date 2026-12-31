@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), push: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: { setHabitArchived: vi.fn(), undoHabitArchive: vi.fn(), discardHabit: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -12,6 +12,7 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("./actions", () => actions);
 
 import { LIMIT_EVENT } from "@/features/plan/limits";
+import { clearSaves } from "@/lib/saves";
 import { HabitsArchive } from "./habits-archive";
 import type { HabitsPageData } from "./load-habits";
 import type { Habit } from "./model";
@@ -60,6 +61,7 @@ vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduc
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   actions.setHabitArchived.mockResolvedValue({ ok: true, undo: { day: "2026-11-17" } });
   actions.undoHabitArchive.mockResolvedValue({ ok: true });
   actions.discardHabit.mockResolvedValue({ ok: true });
@@ -102,9 +104,9 @@ describe("habit archive", () => {
     actions.setHabitArchived.mockResolvedValue({ ok: false, message: "Nie wyszło." });
     render(<HabitsArchive data={pageData()} plan="free" />);
     await restore("Medytacja");
-    expect(toast.error).toHaveBeenCalledWith("Nie wyszło.");
+    expect(toast.error).toHaveBeenCalledWith("Nie wyszło.", expect.anything());
     expect(row("Medytacja")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Przywróć „Medytacja”" })).toHaveFocus();
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Przywróć „Medytacja”" })).toHaveFocus());
   });
 
   it("full today list: the toast says whether the habit was hidden or is still there", async () => {

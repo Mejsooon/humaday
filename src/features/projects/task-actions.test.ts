@@ -106,6 +106,39 @@ describe("new task", () => {
   });
 });
 
+describe("a repeated save, because the first answer got lost", () => {
+  const saved = { ok: true, id: TASK, updatedAt: V2 };
+
+  it("a new task with the same id is added once", async () => {
+    tables.project_tasks = fakeTable({ single: null });
+    expect(await addTask(P, newTask, TASK)).toMatchObject(saved);
+    expect(lastChange().tasks[0].id).toBe(TASK);
+    tables.project_tasks = fakeTable({ single: { updated_at: V2 } });
+    expect(await addTask(P, newTask, TASK)).toEqual(saved);
+    expect(rpc).toHaveBeenCalledOnce();
+    expect((await addTask(P, newTask, "x")).ok).toBe(false);
+  });
+
+  it("an id taken at the same moment (23505) is a success only when the task is the user's own", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "23505", message: "duplicate key" } });
+    tables.project_tasks = fakeTable({ single: null });
+    const { maybeSingle } = tables.project_tasks;
+    maybeSingle.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: { updated_at: V2 }, error: null });
+    expect(await addTask(P, newTask, TASK)).toEqual(saved);
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+    expect(await addTask(P, newTask, TASK)).toEqual({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." });
+  });
+
+  it("a dialog save and a delete that are already in the database are a success", async () => {
+    setCurrent({ note: "x", updatedAt: V2, block: block(true) });
+    expect(await saveTask(TASK, input(), { updatedAt: V, block: null })).toEqual(saved);
+    const { maybeSingle } = tables.project_tasks;
+    maybeSingle.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: { updated_at: V2 }, error: null });
+    expect(await deleteTask(TASK)).toEqual(saved);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("saving a task and its block", () => {
   it("without a block: fields without calendar operations and without a log entry; without changes saves nothing", async () => {
     expect(await save({ note: "x" })).toMatchObject({ ok: true, id: TASK, updatedAt: V2 });
