@@ -138,7 +138,8 @@ describe("createBlock", () => {
         remind: true,
       }),
     );
-    expect(refresh).toHaveBeenCalled(););
+    expect(refresh).toHaveBeenCalled();
+  });
 
   it("a save error → message", async () => {
     tables.blocks = fakeTable({ error: { message: "boom" } });

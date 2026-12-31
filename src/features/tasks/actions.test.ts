@@ -87,7 +87,8 @@ describe("task actions", () => {
       done: false,
       done_at: null,
     });
-    expect(refresh).toHaveBeenCalled(););
+    expect(refresh).toHaveBeenCalled();
+  });
 
   it("toggleTask keeps the moment of a decision sent later", async () => {
     const at = new Date(Date.now() - 3_600_000).toISOString();
