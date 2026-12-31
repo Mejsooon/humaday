@@ -26,7 +26,7 @@ test.describe("the ask mode without the assistant of the app", () => {
     };
     await expect((await open()).getByRole("link", { name: "Połącz Claude" })).toBeVisible();
 
-    const connection = { user_id: userId, client_id: randomUUID(), client_name: "Claude", read_modules: ["calendar"], change_modules: [], consent_version: 2 };
+    const connection = { user_id: userId, client_id: randomUUID(), client_name: "Claude", read_modules: ["calendar"], change_modules: [], consent_version: 3 };
     expect((await adminClient().from("mcp_connections").insert(connection)).error).toBeNull();
     await page.reload();
     const bubble = await open();

@@ -8,7 +8,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "humad
 import { loadAskInClaude } from "./load-ask";
 
 const USER = "11111111-1111-4111-8111-111111111111";
-const connection = { id: "c", user_id: USER, client_name: "Claude", consent_version: 2, ended_at: null };
+const connection = { id: "c", user_id: USER, client_name: "Claude", consent_version: 3, ended_at: null };
 const ask = (rows: object[], user = USER) => loadAskInClaude(memorySupabase({ mcp_connections: rows as Record<string, unknown>[] }) as never, user);
 
 beforeEach(() => {
@@ -17,7 +17,7 @@ beforeEach(() => {
 
 it("only an open connection of Claude with the current consent counts", async () => {
   expect(await ask([connection])).toEqual({ connected: true });
-  for (const other of [{ ended_at: "2026-12-01" }, { consent_version: 1 }, { client_name: "ChatGPT" }, { user_id: "u2" }]) expect(await ask([{ ...connection, ...other }])).toEqual({ connected: false });
+  for (const other of [{ ended_at: "2026-12-01" }, { consent_version: 2 }, { client_name: "ChatGPT" }, { user_id: "u2" }]) expect(await ask([{ ...connection, ...other }])).toEqual({ connected: false });
 });
 
 it("there is no ask mode where MCP is off", async () => {
