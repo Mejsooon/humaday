@@ -1320,7 +1320,7 @@ class Component extends DCLogic {
         pauseT: on ? 'Wstrzymaj' : 'Wznów',
         pause: () => set({ paused: Object.assign({}, paused, { [x[0]]: on }), menu: null, toast: (on ? 'Wstrzymano „' : 'Wznowiono „') + x[1] + '”' + (on ? ', nie liczy się do sum' : ''), canUndo: true, last: snap }),
         calTxt: cal ? 'Nie pokazuj w kalendarzu' : 'Pokazuj w kalendarzu',
-        calT: () => set({ noCal: Object.assign({}, noCal, { [x[0]]: cal }), menu: null, toast: '„' + x[1] + '”: ' + (cal ? 'usunięto z kalendarza' : 'odnowienia w kalendarzu'), canUndo: true, last: snap }),
+        calT: () => set({ noCal: Object.assign({}, noCal, { [x[0]]: cal }), menu: null, toast: '„' + x[1] + '”: ' + (cal ? 'usunięto z kalendarza' : 'odnowienia w kalendarzu'), canUndo: false, last: snap }),
         edit: () => set({ dlg: 'add', menu: null, f: { id: x[0], name: x[1], price: x[2].toFixed(2).replace('.', ','), cy: x[3], date: x[4], cat: x[5], cal, tried: false } }),
         del: () => set({ askDel: x[0], menu: null })
       };

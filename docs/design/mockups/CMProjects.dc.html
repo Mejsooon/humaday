@@ -1673,9 +1673,9 @@ class Component extends DCLogic {
     const qOf = (p, mode) => { const b = p.fut || FUT[p.id] || { pr: 0, cal: 0 }; return { n: p.tot - p.done, done: p.done, tot: p.tot, cal: b.cal, pr: b.pr + (!p.fut && pl[p.id] ? Math.max(1, p.tot - p.done) : 0), ser: p.st === 'wip' && !!p.bl }; };
     const fnP = fn ? L.find((p) => p.id === fn.id) : null;
     // działania
-    const act = (p, o, msg) => set({ ed: Object.assign({}, ed, { [p.id]: Object.assign({}, ed[p.id] || {}, o) }), menu: null, toast: msg, canUndo: true, last: snap });
+    const act = (p, o, msg) => set({ ed: Object.assign({}, ed, { [p.id]: Object.assign({}, ed[p.id] || {}, o) }), menu: null, toast: msg, canUndo: view === 'board' && !msg.includes(' · bloki'), last: snap });
     // zakończenie: przy otwartych zadaniach pyta, co z nimi; bez nich kończy od razu
-    const leave = (p, mode, f, to) => { const q = qOf(p, mode), n = mode === 'end' && !f.all ? q.n : 0, dn = q.tot - n, nx = { fn: null, menu: null, drag: null, over: null, canUndo: true, last: snap }, put = (o) => ({ ed: Object.assign({}, ed, { [p.id]: Object.assign({}, ed[p.id] || {}, { fut: { pr: 0, cal: f.rm ? 0 : q.cal } }, o) }) });
+    const leave = (p, mode, f, to) => { const q = qOf(p, mode), n = mode === 'end' && !f.all ? q.n : 0, dn = q.tot - n, nx = { fn: null, menu: null, drag: null, over: null, canUndo: mode === 'del' || (view === 'board' && !goneT(q, f)), last: snap }, put = (o) => ({ ed: Object.assign({}, ed, { [p.id]: Object.assign({}, ed[p.id] || {}, { fut: { pr: 0, cal: f.rm ? 0 : q.cal } }, o) }) });
       if (mode === 'del') return set(Object.assign(nx, { gone: Object.assign({}, gone, { [p.id]: true }), toast: 'Usunięto „' + p.name + '”' + goneT(q, f, true) }));
       if (mode === 'hold' || mode === 'plan') return set(Object.assign(nx, put({ st: to || 'hold', fin: '' }), { toast: (to === 'plan' ? '„' + p.name + '” → Planowane' : 'Wstrzymano „' + p.name + '”') + goneT(q, f) }));
       set(Object.assign(nx, put({ st: 'done', done: dn, fin: '17.11.2026', bl: null }), { toast: 'Zakończono „' + p.name + '”' + (q.tot ? ' · ' + dn + '/' + q.tot : '') + (n ? ' · pominięto ' + n : '') + goneT(q, f) })); };
@@ -1785,7 +1785,7 @@ class Component extends DCLogic {
         can: !done && !prop && m > 0, done, prop, doneT: bw + ' w Kalendarzu · ' + slots.map((x) => dm(x[0])).join(' i '),
         slots: slots.map(([x, a]) => ({ d: cap(WF[(new Date(x).getUTCDay() + 6) % 7]) + ', ' + dm(x), h: hT(a) + '–' + hT(a + 2) })), addT: 'Dodaj ' + bw,
         plan: () => set({ pp: p.id }), stop: () => set({ pp: null }),
-        add: () => set({ pp: null, pl: Object.assign({}, pl, { [p.id]: true }), toast: 'Dodano ' + bw + ' „' + p.short + '”: ' + bl.join(', '), canUndo: true, last: snap }) };
+        add: () => set({ pp: null, pl: Object.assign({}, pl, { [p.id]: true }), toast: 'Dodano ' + bw + ' „' + p.short + '”: ' + bl.join(', '), canUndo: false, last: snap }) };
     });
 
     // najbliższe terminy: terminy projektów w toku + zadania i kamień Blog o gotowaniu
@@ -1847,7 +1847,7 @@ class Component extends DCLogic {
           const rec = { id, name, area: fx.area || AR[0][0], st: fx.st || 'plan', done: 0, tot: 0, c14: 0, start: sT, due: dT, repo: rT, desc: (fx.desc || '').trim(),
             ms: msGood.map(([n, d]) => [n.trim(), d.trim(), '']), tm: 0, tmPlan: h * 60, bl: fx.blk ? fb : null, wk: [0, 0] };
           set({ added: added.concat([rec]), seq: (st.seq || 0) + 1, dlg: null, f: null, tab: rec.st, q: '', area: area === 'all' || area === rec.area ? area : 'all',
-            toast: 'Dodano „' + name + '”' + (rec.ms.length ? ' · ' + rec.ms.length + ' ' + plural(rec.ms.length, ['kamień', 'kamienie', 'kamieni']) : '') + (fx.blk ? ' · bloki: ' + blT(fb) + (fx.st === 'plan' ? ', od startu' : '') : ''), canUndo: true, last: snap });
+            toast: 'Dodano „' + name + '”' + (rec.ms.length ? ' · ' + rec.ms.length + ' ' + plural(rec.ms.length, ['kamień', 'kamienie', 'kamieni']) : '') + (fx.blk ? ' · bloki: ' + blT(fb) + (fx.st === 'plan' ? ', od startu' : '') : ''), canUndo: !fx.blk, last: snap });
         }
       };
       D.W = this._wz('prj', { start: !st.inited && P.open === 'blocks' ? 3 : 1, c: 'dlg wide pf-dlg', kick: 'nowy projekt', set: setF, save: D.save, steps: [

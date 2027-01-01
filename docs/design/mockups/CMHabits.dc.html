@@ -1539,7 +1539,7 @@ class Component extends DCLogic {
       const rec = { name: nm, ic: hd.ic, col: hd.col, sch, due: dueT, rem: hd.rem ? hd.time : null, g: { goal: hd.goal, qty: hd.qty, unit: hd.unit, read: isMin && hd.read } };
       if (editId) return set({ ed: Object.assign({}, ed, { [editId]: rec }), dlg: null, editId: null, toast: 'Zapisano zmiany w „' + nm + '”', canUndo: true, last: snap });
       const id = 'n' + (add.length + 1);
-      set({ add: add.concat([Object.assign({ id }, rec)]), dlg: null, toast: 'Dodano „' + nm + '”' + (dueT ? ', jest już na dziś' : ''), canUndo: true, last: snap });
+      set({ add: add.concat([Object.assign({ id }, rec)]), dlg: null, toast: 'Dodano „' + nm + '” do Nawyków', canUndo: tab === 'all' || dueT, last: snap });
     };
     const HDv = {
       title: editId ? 'Edytuj nawyk' : 'Nowy nawyk', desc: editId ? 'Zmiana harmonogramu i celu nie przelicza przeszłych dni.' : 'Pojawi się w tabeli nawyków i na ekranie Dziś.',

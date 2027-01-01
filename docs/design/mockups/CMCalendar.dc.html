@@ -1531,7 +1531,7 @@ class Component extends DCLogic {
           const pr = bd.c === 'Projekty' ? bd.pr || '' : '';
           const d = bd.dom - DN[0], inW = d >= 0 && d <= 6;
           if (bd.mode === 'new') {
-            if (!inW) return set({ bd: null, pk: null, toast: 'Dodano „' + ttl + '” · ' + dayTxt(bd.dom) + ' ' + fmt(bd.s), last: snap() });
+            if (!inW) return set({ bd: null, pk: null, toast: 'Dodano „' + ttl + '” · ' + dayTxt(bd.dom) + ' ' + fmt(bd.s), last: null });
             let days = [d];
             if (bd.rep === 'daily') days = [0, 1, 2, 3, 4, 5, 6].filter((k) => k >= d);
             if (bd.rep === 'weekdays') days = [0, 1, 2, 3, 4].filter((k) => k >= d);
@@ -1646,7 +1646,7 @@ class Component extends DCLogic {
         save: () => {
           if (!nm || dup) return;
           const nc = cats.concat([{ n: nm, col: cd.color }]);
-          set({ cats: nc, cd: null, bd: cd.fromBd && bd ? Object.assign({}, bd, { c: nm }) : bd, toast: 'Dodano kategorię „' + nm + '”', last: snap() });
+          set({ cats: nc, cd: null, bd: cd.fromBd && bd ? Object.assign({}, bd, { c: nm }) : bd, toast: 'Dodano kategorię „' + nm + '”', last: null });
         }
       };
     }
@@ -1689,8 +1689,8 @@ class Component extends DCLogic {
       newBlock: () => openNew(TW ? DN[0] : 17, 17, 18),
       slOn: !!slB, slMode: slB ? st.sl.mode : 'move', slClash: !!(st.sl && st.sl.clash), slFull: !!(st.sl && st.sl.full), slItem: slB ? { t: slB.t, d: 16 + slB.d, s: slB.s, e: slB.e, wo: !!slB.wo, rec: !!slB.rec && !slB.wo } : null, closeSl: () => set({ sl: null }),
       slPick: (r) => { const d = r.d - 16, o = { d, dom: r.d, s: r.s, e: r.e }; set(st.sl.mode === 'dup'
-        ? { sl: null, ...(OFF ? { tw: 0 } : {}), added: added.concat({ ...slB, ...o, id: 'dup' + Date.now(), st: 'plan', rec: false, one: true, tasks: slB.tasks.map((t) => ({ ...t, d: false })) }), toast: 'Skopiowano „' + slB.t + '” na ' + r.t, last: snap() }
-        : { sl: null, mv: Object.assign({}, mv, { [slB.id]: o }), toast: '„' + slB.t + '” przeniesiony na ' + r.t, last: snap() }); },
+        ? { sl: null, ...(OFF ? { tw: 0 } : {}), added: added.concat({ ...slB, ...o, id: 'dup' + Date.now(), st: 'plan', rec: false, one: true, tasks: slB.tasks.map((t) => ({ ...t, d: false })) }), toast: 'Skopiowano „' + slB.t + '” na ' + r.t, last: d > 6 ? null : snap() }
+        : { sl: null, mv: Object.assign({}, mv, { [slB.id]: o }), toast: '„' + slB.t + '” przeniesiony na ' + r.t, last: d > 6 ? null : snap() }); },
       bdOn: !!bd, BD, closeBd: () => set({ bd: null, pk: null }), escAll: (e) => { if (e && e.key === 'Escape') closeAll(); },
       pkOn: !!(bd && pk), pkCal, pkTime, pkDays, pkTimes, pkLbl, pkS, closePk: () => { if (pk) set({ pk: null }); }, pkIsD: !!pk && pk.k === 'day', pkIsU: !!pk && pk.k === 'until', pkUT: () => bd.dom <= 17 && set({ bd: Object.assign({}, bd, { until: 17 }), pk: null }), pkClr: () => set({ bd: Object.assign({}, bd, { until: 0 }), pk: null }), pkTk, pkGs, pkTo: !!pk && pk.k === 'to', pkLen: bd && bd.e > bd.s ? 'Długość: ' + durF(bd.e - bd.s) : '',
       pkToday: () => bd && set({ tw: 0, bd: Object.assign({}, bd, { dom: 17 }), pk: null }), pkTomorrow: () => bd && set({ tw: 0, bd: Object.assign({}, bd, { dom: 18 }), pk: null }),

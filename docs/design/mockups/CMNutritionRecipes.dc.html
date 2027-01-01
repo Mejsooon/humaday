@@ -1688,8 +1688,8 @@ class Component extends DCLogic {
         st: sr.st.map((t, i) => ({ n: String(i + 1), t })),
         meals: MEALS.map((x) => ({ t: x, on: shMeal === x ? 'true' : 'false', pick: () => set({ shMeal: x }) })),
         days: DAYS.map(([k, t]) => ({ t: k, on: shDay === k ? 'true' : 'false', pick: () => set({ shDay: k }) })),
-        toToday: () => set({ sh: null, todayK: todayK + m.k * srv, toast: 'Dodano do dziś · ' + shMeal + ': ' + sr.t + ' × ' + srv + ' (' + fmt(m.k * srv) + ' kcal)', canUndo: true, last: snap }),
-        toPlan: () => set({ sh: null, toast: 'W planie: ' + DAYS.find((d) => d[0] === shDay)[1] + ' · ' + shMeal + ' — ' + sr.t + ' × ' + srv, canUndo: true, last: snap }) }; })() : {};
+        toToday: () => set({ sh: null, todayK: todayK + m.k * srv, toast: 'Dodano do dziś · ' + shMeal + ': ' + sr.t + ' × ' + srv + ' (' + fmt(m.k * srv) + ' kcal)', canUndo: false, last: snap }),
+        toPlan: () => set({ sh: null, toast: 'W planie: ' + DAYS.find((d) => d[0] === shDay)[1] + ' · ' + shMeal + ' — ' + sr.t + ' × ' + srv, canUndo: false, last: snap }) }; })() : {};
     // ---------- okno: nowy przepis ----------
     const f = D0.f || { t: '', meal: 'Obiad', time: '', srv: 1, ings: [], q: '', st: '' };
     const up = (o) => set({ f: Object.assign({}, f, o) });
@@ -1796,7 +1796,7 @@ class Component extends DCLogic {
       has: !!(tP && tP.mu), no: !(tP && tP.mu), us: tP && tP.mu ? unitB(tP, td, upT) : [], mh: tP && tP.mu ? (td.m && tgOk ? '= ' + d2(tg) + ' ' + tP.u : mHint(tP)) : '', g: td.g, gInv: tgOk ? 'false' : 'true', gErr: !tgOk, onG: (e) => upT({ g: e.target.value }),
       kcal: fmt(tm.k), b: d1(tm.b), f: d1(tm.f), c: d1(tm.c), left: fmt(left), leftC: left < 0 ? 'nr-left bad' : 'nr-left',
       save: () => { if (tP && !tgOk) return; const what = tR ? tR.t + ' × ' + d1(td.srv) : tP.t + ' ' + (td.m ? mT(tq, tP.mu) : fmt(tg) + ' ' + tP.u);
-        set({ dlg: null, td: null, todayK: todayK + tm.k, toast: 'Dodano do dziś · ' + td.meal + ': ' + what + ' (' + fmt(tm.k) + ' kcal)', canUndo: true, last: snap }); } } : {};
+        set({ dlg: null, td: null, todayK: todayK + tm.k, toast: 'Dodano do dziś · ' + td.meal + ': ' + what + ' (' + fmt(tm.k) + ' kcal)', canUndo: false, last: snap }); } } : {};
     return {
       animC: anim ? '' : 'noanim',
       // przyciski obok tytułu; bez danych zostają na miejscu, ale są nieaktywne

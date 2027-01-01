@@ -1233,7 +1233,8 @@ class Component extends DCLogic {
     const snap = () => ({ tcd: st.tcd || {}, md: st.md || {}, bs, ends, mvd, tk, hb, extra, sec, op, confB, fs: fsel, tpi: st.tpi });
     const now = Date.now();
     const fresh = (k, ms) => !!st[k] && now - st[k] < ms;
-    const act = (o, msg, i) => set(Object.assign({ undo: snap(), toast: msg, undoFor: msg, toastKey: msg, toastAt: Date.now(), menu: null, mv: null, dlg: null, fl: i === undefined ? null : i, flAt: Date.now() }, o));
+    const act = (o, msg, i) => say(o, msg, i, { undo: snap(), undoFor: msg });
+    const say = (o, msg, i, u) => set(Object.assign({ undo: null, toast: msg, toastKey: msg, toastAt: Date.now(), menu: null, mv: null, dlg: null, fl: i === undefined ? null : i, flAt: Date.now() }, u, o));
     const flOn = (i) => st.fl === i && fresh('flAt', 1600);
     const popIn = fresh('popAt', 450) ? ' pin' : '';
     const confB = st.confB || {};
@@ -1290,7 +1291,7 @@ class Component extends DCLogic {
         else set({ dlg: { i: i, ids: open, opt: 'next', res: 'part' }, dlgAt: Date.now(), menu: null, mv: null });
       };
       const dur = b - a;
-      const slots = slotsFor(i, dur, a).filter((x) => x.j || x.s !== a).map((x, j) => ({ c: 'lg-slot' + (j ? '' : ' rec'), t: x.t, m: x.why, go: () => act({ mvd: Object.assign({}, mvd, { [i]: x.val }) }, t + ' → ' + x.short, i) }));
+      const slots = slotsFor(i, dur, a).filter((x) => x.j || x.s !== a).map((x, j) => ({ c: 'lg-slot' + (j ? '' : ' rec'), t: x.t, m: x.why, go: () => (x.j ? say : act)({ mvd: Object.assign({}, mvd, { [i]: x.val }) }, '„' + t + '” przeniesione na ' + x.short, i) }));
       let info = '';
       if (gone) info = 'przeniesione';
       else if (s === 'done') info = extra[i] ? 'zrobione · ' + extra[i] : 'zrobione';
@@ -1311,7 +1312,7 @@ class Component extends DCLogic {
         ex: op === i ? 'true' : 'false', go: () => { if (all) set({ op: op === i ? -1 : i, opAt: Date.now() }); }, tasks: tasks, earlyT: s === 'live' ? early(left) : '',
         okL: 'Zrobione: ' + t, noL: 'Niezrobione: ' + t,
         ok: () => act(Object.assign({ bs: Object.assign({}, bs, { [i]: 'done' }) }, i === RD ? { hb: hbR } : {}), t + ' · zrobione' + (i === RD && !hb[1] ? ', nawyk też' : ''), i),
-        no: () => set({ mvD: { k: i }, mvDAt: Date.now() }), lat: () => act({ bs: Object.assign({}, bs, { [i]: 'later' }) }, 'Później zapytamy ponownie', i), askV: 'zrobiony', askT: dn + ' z ' + all + ' zadań odhaczone.',
+        no: () => set({ mvD: { k: i }, mvDAt: Date.now() }), lat: () => say({ bs: Object.assign({}, bs, { [i]: 'later' }) }, 'Później zapytamy ponownie', i), askV: 'zrobiony', askT: dn + ' z ' + all + ' zadań odhaczone.',
         mvEx: mvO === i ? 'true' : 'false', mvGo: () => set({ mv: mvO === i ? null : i, menu: null, popAt: Date.now() }), slots: slots, pickGo: () => set({ mv: null, sl: { k: i } }),
         fin: fin, more: () => set({ menu: menu === i ? null : i, mv: null, popAt: Date.now() }), mnEx: menu === i ? 'true' : 'false',
         ext: () => act({ ends: Object.assign({}, ends, { [i]: b + 0.25 }), sec: sec + 900 }, t + ' · przedłużony do ' + fmt(b + 0.25), i), extT: fmt(b + 0.25),
@@ -1420,7 +1421,7 @@ class Component extends DCLogic {
           if (ch === 'leave') { putMiss(d, k, mvS.why); return act(Object.assign(d, { mvD: null }), '„' + bi.t + '” niezrobione' + (mvS.why ? ' · ' + mvS.why.toLowerCase() : ''), k); }
           if (own) return set({ mvD: mvS, sl: { k } });
           putMove(d, k, sl[slot].val);
-          act(Object.assign(d, { mvD: null }), '„' + bi.t + '” przeniesione na ' + short, k);
+          (sl[slot].val === 'jutro' ? say : act)(Object.assign(d, { mvD: null }), '„' + bi.t + '” przeniesione na ' + short, k);
         }
       };
     }
@@ -1448,11 +1449,11 @@ class Component extends DCLogic {
       later: () => set({ sumO: false }),
       saveT: 'Zapisz (' + (pendK.length + mSel.length) + (mSel.length < MEAL.length ? ' z ' + (pendK.length + MEAL.length) : '') + ')',
       save: () => {
-        const d = draft(); const n = { ok: 0, mv: 0, no: 0 };
-        pendK.forEach((k) => { const dec = decOf(k); n[dec]++; if (dec === 'ok') putDone(d, k); else if (dec === 'no') putMiss(d, k, sr[k]); else putMove(d, k, SLT(k)[ss[k] || 0].val); });
+        const d = draft(); const n = { ok: 0, mv: 0, no: 0 }; let away = 0;
+        pendK.forEach((k) => { const dec = decOf(k); n[dec]++; if (dec === 'ok') putDone(d, k); else if (dec === 'no') putMiss(d, k, sr[k]); else { const to = SLT(k)[ss[k] || 0].val; if (to === 'jutro') away++; putMove(d, k, to); } });
         const parts = [[n.ok, 'zrobione'], [n.mv, 'przeniesione'], [n.no, 'niezrobione']].filter((x) => x[0]).map((x) => x[0] + ' ' + x[1]);
         const mOk = mSel.filter((x) => sm[x[0]] === 'ok').length, mNo = mSel.length - mOk; if (mOk) parts.push('posiłki zjedzone: ' + mOk); if (mNo) parts.push('pominięte: ' + mNo); if (!parts.length) return set({ sumO: false });
-        act(Object.assign(d, { md: Object.assign({}, md, sm), sm: {}, sumO: false, sd: {}, ss: {}, sr: {}, sx: {} }), 'Zapisano podsumowanie: ' + parts.join(', '));
+        (away ? say : act)(Object.assign(d, { md: Object.assign({}, md, sm), sm: {}, sumO: false, sd: {}, ss: {}, sr: {}, sx: {} }), away ? 'Przeniesione na inny dzień: ' + away : 'Zapisano podsumowanie: ' + parts.join(', '));
       }
     };
     // belka na górze przebiegu: wieczór i dzień wolny
@@ -1463,7 +1464,7 @@ class Component extends DCLogic {
     const modeVals = {
       CLK, M, mvOn: !!mvS && !st.sl, slOn: !!st.sl, closeSl: () => set({ sl: null }),
       slItem: st.sl ? (() => { const x = binfo(st.sl.k); return { t: x.t, d: st.sl.k === 'y' ? 16 : 17, s: x.a, e: x.a + x.dur, now: NOW, at: st.sl.at }; })() : null,
-      slPick: (r) => { const k = st.sl.k, d = draft(); putMove(d, k, r.d === 17 ? r.s : 'jutro'); act(Object.assign(d, { mvD: null, sl: null }), '„' + binfo(k).t + '” przeniesione na ' + r.t, k); },
+      slPick: (r) => { const k = st.sl.k, d = draft(); putMove(d, k, r.d === 17 ? r.s : 'jutro'); (r.d === 17 ? act : say)(Object.assign(d, { mvD: null, sl: null }), '„' + binfo(k).t + '” przeniesione na ' + r.t, k); },
       mvX: () => set({ mvD: null }), S, sumOn, sumX: () => set({ sumO: false }),
       openSum: () => set({ sumO: true, sumAt: Date.now() }),
       moveN: () => set({ sl: { k: 4, at: { d: 19, s: 12 } } }),
@@ -1517,7 +1518,7 @@ class Component extends DCLogic {
     const TC = {
       k: TM === 'fly' ? 'dziś wylot · dzień 1 z 5' : 'dzień 3 z 5', time: fmt(nx[0]), n: nx[1], s: nx[2], in: 'za ' + inT(nx[0] - NOW), fly: TM === 'fly', on: TM === 'on',
       pts: PTS.map((x, i) => ({ tm: fmt(x[0]), n: x[1], c: 'tc-p' + (i < nxI ? ' ps' : i === nxI ? ' nx' : '') })),
-      copy: () => act({}, 'Skopiowano kod QX7R2M'), todo: TODO, left: tdL ? 'zostało ' + tdL : 'wszystko gotowe',
+      copy: () => say({}, 'Skopiowano kod QX7R2M'), todo: TODO, left: tdL ? 'zostało ' + tdL : 'wszystko gotowe',
       today: zl(tcX), all: zl(tcAll), bud: zl(tcB), rest: tcAll > tcB ? 'ponad budżet o ' + zl(tcAll - tcB) : 'wolne ' + zl(tcB - tcAll), restC: tcAll > tcB ? 'ov' : '', pC: tcAll / tcB >= 0.9 ? 'pg w' : 'pg', pS: 'width:' + Math.min(100, tcAll / tcB * 100).toFixed(1) + '%' + (tcAll > tcB ? ';background:#d1453b' : ''), pN: String(Math.min(100, Math.round(tcAll / tcB * 100))),
       hasPl: TM === 'on' && !tcd.train, plP: tcI.pt ? 'true' : 'false', plGo: () => set({ tcI: tcI.pt ? { n: '', v: '' } : { n: 'Pociąg do Sintry', v: '18', pt: true }, tcErr: '' }), addT: tcI.pt ? 'Zapłać' : 'Dodaj',
       iN: tcI.n, iV: tcI.v, onN: (e) => { this.state.tcI = Object.assign({}, this.state.tcI || {}, { n: e.target.value }); }, onV: (e) => { this.state.tcI = Object.assign({}, this.state.tcI || {}, { v: e.target.value }); }, key: (e) => { if (e.key === 'Enter') addX(); }, add: addX, err: tcErr, inv: tcErr ? 'true' : 'false'

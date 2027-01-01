@@ -982,9 +982,9 @@ class Component extends DCLogic {
       vbars: EX.filter((e) => e[6]).map((e) => ({ n: e[0], v: kgT(e[6]) + ' kg', s: 'width:' + (e[6] / mx * 100) + '%', ps: 'width:' + (e[7] / mx * 100) + '%' })),
       prs: [['Wyciskanie na ławce', '72,5 kg × 5 · szac. 1RM 84,5 kg', '+0,5 kg'], ['Wyciskanie hantli skos', '26 kg × 10 · szac. 1RM 34,5 kg', '+2,5 kg'], ['Pompki na poręczach', 'mc × 10 · najwięcej powtórzeń', '+1 powt.']].map((r) => ({ n: r[0], v: r[1], d: r[2] })),
       mOn: st.pop === 'm', mE: st.pop === 'm' ? 'true' : 'false', togMore: () => set({ pop: st.pop === 'm' ? null : 'm' }),
-      asTpl: () => set({ pop: null, toast: 'Zapisano szablon „Push (12.11)”', canUndo: true }),
+      asTpl: () => set({ pop: null, toast: 'Zapisano szablon „Push (12.11)”', canUndo: false }),
       dup: () => set({ pop: null, dupOn: true, toast: null }),
-      dupOn, dupI: { t: 'Push', d: 12, s: 16, e: 17 + 1 / 30, wo: true }, dupX: () => set({ dupOn: false }), dupGo: (r) => set({ dupOn: false, toast: 'Skopiowano „Push” na ' + r.t, canUndo: true }),
+      dupOn, dupI: { t: 'Push', d: 12, s: 16, e: 17 + 1 / 30, wo: true }, dupX: () => set({ dupOn: false }), dupGo: (r) => set({ dupOn: false, toast: 'Zapisano „Push” · ' + ['sob.', 'niedz.', 'pon.', 'wt.', 'śr.', 'czw.', 'pt.'][r.d % 7] + ' ' + r.d + '.11', canUndo: false }),
       popOn: !!st.pop, closePop: () => set({ pop: null }),
       escKey: (e) => { if (e && e.key === 'Escape') set({ pop: null, dupOn: false }); },
       toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''

@@ -1895,8 +1895,8 @@ class Component extends DCLogic {
     const rest = (rm) => blocks.filter((b) => !starts(b) || (!mine(b) && !rm));
     const evL = (ev) => ev.slice().reverse().map((t) => ({ d: '17.11', t, nw: true }));
     const endPrj = (np, f, more) => { const nt = f.all ? tasks.map((x) => x.s === 'done' ? x : Object.assign({}, x, { s: 'done', at: '17.11' })) : tasks, n = f.all ? 0 : openN, tx = (K0.total - n) + '/' + K0.total + (n ? ' · pominięto ' + n : '');
-      set({ prj: Object.assign({}, np, { st: 'Zrobiony', fin: '17.11.2026', bl: null }), tasks: nt, blocks: rest(f.rm), e: null, f: null, fn: null, menu: null, log: [{ d: '17.11', t: 'projekt zakończony · ' + tx, nw: true }].concat(evL(more || []), log), toast: 'Zakończono „' + np.n + '” · ' + tx + goneT(bq, f), canUndo: true, last: snap }); };
-    const holdPrj = (np, f, ev) => set({ prj: np, blocks: rest(f.rm), e: null, f: null, fn: null, menu: null, log: evL(ev).concat(log), toast: (np.st === 'Wstrzymany' ? 'Wstrzymano „' + np.n + '”' : '„' + np.n + '” → Planowane') + goneT(bq, f), canUndo: true, last: snap });
+      set({ prj: Object.assign({}, np, { st: 'Zrobiony', fin: '17.11.2026', bl: null }), tasks: nt, blocks: rest(f.rm), e: null, f: null, fn: null, menu: null, log: [{ d: '17.11', t: 'projekt zakończony · ' + tx, nw: true }].concat(evL(more || []), log), toast: 'Zakończono „' + np.n + '” · ' + tx + goneT(bq, f), canUndo: !goneT(bq, f), last: snap }); };
+    const holdPrj = (np, f, ev) => set({ prj: np, blocks: rest(f.rm), e: null, f: null, fn: null, menu: null, log: evL(ev).concat(log), toast: (np.st === 'Wstrzymany' ? 'Wstrzymano „' + np.n + '”' : '„' + np.n + '” → Planowane') + goneT(bq, f), canUndo: !goneT(bq, f), last: snap });
     // okno „Edytuj projekt”: pola tekstowe zmieniają ex bez przerysowania, walidacja w chwili zapisu
     const ex = e0;
     let E = {};
