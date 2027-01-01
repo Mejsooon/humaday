@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
-  actions: { changeProject: vi.fn(), undoProject: vi.fn(), planAttention: vi.fn(), loadProjectBusy: vi.fn() },
+  actions: { changeProject: vi.fn(), planAttention: vi.fn(), loadProjectBusy: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
@@ -28,7 +28,6 @@ beforeEach(() => {
   clearVersions();
   let v = 0;
   actions.changeProject.mockImplementation(async () => ({ ok: true, undo: UNDO, updatedAt: `2026-11-17T15:00:0${++v}+00:00` }));
-  actions.undoProject.mockResolvedValue({ ok: true });
   actions.planAttention.mockResolvedValue({ ok: true, undo: UNDO });
   actions.loadProjectBusy.mockResolvedValue({ ok: true, busy: BUSY });
 });
@@ -58,7 +57,7 @@ const openAttention = async (user: ReturnType<typeof userEvent.setup>) => {
 const toastTexts = () => toast.mock.calls.map((c) => c[0]);
 
 describe("Board", () => {
-  it("dragging to \"Wstrzymane\" saves the status, and undo returns it", async () => {
+  it("dragging to \"Wstrzymane\" saves the status", async () => {
     const user = userEvent.setup();
     const saving = deferred();
     actions.changeProject.mockReturnValueOnce(saving.promise);
@@ -74,32 +73,6 @@ describe("Board", () => {
 
     await act(async () => saving.resolve({ ok: true, undo: UNDO, updatedAt: "2026-11-17T15:00:00+00:00" }));
     expect(toastTexts()).toEqual(["Wstrzymano „rhytm v3” · usunięto 2 bloki · został 1 blok"]);
-    await act(async () => toast.mock.lastCall![1].action.onClick());
-    expect(actions.undoProject).toHaveBeenCalledExactlyOnceWith(UNDO);
-    expect(onBoard("W toku", "rhytm v3")).toBeInTheDocument();
-  });
-
-  it("a change after undo is made on the version undo brought back", async () => {
-    const user = userEvent.setup();
-    show();
-    await board(user);
-    drag("NetScope", "Wstrzymane");
-    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
-    await act(async () => toast.mock.lastCall![1].action.onClick());
-    drag("NetScope", "Wstrzymane");
-    await waitFor(() => expect(actions.changeProject).toHaveBeenCalledTimes(2));
-    expect(actions.changeProject.mock.lastCall![2]).toBe(PROJECTS.find((p) => p.id === "ns")!.updatedAt);
-  });
-
-  it("undoing a delete puts the project back", async () => {
-    const user = userEvent.setup();
-    show({ projects: [makeProject({ id: "a", title: "Sieci" })] });
-    await user.click(button("Akcje: Sieci"));
-    await user.click(screen.getByRole("menuitem", { name: "Usuń projekt" }));
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    expect(screen.queryByRole("link", { name: /Sieci/ })).not.toBeInTheDocument();
-    await act(async () => toast.mock.lastCall![1].action.onClick());
-    expect(button("Akcje: Sieci")).toBeInTheDocument();
   });
 
   it("a failed save returns the card and shows the error", async () => {
@@ -186,7 +159,22 @@ describe("Project menu", () => {
     expect(toastTexts()).toEqual(["Wznowiono „Sieci” · bloki: wt i czw, 19:00"]);
   });
 
-  it("finishing states the skipped tasks, and deleting what happens to the blocks", async () => {
+  it("deleting asks first, and a failed delete puts the project back", async () => {
+    const user = userEvent.setup();
+    const saving = deferred();
+    actions.changeProject.mockReturnValueOnce(saving.promise);
+    show({ projects: [makeProject({ id: "a", title: "Sieci" })] });
+    await user.click(button("Akcje: Sieci"));
+    await user.click(screen.getByRole("menuitem", { name: "Usuń projekt" }));
+    expect(screen.getByRole("alertdialog", { name: "Usunąć projekt „Sieci”?" })).toBeInTheDocument();
+    expect(actions.changeProject).not.toHaveBeenCalled();
+    await user.click(button("Usuń projekt"));
+    expect(screen.queryByRole("link", { name: /Sieci/ })).not.toBeInTheDocument();
+    await act(async () => saving.resolve({ ok: false, message: "Brak sieci" }));
+    expect(button("Akcje: Sieci")).toBeInTheDocument();
+  });
+
+  it("finishing states the skipped tasks, and deleting leaves the calendar blocks by default", async () => {
     const user = userEvent.setup();
     show();
     await user.click(button("Akcje: rhytm v3"));
@@ -197,7 +185,6 @@ describe("Project menu", () => {
     await user.click(button("Akcje: Strona Fanaberia"));
     await user.click(screen.getByRole("menuitem", { name: "Usuń projekt" }));
     await user.click(button("Usuń projekt"));
-    await waitFor(() => expect(toastTexts()[1]).toBe("Usunięto „Strona Fanaberia” · zostały 2 bloki bez projektu"));
     expect(actions.changeProject).toHaveBeenLastCalledWith("fb", { kind: "delete", leave: NO_QUESTION }, expect.any(String));
   });
 

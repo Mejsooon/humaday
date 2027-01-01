@@ -16,7 +16,7 @@ vi.mock("@/features/calendar/load-occurrence", () => ({ loadOccurrence }));
 vi.mock("@/features/calendar/load-calendar", () => ({ loadCalendarProfile: async () => ({ timezone: "UTC" }), minutesNow: () => 720 }));
 vi.mock("@/components/controls/calendar-math", async (original) => ({ ...(await original<object>()), todayIso: () => "2026-11-17" }));
 
-import { loadBlockTaskOptions, setBlockTasks, undoBlockTasks } from "./block-tasks";
+import { loadBlockTaskOptions, setBlockTasks } from "./block-tasks";
 import type { Project, Task, TaskBlock } from "./model";
 
 const id = (n: number) => `a1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -84,10 +84,7 @@ describe("setBlockTasks", () => {
     const queue = [...reads, ...places];
     Object.defineProperty(tables, "tasks", { get: () => queue.shift() });
     const result = await setBlockTasks({ blockId: BLOCK, date: DAY, taskIds: [id(10), id(12)], mode: "add" });
-    expect(result).toEqual({
-      ok: true, added: 2, moved: 1,
-      undo: { inserted: [id(40)], moved: [{ id: id(30), block_id: BLOCK2, occurrence_date: "2026-11-20", due_date: "2026-11-20" }], deleted: [] },
-    });
+    expect(result).toEqual({ ok: true });
     expect(reads[3].update).toHaveBeenCalledWith({ block_id: BLOCK, occurrence_date: DAY, due_date: DAY });
     expect(reads[3].in).toHaveBeenCalledWith("id", [id(30)]);
     expect(places.slice(1).map((t) => [t.eq.mock.calls[0][1], t.update.mock.calls[0][0]])).toEqual([[id(40), { position: 5 }], [id(30), { position: 6 }]]);
@@ -100,7 +97,7 @@ describe("setBlockTasks", () => {
     const pending = { id: id(30), block_id: BLOCK2, occurrence_date: "2026-11-17", due_date: "2026-11-17", title: "Zadanie 10", position: 0, project_task_id: id(10) };
     const reads = [fakeTable({ data: [] }), fakeTable({ data: [pending] }), fakeTable({ data: [pending] }), fakeTable(), fakeTable(), fakeTable()];
     Object.defineProperty(tables, "tasks", { get: () => reads.shift() });
-    expect(await setBlockTasks({ blockId: BLOCK, date: DAY, taskIds: [id(10)], mode: "add" })).toMatchObject({ ok: true, added: 1, moved: 1, undo: { inserted: [] } });
+    expect(await setBlockTasks({ blockId: BLOCK, date: DAY, taskIds: [id(10)], mode: "add" })).toEqual({ ok: true });
   });
 
   it("\"set\" unpins the unchecked ones, and another project's tasks from the whole series; done and past ones stay", async () => {
@@ -117,7 +114,7 @@ describe("setBlockTasks", () => {
     });
     const result = await setBlockTasks({ blockId: BLOCK, date: DAY, taskIds: [id(10)], mode: "set" });
     expect(tables.tasks.in).toHaveBeenCalledWith("id", [id(31), id(33)]);
-    expect(result.ok && result.undo.deleted.map((x) => x.id)).toEqual([id(31), id(33)]);
+    expect(result).toEqual({ ok: true });
     expect(tables.tasks.insert).not.toHaveBeenCalled();
   });
 
@@ -134,16 +131,5 @@ describe("setBlockTasks", () => {
     expect(await setBlockTasks({ blockId: "x", date: DAY, taskIds: [], mode: "add" })).toMatchObject({ ok: false });
     getUser.mockResolvedValue({ data: { user: null } });
     await expect(setBlockTasks({ blockId: BLOCK, date: DAY, taskIds: [], mode: "add" })).rejects.toThrow("REDIRECT:/logowanie");
-  });
-});
-
-describe("undoBlockTasks", () => {
-  it("deletes inserted rows, returns moved ones and recreates unpinned ones", async () => {
-    const place = { block_id: BLOCK2, occurrence_date: "2026-11-20", due_date: "2026-11-20" };
-    const unpinned = { id: id(31), title: "X", position: 0, project_task_id: id(11), ...place };
-    expect(await undoBlockTasks({ inserted: [id(40)], moved: [{ id: id(30), ...place }], deleted: [unpinned] })).toEqual({ ok: true });
-    expect(tables.tasks.in).toHaveBeenCalledWith("id", [id(40)]);
-    expect(tables.tasks.update).toHaveBeenCalledWith(place);
-    expect(tables.tasks.insert).toHaveBeenCalledWith([{ ...unpinned, user_id: "u1" }]);
   });
 });

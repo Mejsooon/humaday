@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { router, toast, projectActions, areaActions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
-  projectActions: { addProject: vi.fn(), changeProject: vi.fn(), undoProject: vi.fn(), planAttention: vi.fn(), loadProjectBusy: vi.fn() },
-  areaActions: { saveArea: vi.fn(), deleteArea: vi.fn(), undoDeleteArea: vi.fn() },
+  projectActions: { addProject: vi.fn(), changeProject: vi.fn(), planAttention: vi.fn(), loadProjectBusy: vi.fn() },
+  areaActions: { saveArea: vi.fn(), deleteArea: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
@@ -33,11 +33,9 @@ beforeEach(() => {
   clearVersions();
   projectActions.addProject.mockResolvedValue({ ok: true, id: "new", undo: UNDO });
   projectActions.changeProject.mockResolvedValue({ ok: true, undo: UNDO, updatedAt: "2026-11-17T16:00:00+00:00" });
-  projectActions.undoProject.mockResolvedValue({ ok: true });
   projectActions.loadProjectBusy.mockResolvedValue({ ok: true, busy: BUSY });
   areaActions.saveArea.mockResolvedValue({ ok: true, id: "vol" });
-  areaActions.deleteArea.mockResolvedValue({ ok: true, undo: UNDO });
-  areaActions.undoDeleteArea.mockResolvedValue({ ok: true });
+  areaActions.deleteArea.mockResolvedValue({ ok: true });
 });
 
 const dialog = (name: string | RegExp) => within(screen.getByRole("dialog", { name }));
@@ -105,7 +103,7 @@ describe("Add project", () => {
     expect(projectActions.addProject).not.toHaveBeenCalled();
   }, 15_000);
 
-  it("saves a project with milestones and a series, and undo deletes it", async () => {
+  it("saves a project with milestones and a series", async () => {
     const user = userEvent.setup();
     show({}, "Studia");
     await user.type(field("Nazwa projektu"), " Sieci ");
@@ -141,11 +139,9 @@ describe("Add project", () => {
         { id: null, name: "Raport", from: "2026-11-21", to: "2026-11-30" },
       ],
     });
-    expect(toastTexts()).toEqual(["Dodano „Sieci” · 2 kamienie · bloki: wt i pt, 20:00"]);
+    expect(toastTexts()).toEqual(["Dodano „Sieci” · bloki: wt i pt, 20:00"]);
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ areaId: "Studia", status: "wip" }));
     expect(onClose).toHaveBeenCalled();
-    await act(async () => toast.mock.lastCall![1].action.onClick());
-    expect(projectActions.undoProject).toHaveBeenCalledExactlyOnceWith(UNDO);
   }, 15_000);
 
   it("a project without dates and milestones is saved too, Enter goes on, and no room for blocks shows in the message", async () => {
@@ -317,15 +313,12 @@ describe("Edit project", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("after the save states the condition and forecast, and undo returns the project", async () => {
+  it("a new due date is saved without a message", async () => {
     const user = userEvent.setup();
     show();
     await data(user, "Termin projektu", /\b2 grudnia/);
     await save(user);
     expect(sentValues().due).toBe("2026-12-02");
-    expect(toastTexts()).toEqual(["Zapisano projekt · Na czas · prognoza 28.11 · termin 02.12"]);
-    await act(async () => toast.mock.lastCall![1].action.onClick());
-    expect(projectActions.undoProject).toHaveBeenCalledExactlyOnceWith(UNDO);
   });
 
   it("closes and shows the changes before the server answers, and a refusal takes them back", async () => {
@@ -536,14 +529,11 @@ describe("Edit project", () => {
 describe("Areas", () => {
   const show = (o: Partial<ProjectsData> = {}) => render(<TestScreen data={projectsData(o)}>{(d) => <AreasDialog data={d} onClose={vi.fn()} />}</TestScreen>);
 
-  it("an empty area disappears without a question, and undo returns it", async () => {
+  it("an empty area disappears without a question", async () => {
     const user = userEvent.setup();
     show();
     await user.click(button("Usuń obszar: Praca"));
     expect(areaActions.deleteArea).toHaveBeenCalledExactlyOnceWith("Praca", null);
-    expect(toastTexts()).toEqual(["Usunięto obszar „Praca”"]);
-    await act(async () => toast.mock.lastCall![1].action.onClick());
-    expect(areaActions.undoDeleteArea).toHaveBeenCalledExactlyOnceWith(UNDO);
   });
 
   it("an area with projects asks where to move them", async () => {
@@ -561,7 +551,6 @@ describe("Areas", () => {
     await user.click(screen.getByRole("radio", { name: "Praca" }));
     await user.click(button("Przenieś i usuń"));
     expect(areaActions.deleteArea).toHaveBeenCalledExactlyOnceWith("Własne", "Praca");
-    expect(toastTexts()).toEqual(["Usunięto obszar „Własne” · 6 projektów w „Praca”"]);
     expect(screen.getByRole("dialog", { name: "Obszary" })).toBeInTheDocument();
   });
 
@@ -581,19 +570,17 @@ describe("Areas", () => {
     expect(screen.getByText("Wolontariat")).toBeInTheDocument();
   });
 
-  it("a rename has an undo, a taken name does not pass, and the last area cannot be deleted", async () => {
+  it("a rename saves, a taken name does not pass, and the last area cannot be deleted", async () => {
     const user = userEvent.setup();
     const { unmount } = show();
-    areaActions.saveArea.mockResolvedValue({ ok: true, id: "Klient", before: { id: "Klient", name: "Klient" } });
+    areaActions.saveArea.mockResolvedValue({ ok: true, id: "Klient" });
     await user.click(button("Edytuj obszar: Klient"));
     await user.clear(field("Nazwa obszaru"));
     await user.type(field("Nazwa obszaru"), "PRACA{Enter}");
     expect(alerts()).toEqual(["Taki obszar już jest."]);
     await user.clear(field("Nazwa obszaru"));
     await user.type(field("Nazwa obszaru"), "Zlecenia{Enter}");
-    expect(toastTexts()).toEqual(["Zapisano obszar „Zlecenia”"]);
-    await act(async () => toast.mock.lastCall![1].action.onClick());
-    expect(areaActions.saveArea).toHaveBeenLastCalledWith({ id: "Klient", name: "Klient" });
+    expect(areaActions.saveArea).toHaveBeenCalledExactlyOnceWith({ id: "Klient", name: "Zlecenia" });
     unmount();
 
     show({ areas: [{ id: "Własne", name: "Własne" }] });
@@ -630,8 +617,7 @@ describe("The question when leaving in the portfolio", () => {
 
   it("finishing with \"Oznacz wszystkie\" sends the choice and shows full progress at once", async () => {
     const user = userEvent.setup();
-    let respond!: (result: unknown) => void;
-    projectActions.changeProject.mockReturnValueOnce(new Promise((r) => (respond = r)));
+    projectActions.changeProject.mockReturnValueOnce(new Promise(() => {}));
     show([makeProject({ id: "a", title: "Sieci", tasks: [makeTask({ id: "1", doneOn: "2026-11-10" }), ...makeTasks(2)] })]);
     await board(user);
     drag("Sieci", "Zrobione");
@@ -639,8 +625,6 @@ describe("The question when leaving in the portfolio", () => {
     await user.click(button("Zakończ projekt"));
     expect(within(onBoard("Zrobione", "Sieci")!).getByText("3/3")).toBeInTheDocument();
     await waitFor(() => expect(projectActions.changeProject).toHaveBeenCalledExactlyOnceWith("a", { kind: "status", to: "done", leave: { closeOpen: true, removeCalendar: false } }, expect.any(String)));
-    await act(async () => respond({ ok: true, undo: UNDO }));
-    expect(toastTexts()).toEqual(["Zakończono „Sieci” · 3/3"]);
   });
 
   it("a project without open tasks and calendar blocks finishes right away", async () => {
@@ -655,12 +639,11 @@ describe("The question when leaving in the portfolio", () => {
     const user = userEvent.setup();
     show();
     await fromMenu(user, "Strona Fanaberia", "Usuń projekt");
-    const question = dialog("Usunąć „Strona Fanaberia”?");
+    const question = dialog("Usunąć projekt „Strona Fanaberia”?");
     expect(question.getByText("2 bloki dodane w Kalendarzu")).toBeInTheDocument();
     expect(question.getByText("Zostaną w Kalendarzu jako „Bez projektu”.")).toBeInTheDocument();
     await user.click(question.getByRole("radio", { name: /^Usuń/ }));
     await user.click(question.getByRole("button", { name: "Usuń projekt" }));
-    await waitFor(() => expect(toastTexts()).toEqual(["Usunięto „Strona Fanaberia” · usunięto 2 bloki"]));
     expect(projectActions.changeProject).toHaveBeenCalledWith("fb", { kind: "delete", leave: { closeOpen: false, removeCalendar: true } }, expect.any(String));
   });
 
