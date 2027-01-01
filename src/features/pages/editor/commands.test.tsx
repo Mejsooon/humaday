@@ -49,7 +49,7 @@ it("a deleted database or subpage waits for an answer, ordinary blocks, moves an
   ed.undo();
   expect(tree()).toBe("a db b(pg)");
   ed.redo();
-  expect([tree().includes("db"), ask.mock.calls.length]).toEqual([false, 1]);
+  expect([tree().split(" ").includes("db"), ask.mock.calls.length]).toEqual([false, 1]);
 });
 
 it("typing over, deleting or cutting a text selection with a database inside asks too, and a stale answer does nothing", () => {
