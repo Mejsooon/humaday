@@ -14,7 +14,8 @@ import { connectModules, healthForApp, MCP_CONSENT_VERSION } from "./consent";
 
 // read, change: the names of the modules it reaches now. closed: the health data it does not reach.
 // needsConsent: because the account has no consent to them; otherwise that consent is newer than the connection.
-export type ConnectedApp = { id: string; name: AppName | typeof PROGRAM_NAME; read: string[]; change: string[]; closed: string[]; needsConsent: boolean; since: string };
+// outdated: agreed to an older text, so the app is not let in until it is connected again.
+export type ConnectedApp = { id: string; outdated: boolean; name: AppName | typeof PROGRAM_NAME; read: string[]; change: string[]; closed: string[]; needsConsent: boolean; since: string };
 export type Connections = { plan: Plan; apps: ConnectedApp[]; used: number; resetsOn: string };
 
 function sinceText(createdAt: string, { timezone, today }: { timezone: string; today: IsoDate }): string {
@@ -23,8 +24,7 @@ function sinceText(createdAt: string, { timezone, today }: { timezone: string; t
   return date === addDays(today, -1) ? "wczoraj" : date.split("-").reverse().join(".");
 }
 
-// One given to an older text no longer lets the app in, so it is not a connection
-const isCurrent = ({ client_id, consent_version }: { client_id: string; consent_version: number }) => consent_version >= (client_id === PROGRAM_CLIENT_ID ? PROGRAM_CONSENT_VERSION : MCP_CONSENT_VERSION);
+const isOutdated = ({ client_id, consent_version }: { client_id: string; consent_version: number }) => consent_version < (client_id === PROGRAM_CLIENT_ID ? PROGRAM_CONSENT_VERSION : MCP_CONSENT_VERSION);
 
 // What Settings show about the connected apps and the monthly limit. Throws on a read error.
 export async function loadConnections(supabase: SupabaseClient<Database>, userId: string, clock: { timezone: string; today: IsoDate }, now = new Date()): Promise<Connections> {
@@ -42,13 +42,14 @@ export async function loadConnections(supabase: SupabaseClient<Database>, userId
   const [year, monthNumber] = month.split("-").map(Number);
   return {
     plan: isPlan(plan) ? plan : "free",
-    apps: connections.data.filter(isCurrent).map((row) => {
+    apps: connections.data.map((row) => {
       const health_consent = healthForApp(consent, row.created_at);
       const offered = connectModules({ modules: modules as AccountModule[], health_consent });
       const allowed = offered.filter(({ key }) => row.read_modules.includes(key));
       const open = allowed.filter(({ closed }) => !closed);
       return {
         id: row.id,
+        outdated: isOutdated(row),
         // The consent screens save only these names
         name: row.client_name as ConnectedApp["name"],
         read: open.map(({ label }) => label),
