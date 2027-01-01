@@ -9,14 +9,12 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { plPlural } from "@/features/sport/model";
 import { StepDialog } from "@/components/step-dialog";
 import { DateField, FERR, FLD, INPUT, LBL as LABEL, SEG, SportDialog, SwitchRow, useSave } from "@/features/sport/sport-dialog";
-import { savedToast } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { BlocksForm, blocksPlan, blocksValue, DAYS_ID, TIME_ID, type BlocksValue } from "./blocks-form";
 import { addCourse, loadStudyBusy } from "./course-actions";
-import { cleanLessons, planLabel, suggestPlan, type BusySlot, type CourseChange } from "./course-model";
+import { cleanLessons, suggestPlan, type BusySlot, type CourseChange } from "./course-model";
 import { LINK } from "./courses-side";
 import { DIALOG_CHIP } from "./genres-dialog";
-import { undoNewCourse } from "./learn-saves";
 import { LIST_ID, LessonListField, LESSON_LIMIT } from "./lesson-list-field";
 import { courseInitials, PLATFORM_ICON, PLATFORMS, type Course, type LearnData, type Platform } from "./model";
 
@@ -37,7 +35,7 @@ export function CourseDialog({
   data: LearnData;
   course: Course | null;
   onClose: () => void;
-  onChange: (c: Course, ch: CourseChange, text: string) => void;
+  onChange: (c: Course, ch: CourseChange) => void;
   onAdded?: (id: string, status: "plan" | "active") => void;
 }) {
   const [name, setName] = useState(course?.title ?? "");
@@ -99,7 +97,7 @@ export function CourseDialog({
     const details = { title, platform, lessonMin: minutes, due };
 
     if (course) {
-      onChange(course, { kind: "details", ...details }, `Zapisano „${title}”`);
+      onChange(course, { kind: "details", ...details });
       return onClose();
     }
     // Waits for the server: the database function gives the id and creates the blocks, so a repeated try would add another
@@ -107,10 +105,7 @@ export function CourseDialog({
     const result = await send(() => addCourse({ ...details, lessons: fromList ? parsed : Array.from({ length: count }, () => ""), status, plan }));
     if (!result) return;
     if (!result.ok) return setError(result.message);
-    const { id, undo } = "id" in result ? result : {};
-    const blocksText = plan ? ` · bloki: ${planLabel(plan, data.clock)}${status === "plan" ? ", od startu kursu" : ""}` : "";
-    savedToast(`Dodano kurs „${title}”${blocksText}`, id === undefined || undo === undefined ? undefined : () => undoNewCourse(id, undo));
-    if (id !== undefined) onAdded?.(id, status);
+    if ("id" in result && result.id !== undefined) onAdded?.(result.id, status);
     onClose();
   }
 

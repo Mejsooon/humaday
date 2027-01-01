@@ -7,7 +7,7 @@ const { router, toast, actions } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: {
     completeNext: vi.fn(), changeCourse: vi.fn(), undoCourse: vi.fn(), dropLessonTime: vi.fn(), loadStudyBusy: vi.fn(),
-    saveTerm: vi.fn(), setTermDone: vi.fn(), deleteTerm: vi.fn(), restoreTerm: vi.fn(), undoTerm: vi.fn(),
+    saveTerm: vi.fn(), setTermDone: vi.fn(), deleteTerm: vi.fn(),
   },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -31,7 +31,7 @@ beforeEach(() => {
   actions.undoCourse.mockResolvedValue({ ok: true });
   actions.loadStudyBusy.mockResolvedValue({ ok: true, busy: [] });
   actions.saveTerm.mockResolvedValue({ ok: true, id: "new" });
-  for (const a of [actions.setTermDone, actions.deleteTerm, actions.restoreTerm, actions.undoTerm]) a.mockResolvedValue({ ok: true });
+  for (const a of [actions.setTermDone, actions.deleteTerm]) a.mockResolvedValue({ ok: true });
 });
 
 // The sheet opened from the address; `c` replaces the mockup courses with one
@@ -43,11 +43,11 @@ function open(id = "jpt", c?: ReturnType<typeof makeCourse>) {
 const panel = () => screen.queryByRole("dialog");
 const inSheet = () => within(screen.getByRole("dialog"));
 const button = (name: string | RegExp) => inSheet().getByRole("button", { name });
+// The answer to the question of a deletion
+const answer = (user: ReturnType<typeof open>, name: string) => user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name }));
 const field = (name: string | RegExp) => inSheet().getByRole("textbox", { name });
 const lesson = (name: string) => inSheet().getByRole("checkbox", { name });
 const changes = () => actions.changeCourse.mock.calls.map((x) => x[1]);
-const toastText = () => toast.mock.lastCall![0];
-const undo = () => act(async () => toast.mock.lastCall![1].action.onClick());
 
 describe("progress", () => {
   it("checking a lesson finishes it and the earlier ones, unchecking reverts from it upwards", async () => {
@@ -96,7 +96,6 @@ describe("names and the lesson list", () => {
       { kind: "lessons", lessons: ["A1", "B", ""] },
       { kind: "lessons", lessons: ["A1", "", ""] },
     ]);
-    expect(toast.mock.calls.map((x) => x[0])).toEqual(["Zmieniono nazwę lekcji 1", "Lekcja 2 jest bez nazwy"]);
   });
 
   it("\"Anuluj zmianę\" does not save, and a click on the backdrop saves and closes the sheet", async () => {
@@ -160,7 +159,6 @@ describe("names and the lesson list", () => {
   it("an added lesson gets its name field at once, and a finished course returns to \"W trakcie\"", async () => {
     const user = open("k", makeCourse({ lessons: ["A"], done: 1, status: "fin", finishedOn: "2026-11-03" }));
     await user.click(button("Dodaj lekcję"));
-    expect(toastText()).toBe("Dodano lekcję 2 · kurs wraca do „W trakcie”");
     await user.type(field("Zmień nazwę lekcji 2"), "B{Enter}");
     expect(changes()).toEqual([
       { kind: "lessons", lessons: ["A", ""] },
@@ -168,11 +166,14 @@ describe("names and the lesson list", () => {
     ]);
   });
 
-  it("a double click deletes one lesson, and the last one cannot be deleted", async () => {
+  it("deleting a lesson asks, and the last one cannot be deleted", async () => {
     const user = open("k", makeCourse({ lessons: ["A", "B", "C"] }));
-    await user.dblClick(button("Usuń lekcję 1"));
+    await user.click(button("Usuń lekcję 1"));
+    expect(changes()).toEqual([]);
+    await answer(user, "Usuń lekcję");
     expect(changes()).toEqual([{ kind: "removeLesson", index: 0, left: ["B", "C"] }]);
     await user.click(button("Usuń lekcję 2"));
+    await answer(user, "Usuń lekcję");
     expect(changes()).toHaveLength(2);
     expect(inSheet().getAllByRole("checkbox")).toHaveLength(1);
     expect(inSheet().queryByRole("button", { name: /^Usuń lekcję/ })).toBeNull();
@@ -191,7 +192,6 @@ describe("names and the lesson list", () => {
     expect(inSheet().getByText("Masz ukończone 3 lekcje, a lista ma 2. Po zapisie kurs będzie ukończony.")).toBeInTheDocument();
     await user.click(button("Zapisz listę"));
     expect(changes()).toEqual([{ kind: "lessons", lessons: ["A", "B"] }]);
-    expect(toastText()).toBe("Zapisano listę: 2 lekcje · kurs ukończony");
     expect(inSheet().queryByRole("textbox")).toBeNull();
   });
 
@@ -243,7 +243,6 @@ describe("study blocks", () => {
     await waitFor(() => expect(button("poniedziałek")).toHaveAttribute("aria-pressed", "true"));
     await user.click(button("Zapisz termin"));
     expect(changes()).toEqual([{ kind: "plan", plan: { days: [1, 3], startMin: 1140, durationMin: 45 } }]);
-    expect(toastText()).toBe("Bloki nauki: pn i śr, 19:00, od startu kursu");
     expect(inSheet().getByText("pn i śr, 19:00 · 45 min · od startu kursu")).toBeInTheDocument();
   });
 
@@ -258,7 +257,6 @@ describe("study blocks", () => {
 
     await user.click(button("Usuń bloki"));
     expect(changes()).toEqual([{ kind: "plan", plan: null }]);
-    expect(toastText()).toBe("Usunięto przyszłe bloki kursu „Jr Penetration Tester”");
     expect(button("Zaplanuj")).toBeInTheDocument();
   });
 });
@@ -283,24 +281,17 @@ describe("terms", () => {
     await user.click(days.getByRole("button", { name: /18 listopada/ }));
     await user.click(button("Dodaj termin"));
     expect(actions.saveTerm).toHaveBeenCalledExactlyOnceWith({ id: null, courseId: "jpt", name: "Egzamin", date: "2026-11-18", startMin: 570 }, expect.any(String));
-    expect(toastText()).toBe("Dodano termin „Egzamin” · 18.11, 09:30");
     expect(button("Edytuj termin: Egzamin")).toBeInTheDocument();
-    await undo();
-    expect(actions.deleteTerm).toHaveBeenCalledExactlyOnceWith(actions.saveTerm.mock.calls[0][1]);
-    expect(inSheet().queryByText(/Egzamin · /)).toBeNull();
   });
 
-  it("a past term: changing the name without the date passes, \"Cofnij\" returns the previous one", async () => {
-    actions.saveTerm.mockResolvedValue({ ok: true, id: "old", before: PAST });
+  it("a past term: changing the name without the date passes", async () => {
+    actions.saveTerm.mockResolvedValue({ ok: true, id: "old" });
     const user = open("k", makeCourse({ terms: [PAST] }));
     expect(inSheet().getByText("po terminie")).toBeInTheDocument();
     await user.click(button("Edytuj termin: Kolokwium"));
     await user.type(field("Nazwa"), " 1{Enter}");
     expect(actions.saveTerm).toHaveBeenCalledExactlyOnceWith({ id: "old", courseId: "k", name: "Kolokwium 1", date: "2026-11-05", startMin: 600 });
     expect(button("Edytuj termin: Kolokwium 1")).toBeInTheDocument();
-    await undo();
-    expect(actions.undoTerm).toHaveBeenCalledExactlyOnceWith(PAST);
-    expect(button("Edytuj termin: Kolokwium")).toBeInTheDocument();
   });
 
   it("a new term shows before the server answers; a failed one disappears and \"Ponów\" sends the same id", async () => {
@@ -343,19 +334,18 @@ describe("terms", () => {
     await act(async () => resolve({ ok: true }));
     expect(actions.setTermDone.mock.calls).toEqual([["m7", true], ["m7", false]]);
     expect(m7()).not.toBeChecked();
-    expect(toast.mock.calls.map((x) => x[0])).toEqual(["Odhaczono „Test modułu 7”", "Cofnięto „Test modułu 7”"]);
   });
 
-  it("a deleted term disappears, a failed deletion returns it, and \"Cofnij\" restores it", async () => {
+  it("deleting a term asks; a failed deletion returns it", async () => {
     actions.deleteTerm.mockResolvedValueOnce({ ok: false, message: "Brak sieci" });
     const user = open("net");
     await user.click(button("Usuń termin: Test modułu 8"));
+    expect(actions.deleteTerm).not.toHaveBeenCalled();
+    await answer(user, "Usuń termin");
     expect(toast.error).toHaveBeenCalledWith("Brak sieci", expect.anything());
     await user.click(button("Usuń termin: Test modułu 8"));
+    await answer(user, "Usuń termin");
     expect(inSheet().queryByText("Test modułu 8")).toBeNull();
-    await undo();
-    expect(actions.restoreTerm).toHaveBeenCalledExactlyOnceWith("m8");
-    expect(inSheet().getByText("Test modułu 8")).toBeInTheDocument();
   });
 
   it("the dialog from the \"Terminy\" card: the course from \"Kontynuuj naukę\", another unfinished one can be picked", async () => {
@@ -377,17 +367,16 @@ describe("terms", () => {
   });
 });
 
-it("\"Usuń kurs\" closes the sheet, and \"Cofnij\" returns the course", async () => {
+it("\"Usuń kurs\" asks, and the answer closes the sheet and deletes the course", async () => {
   const user = open();
   await user.click(button("Usuń kurs"));
+  expect(screen.getByRole("alertdialog", { name: `Usunąć kurs „${JPT.title}”?` })).toBeInTheDocument();
+  expect(changes()).toEqual([]);
+  await answer(user, "Usuń kurs");
+  expect(changes()).toEqual([{ kind: "delete" }]);
   expect(panel()).toBeNull();
   expect(router.replace).toHaveBeenCalledWith("/nauka/kursy", { scroll: false });
   expect(screen.queryByRole("button", { name: `Otwórz kurs: ${JPT.title}` })).toBeNull();
-  expect(toastText()).toBe("Usunięto kurs „Jr Penetration Tester” i przyszłe bloki");
-  await undo();
-  expect(actions.undoCourse).toHaveBeenCalledExactlyOnceWith(UNDO);
-  expect(screen.getByRole("button", { name: `Otwórz kurs: ${JPT.title}` })).toBeInTheDocument();
-  expect(panel()).toBeNull();
 });
 
 it("\"Edytuj\" opens the course dialog over the sheet, and closing it leaves the sheet", async () => {

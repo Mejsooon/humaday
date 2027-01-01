@@ -37,22 +37,6 @@ export const finishInputSchema = z.object({
   note: z.string().max(5000, "Notatka może mieć maksymalnie 5000 znaków."),
 });
 
-// "Cofnij" comes back from the browser: all fields of the book from before the change
-export const bookUndoSchema = z.object({
-  id: idSchema,
-  // Untrimmed: "Cofnij" returns the title to the letter
-  title: z.string().min(1, SAVE_ERROR),
-  author: z.string(),
-  status: z.enum(["now", "want", "read", "drop"]),
-  pages: z.number().int().min(1).max(100_000).nullable(),
-  page: z.number().int().min(0),
-  pct: z.number().int().min(0).max(100).nullable(),
-  genreId: idSchema.nullable(),
-  rating: z.number().int().min(0).max(5),
-  finishedOn: isoDateSchema.nullable(),
-  note: z.string().max(5000),
-});
-
 export const bookGoalSchema = z.number().int("Cel to liczba całkowita.").min(1, "Cel od 1 do 60 książek.").max(60, "Cel od 1 do 60 książek.");
 
 // The same list as in the database
@@ -65,7 +49,6 @@ export const genreInputSchema = z.object({
   name: z.string().trim().min(1, "Podaj nazwę gatunku.").max(40, "Nazwa może mieć maksymalnie 40 znaków."),
   color: z.enum(GENRE_COLORS, { error: "Wybierz kolor z listy." }),
 });
-
 
 const integer = (min: number, max: number, error: string) => z.number(error).int(error).min(min, error).max(max, error);
 

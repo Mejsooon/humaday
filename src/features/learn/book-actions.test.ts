@@ -19,10 +19,8 @@ import {
   finishBook,
   patchBook,
   restoreBook,
-  restoreGenre,
   saveGenre,
   setBookGoal,
-  undoBook,
   updateBook,
   type BookInput,
 } from "./book-actions";
@@ -121,14 +119,6 @@ describe("books: adding", () => {
 });
 
 describe("books: editing", () => {
-  it("returns the previous state for \"Cofnij\"", async () => {
-    expect(await updateBook(BOOK, { ...newBook, page: 200 })).toEqual({
-      ok: true,
-      undo: { id: BOOK, title: "Dune", author: "Frank Herbert", status: "now", pages: 600, page: 120, pct: null, genreId: GENRE, rating: 0, finishedOn: null, note: "" },
-    });
-    expect(updatedFields()).toEqual(expect.objectContaining({ page: 200, author: "Autor nieznany" }));
-  });
-
   it("an imported book without an author stays so on every change until someone fills it in", async () => {
     tables.learn_books = fakeTable({ single: { ...stored, author: "" } });
     await patchBook(BOOK, { page: 130 });
@@ -225,12 +215,6 @@ describe("books: zero changed rows and imported data", () => {
     expect((await addBook({ ...newBook, pages: null, page: 5 })).ok).toBe(false);
     expect((await updateBook(BOOK, { ...newBook, pages: null, page: 5 })).ok).toBe(false);
   });
-
-  it("\"Cofnij\" returns the title untrimmed", async () => {
-    tables.learn_books = fakeTable({ single: { id: BOOK } });
-    await undoBook({ id: BOOK, title: " Dune ", author: "", status: "now", pages: 600, page: 1, pct: null, genreId: null, rating: 0, finishedOn: null, note: "" });
-    expect(tables.learn_books.update).toHaveBeenCalledWith(expect.objectContaining({ title: " Dune " }));
-  });
 });
 
 describe("books: quick changes", () => {
@@ -253,21 +237,13 @@ describe("books: quick changes", () => {
 });
 
 describe("books: finishing and undoing", () => {
-  it("finishing sets the page, and \"Cofnij\" returns the page, percentage, rating, date and note", async () => {
+  it("finishing sets the page, rating, date and note", async () => {
     const before = { ...stored, rating: 2, finished_on: "2026-01-05", note: "Stara", progress_pct: null };
     tables.learn_books = fakeTable({ single: before });
     const r = await finishBook(BOOK, { rating: 5, finishedOn: "2026-12-10", note: "Nowa" });
     expect(r.ok).toBe(true);
     expect(updatedFields()).toEqual(expect.objectContaining({ status: "read", page: 600, rating: 5, finished_on: "2026-12-10", note: "Nowa" }));
-    expect(r.ok && r.undo).toEqual({ id: BOOK, title: "Dune", author: "Frank Herbert", status: "now", pages: 600, page: 120, pct: null, genreId: GENRE, rating: 2, finishedOn: "2026-01-05", note: "Stara" });
 
-    tables.learn_books = fakeTable({ single: { id: BOOK } });
-    expect((await undoBook(r.ok ? r.undo! : (null as never))).ok).toBe(true);
-    expect(tables.learn_books.update).toHaveBeenCalledWith({
-      title: "Dune", author: "Frank Herbert", status: "now", pages: 600, page: 120, progress_pct: null, genre_id: GENRE, rating: 2, finished_on: "2026-01-05", note: "Stara",
-    });
-    expect(tables.learn_books.eq).toHaveBeenCalledWith("user_id", "u1");
-    expect(tables.learn_books.is).toHaveBeenCalledWith("deleted_at", null);
   });
 
   it("a bad date or rating when finishing saves nothing", async () => {
@@ -275,13 +251,6 @@ describe("books: finishing and undoing", () => {
       expect((await finishBook(BOOK, { ...i })).ok).toBe(false);
     }
     expect(tables.learn_books.update).not.toHaveBeenCalled();
-  });
-
-  it("\"Cofnij\" of a missing book or with bad data returns an error", async () => {
-    const u = { id: BOOK, title: "Dune", author: "", status: "now" as const, pages: 600, page: 1, pct: null, genreId: null, rating: 0, finishedOn: null, note: "" };
-    tables.learn_books = fakeTable({ single: null });
-    expect((await undoBook(u)).ok).toBe(false);
-    expect(await undoBook({ ...u, status: "x" as never })).toEqual({ ok: false, message: ERROR });
   });
 });
 
@@ -307,12 +276,10 @@ describe("books: trash and goal", () => {
     tables.learn_genres = fakeTable({ single: null });
     expect((await deleteGenre(GENRE)).ok).toBe(false);
     expect(tables.learn_genres.is).toHaveBeenCalledWith("deleted_at", null);
-    expect((await restoreGenre(GENRE)).ok).toBe(false);
-    expect(tables.learn_genres.not).toHaveBeenCalledWith("deleted_at", "is", null);
   });
 
   it("a repeated delete or restore whose first answer was lost is not an error, a failed check is a save error", async () => {
-    for (const [table, remove, restore] of [["learn_books", deleteBook, restoreBook], ["learn_genres", deleteGenre, restoreGenre]] as const) {
+    for (const [table, remove, restore] of [["learn_books", deleteBook, restoreBook], ["learn_genres", deleteGenre, null]] as const) {
       const answers = (...rows: object[]) => {
         tables[table] = fakeTable();
         for (const row of rows) tables[table].maybeSingle.mockResolvedValueOnce({ data: null, error: null, ...row });
@@ -320,7 +287,7 @@ describe("books: trash and goal", () => {
       answers({}, { data: { id: BOOK, deleted_at: "2026-12-13T12:00:00Z" } });
       expect(await remove(BOOK)).toEqual({ ok: true });
       answers({}, { data: { id: BOOK, deleted_at: null } });
-      expect(await restore(BOOK)).toEqual({ ok: true });
+      if (restore) expect(await restore(BOOK)).toEqual({ ok: true });
       answers({}, { error: { code: "XX000" } });
       expect(await remove(BOOK)).toEqual({ ok: false, message: ERROR });
     }
@@ -357,9 +324,9 @@ describe("genres", () => {
     expect(tables.learn_genres.insert).not.toHaveBeenCalled();
   });
 
-  it("a change returns the previous state", async () => {
+  it("a change saves the name and the color", async () => {
     expect(await saveGenre({ id: GENRE, name: "Sci-fi", color: "#6b9a78" })).toEqual({
-      ok: true, id: GENRE, before: { id: GENRE, name: "Fantastyka", color: "#2f5239" },
+      ok: true, id: GENRE,
     });
     expect(tables.learn_genres.update).toHaveBeenCalledWith({ name: "Sci-fi", color: "#6b9a78" });
   });
@@ -393,22 +360,16 @@ describe("genres", () => {
     expect(tables.learn_genres.insert).not.toHaveBeenCalled();
   });
 
-  it("deleting is soft, and restoring a taken name gives a message", async () => {
+  it("deleting is soft", async () => {
     expect((await deleteGenre(GENRE)).ok).toBe(true);
     expect(tables.learn_genres.update).toHaveBeenLastCalledWith({ deleted_at: expect.any(String) });
     expect(tables.learn_books.update).not.toHaveBeenCalled();
-    expect((await restoreGenre(GENRE)).ok).toBe(true);
-    expect(tables.learn_genres.update).toHaveBeenLastCalledWith({ deleted_at: null });
-    tables.learn_genres = fakeTable({ single: { id: GENRE }, error: { code: "23505" } });
-    expect(await restoreGenre(GENRE)).toEqual({ ok: false, message: "Taki gatunek już jest." });
   });
 
   it("someone else's genre is neither deleted nor changed", async () => {
     tables.learn_genres = fakeTable({ single: null });
     // Deleting itself filters by user_id, so someone else's row stays and the action reports it as missing
     expect((await deleteGenre(GENRE)).ok).toBe(false);
-    tables.learn_genres.update.mockClear();
     expect((await saveGenre({ id: GENRE, name: "X", color: "#6b9a78" })).ok).toBe(false);
-    expect(tables.learn_genres.update).not.toHaveBeenCalled();
   });
 });

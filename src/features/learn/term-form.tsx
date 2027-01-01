@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 
-import type { IsoDate } from "@/components/controls/calendar-math";
+import { toast } from "sonner";
+
+import { formatDatePl, type IsoDate } from "@/components/controls/calendar-math";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -177,7 +179,8 @@ export function TermDialog({
         value={null}
         data={data}
         onSave={(t) => {
-          saveTermFields(data.clock, selected, null, t);
+          // The terms of a course are in its sheet, not on this screen
+          saveTermFields(selected, null, t, () => toast(`Dodano termin „${t.name}” · ${formatDatePl(t.date).slice(0, 5)}`));
           onClose();
         }}
       />

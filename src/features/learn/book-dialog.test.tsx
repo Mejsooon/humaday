@@ -6,8 +6,8 @@ const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: {
-    addBook: vi.fn(), updateBook: vi.fn(), patchBook: vi.fn(), finishBook: vi.fn(), undoBook: vi.fn(), deleteBook: vi.fn(),
-    restoreBook: vi.fn(), setBookGoal: vi.fn(), saveGenre: vi.fn(), deleteGenre: vi.fn(), restoreGenre: vi.fn(),
+    addBook: vi.fn(), updateBook: vi.fn(), patchBook: vi.fn(), finishBook: vi.fn(), deleteBook: vi.fn(),
+    restoreBook: vi.fn(), setBookGoal: vi.fn(), saveGenre: vi.fn(), deleteGenre: vi.fn(),
   },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -35,24 +35,18 @@ beforeEach(() => {
 const onClose = vi.fn();
 const field = (name: string | RegExp) => screen.getByRole("textbox", { name });
 const button = (name: string) => screen.getByRole("button", { name });
-const clickUndo = () => act(async () => toast.mock.calls.at(-1)![1].action.onClick());
 
 describe("\"Skończone!\"", () => {
-  it("\"Skończyłem\" saves the rating and today's date, and \"Cofnij\" returns the page and the status", async () => {
+  it("\"Skończyłem\" saves the rating and today's date", async () => {
     const user = userEvent.setup();
-    const undo = { id: "b1", title: "Atomic Habits", status: "now", pages: 320, page: 142 };
-    actions.finishBook.mockResolvedValue({ ok: true, undo });
+    actions.finishBook.mockResolvedValue({ ok: true });
     render(<BooksView data={learnData()} />);
     await user.click(within(within(screen.getByRole("region", { name: /Czytam teraz/ })).getByRole("article", { name: "Atomic Habits" })).getByRole("button", { name: "Skończyłem" }));
     await user.click(screen.getByRole("dialog").querySelector('[aria-label="4 z 5"]')!);
     await user.click(button("Zapisz jako przeczytaną"));
     expect(actions.finishBook).toHaveBeenCalledExactlyOnceWith("b1", { rating: 4, finishedOn: "2026-11-17", note: "" });
-    expect(toast).toHaveBeenCalledWith("Przeczytana: „Atomic Habits” · wyzwanie 7 z 12", expect.anything());
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    await clickUndo();
-    expect(actions.undoBook).toHaveBeenCalledExactlyOnceWith(undo);
-    expect(within(screen.getByRole("region", { name: /Czytam teraz/ })).getByRole("article", { name: "Atomic Habits" })).toBeInTheDocument();
   });
 
   it("does not clear the rating and the note from the first reading", async () => {
@@ -195,34 +189,28 @@ describe("genres", () => {
     expect(button("+ Nowy")).toHaveFocus();
   });
 
-  it("a deleted genre: the book has no genre, \"Cofnij\" returns it", async () => {
+  it("deleting a genre that has books asks first, then the book has no genre", async () => {
     const user = userEvent.setup();
     render(<BooksView data={learnData()} />);
     await user.click(screen.getByRole("button", { name: /^Gatunki/ }));
     await user.click(within(screen.getByRole("dialog", { name: "Gatunki" })).getByRole("button", { name: /Edytuj|Zarządzaj/ }));
-    await user.dblClick(button("Usuń gatunek: Historia"));
+    await user.click(button("Usuń gatunek: Historia"));
+    expect(screen.getByRole("alertdialog", { name: "Usunąć gatunek „Historia”?" })).toHaveTextContent("1 książka zostanie bez gatunku");
+    expect(actions.deleteGenre).not.toHaveBeenCalled();
+    await user.click(button("Usuń gatunek"));
     expect(actions.deleteGenre).toHaveBeenCalledExactlyOnceWith("Historia");
-    expect(toast).toHaveBeenCalledExactlyOnceWith("Usunięto gatunek „Historia” · 1 książka bez gatunku", expect.anything());
-
     expect(screen.queryByRole("button", { name: "Usuń gatunek: Historia" })).toBeNull();
-
-    await clickUndo();
-    expect(actions.restoreGenre).toHaveBeenCalledExactlyOnceWith("Historia");
-    expect(button("Usuń gatunek: Historia")).toBeInTheDocument();
   });
 
-  it("renaming in a row, \"Cofnij\" saves the previous name", async () => {
+  it("renaming in a row", async () => {
     const user = userEvent.setup();
-    const before = { id: "Historia", name: "Historia", color: "#a8a29e" };
-    actions.saveGenre.mockResolvedValue({ ok: true, id: "Historia", before });
+    actions.saveGenre.mockResolvedValue({ ok: true, id: "Historia" });
     render(<GenresDialog data={learnData()} onClose={onClose} />);
     await user.click(button("Edytuj gatunek: Historia"));
     await user.clear(field("Nazwa gatunku"));
     await user.type(field("Nazwa gatunku"), "Historia świata{Enter}");
     expect(actions.saveGenre).toHaveBeenLastCalledWith({ id: "Historia", name: "Historia świata", color: "#a8a29e" });
     expect(screen.queryByRole("textbox", { name: "Nazwa gatunku" })).toBeNull();
-    await clickUndo();
-    expect(actions.saveGenre).toHaveBeenLastCalledWith(before);
   });
 
   it("\"Uzupełnij\" saves at once, a filled book stays on the list, an error reverts the choice", async () => {

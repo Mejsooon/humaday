@@ -104,15 +104,7 @@ export const removeGenre = (id: string): Change => (d) => ({
   genres: d.genres.filter((g) => g.id !== id),
   books: d.books.map((b) => (b.genreId === id ? { ...b, genreId: null } : b)),
 });
-// `bookIds`: a restored genre returns to its books, unless they have another one by now
-export const putGenre = (genre: Genre, index: number, bookIds: string[] = []): Change => (d) =>
-  d.genres.some((g) => g.id === genre.id)
-    ? d
-    : {
-        ...d,
-        genres: d.genres.toSpliced(index, 0, genre),
-        books: d.books.map((b) => (b.genreId === null && bookIds.includes(b.id) ? { ...b, genreId: genre.id } : b)),
-      };
+export const putGenre = (genre: Genre): Change => (d) => (d.genres.some((g) => g.id === genre.id) ? d : { ...d, genres: [...d.genres, genre] });
 
 const changeTerms = (courseId: string, change: (terms: Term[]) => Term[]): Change => (d) => ({
   ...d,

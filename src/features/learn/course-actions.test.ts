@@ -27,12 +27,10 @@ import {
   dropLessonTime,
   loadStudyBusy,
   restoreCourse,
-  restoreTerm,
   saveTerm,
   setLearnGoal,
   setTermDone,
   undoCourse,
-  undoTerm,
   type CourseInput,
 } from "./course-actions";
 import type { CourseChange } from "./course-model";
@@ -454,26 +452,20 @@ describe("terms", () => {
     expect(await deleteTerm(TERM)).toEqual({ ok: true });
   });
 
-  it("editing keeps a past date and returns the previous state; \"Cofnij\" accepts a past date", async () => {
+  it("editing keeps a past date", async () => {
     tables.learn_terms = fakeTable({ single: term({ date: "2026-11-10" }) });
-    const before = { id: TERM, courseId: COURSE, name: "Egzamin", date: "2026-11-10", startMin: 600, done: false };
-    expect(await saveTerm({ ...data, id: TERM, date: "2026-11-10" })).toEqual({ ok: true, id: TERM, before });
+    expect(await saveTerm({ ...data, id: TERM, date: "2026-11-10" })).toEqual({ ok: true, id: TERM });
     expect((await saveTerm({ ...data, id: TERM, date: "2026-11-11" })).ok).toBe(false);
     expect(tables.learn_terms.update).toHaveBeenCalledExactlyOnceWith({ name: "Egzamin", date: "2026-11-10", start_min: null });
-    expect(await undoTerm(before)).toEqual({ ok: true });
-    expect(tables.learn_terms.update).toHaveBeenLastCalledWith({ name: "Egzamin", date: "2026-11-10", start_min: 600 });
   });
 
-  it("checking off, deleting and restoring; a missing term is an error", async () => {
+  it("checking off and deleting; a missing term is an error", async () => {
     await setTermDone(TERM, true);
     await setTermDone(TERM, false);
     await deleteTerm(TERM);
     expect(tables.learn_terms.is.mock.calls).toEqual([["deleted_at", null], ["deleted_at", null], ["deleted_at", null]]);
-    await restoreTerm(TERM);
-    expect(tables.learn_terms.is).toHaveBeenCalledTimes(3);
-    expect(tables.learn_terms.not).toHaveBeenCalledExactlyOnceWith("deleted_at", "is", null);
     const now = "2026-11-17T12:00:00.000Z";
-    expect(tables.learn_terms.update.mock.calls.map((c: unknown[]) => c[0])).toEqual([{ done_at: now }, { done_at: null }, { deleted_at: now }, { deleted_at: null }]);
+    expect(tables.learn_terms.update.mock.calls.map((c: unknown[]) => c[0])).toEqual([{ done_at: now }, { done_at: null }, { deleted_at: now }]);
     tables.learn_terms = fakeTable({ single: null });
     expect((await deleteTerm(TERM)).ok).toBe(false);
   });

@@ -6,8 +6,8 @@ const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: {
-    addBook: vi.fn(), updateBook: vi.fn(), patchBook: vi.fn(), finishBook: vi.fn(), undoBook: vi.fn(), deleteBook: vi.fn(),
-    restoreBook: vi.fn(), setBookGoal: vi.fn(), saveGenre: vi.fn(), deleteGenre: vi.fn(), restoreGenre: vi.fn(),
+    addBook: vi.fn(), updateBook: vi.fn(), patchBook: vi.fn(), finishBook: vi.fn(), deleteBook: vi.fn(),
+    restoreBook: vi.fn(), setBookGoal: vi.fn(), saveGenre: vi.fn(), deleteGenre: vi.fn(),
   },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -16,10 +16,8 @@ vi.mock("./book-actions", () => actions);
 
 import { clearSaves } from "@/lib/saves";
 import { BooksView } from "./books-view";
-import type { Book } from "./model";
-import { makeBook, BOOKS, learnData } from "./test-data";
+import { makeBook, learnData } from "./test-data";
 
-const undoOf = (b: Book) => Object.fromEntries(Object.entries(b).filter(([k]) => k !== "createdAt"));
 
 beforeEach(() => {
   clearSaves();
@@ -29,7 +27,6 @@ beforeEach(() => {
 
 const library = () => within(screen.getByRole("region", { name: /Biblioteka/ }));
 const titles = () => library().queryAllByRole("row").slice(1).map((r) => r.querySelector("[data-title]")?.textContent);
-const clickUndo = () => act(async () => toast.mock.calls.at(-1)![1].action.onClick());
 async function menu(user: ReturnType<typeof userEvent.setup>, title: string, item: string) {
   await user.click(library().getByRole("button", { name: `Akcje: ${title}` }));
   return screen.findByRole("menuitem", { name: item });
@@ -86,14 +83,11 @@ describe("list", () => {
     expect(actions.addBook.mock.calls[1]).toEqual(actions.addBook.mock.calls[0]);
     expect(library().getByRole("button", { name: "Akcje: Dune" })).toBeInTheDocument();
 
-    await clickUndo();
-    expect(actions.deleteBook).toHaveBeenCalledExactlyOnceWith(actions.addBook.mock.calls[0][1]);
-    expect(library().queryByRole("button", { name: "Akcje: Dune" })).toBeNull();
   });
 });
 
 describe("book menu", () => {
-  it("a double click on \"Usuń\" deletes once, \"Cofnij\" restores", async () => {
+  it("a double click on \"Usuń\" deletes once, without a question", async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     let resolve!: (result: { ok: boolean }) => void;
     actions.deleteBook.mockReturnValue(new Promise((r) => (resolve = r)));
@@ -105,23 +99,14 @@ describe("book menu", () => {
     });
     await act(async () => resolve({ ok: true }));
     expect(actions.deleteBook).toHaveBeenCalledExactlyOnceWith("b11");
-    expect(toast).toHaveBeenCalledTimes(1);
-
-    await clickUndo();
-    expect(actions.restoreBook).toHaveBeenCalledExactlyOnceWith("b11");
-    expect(library().getByRole("button", { name: "Akcje: Clean Code" })).toBeInTheDocument();
   });
 
-  it("\"Przenieś do\" changes the status, and \"Cofnij\" writes back the book from before the change", async () => {
+  it("\"Przenieś do\" changes the status", async () => {
     const user = userEvent.setup();
-    const undo = undoOf(BOOKS[0]);
-    actions.patchBook.mockResolvedValue({ ok: true, undo });
+    actions.patchBook.mockResolvedValue({ ok: true });
     render(<BooksView data={learnData()} />);
     await user.click(await menu(user, "Atomic Habits", "Do przeczytania"));
     expect(actions.patchBook).toHaveBeenCalledExactlyOnceWith("b1", { status: "want" });
-    expect(toast).toHaveBeenCalledWith("„Atomic Habits” → Do przeczytania", expect.anything());
-    await clickUndo();
-    expect(actions.undoBook).toHaveBeenCalledExactlyOnceWith(undo);
   });
 
   it("\"Przeczytane\" opens \"Skończone!\" instead of saving", async () => {
@@ -138,30 +123,23 @@ describe("rating on the shelf", () => {
 
   it("a click saves and shows the rating at once", async () => {
     const user = userEvent.setup();
-    const undo = undoOf(BOOKS[6]);
-    actions.patchBook.mockResolvedValue({ ok: true, undo });
+    actions.patchBook.mockResolvedValue({ ok: true });
     render(<BooksView data={learnData()} />);
     await user.click(rating(5));
     expect(rating(5)).toBeChecked();
     expect(actions.patchBook).toHaveBeenCalledExactlyOnceWith("b7", { rating: 5 });
-    await clickUndo();
-    expect(actions.undoBook).toHaveBeenCalledExactlyOnceWith(undo);
   });
 
-  it("quick arrow keys: the last one is saved, one \"Cofnij\" returns to before the first", async () => {
+  it("quick arrow keys: the last one is saved", async () => {
     const user = userEvent.setup();
-    const undo = undoOf(BOOKS[6]);
     let resolve!: (result: object) => void;
-    actions.patchBook.mockReturnValueOnce(new Promise((r) => (resolve = r))).mockResolvedValue({ ok: true, undo: { ...undo, rating: 4 } });
+    actions.patchBook.mockReturnValueOnce(new Promise((r) => (resolve = r))).mockResolvedValue({ ok: true });
     render(<BooksView data={learnData()} />);
     act(() => rating(3).focus());
     await user.keyboard("{ArrowRight}");
     await user.keyboard("{ArrowRight}");
     expect(rating(5)).toBeChecked();
-    await act(async () => resolve({ ok: true, undo }));
+    await act(async () => resolve({ ok: true }));
     await waitFor(() => expect(actions.patchBook.mock.calls).toEqual([["b7", { rating: 4 }], ["b7", { rating: 5 }]]));
-    expect(toast).toHaveBeenCalledExactlyOnceWith("„The Pragmatic Programmer”: 5 z 5", expect.anything());
-    await clickUndo();
-    expect(actions.undoBook).toHaveBeenCalledExactlyOnceWith(undo);
   });
 });
