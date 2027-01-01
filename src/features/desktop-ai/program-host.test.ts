@@ -53,7 +53,10 @@ describe("the files of a question", () => {
     const program = host();
     expect(await end(program, { kind: "new", text, files }, failed)).toMatchObject({ text, files });
     expect(await end(program, { kind: "again", conversationId: "c1" }, { ok: true, text: "Plan." })).toMatchObject({ text, files });
-    expect(await end(program, { kind: "again", conversationId: "c1" }, failed)).not.toHaveProperty("files");
+    // Answered, so they are gone, and without them it is not asked
+    await eventsOf(await program.ask({ kind: "again", conversationId: "c1" }));
+    expect(ask).not.toHaveBeenCalled();
+    expect(saveAnswer).toHaveBeenLastCalledWith(expect.objectContaining({ status: "error", text: "" }));
     expect(openQuestion.mock.calls.map(([body]) => body)).toEqual([{ kind: "new", ai: "claude", text }, { kind: "again", conversationId: "c1" }, { kind: "again", conversationId: "c1" }]);
     expect(JSON.stringify([openQuestion.mock.calls, saveAnswer.mock.calls])).not.toContain("tajna");
   });

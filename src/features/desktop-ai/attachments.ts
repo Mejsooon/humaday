@@ -30,16 +30,20 @@ export function splitNames(saved: string): { text: string; names: string[] } {
 
 const KINDS: Record<string, string> = { pdf: "PDF", docx: "Word", xlsx: "Excel", png: "Zdjęcie", jpg: "Zdjęcie", jpeg: "Zdjęcie", webp: "Zdjęcie", gif: "Zdjęcie" };
 // For a saved question, where only the name is known
-export const kindOfName = (name: string) => KINDS[name.split(".").at(-1)!.toLowerCase()] ?? "Tekst";
+export function kindOfName(name: string): string {
+  const ending = name.split(".").at(-1)!.toLowerCase();
+  return Object.hasOwn(KINDS, ending) ? KINDS[ending] : "Tekst";
+}
 
 const charsOf = ({ file }: Attachment) => (file?.type === "text/plain" ? file.data.length : 0);
+export const isFull = (files: Attachment[]) => files.filter(({ file }) => file).length >= MAX_FILES;
 export const sumChars = (files: Attachment[]) => files.reduce((sum, file) => sum + charsOf(file), 0);
 
 // Why one more file cannot go with these, null when it can
 export function limitProblem(files: Attachment[], size: number, chars = 0): string | null {
   const sent = files.filter(({ file }) => file);
   if (size > MAX_FILE_BYTES) return "Ten plik ma ponad 10 MB.";
-  if (sent.length >= MAX_FILES) return "Do jednego pytania dodasz najwyżej 10 plików.";
+  if (isFull(files)) return "Do jednego pytania dodasz najwyżej 10 plików.";
   if (sent.reduce((sum, file) => sum + file.size, size) > MAX_ALL_BYTES) return "Razem z tym plikiem jest ponad 20 MB.";
   return sumChars(sent) + chars > MAX_TEXT_CHARS ? "Razem z tym plikiem jest za dużo tekstu." : null;
 }

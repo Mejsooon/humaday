@@ -115,9 +115,11 @@ describe("limits", () => {
   it("rejects what is over them, and the others stay", async () => {
     const big = await readFiles([pdf(10 * MB + 1), pdf(3 * MB), pdf()], [ready(10 * MB), ready(7 * MB)]);
     expect(big.map(({ note }) => note)).toEqual(["Ten plik ma ponad 10 MB.", "PDF · 3 MB", "Razem z tym plikiem jest ponad 20 MB."]);
-    const many = await readFiles(Array.from({ length: 11 }, () => pdf()), []);
-    expect(many.map(({ file }) => Boolean(file))).toEqual([...Array(10).fill(true), false]);
-    expect(many[10].note).toBe("Do jednego pytania dodasz najwyżej 10 plików.");
+    for (const [count, name] of [[11, "a.pdf"], [50, "Pozostałe pliki: 40"]] as const) {
+      const many = await readFiles(Array.from({ length: count }, () => pdf()), []);
+      expect(many.map(({ file }) => Boolean(file))).toEqual([...Array(10).fill(true), false]);
+      expect(many[10]).toMatchObject({ name, note: "Do jednego pytania dodasz najwyżej 10 plików." });
+    }
   });
 
   it("cuts a long text and says so to the person and to the AI", async () => {
@@ -142,15 +144,39 @@ describe("Word", () => {
     expect(sent).toEqual({ name: "a.docx", type: "text/plain", data: "Zażółć & ęę <b>\na\tb\n\nTermin\t20.11\t\nramka\nprzypis\n" });
   });
 
+  it("keeps empty cells in their columns, and a table in a cell in that cell", async () => {
+    const row = (...cells: string[]) => `<w:tr>${cells.map((cell) => `<w:tc>${cell}</w:tc>`).join("")}</w:tr>`;
+    const inner = `${p("x")}<w:tbl>${row(p("1"), p(""))}${row(p("2"), p("3"))}</w:tbl>${p("")}`;
+    const body = `<w:tbl>${row(p("Mat"), p(""), p("10:00"))}${row(p(""), p("Fiz"), p("a") + p("b"))}${row(inner, p("y"))}</w:tbl>${p("koniec")}`;
+    expect((await one(file(docx(body)))).file!.data).toBe("Mat\t\t10:00\t\n\tFiz\ta b\t\nx 1 2 3\ty\t\nkoniec\n");
+  });
+
+  it("leaves out tab stops and what was moved away", async () => {
+    const body = `<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="720"/></w:tabs><w:rPr><w:moveFrom w:id="1"/></w:rPr></w:pPr><w:moveFrom w:id="2"><w:r><w:t>stąd</w:t></w:r></w:moveFrom><w:r><w:t>a</w:t><w:tab/><w:t>b</w:t></w:r></w:p>`;
+    expect((await one(file(docx(body)))).file!.data).toBe("a\tb\n");
+  });
+
+  it.each([
+    ["empty cells", `<w:tbl>${"<w:tr><w:tc></w:tc></w:tr>".repeat(100_000)}</w:tbl>`],
+    ["cells in cells", "<w:tc>".repeat(300_000) + p("a") + "</w:tc>".repeat(300_000)],
+    ["broken tags", "<".repeat(1_400_000)],
+    ["open quotes", '<a b="'.repeat(1_000_000)],
+  ])("is not held up by %s", async (_, body) => {
+    const started = performance.now();
+    await one(file(docx(body)));
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+
   it("follows no entity of the file", async () => {
-    const xml = `<!DOCTYPE x [<!ENTITY a SYSTEM "file:///C:/Windows/win.ini">]><w:document>${p("&a;")}</w:document>`;
-    expect((await one(file(zip({ "word/document.xml": xml })))).file!.data).toBe("&a;\n");
+    const xml = `<!DOCTYPE x [<!ENTITY a SYSTEM "file:///C:/Windows/win.ini">]><w:document>${p("&a;&constructor;")}</w:document>`;
+    expect((await one(file(zip({ "word/document.xml": xml })))).file!.data).toBe("&a;&constructor;\n");
   });
 
   it("stops unpacking a bomb, and refuses an encrypted one", async () => {
     const bomb = zip({ "word/document.xml": Buffer.alloc(60 * MB, " ") });
     expect(bomb.length).toBeLessThan(MB);
     expect((await one(file(bomb))).note).toBe("Ten plik jest za duży po rozpakowaniu.");
+    expect((await one(file(docx("<a>".repeat(1_500_001))))).note).toBe("Ten plik jest za duży po rozpakowaniu.");
     expect((await one(file(zip({ "word/document.xml": p("a") }, { flags: 1 })))).note).toBe(UNKNOWN);
   });
 });
@@ -168,4 +194,29 @@ it("Excel gives every sheet with its values, and dates as dates", async () => {
     "xl/worksheets/sheet1.xml": sheet,
   });
   expect((await one(file(content, "a.xlsx"))).file).toEqual({ name: "a.xlsx", type: "text/plain", data: "Arkusz: Plan & terminy\nTermin\t\tIle osób\n2026-01-01\t2026-01-01 12:00\t2.5\tTAK\ttu & tam\t7\n\n" });
+});
+
+describe("cells of Excel", () => {
+  const read = async (rows: string, formats = "") => {
+    const content = zip({
+      "xl/workbook.xml": `<workbook><sheets><sheet name='A > B' r:id='rId1'/></sheets></workbook>`,
+      "xl/_rels/workbook.xml.rels": `<Relationships><Relationship Id='rId1' Target='worksheets/sheet1.xml'/></Relationships>`,
+      "xl/styles.xml": `<styleSheet><numFmts><numFmt numFmtId="164" formatCode="${formats}"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="46"/><xf numFmtId="164"/></cellXfs></styleSheet>`,
+      "xl/worksheets/sheet1.xml": `<worksheet><sheetData>${rows}</sheetData></worksheet>`,
+    });
+    return (await one(file(content))).file!.data;
+  };
+
+  it("without places follow one another, next to ones with a place", async () => {
+    const rows = `<row><c><v>10</v></c><c><v>20</v></c><c/><c><v>30</v></c></row><row/><row r="3"><c><v>1</v></c><c r="D3"><v>4</v></c><c><v>5</v></c></row>`;
+    expect(await read(rows)).toBe("Arkusz: A > B\n10\t20\t\t30\n1\t\t\t4\t5\n\n");
+  });
+
+  it("show the time that has passed, not a date", async () => {
+    expect(await read(`<row><c s="1"><v>1.5</v></c><c s="2"><v>0.0625</v></c><c s="1"><v>0.003125</v></c></row>`, "[Red][h]:mm")).toContain("36:00\t1:30\t0:04:30\n");
+  });
+
+  it("show a formula that nobody has counted", async () => {
+    expect(await read(`<row><c><f>SUM(A1:A2)&amp;"x"</f></c><c><f>B1</f><v></v></c><c t="str"><f>C1</f><v></v></c><c t="s"/><c t="b"><v></v></c><c><f>1+1</f><v>2</v></c></row>`)).toContain('\n=SUM(A1:A2)&"x"\t=B1\t\t\t\t2\n');
+  });
 });

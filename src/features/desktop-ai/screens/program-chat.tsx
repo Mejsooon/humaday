@@ -20,7 +20,7 @@ import { useAssistantChat, windowAddress, type AssistantChat } from "@/features/
 import type { AiBridge } from "@/lib/desktop";
 import { kindOfName, splitNames } from "../attachments";
 import { FIRST_TITLE } from "../greeting";
-import { CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, settled } from "../program-host";
+import { areFilesGone, CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, settled } from "../program-host";
 import { CLAUDE } from "./ai-info";
 import { AiTile } from "./ai-tile";
 import { ConversationsPopover } from "./conversations-popover";
@@ -278,6 +278,7 @@ function Messages({ conversation: { messages, changes }, chat, clock, bridge, ca
                   clock={clock}
                   isLast={i === messages.length - 1}
                   canAsk={canAsk}
+                  filesGone={areFilesGone(openId, messages)}
                   onRetry={() => {
                     chat.retry();
                     focusField();

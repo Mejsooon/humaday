@@ -3,6 +3,8 @@
 
 // A small file can unpack to gigabytes
 const MAX_UNPACKED_BYTES = 50 * 1024 * 1024;
+// Each takes a microsecond or two, during which the screen stands still
+const MAX_TAGS = 1_500_000;
 const MAX_ENTRIES = 5000;
 
 export class TooLarge extends Error {}
@@ -57,6 +59,7 @@ function openZip(bytes: Uint8Array<ArrayBuffer>): Zip {
     at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
   }
   let left = MAX_UNPACKED_BYTES;
+  let tags = MAX_TAGS;
   return {
     has: (name) => entries.has(name),
     async read(name) {
@@ -65,7 +68,8 @@ function openZip(bytes: Uint8Array<ArrayBuffer>): Zip {
       if (entry.method !== 0 && entry.method !== 8) throw new Error("Unknown compression");
       const data = entry.method === 0 ? entry.packed : await inflate(entry.packed, left);
       left -= data.length;
-      if (left < 0) throw new TooLarge();
+      for (const byte of data) if (byte === 0x3c) tags--;
+      if (left < 0 || tags < 0) throw new TooLarge();
       return new TextDecoder().decode(data);
     },
   };
@@ -74,39 +78,58 @@ function openZip(bytes: Uint8Array<ArrayBuffer>): Zip {
 const ENTITIES: Record<string, string> = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
 const plain = (text: string) =>
   text.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|(\w+));/gi, (all, hex?: string, decimal?: string, name?: string) => {
-    if (name) return ENTITIES[name] ?? all;
+    if (name) return Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : all;
     const code = hex ? parseInt(hex, 16) : Number(decimal);
     return code <= 0x10ffff ? String.fromCodePoint(code) : "";
   });
-const attribute = (tag: string, name: string) => plain(new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? "");
+const attributes = new Map<string, RegExp>();
+function attribute(tag: string, name: string): string {
+  let pattern = attributes.get(name);
+  if (!pattern) attributes.set(name, (pattern = new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`, "s")));
+  return plain(pattern.exec(tag)?.[2] ?? "");
+}
 
+// A tag can have a ">" in quotes, but never a "<", so a broken file cannot make the search start over and over
+const PIECE = /<[^<>"']*(?:(?:"[^"<]*"|'[^'<]*')[^<>"']*)*>|[^<]+/g;
+const TAG_NAME = /^<(\/?)(?:[\w.-]+:)?([\w.-]+)/;
 // tag: "p" for <w:p …>, "/p" for </w:p>, "" for the text between tags
 function* pieces(xml: string): Generator<{ tag: string; raw: string }> {
-  for (const [raw] of xml.matchAll(/<[^>]*>|[^<]+/g)) yield { raw, tag: raw[0] === "<" ? (/^<(\/?)(?:[\w.-]+:)?([\w.-]+)/.exec(raw)?.slice(1).join("") ?? "?") : "" };
+  for (const [raw] of xml.matchAll(PIECE)) {
+    const name = raw[0] === "<" ? TAG_NAME.exec(raw) : null;
+    yield { raw, tag: name ? name[1] + name[2] : raw[0] === "<" ? "?" : "" };
+  }
 }
 
 function wordText(xml: string, limit: number): string {
   let text = "";
   let inText = false;
-  let cells = 0;
-  // The same words again, for an older Word
-  let inFallback = false;
+  // A table in a cell is only more words of that cell
+  let depth = 0;
+  let cell = "";
+  // The same words again, for an older Word, and words that were moved to another place
+  let skipped = 0;
   for (const { tag, raw } of pieces(xml)) {
-    if (text.length > limit) break;
-    if (tag === "Fallback" || tag === "/Fallback") inFallback = tag === "Fallback";
-    if (inFallback) continue;
-    if (tag === "") text += inText ? plain(raw) : "";
-    else if (tag === "t" || tag === "/t") inText = tag === "t" && !raw.endsWith("/>");
-    else if (tag === "tab") text += "\t";
-    else if (tag === "br" || tag === "cr") text += "\n";
-    else if (tag === "tc") cells++;
-    else if (tag === "/tc") {
-      cells--;
-      text = `${text.trimEnd()}\t`;
-    } else if (tag === "/tr") text += "\n";
-    else if (tag === "/p") text += cells > 0 ? " " : "\n";
+    if (text.length + cell.length > limit) break;
+    const isEmpty = raw.endsWith("/>");
+    if ((tag === "Fallback" || tag === "moveFrom") && !isEmpty) skipped++;
+    else if ((tag === "/Fallback" || tag === "/moveFrom") && skipped > 0) skipped--;
+    if (skipped > 0) continue;
+    let added = "";
+    if (tag === "") added = inText ? plain(raw) : "";
+    else if (tag === "t" || tag === "/t") inText = tag === "t" && !isEmpty;
+    // With a position it is only where tabs stop
+    else if (tag === "tab") added = raw.includes("pos=") ? "" : "\t";
+    else if (["br", "cr", "/p", "/tr"].includes(tag)) added = "\n";
+    else if (tag === "tc" && !isEmpty) depth++;
+    else if (tag === "/tc" && depth > 0) {
+      depth--;
+      added = " ";
+      if (depth === 0) [added, cell] = [`${cell.replace(/\s+/g, " ").trim()}\t`, ""];
+    }
+    if (depth > 0) cell += added;
+    else text += added;
   }
-  return text;
+  return text + cell;
 }
 
 // The words of every shared text, in order
@@ -126,10 +149,10 @@ function sharedTexts(xml: string): string[] {
   return texts;
 }
 
-// Which styles of a cell show its number as a date or a time
-function dateStyles(xml: string): boolean[] {
+// Which styles of a cell show its number as a date or a time, or as the time that has passed
+function dateStyles(xml: string): ("date" | "elapsed" | null)[] {
   const custom = new Map<string, string>();
-  const styles: boolean[] = [];
+  const styles: ("date" | "elapsed" | null)[] = [];
   let inCells = false;
   for (const { tag, raw } of pieces(xml)) {
     if (tag === "numFmt") custom.set(attribute(raw, "numFmtId"), attribute(raw, "formatCode"));
@@ -137,10 +160,18 @@ function dateStyles(xml: string): boolean[] {
     else if (tag === "xf" && inCells) {
       const id = Number(attribute(raw, "numFmtId"));
       const code = (custom.get(String(id)) ?? "").replace(/"[^"]*"|\[(?![hms]+\])[^\]]*\]|[\\_*]./gi, "");
-      styles.push((id >= 14 && id <= 22) || (id >= 45 && id <= 47) || /[ymdhs]/i.test(code));
+      if (id === 46 || /\[[hms]/i.test(code)) styles.push("elapsed");
+      else styles.push((id >= 14 && id <= 22) || id === 45 || id === 47 || /[ymdhs]/i.test(code) ? "date" : null);
     }
   }
   return styles;
+}
+
+// 1.5 = 36:00, with seconds only when there are some
+function elapsedText(days: number): string {
+  const seconds = Math.round(Math.abs(days) * 86_400);
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${days < 0 ? "-" : ""}${Math.floor(seconds / 3600)}:${two(Math.floor(seconds / 60) % 60)}${seconds % 60 ? `:${two(seconds % 60)}` : ""}`;
 }
 
 // Excel counts the days since the end of 1899, and some older files since 1904
@@ -155,32 +186,47 @@ function dateText(serial: number, since1904: boolean): string {
 
 const columnOf = (place: string) => [.../^[A-Z]{1,3}/.exec(place)?.[0] ?? ""].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0);
 
-function sheetText(xml: string, { shared, dates, since1904, limit }: { shared: string[]; dates: boolean[]; since1904: boolean; limit: number }): string {
+type Book = { shared: string[]; dates: ReturnType<typeof dateStyles>; since1904: boolean };
+
+function cellText(cell: string, value: string, formula: string, { shared, dates, since1904 }: Book): string {
+  const type = attribute(cell, "t");
+  // Saved by a program that does not count, unless the result is an empty text
+  if (value === "") return formula && type !== "str" ? `=${formula}` : "";
+  if (type === "s") return shared[Number(value)] ?? "";
+  if (type === "b") return value === "1" ? "TAK" : "NIE";
+  const style = (type === "" || type === "n") && !Number.isNaN(Number(value)) && dates[Number(attribute(cell, "s"))];
+  return style === "elapsed" ? elapsedText(Number(value)) : style === "date" ? dateText(Number(value), since1904) : value;
+}
+
+function sheetText(xml: string, book: Book, limit: number): string {
   let text = "";
   let row = "";
-  let column = 1;
+  // Of the last cell, and of the last one with a text
+  let column = 0;
+  let written = 1;
   let cell = "";
   let value = "";
-  let inValue = false;
+  let formula = "";
+  let inside = "";
   for (const { tag, raw } of pieces(xml)) {
     if (text.length + row.length > limit) break;
-    if (tag === "row") [row, column] = ["", 1];
+    if (tag === "row") [row, column, written] = ["", 0, 1];
     else if (tag === "c") {
-      [cell, value] = [raw, ""];
-      const place = columnOf(attribute(raw, "r"));
-      if (place > column) {
-        row += "\t".repeat(place - column);
-        column = place;
-      }
-    } else if (["v", "t", "/v", "/t"].includes(tag)) inValue = !tag.startsWith("/") && !raw.endsWith("/>");
-    else if (tag === "" && inValue) value += plain(raw);
+      [cell, value, formula] = [raw, "", ""];
+      // The place may be left out: then it is the next one
+      column = Math.max(columnOf(attribute(raw, "r")), column + 1);
+    } else if (["v", "t", "f"].includes(tag)) inside = raw.endsWith("/>") ? "" : tag;
+    else if (["/v", "/t", "/f"].includes(tag)) inside = "";
+    else if (tag === "" && inside === "f") formula += plain(raw);
+    else if (tag === "" && inside) value += plain(raw);
     else if (tag === "/c") {
-      const type = attribute(cell, "t");
-      const isDate = value !== "" && (type === "" || type === "n") && dates[Number(attribute(cell, "s"))];
-      row += (type === "s" ? (shared[Number(value)] ?? "") : type === "b" ? (value === "1" ? "TAK" : "NIE") : isDate ? dateText(Number(value), since1904) : value).replace(/\s+/g, " ");
-    } else if (tag === "/row") text += row.trim() ? `${row.trimEnd()}\n` : "";
+      const shown = cellText(cell, value, formula, book).replace(/\s+/g, " ").trim();
+      if (!shown) continue;
+      row += "\t".repeat(column - written) + shown;
+      written = column;
+    } else if (tag === "/row" && row) [text, row] = [`${text}${row}\n`, ""];
   }
-  return text + (row && !text.endsWith(`${row.trimEnd()}\n`) ? row : "");
+  return text + row;
 }
 
 async function excelText(zip: Zip, limit: number): Promise<string> {
@@ -194,7 +240,7 @@ async function excelText(zip: Zip, limit: number): Promise<string> {
     if (tag === "workbookPr") since1904 = ["1", "true"].includes(attribute(raw, "date1904"));
     if (tag !== "sheet" || text.length > limit) continue;
     const target = targets.get(attribute(raw, "r:id")) ?? "";
-    const rows = sheetText(await zip.read(target.startsWith("/") ? target.slice(1) : `xl/${target}`), { shared, dates, since1904, limit: limit - text.length });
+    const rows = sheetText(await zip.read(target.startsWith("/") ? target.slice(1) : `xl/${target}`), { shared, dates, since1904 }, limit - text.length);
     if (rows.trim()) text += `Arkusz: ${attribute(raw, "name")}\n${rows}\n`;
   }
   return text;

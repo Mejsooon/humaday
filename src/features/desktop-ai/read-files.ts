@@ -1,5 +1,5 @@
 import type { AiFile } from "@/lib/desktop";
-import { cleanName, limitProblem, MAX_TEXT_CHARS, sumChars, type Attachment } from "./attachments";
+import { cleanName, isFull, limitProblem, MAX_TEXT_CHARS, sumChars, type Attachment } from "./attachments";
 import { officeText, TooLarge } from "./office-text";
 
 const UNKNOWN = "Tego pliku AI nie odczyta. Działają zdjęcia, PDF, Word, Excel i tekst.";
@@ -87,11 +87,14 @@ const sizeText = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.r
 // One after another, so that the limits count the ones before. Never throws
 export async function readFiles(files: File[], present: Attachment[]): Promise<Attachment[]> {
   const added: Attachment[] = [];
-  for (const file of files) {
+  for (const [i, file] of files.entries()) {
+    const left = files.length - i;
+    // One message for all of them
+    if (left > 1 && isFull([...present, ...added])) return [...added, { id: crypto.randomUUID(), name: `Pozostałe pliki: ${left}`, size: 0, note: limitProblem([...present, ...added], 0)! }];
     const name = cleanName(file.name);
     const one = { id: crypto.randomUUID(), name, size: file.size };
     const before = [...present, ...added];
-    const left = MAX_TEXT_CHARS - sumChars(before);
+    const room = MAX_TEXT_CHARS - sumChars(before);
     // A file that fits by less than the sentence about the cut has no room for it
     const problem = limitProblem(before, file.size);
     if (problem) {
@@ -99,7 +102,7 @@ export async function readFiles(files: File[], present: Attachment[]): Promise<A
       continue;
     }
     try {
-      const { kind, isCut, type, data } = await readContent(file, Math.max(left, CUT.length));
+      const { kind, isCut, type, data } = await readContent(file, Math.max(room, CUT.length));
       const full = limitProblem(before, file.size, type === "text/plain" ? data.length : 0);
       added.push(full ? { ...one, note: full } : { ...one, note: `${kind} · ${sizeText(file.size)}${isCut ? " · za długi, AI dostanie tylko początek" : ""}`, file: { name, type, data } });
     } catch (error) {

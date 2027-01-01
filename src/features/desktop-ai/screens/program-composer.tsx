@@ -35,7 +35,7 @@ export function ProgramComposer({ chat, ai, fieldRef, canAsk, files, children }:
       <div className="mx-auto flex max-w-[720px] flex-col gap-2">
         {children}
         <div className="flex flex-col rounded-xl border border-input bg-white shadow-[0_1px_2px_rgba(0,0,0,.05)] focus-within:border-[#a1a1aa] focus-within:shadow-[0_0_0_3px_rgba(24,24,27,.06)]">
-          {added.length > 0 && <FileChips label="Pliki do wysłania" files={added.map((one) => ({ ...one, isRejected: !one.file }))} onRemove={files.remove} className="px-2.5 pt-2.5" />}
+          {added.length > 0 && <FileChips label="Pliki do wysłania" files={added.map((one) => ({ ...one, isRejected: !one.file }))} onRemove={files.remove} className="max-h-[150px] overflow-y-auto px-2.5 pt-2.5" />}
           <Textarea
             ref={fieldRef}
             rows={2}
@@ -98,7 +98,9 @@ export function ProgramComposer({ chat, ai, fieldRef, canAsk, files, children }:
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <span className="flex-1" />
+            <span role="status" className="flex-1 text-[12.5px] text-muted-foreground">
+              {files.isReading && "Czytam pliki…"}
+            </span>
             {length > MAX_QUESTION_CHARS && <span role="status" className="text-[12.5px] font-medium text-destructive-foreground tabular-nums">{`${length} / ${MAX_QUESTION_CHARS} znaków`}</span>}
             {chat.running && chat.running.conversationId === chat.openId ? (
               <button

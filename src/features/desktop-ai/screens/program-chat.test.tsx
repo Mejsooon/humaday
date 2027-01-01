@@ -10,7 +10,7 @@ vi.mock("@/features/notifications/inbox", () => ({ NotificationBell: () => null 
 vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname, useRouter: () => router }));
 
 import type { AiEnd, AiState } from "@/lib/desktop";
-import { ProgramChat, type ProgramChatData } from "./program-chat";
+import { LoadedProgramConversation, ProgramChat, type ProgramChatData } from "./program-chat";
 
 const data: ProgramChatData = { connected: true, greeting: "Cześć, Adam. Co ostatnio najbardziej Cię męczy?", conversations: [], clock: { timezone: "Europe/Warsaw", today: "2026-11-17", weekStart: "mon", clock: "24" } };
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
@@ -18,10 +18,13 @@ const ask = vi.fn<(question?: unknown) => Promise<AiEnd>>();
 const signIn = vi.fn<() => Promise<AiState>>();
 const post = vi.fn();
 let changes: unknown[];
+// What the server has saved as the question to ask again
+let askedText: string;
 
 beforeEach(() => {
   vi.resetAllMocks();
   changes = [];
+  askedText = "Brak czasu";
   window.history.replaceState(null, "", "/asystent");
   ask.mockResolvedValue({ ok: true, text: "Jasne." });
   vi.stubGlobal("rhytmDesktop", { ai: { ask, signIn, stop: vi.fn(), onEvent: () => () => {} } });
@@ -33,7 +36,7 @@ beforeEach(() => {
     const body = JSON.parse(init.body as string);
     if (url.endsWith("/odpowiedz")) return json({ message: { id: body.messageId, role: "assistant", status: body.status, text: body.text, sources: [], details: null, rating: null, createdAt: "2026-11-17T15:24:00Z" }, changes });
     post(body);
-    return json({ conversationId: "c1", title: "Rozmowa", userMessageId: "q1", messageId: `a${++answers}`, text: body.text ?? "Brak czasu", history: [] });
+    return json({ conversationId: "c1", title: "Rozmowa", userMessageId: "q1", messageId: `a${++answers}`, text: body.text ?? askedText, history: [] });
   });
 });
 afterEach(() => void vi.unstubAllGlobals());
@@ -106,6 +109,53 @@ describe("files", () => {
     await user.type(field(), "A potem?{Enter}");
     await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
     expect(ask).toHaveBeenLastCalledWith(expect.not.objectContaining({ files: expect.anything() }));
+  });
+
+  it("are not asked about when they are gone", async () => {
+    const conversation = { id: "c9", title: "Plan", sources: [], changes: [], messages: [{ id: "q", role: "user", text: 'Kiedy?\n\n[Dołączone pliki: "a.pdf"]' }, { id: "a", role: "assistant", text: "" }].map((m) => ({ ...m, status: m.role === "user" ? "done" : "error", sources: [], details: null, rating: null, createdAt: "2026-11-17T15:24:00Z" })) };
+    window.history.replaceState(null, "", "/asystent/c9");
+    vi.stubGlobal("rhytmDesktop", { ai: { ask, signIn, files: true, stop: vi.fn(), onEvent: () => () => {} } });
+    render(
+      <ProgramChat data={data}>
+        <LoadedProgramConversation conversation={conversation as never} />
+      </ProgramChat>,
+    );
+    expect(await screen.findByText("Plików już tu nie ma. Dodaj je ponownie w nowym pytaniu.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Spróbuj ponownie" })).toBeNull();
+  });
+
+  it("go again after a failure", async () => {
+    const user = userEvent.setup();
+    ask.mockResolvedValueOnce({ ok: false, reason: "failed", text: "" });
+    const { container } = open(true);
+    await user.upload(input(container), notes);
+    await screen.findByText("notatki.txt");
+    await user.type(field(), "Kiedy?{Enter}");
+    vi.mocked(post).mockClear();
+    const again = await screen.findByRole("button", { name: "Spróbuj ponownie" });
+    askedText = 'Kiedy?\n\n[Dołączone pliki: "notatki.txt"]';
+    await user.click(again);
+    expect(await screen.findByText("Jasne.")).toBeInTheDocument();
+    expect(ask).toHaveBeenLastCalledWith(expect.objectContaining({ files: [expect.objectContaining({ name: "notatki.txt" })] }));
+  });
+
+  it("are counted again when others came back while they were read", async () => {
+    const user = userEvent.setup();
+    const { container } = open(true);
+    let finish!: (content: ArrayBuffer) => void;
+    const slow = Object.assign(new File(["a"], "wolny.txt"), { arrayBuffer: () => new Promise<ArrayBuffer>((resolve) => (finish = resolve)) });
+    await user.upload(input(container), Array.from({ length: 10 }, (_, i) => new File(["a"], `${i}.txt`)));
+    await screen.findByText("9.txt");
+    let refuse!: (response: Response) => void;
+    vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (refuse = resolve)));
+    await user.type(field(), "Kiedy?{Enter}");
+    await user.upload(input(container), slow);
+    expect(await screen.findByText("Czytam pliki…")).toBeInTheDocument();
+    refuse(new Response('{"code":"failed"}', { status: 500 }));
+    await screen.findByText("9.txt");
+    finish(new TextEncoder().encode("b").buffer as ArrayBuffer);
+    expect(await screen.findByText("Do jednego pytania dodasz najwyżej 10 plików.")).toBeInTheDocument();
+    expect(screen.queryByText("Czytam pliki…")).toBeNull();
   });
 
   it("come back with the text when the question is refused", async () => {

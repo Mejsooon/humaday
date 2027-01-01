@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 
 import type { AssistantChat } from "@/features/assistant/use-assistant-chat";
+import { joinFiles } from "../attachments";
 import { readFiles } from "../read-files";
 
 const hasFiles = (data: DataTransfer | null) => data?.types.includes("Files") ?? false;
@@ -36,8 +37,11 @@ export function useDraftFiles(chat: AssistantChat, enabled: boolean, focusField:
       const { openId, running } = chat.getState();
       // Not into a conversation opened in the meantime, unless it is this one, which has just got its id
       if (openId === before || (before === null && running?.conversationId === openId)) {
-        chat.setDraftFiles([...chat.draftFiles(), ...added]);
-        const names = added.filter(({ file }) => file).map(({ name }) => name);
+        // A refused question could have brought its files back in the meantime
+        const present = chat.draftFiles();
+        const all = joinFiles(present, added);
+        chat.setDraftFiles(all);
+        const names = all.slice(present.length).filter(({ file }) => file).map(({ name }) => name);
         if (names.length > 0) chat.say(`Dodano: ${names.join(", ")}`);
       }
       setReading((n) => n - 1);

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { cleanName, splitNames, withNames } from "./attachments";
+import { cleanName, kindOfName, splitNames, withNames } from "./attachments";
 
 it("keeps the names at the end of the question", () => {
   const names = ["plan, wersja 2.xlsx", "a.pdf"];
@@ -9,6 +9,10 @@ it("keeps the names at the end of the question", () => {
   expect(splitNames(saved)).toEqual({ text: "Co tu jest?\nI kiedy?", names });
   expect(withNames("Hej", [])).toBe("Hej");
   expect(splitNames("Hej [Dołączone pliki: a]")).toEqual({ text: "Hej [Dołączone pliki: a]", names: [] });
+});
+
+it("the kind of a name is always a text", () => {
+  expect(["a.PDF", "x.__proto__", "x.constructor", "x"].map(kindOfName)).toEqual(["PDF", "Tekst", "Tekst", "Tekst"]);
 });
 
 it("a name cannot end the list, start a line or hide what it is", () => {
