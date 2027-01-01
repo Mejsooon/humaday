@@ -179,6 +179,83 @@ test.describe("pages", () => {
     await expect(rowName(page, "Ala")).toBeVisible();
   });
 
+  test("a database moves to another page from the menu and back by dragging onto the sidebar; there is always exactly one", async ({ page }, info) => {
+    const userId = await createPagesAccount(page, info.project.name);
+    const target = await seedPage(userId, null, "Plan");
+    const source = await seedFromTemplate(page, userId, "people", "Kontakty", [{ Osoba: "Ala" }, { Osoba: "Ola" }]);
+    const databases = async () => (await adminClient().from("page_blocks").select("id, page_id, deleted_at").eq("user_id", userId)).data;
+    const [{ id }] = (await databases())!;
+    const region = page.getByRole("region", { name: /^Baza danych: / });
+    const handle = page.getByRole("button", { name: "Menu bloku: Baza danych" });
+
+    await page.getByRole("textbox", { name: "Nazwa bazy danych" }).hover();
+    await handle.click();
+    await page.getByRole("menuitem", { name: "Przenieś do…" }).click();
+    const dialog = page.getByRole("dialog", { name: "Przenieś bazę danych" });
+    await dialog.getByRole("textbox", { name: "Szukaj strony" }).fill("pla");
+    await dialog.getByRole("radio", { name: /^Plan/ }).click();
+    await dialog.getByRole("button", { name: "Przenieś", exact: true }).click();
+    await expect(page.getByText("Przeniesiono bazę na stronę „Plan”")).toBeVisible();
+    await expect(region).toHaveCount(0);
+    // Undo in the editor does not bring the block back
+    await pageContent(page).click();
+    await page.keyboard.press("Control+z");
+    await expect(region).toHaveCount(0);
+    expect(await databases()).toEqual([{ id, page_id: target, deleted_at: null }]);
+    await page.reload();
+    await expect(pageContent(page)).toBeVisible();
+    await expect(region).toHaveCount(0);
+
+    await openPage(page, target, "Plan");
+    await expect(region).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveText(["Ala", "Ola"]);
+
+    await page.getByRole("textbox", { name: "Nazwa bazy danych" }).hover();
+    await handle.dragTo(inSidebar(page, "Kontakty"));
+    await expect(page.getByText("Przeniesiono bazę na stronę „Kontakty”")).toBeVisible();
+    await openPage(page, source, "Kontakty");
+    await expect(region).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveText(["Ala", "Ola"]);
+    expect(await databases()).toEqual([{ id, page_id: source, deleted_at: null }]);
+  });
+
+  test("rows move to a database on another page with their subrows, and the missing columns are added there", async ({ page }, info) => {
+    const userId = await createPagesAccount(page, info.project.name);
+    const target = await seedPage(userId, "people", "Kontakty");
+    await seedTables(userId, target, "people");
+    await seedRows(userId, target, [{ Osoba: "Ala" }]);
+    const source = await seedPage(userId, "plugins", "Pluginy");
+    await seedTables(userId, source, "plugins");
+    const ids = await seedRows(userId, source, PLUGINS);
+    const [child] = await seedRows(userId, source, [{ Nazwa: "Wersja 2" }], ids[0]);
+    await openPage(page, source, "Pluginy");
+
+    for (const name of ["Superpowers", "Context7"]) {
+      await row(page, name).hover();
+      await page.getByRole("checkbox", { name: `Zaznacz: ${name}`, exact: true }).click();
+    }
+    await page.getByRole("toolbar", { name: "Zaznaczone wiersze" }).getByRole("button", { name: "Przenieś do bazy…" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("radio", { name: /Strona: Kontakty · 1 wiersz/ }).click();
+    await dialog.getByRole("button", { name: "Przenieś", exact: true }).click();
+    await expect(dialog.getByRole("heading", { name: /^W bazie „.+” brakuje \d kolumn/ })).toBeVisible();
+    await expect(dialog.getByText("Repozytorium")).toBeVisible();
+    await dialog.getByRole("button", { name: "Dodaj i przenieś" }).click();
+    await expect(page.getByText(/^Przeniesiono 2 wiersze do bazy/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveText(["Figma MCP", "Task Master"]);
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveText(["Figma MCP", "Task Master"]);
+
+    await openPage(page, target, "Kontakty");
+    await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveText(["Ala", "Superpowers", "Context7"]);
+    await expect(row(page, "Superpowers")).toContainText("obra/superpowers");
+    const { data } = await adminClient().from("page_rows").select("id, parent_id, page_blocks!inner(page_id)").eq("user_id", userId).is("deleted_at", null);
+    expect(data).toHaveLength(PLUGINS.length + 2);
+    const moved = data!.filter((r) => (r.page_blocks as unknown as { page_id: string }).page_id === target).map((r) => r.id);
+    expect(moved).toEqual(expect.arrayContaining([ids[0], ids[1], child]));
+    expect(data!.find((r) => r.id === child)!.parent_id).toBe(ids[0]);
+  });
+
   test("row, subrows and the sum; the same name can repeat", async ({ page }, info) => {
     const userId = await createPagesAccount(page, info.project.name);
     await seedFromTemplate(page, userId, "shop", "Dom");
