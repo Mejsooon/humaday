@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -20,6 +20,8 @@ const NOT_FOUND = "Nie znaleziono wystąpienia bloku.";
 
 // `date` is the original date of the occurrence
 export async function addTask(input: {
+  // From the browser: sending the same task again makes no second one
+  id?: string;
   blockId: string;
   date: IsoDate;
   title: string;
@@ -31,7 +33,7 @@ export async function addTask(input: {
   if (!user) redirect("/logowanie");
 
   const parsed = z
-    .object({ blockId: idSchema, date: isoDateSchema, title: taskTitleSchema })
+    .object({ id: idSchema.optional(), blockId: idSchema, date: isoDateSchema, title: taskTitleSchema })
     .safeParse(input);
   if (!parsed.success) {
     return {
@@ -48,6 +50,7 @@ export async function addTask(input: {
   const { data, error } = await supabase
     .from("tasks")
     .insert({
+      ...(values.id && { id: values.id }),
       user_id: user.id,
       title: values.title,
       block_id: values.blockId,
@@ -56,13 +59,13 @@ export async function addTask(input: {
     })
     .select("id")
     .single();
+  if (values.id && error?.code === "23505") {
+    const { data: earlier } = await supabase.from("tasks").select("id").eq("id", values.id).maybeSingle();
+    return earlier ? { ok: true, id: earlier.id } : { ok: false, message: SAVE_ERROR };
+  }
   if (error || !data) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, id: data.id };
 }
 
@@ -92,11 +95,7 @@ export async function toggleTask(input: {
   if (error || !data || data.length === 0)
     return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -128,11 +127,7 @@ export async function renameTask(input: {
   if (error || !data || data.length === 0)
     return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -154,10 +149,6 @@ export async function deleteTask(input: { id: string }): Promise<ActionResult> {
   if (error || !data || data.length === 0)
     return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }

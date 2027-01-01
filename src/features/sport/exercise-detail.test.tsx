@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,8 +15,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./actions", () => ({ setExerciseBodyweight }));
 vi.mock("./exercise-actions", () => ({ saveExercise }));
 vi.mock("./gym-actions", () => ({ openGymLog }));
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: toastError }) }));
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: toastError, dismiss: vi.fn() }) }));
 
+import { clearSaves } from "@/lib/saves";
 import { ExerciseDetail } from "./exercise-detail";
 import type { ExerciseData, SessionSets } from "./load-sport";
 import { workoutSet } from "./gym-test-data";
@@ -88,6 +89,7 @@ const button = (name: string) => screen.getByRole("button", { name });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   setExerciseBodyweight.mockResolvedValue({ ok: true });
 });
 
@@ -301,7 +303,6 @@ describe("ExerciseDetail: \"Z masą ciała\"", () => {
     expect(readout("Najlepsza seria")).toHaveTextContent("+72,5 kg × 5");
     expect(screen.getByText(/waga z profilu \(72 kg\)/)).toBeInTheDocument();
     expect(setExerciseBodyweight).toHaveBeenCalledWith(BENCH_PRESS, true);
-    expect(refresh).toHaveBeenCalled();
     expect(toastError).not.toHaveBeenCalled();
   });
 
@@ -318,7 +319,7 @@ describe("ExerciseDetail: \"Z masą ciała\"", () => {
     await userEvent.click(sw);
     expect(sw).toHaveAttribute("aria-checked", "false");
     expect(screen.getByTestId("chart-value")).toHaveTextContent("84,0");
-    expect(toastError).toHaveBeenCalledWith("Nie udało się zapisać. Spróbuj ponownie.");
+    expect(toastError).toHaveBeenCalledWith("Nie znaleziono ćwiczenia.", expect.anything());
   });
 
   it("an exception in the action reverts the switch too", async () => {
@@ -330,16 +331,17 @@ describe("ExerciseDetail: \"Z masą ciała\"", () => {
     expect(toastError).toHaveBeenCalled();
   });
 
-  it("a second click while saving is ignored", async () => {
+  it("a second click while saving is sent after the first one", async () => {
     let finish: (v: { ok: true }) => void = () => {};
     setExerciseBodyweight.mockImplementationOnce(() => new Promise((r) => (finish = r)));
     render(<ExerciseDetail data={data()} />);
     const sw = screen.getByRole("switch", { name: "Z masą ciała" });
     await userEvent.click(sw);
     await userEvent.click(sw);
+    expect(sw).toHaveAttribute("aria-checked", "false");
     expect(setExerciseBodyweight).toHaveBeenCalledTimes(1);
-    expect(sw).toHaveAttribute("aria-checked", "true");
-    finish({ ok: true });
+    await act(async () => finish({ ok: true }));
+    expect(setExerciseBodyweight.mock.calls).toEqual([[BENCH_PRESS, true], [BENCH_PRESS, false]]);
   });
 });
 
@@ -392,6 +394,5 @@ describe("ExerciseDetail: \"Edytuj\"", () => {
     await userEvent.type(dialog.getByRole("textbox", { name: /^Notatka/ }), "ławka na 3{Enter}");
     expect(saveExercise).toHaveBeenCalledWith(expect.objectContaining({ id: BENCH_PRESS, restS: 150, note: "ławka na 3" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(refresh).toHaveBeenCalled();
   });
 });

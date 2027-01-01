@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,7 +9,7 @@ const { createBlock, changeOccurrence, createCategory, toast, loadBlockInsight }
   toast: vi.fn(),
   loadBlockInsight: vi.fn(),
 }));
-vi.mock("sonner", () => ({ toast: Object.assign(toast, { error: vi.fn() }) }));
+vi.mock("sonner", () => ({ toast: Object.assign(toast, { error: vi.fn(), dismiss: vi.fn() }) }));
 vi.mock("./actions", () => ({ createBlock, changeOccurrence }));
 vi.mock("@/features/categories/actions", () => ({ createCategory }));
 vi.mock("./insight-actions", () => ({ loadBlockInsight }));
@@ -17,6 +17,7 @@ vi.mock("./insight-actions", () => ({ loadBlockInsight }));
 const { setBlockTasks, undoBlockTasks, loadBlockTaskOptions } = vi.hoisted(() => ({ setBlockTasks: vi.fn(), undoBlockTasks: vi.fn(), loadBlockTaskOptions: vi.fn() }));
 vi.mock("@/features/projects/block-tasks", () => ({ setBlockTasks, undoBlockTasks, loadBlockTaskOptions }));
 
+import { clearSaves } from "@/lib/saves";
 import { BlockDialog, type BlockDialogInitial } from "./block-dialog";
 import type { CategoryRow } from "./load-calendar";
 
@@ -38,8 +39,8 @@ function category(
   };
 }
 const CATEGORIES = [
-  category("c1", "Studia", "#0070f3"),
-  category("c2", "Projekty", "#15803d"),
+  category("c1000000-0000-4000-8000-000000000001", "Studia", "#0070f3"),
+  category("c2000000-0000-4000-8000-000000000001", "Projekty", "#15803d"),
   category("c3", "Sport", "#c2410c", true),
 ];
 
@@ -57,7 +58,7 @@ const NEW_BLOCK: BlockDialogInitial = {
 const RECURRING: BlockDialogInitial = {
   ...NEW_BLOCK,
   title: "rhytm — kod",
-  categoryId: "c2",
+  categoryId: "c2000000-0000-4000-8000-000000000001",
   durationMin: 150,
   recurrence: { freq: "weekly", until: "2027-01-31" },
   blockId: "b1",
@@ -103,6 +104,7 @@ const INSIGHT = {
 };
 
 beforeEach(() => {
+  clearSaves();
   vi.clearAllMocks();
   loadBlockInsight.mockResolvedValue({ ok: false });
 });
@@ -126,14 +128,14 @@ describe("project tasks in the block dialog", () => {
 
   it("a new recurring block: tasks go to the first occurrence, and Undo returns them first", async () => {
     // Tuesday with a Wednesday series: the first occurrence is on 18 Nov
-    renderUi("create", { ...NEW_BLOCK, title: "Kod", categoryId: "c2", project, recurrence: { freq: "custom", byWeekday: [3] } });
+    renderUi("create", { ...NEW_BLOCK, title: "Kod", categoryId: "c2000000-0000-4000-8000-000000000001", project, recurrence: { freq: "custom", byWeekday: [3] } });
     await selectTask("Wykresy");
     await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
-    await waitFor(() => expect(setBlockTasks).toHaveBeenCalledWith({ blockId: "new", date: "2026-11-18", taskIds: ["z1"], mode: "set" }));
+    await waitFor(() => expect(setBlockTasks).toHaveBeenCalledWith({ blockId: createBlock.mock.calls[0][0].id, date: "2026-11-18", taskIds: ["z1"], mode: "set" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining("rhytm v3 · 1 zadanie"), expect.anything()));
     await act(async () => toast.mock.calls[0][1].action.onClick());
     expect(undoBlockTasks).toHaveBeenCalledWith(UNDO);
-    expect(changeOccurrence).toHaveBeenCalledWith(expect.objectContaining({ blockId: "new", delete: true, discard: true }));
+    expect(changeOccurrence).toHaveBeenCalledWith(expect.objectContaining({ blockId: createBlock.mock.calls[0][0].id, delete: true, discard: true }));
   });
 
   it("in a series a change of tasks alone does not ask about the scope and does not change the block", async () => {
@@ -163,6 +165,8 @@ describe("project tasks in the block dialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(setBlockTasks).not.toHaveBeenCalled();
+    cleanup();
+    renderUi("edit", ONE_OFF);
     await userEvent.click(screen.getByRole("radio", { name: "Studia" }));
     await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
     await waitFor(() => expect(setBlockTasks).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", taskIds: [], mode: "set" }));
@@ -274,8 +278,9 @@ describe("BlockDialog", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
     expect(createBlock).toHaveBeenCalledWith({
+      id: expect.any(String),
       title: "Algebra",
-      categoryId: "c1",
+      categoryId: "c1000000-0000-4000-8000-000000000001",
       date: "2026-11-17",
       startMin: 600,
       durationMin: 60,
@@ -335,14 +340,16 @@ describe("BlockDialog", () => {
     const [text, options] = toast.mock.calls[0];
     expect(text).toBe("Dodano „Algebra” · sob. 21 lis 10:00 · powtarza się");
     // The same id as the edit toast: a later edit or drag takes this Undo away
-    expect(options.id).toBe("edit-block-b9");
+    expect(options.id).toBe(`edit-block-${createBlock.mock.calls[0][0].id}`);
     options.action.onClick();
     // A weekdays series from a Saturday starts on Monday: the whole block is deleted from that day
     expect(changeOccurrence).toHaveBeenCalledWith({
-      blockId: "b9",
+      blockId: createBlock.mock.calls[0][0].id,
       date: "2026-11-23",
       scope: "all",
-      delete: true, discard: true,
+      delete: true,
+      discard: true,
+      currentDay: true,
     });
     await waitFor(() => expect(onUndone).toHaveBeenCalled());
   });
@@ -367,22 +374,33 @@ describe("BlockDialog", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Studia" }));
     await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast).toHaveBeenCalledWith(
       "Blok zapisany w ukrytej kategorii „Studia”.",
       expect.objectContaining({ action: expect.objectContaining({ label: "Cofnij" }) }),
     );
   });
 
-  it("an action error shows a message and keeps the dialog open", async () => {
-    createBlock.mockResolvedValue({
-      ok: false,
-      message: "Nowe powtarzanie musi obejmować ten dzień.",
-    });
+  it("a new block closes the dialog before the server answers", async () => {
+    createBlock.mockReturnValue(new Promise(() => {}));
     const { onSaved } = renderUi("create", { ...NEW_BLOCK, title: "X" });
     await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
-    expect(
-      await screen.findByText("Nowe powtarzanie musi obejmować ten dzień."),
-    ).toBeInTheDocument();
+    expect(onSaved).toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("a change the server would refuse stays in the dialog and is not sent", async () => {
+    const block = { id: "b1", user_id: "u1", title: "rhytm — kod", category_id: "c2000000-0000-4000-8000-000000000001", note: null, start_local: "2026-11-10T10:00:00", duration_min: 150, timezone: "Europe/Warsaw", recurrence: { freq: "weekly" }, remind: true, created_at: null, updated_at: null };
+    const { onSaved } = renderUi("edit", { ...RECURRING, recurrence: { freq: "weekly" }, block });
+    await pickRecurrence(/^W dni robocze|^Dni robocze/);
+    await pickRecurrence(/^W wybrane dni/);
+    await userEvent.click(screen.getByRole("button", { name: /^Wtorek|^wt/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^Środa|^śr/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+    await userEvent.click(screen.getByLabelText(/To i następne/));
+    await userEvent.click(screen.getByRole("button", { name: "Zapisz" }));
+    expect(await screen.findByText("Nowe powtarzanie musi obejmować ten dzień.")).toBeInTheDocument();
+    expect(changeOccurrence).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
   });
 
@@ -442,6 +460,7 @@ describe("BlockDialog", () => {
       date: "2026-11-17",
       scope: "following",
       patch: { title: "rhytm — UI" },
+      currentDay: true,
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
   });
@@ -483,7 +502,7 @@ describe("BlockDialog", () => {
     render(
       <BlockDialog
         mode="edit"
-        initial={{ ...NEW_BLOCK, title: "Algebra", categoryId: "c1", note: "old", blockId: "b2", occurrenceDate: "2026-11-17" }}
+        initial={{ ...NEW_BLOCK, title: "Algebra", categoryId: "c1000000-0000-4000-8000-000000000001", note: "old", blockId: "b2", occurrenceDate: "2026-11-17" }}
         categories={CATEGORIES}
         projects={[]}
         clock="24"
@@ -509,8 +528,8 @@ describe("BlockDialog", () => {
       blockId: "b2",
       date: "2026-11-18",
       scope: "all",
-      patch: { title: "Algebra", categoryId: "c1", date: "2026-11-17" },
-      undo: true,
+      patch: { title: "Algebra", categoryId: "c1000000-0000-4000-8000-000000000001", date: "2026-11-17" },
+      undo: true, currentDay: true
     });
     await waitFor(() => expect(onUndone).toHaveBeenCalled());
   });
@@ -533,7 +552,7 @@ describe("BlockDialog", () => {
       date: "2026-11-17",
       scope: "this",
       patch: { startMin: 600 },
-      undo: true,
+      undo: true, currentDay: true
     });
   });
 
@@ -576,6 +595,7 @@ describe("BlockDialog", () => {
       date: "2026-11-17",
       scope: "all",
       patch: { title: "Algebra!" },
+      currentDay: true,
     });
   });
 

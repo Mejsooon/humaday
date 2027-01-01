@@ -5,7 +5,7 @@ import { memorySupabase, type Hook } from "@/test-utils/memory-supabase";
 
 const { createClient, redirect } = vi.hoisted(() => ({ createClient: vi.fn(), redirect: vi.fn(() => { throw new Error("redirect"); }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect }));
 
 import { deleteAllConversations, deleteConversation, dropReturn, editMemory, forgetMemories, forgetMemory, openConversation, rateAnswer, restoreMemories, saveAddressForm, saveChangeModules, saveConsent, saveGoal, saveTalkSwitch, saveWebSearch, setConversationSources, setReturn, stopAnswer, waitForData, withdrawConsent } from "./actions";

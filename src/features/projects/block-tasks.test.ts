@@ -5,7 +5,7 @@ import { fakeTable } from "@/test-utils/fake-supabase";
 const { loadProjects, loadOccurrence, getUser } = vi.hoisted(() => ({ loadProjects: vi.fn(), loadOccurrence: vi.fn(), getUser: vi.fn() }));
 let tables: Record<string, ReturnType<typeof fakeTable>>;
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from: (t: string) => tables[t] }) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);

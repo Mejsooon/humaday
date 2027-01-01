@@ -44,7 +44,8 @@ export type SaveChange = {
 export type LeaveChoice = { closeOpen: boolean; removeCalendar: boolean };
 export type ProjectInput = Pick<Project, "title" | "areaId" | "status" | "start" | "due" | "repo" | "description" | "planHours"> & {
   series: SeriesPlan | null;
-  milestones: { id: string | null; name: string; from: IsoDate; to: IsoDate }[];
+  // newId: the id a new milestone gets, when the browser already shows it
+  milestones: { id: string | null; newId?: string; name: string; from: IsoDate; to: IsoDate }[];
 };
 export type ProjectChange =
   | { kind: "status"; to: ProjectStatus; leave?: LeaveChoice }
@@ -66,7 +67,7 @@ const columns = (v: ProjectInput) => ({
   description: v.description,
   plan_hours: v.planHours,
 });
-const milestoneRows = (v: ProjectInput) => v.milestones.map((m, position) => ({ id: m.id, name: m.name, start_on: m.from, end_on: m.to, position }));
+const milestoneRows = (v: ProjectInput) => v.milestones.map((m, position) => ({ id: m.id ?? m.newId ?? null, name: m.name, start_on: m.from, end_on: m.to, position }));
 
 // Whether a status change frees future blocks. A planned project may have them, one on hold or finished has only those
 // left behind.
@@ -214,6 +215,49 @@ export function projectChange(p: Project, ch: ProjectChange, t: ChangeTime): { c
     lostTasks,
     notice,
   };
+}
+
+// The project after a change, the way the server will compute it. What only the server knows (blocks, the series) stays as
+// it is. null = deleted.
+export function afterChange(p: Project, ch: ProjectChange, d: ProjectsData): Project | null {
+  if (ch.kind === "delete") return null;
+  const { project: changed, close_open } = projectChange(p, ch, d).change;
+  // The new data already has this change
+  if (!changed) return p;
+  const v = ch.kind === "edit" ? ch.values : null;
+  const to = v ? v.status : (ch as { to: ProjectStatus }).to;
+  return {
+    ...p,
+    ...(v && {
+      title: v.title,
+      areaId: v.areaId,
+      due: v.due,
+      repo: v.repo,
+      description: v.description,
+      planHours: v.planHours,
+      milestones: v.milestones.map(({ id, newId, ...m }) => ({ ...m, id: id ?? newId ?? "" })),
+    }),
+    status: to,
+    start: changed.start_on === undefined ? p.start : changed.start_on,
+    finishedOn: changed.finished_on === undefined ? p.finishedOn : changed.finished_on,
+    resumedOn: changed.resumed_on ?? p.resumedOn,
+    ...(changed.plan_history !== undefined && { planHistory: changed.plan_history as Project["planHistory"] }),
+    ...(changed.block_plan !== undefined && { plan: changed.block_plan as SeriesPlan | null }),
+    ...(close_open && { tasks: p.tasks.map((t) => (t.status === "done" ? t : { ...t, status: "done" as const, doneOn: d.today })) }),
+  };
+}
+
+// The project is already the way the change wants it: the save is repeated, because its answer got lost
+export function alreadyChanged(p: Project, ch: ProjectChange): boolean {
+  if (ch.kind === "delete") return false;
+  if (ch.kind === "status") return p.status === ch.to && !(ch.leave?.closeOpen && p.tasks.some((t) => t.status !== "done"));
+  const v = ch.values;
+  const sameSeries = v.series ? p.plan !== null && seriesLabel(p.plan) === seriesLabel(v.series) : p.series === null;
+  const sameMilestones =
+    p.milestones.length === v.milestones.length &&
+    v.milestones.every((m) => p.milestones.some((x) => x.id === (m.id ?? m.newId) && x.name === m.name && x.from === m.from && x.to === m.to));
+  const fields = ["title", "areaId", "status", "start", "due", "repo", "description", "planHours"] as const;
+  return fields.every((f) => p[f] === v[f]) && sameSeries && sameMilestones;
 }
 
 export function newProjectChange(i: ProjectInput, t: ChangeTime): { change: SaveChange; notice: "due-passed" | null } {

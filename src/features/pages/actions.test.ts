@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath, syncRenewals } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, syncRenewals } = vi.hoisted(() => ({
   syncRenewals: vi.fn(),
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("@/features/money/renewals-sync", () => ({ syncRenewals }));
 
 import {
@@ -103,7 +103,7 @@ describe("pages", () => {
   it("deletePage sets deleted_at and refreshes the sidebar", async () => {
     expect(await deletePage(PAGE)).toEqual({ ok: true });
     expect(tables.pages.update).toHaveBeenCalledWith({ deleted_at: "2026-11-19T10:00:00.000Z" });
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(refresh).toHaveBeenCalled();
   });
 });
 
@@ -193,7 +193,7 @@ describe("rows", () => {
     expect(tables.page_rows.eq).toHaveBeenCalledWith("page_blocks.pages.is_system", true);
     // Today in the profile time zone (UTC+14)
     expect(syncRenewals).toHaveBeenCalledWith(expect.anything(), "u1", "2026-11-20");
-    expect(revalidatePath).toHaveBeenCalledWith("/subskrypcje");
+    expect(refresh).toHaveBeenCalled();
     expect(tables.page_rows.update).not.toHaveBeenCalled();
 
     syncRenewals.mockResolvedValue({ ok: true });
@@ -334,7 +334,7 @@ describe("blocks and settings", () => {
     expect(await movePage([BLOCK, PAGE], PAGE, true)).toEqual({ ok: true });
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith("move_page", { p_ids: [BLOCK, PAGE], p_page_id: PAGE, p_favorite: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("movePage rejects a page outside the list, a bad id and a non-boolean; a database error → SAVE_ERROR", async () => {
@@ -624,7 +624,7 @@ describe("importCsvRows", () => {
     syncRenewals.mockResolvedValue({ ok: true });
     expect((await importCsvRows(BLOCK, [], [{ [TITLE_FIELD]: "Netflix" }])).ok).toBe(true);
     expect(syncRenewals.mock.invocationCallOrder[1]).toBeLessThan(tables.page_rows.insert.mock.invocationCallOrder[0]);
-    expect(revalidatePath).toHaveBeenCalledWith("/subskrypcje");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("a full plan says how many fit", async () => {

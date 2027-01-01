@@ -1,17 +1,14 @@
 "use client";
 
-import { startTransition, useEffect, useLayoutEffect, useOptimistic, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarIcon, Plus } from "lucide-react";
-import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
-import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
-import { deleteTrip, restoreTrip } from "./actions";
 import { splitTrips, travelKpis } from "./list-model";
 import type { TravelData, TripSummary } from "./model";
 import { NextTrip } from "./next-trip";
@@ -21,12 +18,12 @@ import { TripFormDialog } from "./trip-form-dialog";
 import { ENTRANCE } from "./trip-ui";
 import { TripsTable, type TripTab } from "./trips-table";
 import { useRowFocus } from "./use-row-focus";
+import { removeTrip, useTrips } from "./use-trip-save";
 
 export function TravelView({ data: serverData, openNew = false }: { data: TravelData; openNew?: boolean }) {
   const router = useRouter();
-  const undoToast = useUndoToast();
   const focusAfterDelete = useRowFocus();
-  const [trips, hide] = useOptimistic(serverData.trips, (list, id: string) => list.filter((t) => t.trip.id !== id));
+  const trips = useTrips(serverData);
   const data: TravelData = { ...serverData, trips };
   const [creating, setCreating] = useState(false);
   // null = the default: the nearest trip and the tab that has something in it
@@ -59,13 +56,7 @@ export function TravelView({ data: serverData, openNew = false }: { data: Travel
     setPickedTab(null);
     const menu = document.querySelector(`#tr-list [data-remove="${t.trip.id}"]`);
     if (menu) focusAfterDelete(menu, "#tr-list [data-remove]", "new-trip");
-    startTransition(async () => {
-      hide(t.trip.id);
-      const result = await deleteTrip(t.trip.id).catch(() => null);
-      if (!result?.ok) toast.error(result?.message ?? SAVE_ERROR);
-      else undoToast(`Wyjazd „${t.trip.title}” w Koszu${t.payments.length ? " razem z zapłatami" : ""}`, () => restoreTrip(t.trip.id));
-      router.refresh();
-    });
+    removeTrip(t, `Wyjazd „${t.trip.title}” w Koszu${t.payments.length ? " razem z zapłatami" : ""}`);
   }
 
   return (

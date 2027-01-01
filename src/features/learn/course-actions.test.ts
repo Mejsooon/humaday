@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath, loadCalendar } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, loadCalendar } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   loadCalendar: vi.fn(),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("@/features/calendar/load-calendar", async (original) => ({ ...(await original<object>()), loadCalendar }));
 
 import {
@@ -121,7 +121,7 @@ describe("new course", () => {
       p_log: null,
       p_blocks: null,
     });
-    for (const path of ["/nauka", "/nauka/kursy", "/kalendarz", "/dzis", "/projekty"]) expect(revalidatePath).toHaveBeenCalledWith(path);
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("an active one creates blocks from the nearest day, today only before the time", async () => {
@@ -174,7 +174,6 @@ describe("changing a course", () => {
     rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "course_changed" } });
     expect(await changeCourse(COURSE, { kind: "progress", to: 5 })).toEqual({ ok: false, message: CHANGED });
     expect(rpc).toHaveBeenCalledTimes(2);
-    expect(revalidatePath).not.toHaveBeenCalled();
     rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "x" } });
     expect(await completeNext(COURSE)).toEqual({ ok: false, message: ERROR });
     expect(rpc).toHaveBeenCalledTimes(3);
@@ -188,6 +187,43 @@ describe("changing a course", () => {
     expect(result).toMatchObject({ ok: true, updatedAt: version(2) });
     expect((await changeCourse(COURSE, { kind: "progress", to: 5 }, result.updatedAt)).ok).toBe(true);
     expect(course.done).toBe(5);
+  });
+
+  it("a repeated save whose first answer was lost is neither refused nor counted twice", async () => {
+    course = stored({ lessons: ["A", "B", "B", "C"], done: 1 });
+    expect((await completeNext(COURSE, 2)).ok).toBe(true);
+    expect(await completeNext(COURSE, 2)).toEqual({ ok: true, updatedAt: version(1) });
+    const changes: CourseChange[] = [
+      { kind: "removeLesson", index: 1, left: ["A", "B", "C"] },
+      { kind: "progress", to: 0 },
+      { kind: "details", title: "Sieci 2", platform: "Inna", lessonMin: 45, due: null },
+      { kind: "status", to: "plan" },
+    ];
+    for (const [i, change] of changes.entries()) {
+      expect([change.kind, (await changeCourse(COURSE, change, version(i + 1))).ok]).toEqual([change.kind, true]);
+      expect(await changeCourse(COURSE, change, version(i + 1))).toEqual({ ok: true, updatedAt: version(i + 2) });
+    }
+    expect(rpc).toHaveBeenCalledTimes(5);
+    expect(course).toMatchObject({ lessons: ["A", "B", "C"], done: 0, title: "Sieci 2", status: "plan" });
+  });
+
+  it("a removed lesson that is not the one from the screen is refused", async () => {
+    course = stored({ lessons: ["A", "B", "C"], done: 0 });
+    expect(await changeCourse(COURSE, { kind: "removeLesson", index: 0, left: ["A", "C"] }, version(0))).toEqual({ ok: false, message: CHANGED });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("deleting a deleted course again is fine, a missing one is an error", async () => {
+    const answer = (row: object) => {
+      tables.learn_courses = fakeTable();
+      tables.learn_courses.maybeSingle.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: null, error: null, ...row });
+    };
+    answer({ data: { id: COURSE, deleted_at: "2026-11-17T11:00:00Z" } });
+    expect(await changeCourse(COURSE, { kind: "delete" }, version(0))).toEqual({ ok: true });
+    answer({});
+    expect(await changeCourse(COURSE, { kind: "delete" }, version(0))).toEqual({ ok: false, message: "Nie znaleziono kursu." });
+    answer({ error: { code: "XX000" } });
+    expect(await changeCourse(COURSE, { kind: "delete" }, version(0))).toEqual({ ok: false, message: ERROR });
   });
 
   it("a change in another window between the read and the save: the second read also checks the version from the screen", async () => {
@@ -341,6 +377,19 @@ describe("undoing and lesson time", () => {
     expect(rpc).toHaveBeenCalledTimes(2);
   });
 
+  it("\"Cofnij\" repeated after a lost answer: the course is already in its earlier version, a new one is already gone", async () => {
+    const { undo } = await completeNext(COURSE);
+    const { undo: added } = await addCourse(newCourse);
+    rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "course_changed" } });
+    course = stored();
+    expect(await undoCourse(undo!)).toEqual({ ok: true, updatedAt: version(0) });
+    rpc.mockResolvedValue({ data: null, error: { code: "P0002", message: "course_not_found" } });
+    tables.learn_courses = fakeTable({ single: null });
+    expect(await undoCourse(added!)).toEqual({ ok: true, updatedAt: undefined });
+    tables.learn_courses = fakeTable({ error: { code: "XX000" } });
+    expect(await undoCourse(added!)).toEqual({ ok: false, message: ERROR });
+  });
+
   it("\"Nie licz czasu\" deletes its own entries, a long list in batches", async () => {
     const ids = Array.from({ length: 250 }, (_, i) => uuid(i));
     expect(await dropLessonTime(ids)).toEqual({ ok: true });
@@ -385,6 +434,24 @@ describe("terms", () => {
     tables.learn_courses = fakeTable({ single: null });
     expect(await saveTerm(data)).toEqual({ ok: false, message: "Nie znaleziono kursu." });
     expect(tables.learn_terms.insert).toHaveBeenCalledOnce();
+  });
+
+  it("a repeated save with the same id finds its own term, and a repeated deletion is fine", async () => {
+    const answer = (row: object | null) => {
+      tables.learn_terms = fakeTable({ single: null });
+      tables.learn_terms.single.mockResolvedValue({ data: null, error: { code: "23505" } });
+      tables.learn_terms.maybeSingle.mockResolvedValue({ data: row, error: null });
+    };
+    answer({ id: TERM, deleted_at: null });
+    expect(await saveTerm(data, TERM)).toEqual({ ok: true, id: TERM });
+    expect(tables.learn_terms.insert).toHaveBeenCalledWith(expect.objectContaining({ id: TERM }));
+    answer(null);
+    expect(await saveTerm(data, TERM)).toEqual({ ok: false, message: ERROR });
+    expect(await saveTerm(data, "x")).toEqual({ ok: false, message: ERROR });
+
+    tables.learn_terms = fakeTable();
+    tables.learn_terms.maybeSingle.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: { id: TERM, deleted_at: "2026-11-17T11:00:00Z" }, error: null });
+    expect(await deleteTerm(TERM)).toEqual({ ok: true });
   });
 
   it("editing keeps a past date and returns the previous state; \"Cofnij\" accepts a past date", async () => {

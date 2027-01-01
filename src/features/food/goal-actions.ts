@@ -1,7 +1,8 @@
 "use server";
 
+import { refreshApp } from "@/lib/refresh-app";
 import type { ActionResult } from "@/lib/action-result";
-import { SAVE_ERROR, refresh, authenticate } from "./food-db";
+import { SAVE_ERROR, authenticate } from "./food-db";
 import { loadFoodProfile } from "./load-food";
 import { autoMacro, DEFAULT_KCAL, type GoalKind } from "./model";
 import { goalInputSchema, type GoalInput } from "./schemas";
@@ -22,7 +23,7 @@ export async function saveFoodGoal(input: GoalInput): Promise<ActionResult> {
       { onConflict: "user_id,valid_from" },
     );
   if (error) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 

@@ -8,7 +8,7 @@ const m = vi.hoisted(() => ({
   saveActivity: vi.fn(),
   undoSession: vi.fn(),
   loadMoveBusy: vi.fn(),
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
@@ -17,6 +17,7 @@ vi.mock("./actions", () => ({ saveRun: m.saveRun, planGymSession: m.planGymSessi
 vi.mock("./activity-actions", () => ({ saveActivity: m.saveActivity }));
 vi.mock("./session-actions", () => ({ undoSession: m.undoSession }));
 
+import { clearSaves } from "@/lib/saves";
 import { PlanSteps } from "./plan-steps";
 import { sportData, TEMPLATE_PUSH } from "./sport-test-data";
 
@@ -36,6 +37,7 @@ const submitPlan = async () => userEvent.click(await screen.findByRole("button",
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   m.loadMoveBusy.mockResolvedValue({ ok: true, busy: [] });
   m.saveRun.mockResolvedValue({ ok: true, id: "r1" });
   m.saveActivity.mockResolvedValue({ ok: true, id: "a1" });
@@ -51,6 +53,7 @@ describe("Plan a workout in steps", () => {
     await submitPlan();
     expect(m.planGymSession).toHaveBeenCalledWith(
       expect.objectContaining({ templateId: TEMPLATE_PUSH, date: "2026-11-18", start: "17:30", end: "17:53", showInCalendar: true }),
+      expect.any(String),
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     await act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
@@ -75,7 +78,7 @@ describe("Plan a workout in steps", () => {
     await click("Dalej");
     await submitPlan();
     // Races are not planned
-    expect(m.saveRun).toHaveBeenCalledWith(expect.objectContaining({ kind: "easy", distanceKm: 8, durationS: null, plannedMin: 46 }));
+    expect(m.saveRun).toHaveBeenCalledWith(expect.objectContaining({ kind: "easy", distanceKm: 8, durationS: null, plannedMin: 46 }), expect.any(String));
   });
 
   it("a manual time stays after a change of day and sport, and a suggestion replaces it", async () => {
@@ -90,7 +93,7 @@ describe("Plan a workout in steps", () => {
     await userEvent.click(await screen.findByRole("radio", { name: /^rano/ }));
     expect(field("Od")).toHaveValue("07:00");
     await submitPlan();
-    expect(m.saveActivity).toHaveBeenCalledWith(expect.objectContaining({ kind: "Rower", done: false, date: "2026-11-20", start: "07:00", durationS: 3600 }));
+    expect(m.saveActivity).toHaveBeenCalledWith(expect.objectContaining({ kind: "Rower", done: false, date: "2026-11-20", start: "07:00", durationS: 3600 }), expect.any(String));
   });
 
   it("a typed \"Do\" changes the duration and stays when \"Od\" changes; an end before the start blocks saving", async () => {
@@ -112,7 +115,7 @@ describe("Plan a workout in steps", () => {
     await fill("Od", "18:00");
     expect(screen.getByText(/masz już „Nauka” \(06:00–23:20\)/)).toBeInTheDocument();
     await submitPlan();
-    expect(m.planGymSession).toHaveBeenCalledWith(expect.objectContaining({ start: "18:00", end: "19:00" }));
+    expect(m.planGymSession).toHaveBeenCalledWith(expect.objectContaining({ start: "18:00", end: "19:00" }), expect.any(String));
     cleanup();
     m.loadMoveBusy.mockRejectedValue(new Error("sieć"));
     renderDialog({ prefill: { kind: "gym", templateId: null } });
@@ -124,7 +127,7 @@ describe("Plan a workout in steps", () => {
     await click(/^Długi bieg · 12 km/);
     expect(screen.getByRole("dialog", { name: "Kiedy?" })).toBeInTheDocument();
     await submitPlan();
-    expect(m.saveRun).toHaveBeenCalledWith(expect.objectContaining({ kind: "long", distanceKm: 12 }));
+    expect(m.saveRun).toHaveBeenCalledWith(expect.objectContaining({ kind: "long", distanceKm: 12 }), expect.any(String));
   });
 
   it("\"Wpisz teraz\" only for gym today", async () => {
@@ -143,13 +146,5 @@ describe("Plan a workout in steps", () => {
     expect(Object.fromEntries(plan)).toEqual({ miesiac: "2026-11", plan: "2026-11-20", od: "18:00", szablon: "pusty" });
     await userEvent.click(link);
     expect(onClose).toHaveBeenCalled();
-  });
-
-  it("a server error stays in the dialog", async () => {
-    m.planGymSession.mockResolvedValue({ ok: false, message: "Nie znaleziono szablonu." });
-    const { onClose } = renderDialog({ prefill: { kind: "gym", templateId: null } });
-    await submitPlan();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Nie znaleziono szablonu.");
-    expect(onClose).not.toHaveBeenCalled();
   });
 });

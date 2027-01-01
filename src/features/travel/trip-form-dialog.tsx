@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus } from "lucide-react";
+import { toast } from "sonner";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { StepDialog } from "@/components/step-dialog";
@@ -34,6 +35,12 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
   const router = useRouter();
   const undoToast = useUndoToast();
   const { pending, save: send } = useSave();
+  // A screen left during the save: its answer must not pull the user back
+  const onScreen = useRef(true);
+  useLayoutEffect(() => {
+    onScreen.current = true;
+    return () => void (onScreen.current = false);
+  }, []);
   const [destination, setDestination] = useState("");
   const [country, setCountry] = useState("");
   const [start, setStart] = useState<IsoDate | null>(null);
@@ -138,7 +145,7 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
       }),
     );
     if (!result) return;
-    if (!result.ok) return setError(result.message);
+    if (!result.ok) return onScreen.current ? setError(result.message) : void toast.error(result.message);
     const { id, undo } = "undo" in result ? result : {};
     const skippedCount = preview?.items.length ?? 0;
     undoToast(
@@ -152,6 +159,7 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
             return c;
           },
     );
+    if (!onScreen.current) return;
     onClose();
     if (id) router.push(`/podroze/${id}`);
   }

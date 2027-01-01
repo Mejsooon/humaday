@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({
   openGymLog: vi.fn(),
   cancelGymLog: vi.fn(),
   deleteItems: vi.fn(),
+  saveRun: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: m.push, replace: m.replace, refresh: m.refresh }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
@@ -31,7 +32,7 @@ vi.mock("./session-actions", () => ({
 vi.mock("./gym-actions", () => ({ openGymLog: m.openGymLog, cancelGymLog: m.cancelGymLog }));
 vi.mock("./actions", () => ({
   planGymSession: vi.fn(),
-  saveRun: vi.fn(),
+  saveRun: m.saveRun,
 }));
 vi.mock("./activity-actions", () => ({ saveActivity: vi.fn() }));
 vi.mock("@/features/calendar/actions", () => ({
@@ -40,6 +41,7 @@ vi.mock("@/features/calendar/actions", () => ({
 }));
 vi.mock("@/features/notifications/inbox", () => ({ NotificationBell: () => null }));
 
+import { clearSaves } from "@/lib/saves";
 import { askSport } from "./link-request";
 import type { SportData } from "./load-sport";
 import type { SportItem } from "./model";
@@ -77,6 +79,7 @@ const lastToast = () => m.toast.mock.calls.at(-1)?.[0];
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   const ok = { ok: true, id: "s1", before: BEFORE };
   for (const action of [m.markMissed, m.moveSession, m.restoreToPlan, m.extendRun]) action.mockResolvedValue(ok);
   m.duplicateSession.mockResolvedValue({ ok: true, id: "s2", before: null });
@@ -120,10 +123,8 @@ describe("missed workout", () => {
     expect(m.markMissed).toHaveBeenCalledWith({ sessionId: RUN_TODAY }, "tired");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(lastToast()).toBe("„Spokojny” niezrobiony · zmęczenie"));
-    m.refresh.mockClear();
     await undo();
     expect(m.undoSession).toHaveBeenCalledWith("s1", BEFORE);
-    expect(m.refresh).toHaveBeenCalled();
   });
 
   it("a move and \"Cofnij\" restore the schedule", async () => {
@@ -139,7 +140,8 @@ describe("missed workout", () => {
     expect(m.moveSession).toHaveBeenCalledWith({ templateId: TEMPLATE_PUSH, date: "2026-11-19" }, "2026-11-18", "15:15");
     await waitFor(() => expect(lastToast()).toBe("„Push” przeniesiony na śr. 18.11, 15:15"));
     await undo();
-    expect(m.undoSession).toHaveBeenCalledWith("s1", BEFORE);
+    // The occurrence had no session before
+    expect(m.undoSession).toHaveBeenCalledWith("s1", null);
   });
 
   it("\"Duplikuj\" plans a copy on the nearest free day, and \"Cofnij\" removes it", async () => {
@@ -148,7 +150,7 @@ describe("missed workout", () => {
     await userEvent.click(screen.getByRole("button", { name: "Duplikuj" }));
     const dialog = within(screen.getByRole("dialog", { name: "Duplikuj „Push”" }));
     await userEvent.click(await dialog.findByRole("button", { name: "Duplikuj na pt. 20.11, 15:00" }));
-    expect(m.duplicateSession).toHaveBeenCalledWith({ templateId: TEMPLATE_PUSH, date: "2026-11-19" }, "2026-11-20", "15:00");
+    expect(m.duplicateSession).toHaveBeenCalledWith({ templateId: TEMPLATE_PUSH, date: "2026-11-19" }, "2026-11-20", "15:00", expect.any(String));
     await waitFor(() => expect(lastToast()).toBe("Skopiowano „Push” na pt. 20.11, 15:00"));
     await undo();
     expect(m.undoSession).toHaveBeenCalledWith("s2", null);
@@ -174,17 +176,36 @@ describe("missed workout", () => {
     renderView();
     await userEvent.click(tile(/^Push, czw\. 19\.11/));
     await userEvent.click(screen.getByRole("button", { name: "Pomiń" }));
-    await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith("Masz niedokończony wpis tego treningu."));
+    await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith("Masz niedokończony wpis tego treningu.", expect.anything()));
     await waitFor(() => expect(tile(/^Push, czw\. 19\.11, w planie/)).toBeInTheDocument());
   });
 
-  it("while saving, another change is blocked", async () => {
-    m.markMissed.mockReturnValue(new Promise(() => {}));
+
+  it("two changes of one plan before the first answer go one after another, the second to the new session", async () => {
+    let finish: (r: unknown) => void = () => {};
+    m.markMissed.mockReturnValueOnce(new Promise((r) => (finish = r)));
     renderView();
     await userEvent.click(tile(/^Push, czw\. 19\.11/));
     await userEvent.click(screen.getByRole("button", { name: "Pomiń" }));
-    await userEvent.click(tile(/^Długi bieg, sob\. 21\.11/));
-    expect(screen.getByRole("button", { name: "Pomiń" })).toBeDisabled();
+    await userEvent.click(tile(/^Push, czw\. 19\.11, niezrobiony/));
+    await userEvent.click(screen.getByRole("button", { name: "Przywróć do planu" }));
+    expect(tile(/^Push, czw\. 19\.11, w planie/)).toBeInTheDocument();
+    expect(m.restoreToPlan).not.toHaveBeenCalled();
+    await act(async () => finish({ ok: true, id: "s9", before: null }));
+    expect(m.restoreToPlan).toHaveBeenCalledWith("s9");
+  });
+
+  it("a newer change takes \"Cofnij\" away from the older one", async () => {
+    let finish: (r: unknown) => void = () => {};
+    m.markMissed.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    m.restoreToPlan.mockReturnValueOnce(new Promise(() => {}));
+    renderView();
+    await userEvent.click(tile(/^Push, czw\. 19\.11/));
+    await userEvent.click(screen.getByRole("button", { name: "Pomiń" }));
+    await userEvent.click(tile(/^Push, czw\. 19\.11, niezrobiony/));
+    await userEvent.click(screen.getByRole("button", { name: "Przywróć do planu" }));
+    await act(async () => finish({ ok: true, id: "s9", before: null }));
+    expect(m.toast).toHaveBeenLastCalledWith("Pominięto „Push” · czw. 19.11", expect.objectContaining({ action: undefined }));
   });
 
   it("a past template day without a log asks about a move or a result and creates no log on its own", async () => {
@@ -224,6 +245,47 @@ describe("focus after the missed dialog", () => {
   });
 });
 
+describe("a new workout before the server answers", () => {
+  async function saveNewRun() {
+    let finish: (r: unknown) => void = () => {};
+    m.saveRun.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    renderView(weekData(), { newRun: { date: "2026-11-16", start: "07:30" } });
+    await userEvent.type(screen.getByRole("textbox", { name: "Dystans" }), "8");
+    await userEvent.type(screen.getByRole("textbox", { name: "Czas" }), "45:52");
+    await userEvent.click(screen.getByRole("button", { name: "Dalej" }));
+    await userEvent.click(screen.getByRole("button", { name: "Dalej" }));
+    await userEvent.click(screen.getByRole("radio", { name: "5" }));
+    await userEvent.click(screen.getByRole("button", { name: "Zapisz bieg" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    return (result: unknown) => act(async () => finish(result));
+  }
+  const newTile = () => within(card()).queryByRole("button", { name: /^Spokojny, pon\. 16\.11, zrobiony/ });
+
+  it("is in the week at once, disappears after an error, and \"Ponów\" sends the same id", async () => {
+    const finish = await saveNewRun();
+    expect(newTile()).toBeInTheDocument();
+    await finish({ ok: false, message: "Nie udało się zapisać." });
+    expect(newTile()).toBeNull();
+    m.saveRun.mockResolvedValue({ ok: true, id: m.saveRun.mock.calls[0][1] });
+    await act(async () => m.toast.error.mock.lastCall![1].action.onClick());
+    expect(m.saveRun.mock.calls[1]).toEqual(m.saveRun.mock.calls[0]);
+    expect(newTile()).toBeInTheDocument();
+  });
+
+  it("deleted before it is saved: the deletion waits for the save", async () => {
+    const finish = await saveNewRun();
+    await userEvent.click(screen.getByRole("button", { name: "Usuń: Spokojny, pon. 16.11" }));
+    expect(newTile()).toBeNull();
+    // Leaving the screen sends the deletion
+    cleanup();
+    await act(async () => {});
+    expect(m.deleteItems).not.toHaveBeenCalled();
+    const id = m.saveRun.mock.calls[0][1];
+    await finish({ ok: true, id });
+    expect(m.deleteItems).toHaveBeenCalledWith({ sessionIds: [id], occurrences: [] });
+  });
+});
+
 describe("workout missed through \"Pomiń\"", () => {
   const skippedData = (): SportData => {
     const data = weekData();
@@ -239,7 +301,7 @@ describe("workout missed through \"Pomiń\"", () => {
     expect(m.restoreToPlan).toHaveBeenCalledWith("p1");
     await waitFor(() => expect(lastToast()).toBe("Przywrócono „Push”"));
     await undo();
-    expect(m.undoSession).toHaveBeenCalledWith("s1", BEFORE);
+    expect(m.undoSession).toHaveBeenCalledWith("s1", expect.objectContaining({ skippedAt: "2026-11-17T10:00:00Z", skipReason: "tired" }));
   });
 
   it("\"Zapisz wynik\" at a missed one opens its log and does not clear the skip", async () => {
@@ -268,7 +330,7 @@ describe("week goal", () => {
     );
     expect(screen.getByText("Plan na resztę tygodnia pokrywa cel.")).toBeInTheDocument();
     await undo();
-    expect(m.undoSession).toHaveBeenCalledWith("s1", BEFORE);
+    expect(m.undoSession).toHaveBeenCalledWith("s1", expect.objectContaining({ distanceKm: 14 }));
   });
 });
 

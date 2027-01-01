@@ -6,7 +6,7 @@ import type * as Agent from "../simple/agent";
 
 const mocks = vi.hoisted(() => ({ createClient: vi.fn(), doStream: vi.fn(), reserveReturn: vi.fn(), settleReturn: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("../requests", () => ({ reserveReturn: mocks.reserveReturn, settleReturn: mocks.settleReturn }));

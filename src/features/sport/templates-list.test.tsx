@@ -21,6 +21,7 @@ vi.mock("@/features/plan/limits", () => ({ showLimit: m.showLimit }));
 vi.mock("./gym-actions", () => ({ openGymLog: m.openGymLog }));
 vi.mock("./actions", () => ({ saveTemplate: m.saveTemplate, deleteTemplate: m.deleteTemplate }));
 
+import { clearSaves } from "@/lib/saves";
 import { askSport } from "./link-request";
 import type { TemplatesData } from "./load-sport";
 import { sportData, TEMPLATE_PUSH } from "./sport-test-data";
@@ -69,6 +70,7 @@ const row = (name: string) => screen.getByRole("row", { name: new RegExp(`^${nam
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   m.openGymLog.mockResolvedValue({ ok: true, id: "nowa-sesja" });
   m.saveTemplate.mockResolvedValue({ ok: true, id: "kopia-id" });
   m.deleteTemplate.mockResolvedValue({ ok: true });
@@ -137,10 +139,40 @@ describe("TemplatesList", () => {
         { exerciseName: "Wyciskanie na ławce", setsCount: 4, repsText: "5", restS: 120 },
         { exerciseName: "Pompki na poręczach", setsCount: 3, repsText: "8–10", restS: 90 },
       ],
-    });
+    }, expect.any(String));
     await waitFor(() => expect(m.toast).toHaveBeenCalled());
     await undo();
-    expect(m.deleteTemplate).toHaveBeenCalledWith("kopia-id");
+    expect(m.deleteTemplate).toHaveBeenCalledWith(m.saveTemplate.mock.calls[0][1]);
+  });
+
+  it("a copy is listed before the server answers, disappears after an error, and \"Ponów\" sends the same id", async () => {
+    let finish: (r: unknown) => void = () => {};
+    m.saveTemplate.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    render(<TemplatesList data={templatesData()} deleteId={null} />);
+    await userEvent.click(screen.getByRole("button", { name: "Opcje: Push" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Duplikuj" }));
+    expect(row("Push \\(kopia\\)")).toBeInTheDocument();
+    await act(async () => finish({ ok: false, message: "Nie udało się zapisać." }));
+    expect(screen.queryByText("Push (kopia)")).toBeNull();
+    await act(async () => m.toast.error.mock.lastCall![1].action.onClick());
+    expect(m.saveTemplate.mock.calls[1]).toEqual(m.saveTemplate.mock.calls[0]);
+    expect(row("Push \\(kopia\\)")).toBeInTheDocument();
+  });
+
+  it("\"Zapisz trening\" and \"Edytuj\" at a copy wait until it is saved", async () => {
+    let finish: (r: unknown) => void = () => {};
+    m.saveTemplate.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    render(<TemplatesList data={templatesData()} deleteId={null} />);
+    await userEvent.click(screen.getByRole("button", { name: "Opcje: Push" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Duplikuj" }));
+    await userEvent.click(within(row("Push \\(kopia\\)")).getByRole("link", { name: "Edytuj" }));
+    await userEvent.click(within(row("Push \\(kopia\\)")).getByRole("button", { name: "Zapisz trening" }));
+    expect(m.push).not.toHaveBeenCalled();
+    expect(m.openGymLog).not.toHaveBeenCalled();
+    const id = m.saveTemplate.mock.calls[0][1];
+    await act(async () => finish({ ok: true, id }));
+    expect(m.push).toHaveBeenCalledWith(`/sport/szablony/${id}`);
+    expect(m.openGymLog).toHaveBeenCalledWith({ date: "2026-11-17", templateId: id });
   });
 
   it("\"Duplikuj\" shortens the name to 60 characters and shows the limit dialog at the plan limit", async () => {

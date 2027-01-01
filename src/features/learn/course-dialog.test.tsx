@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), replace: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: {
     addCourse: vi.fn(), loadStudyBusy: vi.fn(), completeNext: vi.fn(), changeCourse: vi.fn(), undoCourse: vi.fn(), dropLessonTime: vi.fn(),
     setLearnGoal: vi.fn(),
@@ -14,12 +14,16 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("./course-actions", () => actions);
 
+import { clearSaves } from "@/lib/saves";
 import type { BusySlot } from "./course-model";
 import { CoursesView } from "./courses-view";
+import { nextVersion } from "./learn-saves";
 import { makeCourse, COURSES, learnData } from "./test-data";
 
 const UNDO = { id: "new" };
 beforeEach(() => {
+  clearSaves();
+  nextVersion.clear();
   vi.resetAllMocks();
   actions.addCourse.mockResolvedValue({ ok: true, id: "new", undo: UNDO, updatedAt: "v1" });
   actions.changeCourse.mockResolvedValue({ ok: true, undo: UNDO, updatedAt: "v1" });
@@ -201,6 +205,7 @@ describe("saving", () => {
     expect(screen.getByRole("heading", { name: "Kryptografia" })).toBeInTheDocument();
     await act(async () => toast.mock.lastCall![1].action.onClick());
     expect(actions.undoCourse).toHaveBeenCalledExactlyOnceWith(UNDO);
+    expect(screen.queryByRole("heading", { name: "Kryptografia" })).toBeNull();
   });
 
   it("a planned one opens its tab, also when the search hides it", async () => {
@@ -246,14 +251,16 @@ describe("editing", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("the due date can be removed, and a failed save does not close the dialog", async () => {
+  it("the due date can be removed, and a failed save returns the previous one", async () => {
     actions.changeCourse.mockResolvedValue({ ok: false, message: "Kurs zmienił się w innym oknie. Odśwież stronę." });
     const user = await edit();
     await user.click(button("Wyczyść „Ukończ do”"));
     await user.click(button("Zapisz zmiany"));
     expect(actions.changeCourse.mock.calls[0][1].due).toBeNull();
-    expect(toast.error).toHaveBeenCalledWith("Kurs zmienił się w innym oknie. Odśwież stronę.");
-    expect(screen.getByRole("dialog", { name: "Edytuj kurs" })).toBeInTheDocument();
-    expect(button("Zapisz zmiany")).toBeEnabled();
+    expect(toast.error).toHaveBeenCalledWith("Kurs zmienił się w innym oknie. Odśwież stronę.", expect.anything());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(button("Akcje: Git"));
+    await user.click(screen.getByRole("menuitem", { name: "Edytuj" }));
+    expect(button("Wyczyść „Ukończ do”")).toBeInTheDocument();
   });
 });

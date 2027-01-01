@@ -20,12 +20,14 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/features/plan/limits", () => ({ showLimit: vi.fn() }));
 
 import { activityKinds } from "@/features/sport/activities";
+import { clearSaves } from "@/lib/saves";
 import { QuickAddHost } from "./quick-add-host";
 
 const DATA = { ok: true, today: "2026-11-17", nowMin: 620, templates: [], kinds: activityKinds([]), sleepLogs: [] };
 const shortcut = () => fireEvent.keyDown(window, { key: "K", ctrlKey: true, shiftKey: true });
 
 beforeEach(() => {
+  clearSaves();
   vi.clearAllMocks();
   pathname.v = "/kalendarz";
   loadQuickAddData.mockResolvedValue(DATA);
@@ -66,12 +68,11 @@ describe("QuickAddHost", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("saving refreshes the route and closes the dialog", async () => {
+  it("saving closes the dialog", async () => {
     render(<QuickAddHost />);
     shortcut();
     await userEvent.type(await screen.findByRole("textbox", { name: "Co chcesz dodać?" }), "bieg 10 km jutro 18:00{Enter}");
-    expect(saveRun).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-18", start: "18:00", distanceKm: 10 }));
-    expect(refresh).toHaveBeenCalled();
+    expect(saveRun).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-18", start: "18:00", distanceKm: 10 }), expect.any(String));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -88,7 +89,7 @@ describe("QuickAddHost", () => {
     await act(async () => respond({ ...DATA, today: "2026-11-20" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Co chcesz dodać?" }), "bieg 5 km jutro 18:00{Enter}");
     expect(loadQuickAddData).toHaveBeenCalledTimes(2);
-    expect(saveRun).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-21" }));
+    expect(saveRun).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-21" }), expect.any(String));
   });
 
   it("the dialog shows right away, saving is blocked until the data arrives", async () => {
@@ -105,7 +106,7 @@ describe("QuickAddHost", () => {
     expect(screen.getByRole("textbox", { name: "Co chcesz dodać?" })).toHaveValue("bieg 10 km jutro 18:00");
     expect(screen.getByRole("button", { name: /^Dodaj/ })).toBeEnabled();
     await userEvent.type(screen.getByRole("textbox", { name: "Co chcesz dodać?" }), "{Enter}");
-    expect(saveRun).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-18", distanceKm: 10 }));
+    expect(saveRun).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-18", distanceKm: 10 }), expect.any(String));
   });
 
   it("Ctrl ⇧ K again with the dialog open keeps the text", async () => {

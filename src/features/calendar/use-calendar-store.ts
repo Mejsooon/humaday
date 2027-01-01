@@ -1,9 +1,11 @@
 "use client";
 
 // Data = the server data with the changes that still wait for their action applied on top
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ActionResult } from "@/lib/action-result";
+import { beginSave } from "@/lib/unsaved";
+import { useBlockSaves } from "./block-saves";
 import type { CalendarData } from "./load-calendar";
 
 export type CalendarChange = (data: CalendarData) => CalendarData;
@@ -26,6 +28,13 @@ export function useCalendarStore(initial: CalendarData) {
     queue: [],
   });
   const lastId = useRef(0);
+  // The number of the item's last change: "Ponów" of an older toast does not restore a choice changed since
+  const latestIds = useRef(new Map<string, number>());
+  // "Ponów" may come after new server data
+  const latest = useRef(initial);
+  useEffect(() => {
+    latest.current = initial;
+  }, [initial]);
 
   // New server data (another prop identity) becomes the base: Next 16 (Activity) keeps a hidden route in memory and
   // does not mount it again. Changes whose actions still run are applied on top of the new base and disappear only when
@@ -37,15 +46,19 @@ export function useCalendarStore(initial: CalendarData) {
   }
 
   const applyOptimistic = useCallback(
-    async (
+    async function apply(
       change: CalendarChange,
       action: () => Promise<ActionResult>,
       // A change that can be applied twice without effect also goes into newer server data. Needed when the save waited
       // in a queue and the data of an earlier save has already arrived.
       repeatable = false,
-    ): Promise<boolean> => {
+      // The task or habit the save is about. Only a save with it has "Ponów", so its action must be safe to send again.
+      item?: string,
+    ): Promise<boolean> {
       const id = ++lastId.current;
-      const source = initial;
+      if (item) latestIds.current.set(item, id);
+      const source = latest.current;
+      const end = beginSave();
       setState((s) => ({
         ...s,
         queue: [...s.queue, { id, change, source }],
@@ -64,6 +77,7 @@ export function useCalendarStore(initial: CalendarData) {
         succeeded = false;
       }
 
+      end();
       setState((s) => {
         const rest = s.queue.filter((p) => p.id !== id);
         // Success: the change goes into the base if the base comes from the same server data (after a refresh the
@@ -72,12 +86,16 @@ export function useCalendarStore(initial: CalendarData) {
           ? { ...s, base: change(s.base), queue: rest }
           : { ...s, queue: rest };
       });
-      if (!succeeded && !superseded) toast.error(message);
+      if (!succeeded && !superseded) {
+        if (item) toast.error(message, { action: { label: "Ponów", onClick: () => latestIds.current.get(item) === id && void apply(change, action, repeatable, item) } });
+        else toast.error(message);
+      }
       return succeeded;
     },
-    [initial],
+    [],
   );
 
-  const data = current.queue.reduce((d, p) => p.change(d), current.base);
+  const own = current.queue.reduce((d, p) => p.change(d), current.base);
+  const data = useBlockSaves(initial, own);
   return { data, pending: current.queue.length, applyOptimistic };
 }

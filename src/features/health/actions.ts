@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import { pathAfterStart } from "@/features/mcp/after-start";
@@ -28,7 +28,7 @@ export async function confirmStart(input: { isOldEnough: boolean; healthConsent:
     .maybeSingle();
   if (error || !data) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/", "layout");
+  refreshApp();
   redirect(data.onboarded_at ? await pathAfterStart() : "/onboarding");
 }
 
@@ -49,7 +49,6 @@ export async function setHealthConsent(on: boolean): Promise<ActionResult> {
     .maybeSingle();
   if (error || !data) return { ok: false, message: SAVE_ERROR };
 
-  // The data appears or disappears on many screens at once
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }

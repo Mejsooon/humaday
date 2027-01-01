@@ -1,9 +1,14 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "./helpers/test";
 
 import { adminClient } from "./helpers/account";
 import { waitForGrid, clickSlot, TUESDAY } from "./helpers/calendar";
 import { warsawToday, shiftDate, createAccount } from "./helpers/habits";
 import { weekdayOf, dayLabel, seedTemplate } from "./helpers/sport";
+
+// Dialogs close before the save ends: its toast means that the workout is in the database
+const savedToast = (page: Page, text: string | RegExp) => page.locator("[data-sonner-toast]").filter({ hasText: text }).first();
 
 // Sport uses today in the profile's time zone (Europe/Warsaw): template occurrences count from today, and a new run
 // from the button has today's date. So the data is seeded relative to the real today. Workouts for today start at
@@ -32,6 +37,7 @@ test.describe("sport (web)", () => {
     await dialog.getByRole("button", { name: /^Zaplanuj na/ }).click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/sport/);
+    await expect(savedToast(page, "Zaplanowano")).toBeVisible();
 
     const { data } = await adminClient()
       .from("sport_sessions")
@@ -80,6 +86,7 @@ test.describe("sport (web)", () => {
     await question.getByRole("button", { name: "Zostaw jako niezrobiony" }).click();
     await expect(question).toBeHidden();
     await expect(tile).toHaveAccessibleName(/niezrobiony$/);
+    await expect(savedToast(page, "niezrobiony")).toBeVisible();
     const missed = await loadSession();
     expect(missed).toMatchObject({ start_local: `${today}T00:00:00`, skip_reason: "no_time", completed: false, draft: false });
     expect(missed.skipped_at).not.toBeNull();
@@ -138,6 +145,7 @@ test.describe("sport (web)", () => {
     await resultDialog.getByRole("button", { name: "Zapisz wynik" }).click();
     await expect(resultDialog).toBeHidden();
     await expect(web.getByRole("group", { name: "Dziś zrobione" })).toContainText("5:48 /km");
+    await expect(savedToast(page, "Zapisano")).toBeVisible();
 
     const { data } = await adminClient()
       .from("sport_sessions")
@@ -172,6 +180,7 @@ test.describe("sport (web)", () => {
     await dialog.getByRole("radio", { name: "5", exact: true }).click();
     await dialog.getByRole("button", { name: "Zapisz bieg" }).click();
     await expect(dialog).toBeHidden();
+    await expect(savedToast(page, "Zapisano")).toBeVisible();
 
     await web.getByRole("radio", { name: "Kalendarz" }).click();
     await expect(

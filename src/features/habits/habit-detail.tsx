@@ -22,16 +22,13 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
 import { AskSwitch } from "@/features/assistant/ask/ask-switch";
 import { NotificationBell } from "@/features/notifications/inbox";
-import { showLimit } from "@/features/plan/limits";
-import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
 import { useSportClock } from "@/features/sport/use-sport-clock";
 import { APP_NAME } from "@/lib/brand";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
-import { addHabitNote, deleteHabitNote, setHabitArchived, setHabitPinned, undoHabitArchive } from "./actions";
 import { DeleteHabitDialog } from "./delete-habit-dialog";
-import { HabitDayPanel, DAY_STATE_LABELS, type HabitNote } from "./habit-day-panel";
+import { HabitDayPanel, DAY_STATE_LABELS } from "./habit-day-panel";
 import { dayState } from "./habit-day-toggle";
 import { LastWeeks, SchedulePanel } from "./habit-detail-panels";
 import { HabitDialog } from "./habit-dialog";
@@ -39,6 +36,7 @@ import { HabitIcon } from "./habit-icon";
 import { HabitMonth } from "./habit-month";
 import { HabitNotes } from "./habit-notes";
 import { formatQty } from "./habit-qty-popover";
+import { archiveHabit, pinHabit, removeHabit, removeNote, restoreHabit, saveNewNote } from "./habit-saves";
 import type { HabitDetailData } from "./load-habits";
 import {
   activeVersion,
@@ -54,7 +52,7 @@ import {
   successRate,
   totalChecks,
 } from "./model";
-import { longDate, longRange, restoredNote, shortDate, streakUnit } from "./text";
+import { longDate, longRange, shortDate, streakUnit } from "./text";
 import { useHabitsStore, type DayValue } from "./use-habits-store";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
@@ -67,14 +65,14 @@ const RANGES = [
   ["all", "Od początku"],
 ] as const;
 
-export function HabitDetail({ data }: { data: HabitDetailData }) {
-  const { today, weekStart, clock, series } = data;
-  const habit = data.habits[0];
+export function HabitDetail({ data: server }: { data: HabitDetailData }) {
+  const { data, checks, progress, save } = useHabitsStore(server);
+  const { today, weekStart, clock, series, notes } = data;
+  // A habit being deleted is gone from the data, but the screen shows it until the list opens
+  const habit = data.habits.find((h) => h.id === server.habits[0].id) ?? server.habits[0];
   const { push } = useRouter();
-  const undoToast = useUndoToast();
   // Only to refresh after midnight, so that yesterday is not still shown as today
   useSportClock({ today, nowMin: data.nowMin, timezone: data.timezone });
-  const { checks, progress, save } = useHabitsStore(data);
   const [range, setRange] = useState<7 | 30 | "all">(30);
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const menu = useRef<HTMLButtonElement>(null);
@@ -84,9 +82,6 @@ export function HabitDetail({ data }: { data: HabitDetailData }) {
     date: null,
     moved: false,
   });
-  // Deleted notes disappear at once; an error brings them back
-  const [hidden, setHidden] = useState<string[]>([]);
-  const notes = data.notes.filter((n) => !hidden.includes(n.id));
 
   const month = view.month ?? today.slice(0, 7);
   const lastDay = month === today.slice(0, 7) ? today : addDays(`${addDays(`${month}-28`, 4).slice(0, 7)}-01`, -1);
@@ -132,49 +127,7 @@ export function HabitDetail({ data }: { data: HabitDetailData }) {
     });
   }
 
-  async function addNote(date: IsoDate, text: string) {
-    const result = await addHabitNote(habit.id, date, text).catch(() => null);
-    if (!result?.ok) {
-      toast.error(result?.message ?? SAVE_ERROR);
-      return false;
-    }
-    const { id } = result;
-    undoToast(`Dodano notatkę do ${longDate(date, today)}`, id ? () => deleteHabitNote(id) : undefined);
-    return true;
-  }
-
-  async function removeNote(n: HabitNote) {
-    setHidden((ids) => [...ids, n.id]);
-    const result = await deleteHabitNote(n.id).catch(() => null);
-    if (!result?.ok) {
-      setHidden((ids) => ids.filter((id) => id !== n.id));
-      toast.error(result?.message ?? SAVE_ERROR);
-      return;
-    }
-    undoToast(`Usunięto notatkę z ${shortDate(n.date)}`, () => addHabitNote(habit.id, n.date, n.text));
-  }
-
-  async function setArchived(archived: boolean) {
-    const result = await setHabitArchived(habit.id, archived, archived ? {} : { fitToday: true }).catch(() => null);
-    if (!result?.ok) {
-      if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
-      return { ok: false };
-    }
-    const { undo, hiddenFromToday } = result;
-    undoToast(
-      archived
-        ? `Zarchiwizowano „${habit.name}”. Znajdziesz go w Archiwum.`
-        : `Przywrócono „${habit.name}”${restoredNote(hiddenFromToday)}`,
-      undo && (() => undoHabitArchive(habit.id, undo)),
-    );
-    return { ok: true };
-  }
-
-  async function togglePin() {
-    const result = await setHabitPinned(habit.id, !habit.pinned).catch(() => null);
-    if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
-    undoToast(habit.pinned ? "Odpięto z paska bocznego" : "Przypięto w pasku bocznym");
-  }
+  const archive = () => archiveHabit(habit.id, today, `Zarchiwizowano „${habit.name}”. Znajdziesz go w Archiwum.`);
 
   const streak = currentStreak(habit, checks, today, weekStart);
   const record = recordStreak(habit, checks, today, weekStart);
@@ -270,10 +223,10 @@ export function HabitDetail({ data }: { data: HabitDetailData }) {
               sideOffset={6}
               className="flex w-60 flex-col gap-0.5 rounded-lg border-black/[.07] shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
             >
-              <DropdownMenuItem className={MENU_ITEM} onSelect={() => void togglePin()}>
+              <DropdownMenuItem className={MENU_ITEM} onSelect={() => pinHabit(habit, habit.pinned ? "Odpięto z paska bocznego" : "Przypięto w pasku bocznym", false)}>
                 {habit.pinned ? "Odepnij z paska bocznego" : "Przypnij w pasku bocznym"}
               </DropdownMenuItem>
-              <DropdownMenuItem className={cn(MENU_ITEM, "flex-col items-start justify-center gap-0 py-2")} onSelect={() => void setArchived(!isArchived)}>
+              <DropdownMenuItem className={cn(MENU_ITEM, "flex-col items-start justify-center gap-0 py-2")} onSelect={() => (isArchived ? void restoreHabit(habit.id, today, `Przywrócono „${habit.name}”`) : archive())}>
                 {isArchived ? "Przywróć" : "Archiwizuj"}
                 {!isArchived && (
                   <span className="block text-xs leading-4 font-normal text-[#52525b]">historia zostaje, przestaje przypominać</span>
@@ -354,8 +307,8 @@ export function HabitDetail({ data }: { data: HabitDetailData }) {
                 showDay(selected);
                 changeDay(selected, v);
               }}
-              onAddNote={addNote}
-              onDeleteNote={(n) => void removeNote(n)}
+              onAddNote={(date, text) => saveNewNote(habit.id, date, text, `Dodano notatkę do ${longDate(date, today)}`)}
+              onDeleteNote={(n) => removeNote(habit.id, n, `Usunięto notatkę z ${shortDate(n.date)}`)}
             />
           </HabitMonth>
         </div>
@@ -385,13 +338,16 @@ export function HabitDetail({ data }: { data: HabitDetailData }) {
       )}
       {dialog === "delete" && (
         <DeleteHabitDialog
-          habitId={habit.id}
           name={habit.name}
           checks={total}
           notes={notes.length}
           blockTitle={block?.title}
-          onArchive={isArchived ? undefined : () => setArchived(true)}
-          onDeleted={() => push("/nawyki")}
+          onArchive={isArchived ? undefined : archive}
+          onDelete={() => {
+            setDialog(null);
+            push("/nawyki");
+            removeHabit(habit.id);
+          }}
           onClose={() => {
             setDialog(null);
             // The menu item that opened the dialog is already gone

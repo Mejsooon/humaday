@@ -55,7 +55,6 @@ export function PointDialog({
   const [chosen, setChosen] = useState<PickedPlace>({ place: p.place, address: p.address, at: p.at, kind: p.kind, atStay: p.atStay });
   const [inCalendar, setInCalendar] = useState(p.inCalendar);
   const [tried, setTried] = useState(false);
-  const [pending, setPending] = useState(false);
   // The second step: the place chosen before confirming, and the text the search starts with
   const [placeStep, setPlaceStep] = useState<{ value: PickedPlace | null; query: string } | null>(() => (place ? { value: null, query: p.title } : null));
 
@@ -90,7 +89,7 @@ export function PointDialog({
     return `blok ${date.slice(8)}.${date.slice(5, 7)} ${timeText(start, clock)}–${timeText(blockEndMin, clock)}${noEndNote}`;
   }
 
-  async function submit() {
+  function submit() {
     if (!checked.ok) {
       setTried(true);
       return document.getElementById(`pe-${checked.field}`)?.focus();
@@ -100,14 +99,11 @@ export function PointDialog({
       return document.getElementById(`pe-paid-${checkedPay.field}`)?.focus();
     }
     const { title, startMin, endMin, cost } = checked;
-    setPending(true);
-    const ok = await save.savePoint(
+    save.savePoint(
       { id: p.id, day, startMin, endMin, title, cost, inCalendar: inCalendar && startMin !== null, ...chosen },
       day === p.day ? `Zapisano „${title}”` : `Przeniesiono „${title}” na dzień ${day}`,
       isPaid && checkedPay.ok ? { id: payId, amount: checkedPay.amount, date: checkedPay.date } : wasPaid ? null : undefined,
     );
-    setPending(false);
-    if (!ok) return;
     onSaved(placeKey(trip, { ...p, ...chosen }), day);
     onClose();
   }
@@ -177,12 +173,10 @@ export function PointDialog({
       kk={`:: podróże · ${trip.title} · plan`}
       title="Edytuj punkt planu"
       description=""
-      pending={pending}
       onClose={onClose}
       info={
         <Button
           variant="ghost"
-          disabled={pending}
           className="mr-auto text-[#b42318] hover:text-[#b42318]"
           onClick={() => {
             onClose();
@@ -193,7 +187,7 @@ export function PointDialog({
         </Button>
       }
       actions={
-        <Button disabled={pending} className="shadow-none" onClick={submit}>
+        <Button className="shadow-none" onClick={submit}>
           Zapisz zmiany
         </Button>
       }
@@ -202,7 +196,7 @@ export function PointDialog({
         className="flex flex-col gap-3.5"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!pending) void submit();
+          submit();
         }}
       >
         <div className={FLD}>

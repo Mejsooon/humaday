@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DIALOG_CHIP } from "@/features/learn/genres-dialog";
-import { FERR, FLD, INPUT, LBL, useSave } from "@/features/sport/sport-dialog";
+import { FERR, FLD, INPUT, LBL } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
-import { saveArea } from "./area-actions";
 import type { Area } from "./model";
+import { saveNewArea } from "./project-saves";
 import { areaInputSchema, AREA_TAKEN } from "./schemas";
 
 // The field label of the project dialogs (12 px in the simplified layout)
@@ -25,37 +25,19 @@ export function focusUnsavedArea() {
   return true;
 }
 
-export function AreaForm({
-  areas,
-  area,
-  onSaved,
-  onCancel,
-}: {
-  areas: Area[];
-  area: Area | null;
-  // before: the name from before the change, for undo
-  onSaved: (a: Area, before?: Area) => void;
-  onCancel: () => void;
-}) {
+export function AreaForm({ areas, area, onSave, onCancel }: { areas: Area[]; area: Area | null; onSave: (name: string) => void; onCancel: () => void }) {
   const [name, setName] = useState(area?.name ?? "");
   const [tried, setTried] = useState(false);
-  const [serverError, setServerError] = useState("");
-  const { pending, save: send } = useSave();
 
   const typed = name.trim();
   const taken = areas.some((a) => a.id !== area?.id && a.name.toLowerCase() === typed.toLowerCase());
   const nameError = areaInputSchema.shape.name.safeParse(name).error?.issues[0].message ?? (taken ? AREA_TAKEN : "");
-  const error = (tried && nameError) || serverError;
+  const error = tried ? nameError : "";
 
-  async function save() {
+  function save() {
     setTried(true);
     if (nameError) return document.getElementById("ar-n")?.focus();
-    setServerError("");
-    const result = await send(() => saveArea({ id: area?.id ?? null, name: typed }));
-    if (!result) return;
-    if (!result.ok) return setServerError(result.message);
-    const id = area?.id ?? ("id" in result ? result.id : undefined);
-    if (id !== undefined) onSaved({ id, name: typed }, "before" in result ? result.before : undefined);
+    onSave(typed);
   }
 
   return (
@@ -78,7 +60,9 @@ export function AreaForm({
             if (e.key !== "Enter") return;
             // In the project dialog Enter would save the whole project
             e.stopPropagation();
-            void save();
+            // The form closes at once, and Enter would click the button that takes its focus
+            e.preventDefault();
+            save();
           }}
           className={cn(INPUT, "bg-white font-sans")}
         />
@@ -89,10 +73,10 @@ export function AreaForm({
         )}
       </div>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" className="border-black/10 bg-white px-3.5" disabled={pending} onClick={onCancel}>
+        <Button size="sm" variant="outline" className="border-black/10 bg-white px-3.5" onClick={onCancel}>
           Anuluj
         </Button>
-        <Button size="sm" className="px-3.5" disabled={pending} onClick={() => void save()}>
+        <Button size="sm" className="px-3.5" onClick={save}>
           {area ? "Zapisz" : "Dodaj"}
         </Button>
       </div>
@@ -114,17 +98,13 @@ export function AreaField({
   adding: boolean;
   onAdding: (v: boolean) => void;
 }) {
-  // An area added in this dialog, before it arrives from the server
-  const [added, setAdded] = useState<Area[]>([]);
-  const list = [...areas, ...added.filter((d) => !areas.some((a) => a.id === d.id))];
-
   return (
     <div className={FLD}>
       <span className={LABEL}>Obszar</span>
       <div className="flex flex-wrap gap-2">
         {/* contents: "+ Nowy" wraps together with the areas */}
         <ToggleGroup type="single" aria-label="Obszar projektu" value={value} onValueChange={(v) => v && onChange(v)} spacing={2} className="contents">
-          {list.map((a) => (
+          {areas.map((a) => (
             <ToggleGroupItem key={a.id} value={a.id} className={cn(DIALOG_CHIP, "max-w-full")}>
               <span className="truncate">{a.name}</span>
             </ToggleGroupItem>
@@ -143,11 +123,10 @@ export function AreaField({
       </div>
       {adding && (
         <AreaForm
-          areas={list}
+          areas={areas}
           area={null}
-          onSaved={(a) => {
-            setAdded((d) => [...d, a]);
-            onChange(a.id);
+          onSave={(name) => {
+            onChange(saveNewArea(name));
             onAdding(false);
           }}
           onCancel={() => onAdding(false)}

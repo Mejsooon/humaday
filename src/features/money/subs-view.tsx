@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ellipsis, Plus, Upload, X } from "lucide-react";
-import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
@@ -17,17 +16,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { restoreRow } from "@/features/pages/actions";
 import { CsvImportDialog } from "@/features/pages/table/csv-import-dialog";
 import { plPlural } from "@/features/sport/model";
-import { SAVE_ERROR, BTN, FERR, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { BTN, SportDialog } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
 import { formatMoney, subsKpis, type MoneyData } from "./model";
 import { MoneySwitch } from "./readouts";
 import { NO_FILTER, SubsList, type SubsViewMode } from "./subs-list";
 import { SubsPanels } from "./subs-panels";
 import { SubscriptionDialog } from "./subscription-dialog";
-import { deleteSubscription, setSubscriptionActive, setSubscriptionRemind, undoSubscription } from "./subscription-actions";
+import { setSubscriptionActive, setSubscriptionRemind } from "./subscription-actions";
+import { changeSubscription, removeSubscription, useSubscriptionSaves } from "./subscription-saves";
 import { SUB_KINDS, subscriptionFields, subsTotals, type Subscription } from "./subscriptions";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
@@ -39,13 +38,16 @@ const TD = "h-[52px] border-t border-black/[.07] px-3 py-0 group-first/r:border-
 const AMOUNT = "text-right font-mono text-sm whitespace-nowrap";
 const MENU_ITEM = "rounded-lg text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
 
+const setActive = (x: Subscription, active: boolean, text: string) => changeSubscription(x, { active }, () => setSubscriptionActive(x.rowId, active), text);
+
 export function SubsView({
-  data,
+  data: serverData,
   initialView,
 }: {
   data: MoneyData;
   initialView: SubsViewMode;
 }) {
+  const data = useSubscriptionSaves(serverData);
   const { subs } = data.subs;
   const money = (cents: number) => formatMoney(cents, data.currency);
   const [filter, setFilter] = useState(NO_FILTER);
@@ -54,7 +56,6 @@ export function SubsView({
   const [dialog, setDialog] = useState<Subscription | "new" | null>(null);
   const [importCsv, setImportCsv] = useState(false);
   const router = useRouter();
-  const undoToast = useUndoToast();
 
   // Outside the page field's kinds only those that have subscriptions ("Inne")
   const options = subscriptionFields(data.subs.fields).categoryField?.config.options ?? [];
@@ -68,18 +69,6 @@ export function SubsView({
   function changeView(next: SubsViewMode) {
     setView(next);
     window.history.replaceState(null, "", next === "cards" ? "?widok=karty" : window.location.pathname);
-  }
-
-  // Rows being saved: a second click in a closing menu does not save twice
-  const inFlight = useRef(new Set<string>());
-  async function change(x: Subscription, action: () => ReturnType<typeof setSubscriptionActive>, text: string) {
-    if (inFlight.current.has(x.rowId)) return;
-    inFlight.current.add(x.rowId);
-    const result = await action().catch(() => null);
-    inFlight.current.delete(x.rowId);
-    if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
-    const { undo } = result;
-    undoToast(text, undo && (() => undoSubscription(undo)));
   }
 
   const menu = (x: Subscription) => (
@@ -100,21 +89,16 @@ export function SubsView({
         </DropdownMenuItem>
         <DropdownMenuItem
           className={MENU_ITEM}
-          onSelect={() =>
-            void change(
-              x,
-              () => setSubscriptionActive(x.rowId, !x.active),
-              x.active ? `Wstrzymano „${x.name}”, nie liczy się do sum` : `Wznowiono „${x.name}”`,
-            )
-          }
+          onSelect={() => setActive(x, !x.active, x.active ? `Wstrzymano „${x.name}”, nie liczy się do sum` : `Wznowiono „${x.name}”`)}
         >
           {x.active ? "Wstrzymaj" : "Wznów"}
         </DropdownMenuItem>
         <DropdownMenuItem
           className={MENU_ITEM}
           onSelect={() =>
-            void change(
+            changeSubscription(
               x,
+              { remind: !x.remind },
               () => setSubscriptionRemind(x.rowId, !x.remind),
               `„${x.name}”: ${x.remind ? "usunięto z kalendarza" : "odnowienia w kalendarzu"}`,
             )
@@ -155,7 +139,7 @@ export function SubsView({
         <PageHeading label="01 · Wydatki · stałe płatności" title="Wydatki" after="subskrypcje" spaceBelow>
           <SubsPanels
             data={data}
-            onPause={(x) => void change(x, () => setSubscriptionActive(x.rowId, false), `Wstrzymano „${x.name}”`)}
+            onPause={(x) => setActive(x, false, `Wstrzymano „${x.name}”`)}
             onShowClouds={() => {
               setFilter({ ...NO_FILTER, kind: "Chmura" });
               changeView("table");
@@ -283,26 +267,13 @@ export function SubsView({
 }
 
 function DeleteDialog({ sub, onClose }: { sub: Subscription; onClose: () => void }) {
-  const [error, setError] = useState("");
-  const { pending, save } = useSave();
-  const undoToast = useUndoToast();
-
-  async function pause() {
-    setError("");
-    const result = await save(() => setSubscriptionActive(sub.rowId, false));
-    if (!result) return;
-    if (!result.ok) return setError(result.message);
-    const { undo } = result;
-    undoToast(`Wstrzymano „${sub.name}”`, undo && (() => undoSubscription(undo)));
+  function pause() {
+    setActive(sub, false, `Wstrzymano „${sub.name}”`);
     onClose();
   }
 
-  async function remove() {
-    setError("");
-    const result = await save(() => deleteSubscription(sub.rowId));
-    if (!result) return;
-    if (!result.ok) return setError(result.message);
-    undoToast(`Usunięto „${sub.name}”`, () => restoreRow(sub.rowId));
+  function remove() {
+    removeSubscription(sub);
     onClose();
   }
 
@@ -312,26 +283,19 @@ function DeleteDialog({ sub, onClose }: { sub: Subscription; onClose: () => void
       closable
       title={`Usunąć „${sub.name}”?`}
       description={`Zniknie z listy, sum i kalendarza.${sub.active ? " Jeśli tylko przestajesz płacić na jakiś czas, wybierz Wstrzymaj." : ""}`}
-      pending={pending}
       onClose={onClose}
       actions={
         <>
           {sub.active && (
-            <Button variant="outline" className={BTN} disabled={pending} onClick={() => void pause()}>
+            <Button variant="outline" className={BTN} onClick={pause}>
               Wstrzymaj
             </Button>
           )}
-          <Button variant="destructive" className="bg-[#b42318] px-4 text-white hover:bg-[#9a1c12]" disabled={pending} onClick={() => void remove()}>
+          <Button variant="destructive" className="bg-[#b42318] px-4 text-white hover:bg-[#9a1c12]" onClick={remove}>
             Usuń
           </Button>
         </>
       }
-    >
-      {error && (
-        <p role="alert" className={FERR}>
-          {error}
-        </p>
-      )}
-    </SportDialog>
+    />
   );
 }

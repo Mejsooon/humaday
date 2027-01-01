@@ -10,7 +10,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { addDays } from "@/features/calendar/view-range";
 import { CHIP } from "@/features/today/move-dialog";
 import { cn } from "@/lib/utils";
-import { saveRun, type RunInput } from "./actions";
+import type { RunInput } from "./actions";
 import { runKcal } from "./kcal";
 import type { SportProfile } from "./load-sport";
 import {
@@ -23,7 +23,7 @@ import {
   type RunKind,
   type SportItem,
 } from "./model";
-import { undoRunResult } from "./run-result-dialog";
+import { runInputSchema } from "./schemas";
 import {
   DateField,
   FERR,
@@ -33,9 +33,8 @@ import {
   RpeScale,
   SportDialog,
   difficultyText,
-  useSave,
-  useUndoToast,
 } from "./sport-dialog";
+import { changeRun } from "./sport-saves";
 import { formatNumber } from "./week-model";
 
 // Order and labels of the chips from the mockup; the session title in the database is the full label of the kind
@@ -72,7 +71,6 @@ export function RunDialog({
   week = null,
   avgPaceS = null,
   flush,
-  onSaved,
   onClose,
 }: {
   item: SportItem;
@@ -84,10 +82,8 @@ export function RunDialog({
   week?: { from: IsoDate; km: number; goal: number | null } | null;
   // Average pace (s/km) of recent runs for the badge at the pace
   avgPaceS?: number | null;
-  // Deferred deletions go before the save; false = they failed (the message was already shown)
+  // Deferred deletions go before the save
   flush?: () => Promise<boolean>;
-  // After a successful save (before onClose)
-  onSaved?: () => void;
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<RunKind>(item.runKind ?? "easy");
@@ -99,9 +95,8 @@ export function RunDialog({
   const [note, setNote] = useState(item.note ?? "");
   // A missing distance shows only after an attempt to save
   const [tried, setTried] = useState(false);
-  const [serverError, setServerError] = useState<{ field?: keyof RunInput; message: string } | null>(null);
-  const { pending, save: send } = useSave(flush);
-  const undoToast = useUndoToast();
+  // What only the rules of the save reject, such as a too long note
+  const [rejected, setRejected] = useState<{ field?: keyof RunInput; message: string } | null>(null);
 
   const noDuration = duration.trim() === "";
   const km = parseKm(distance);
@@ -130,11 +125,11 @@ export function RunDialog({
   const noRating = item.planned && !noDuration && difficulty === null;
   const showNoRating = tried && noRating && form.ok && form.input.durationS !== null;
   if (!noDuration && day > today) errors.date = FUTURE_ERROR;
-  if (serverError?.field) errors[serverError.field] = serverError.message;
-  // A server error without a place of its own in the dialog goes to the footer
+  if (rejected?.field) errors[rejected.field] = rejected.message;
+  // An error without a place of its own in the dialog goes to the footer
   const footerError =
-    serverError && !(serverError.field && ["date", "start", "durationS", "distanceKm", "note", ...(noDuration ? [] : ["difficulty"])].includes(serverError.field))
-      ? serverError.message
+    rejected && !(rejected.field && ["date", "start", "durationS", "distanceKm", "note", ...(noDuration ? [] : ["difficulty"])].includes(rejected.field))
+      ? rejected.message
       : "";
   const fieldsError = [errors.date, errors.start, errors.durationS, errors.distanceKm].filter(Boolean).join(" ");
 
@@ -154,21 +149,17 @@ export function RunDialog({
       ? week.km - (!item.planned && inWeek(item.date) ? (item.distanceKm ?? 0) : 0) + (runResult?.km ?? 0)
       : null;
 
-  async function save() {
+  function save() {
     setTried(true);
     if (!form.ok || (!noDuration && day > today) || noRating) return;
-    setServerError(null);
-    const response = await send(() => saveRun(form.input));
-    if (!response) return;
-    if (!response.ok) return setServerError(response);
+    const issue = runInputSchema.safeParse({ ...form.input, id: undefined }).error?.issues[0];
+    if (issue) return setRejected({ field: issue.path[0] as keyof RunInput, message: issue.message });
     const kmText = km !== null ? ` ${formatNumber(km)} km` : "";
-    undoToast(
-      runResult ? `Zapisano bieg${kmText} · ${formatPace(runResult.s / runResult.km)} /km` : `Zaplanowano bieg${kmText}`,
-      // A result entered in a plan goes back to the plan; an edited run has no undo, because the save has overwritten
-      // the previous values
-      item.planned && runResult ? () => undoRunResult(item) : undefined,
-    );
-    onSaved?.();
+    changeRun(item, form.input, profile.weightKg, {
+      text: runResult ? `Zapisano bieg${kmText} · ${formatPace(runResult.s / runResult.km)} /km` : `Zaplanowano bieg${kmText}`,
+      undoable: item.planned && runResult !== null,
+      flush,
+    });
     onClose();
   }
 
@@ -176,7 +167,6 @@ export function RunDialog({
     <SportDialog
       title="Edytuj bieg"
       onClose={onClose}
-      pending={pending}
       info={
         footerError ? (
           <p role="alert" className={cn(FERR, "mr-auto")}>
@@ -187,7 +177,7 @@ export function RunDialog({
         )
       }
       actions={
-        <Button className="px-4" disabled={pending} onClick={() => void save()}>
+        <Button className="px-4" onClick={save}>
           {item.planned && !noDuration ? "Zapisz bieg" : "Zapisz zmiany"}
         </Button>
       }
@@ -216,7 +206,7 @@ export function RunDialog({
             invalid={Boolean(errors.date)}
             onChange={(d) => {
               setDay(d);
-              setServerError(null);
+              setRejected(null);
             }}
             today={today}
             weekStart={profile.weekStart}
@@ -236,7 +226,7 @@ export function RunDialog({
             aria-invalid={Boolean(errors.start)}
             onChange={(e) => {
               setTime(e.target.value);
-              setServerError(null);
+              setRejected(null);
             }}
           />
         </label>
@@ -251,7 +241,7 @@ export function RunDialog({
               aria-invalid={Boolean(errors.distanceKm)}
               onChange={(e) => {
                 setDistance(e.target.value);
-                setServerError(null);
+                setRejected(null);
               }}
             />
             <i aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-muted-foreground not-italic">
@@ -269,7 +259,7 @@ export function RunDialog({
             aria-invalid={Boolean(errors.durationS)}
             onChange={(e) => {
               setDuration(e.target.value);
-              setServerError(null);
+              setRejected(null);
             }}
           />
         </label>
@@ -323,7 +313,7 @@ export function RunDialog({
             value={difficulty}
             onChange={(n) => {
               setDifficulty(n);
-              setServerError(null);
+              setRejected(null);
             }}
             required={item.planned}
             invalid={showNoRating}
@@ -345,7 +335,7 @@ export function RunDialog({
           value={note}
           onChange={(e) => {
             setNote(e.target.value);
-            setServerError(null);
+            setRejected(null);
           }}
         />
       </label>

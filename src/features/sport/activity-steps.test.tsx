@@ -6,13 +6,14 @@ const m = vi.hoisted(() => ({
   saveActivity: vi.fn(),
   saveKindColor: vi.fn(),
   deleteItems: vi.fn(),
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("./activity-actions", () => ({ saveActivity: m.saveActivity, saveKindColor: m.saveKindColor }));
 vi.mock("./session-actions", () => ({ deleteItems: m.deleteItems }));
 
+import { clearSaves } from "@/lib/saves";
 import { ActivitySteps } from "./activity-steps";
 import { sportData } from "./sport-test-data";
 
@@ -31,6 +32,7 @@ async function save() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   m.saveActivity.mockResolvedValue({ ok: true, id: "a1" });
   m.saveKindColor.mockResolvedValue({ ok: true });
   m.deleteItems.mockResolvedValue({ ok: true });
@@ -51,6 +53,7 @@ describe("Another sport in steps", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(m.saveActivity).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "Tenis", done: true, durationS: 4500, distanceKm: null, difficulty: 6, color: "#2f5fd0" }),
+      expect.any(String),
     );
     await act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
     expect(m.deleteItems).toHaveBeenCalledWith({ sessionIds: ["a1"], occurrences: [] });
@@ -74,7 +77,7 @@ describe("Another sport in steps", () => {
     await click("Dodaj sport");
     expect(m.saveKindColor).toHaveBeenCalledWith("Kalistenika", "#be185d", false);
     await save();
-    expect(m.saveActivity).toHaveBeenCalledWith(expect.objectContaining({ kind: "Kalistenika", color: "#be185d", hasDistance: false }));
+    expect(m.saveActivity).toHaveBeenCalledWith(expect.objectContaining({ kind: "Kalistenika", color: "#be185d", hasDistance: false }), expect.any(String));
   });
 
   it("a listed name typed as a custom sport keeps the saved color and distance", async () => {
@@ -84,7 +87,7 @@ describe("Another sport in steps", () => {
     await click("Dodaj sport");
     await userEvent.type(screen.getByRole("textbox", { name: "Dystans" }), "20");
     await save();
-    expect(m.saveActivity).toHaveBeenCalledWith(expect.objectContaining({ kind: "Rower", color: "#be185d", hasDistance: true, distanceKm: 20 }));
+    expect(m.saveActivity).toHaveBeenCalledWith(expect.objectContaining({ kind: "Rower", color: "#be185d", hasDistance: true, distanceKm: 20 }), expect.any(String));
   });
 
   it("\"Zmień kolory\" saves the color without a workout, and the previous one comes back after an error", async () => {

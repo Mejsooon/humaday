@@ -52,7 +52,7 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
     const { net } = bookingMoney(b, trip.people, payments);
     const paymentNote = net <= 0 ? "" : keep ? ` · ${money(net)} zostaje w kosztach` : ` razem z zapłatą ${money(net)}`;
     setDeletingId(null);
-    void save.deleteBooking(b.id, keep, `Usunięto „${b.title}”${paymentNote}`);
+    save.deleteBooking(b.id, keep, `Usunięto „${b.title}”${paymentNote}`);
   }
 
   return (
@@ -98,7 +98,7 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
             type="button"
             className="cursor-pointer rounded-sm border-0 bg-transparent p-0 text-[13px] font-medium text-[#3f7350] outline-none hover:underline focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-50"
             disabled={packed === 0}
-            onClick={() => void save.uncheckItems("Odznaczono listę pakowania")}
+            onClick={() => save.uncheckItems("Odznaczono listę pakowania")}
           >
             Odznacz wszystko
           </button>

@@ -4,7 +4,6 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus } from "lucide-react";
-import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { HEADING_BUTTON, PageHeading } from "@/components/page-heading";
@@ -14,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { plPlural } from "@/features/sport/model";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
+import { afterSaves } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { blockLabel } from "./blocks-model";
 import { EditProjectDialog } from "./edit-project-dialog";
@@ -21,10 +21,12 @@ import { Milestones } from "./milestones";
 import { condition, currentMilestone, dm, milestoneLabel, milestoneState, type Project, type ProjectsData, type Task, type TaskStatus } from "./model";
 import { useProjectSave } from "./portfolio-view";
 import { projectKpis } from "./kpis";
+import type { SaveResult } from "./project-actions";
+import { inProject, insertAt, saveVersioned, type Described } from "./project-saves";
 import { ProjectPanels } from "./project-side";
 import { addTask, deleteTask, saveTask, setTaskStatus, type TaskInput } from "./task-actions";
 import { TaskDialog } from "./task-dialog";
-import { MORE_ID, checkId, isUnsaved, TASK_STATUS, TasksBoard } from "./tasks-board";
+import { MORE_ID, checkId, TASK_STATUS, TasksBoard } from "./tasks-board";
 import { TasksList } from "./tasks-list";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
@@ -33,11 +35,9 @@ const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 const repoUrl = (r: string) =>
   /^https?:\/\/[^\s/]\S*$/i.test(r) ? r : /^([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(r) && !/^[^/]+\.(js|ts|py|md|json)$/i.test(r) ? `https://${r}` : null;
 
-// The project after a task change, before the server answers; changed = null: deleted
-function withTask(p: Project, t: Task, changed: Partial<Task> | null): Project {
-  if (isUnsaved(t)) return { ...p, tasks: [...p.tasks, t] };
-  return { ...p, tasks: p.tasks.flatMap((x) => (x.id !== t.id ? x : changed ? { ...x, ...changed } : [])) };
-}
+// null = deleted
+const withTask = (p: Project, id: string, changed: Partial<Task> | null): Project => ({ ...p, tasks: p.tasks.flatMap((x) => (x.id !== id ? x : changed ? { ...x, ...changed } : [])) });
+const withNewTask = (p: Project, t: Task, index: number): Project => (p.tasks.some((x) => x.id === t.id) ? p : { ...p, tasks: insertAt(p.tasks, index, t) });
 
 // "Zakończ projekt" clicked in the toast after leaving the page: the project page completes it when it opens
 let toFinish: { id: string; at: number } | null = null;
@@ -49,9 +49,9 @@ function rememberFinish(id: string) {
 // opens right away
 export function ProjectView({ data: serverData, taskId = null }: { data: ProjectsData; taskId?: string | null }) {
   const router = useRouter();
-  const { projects, pending, question, change, save } = useProjectSave(serverData);
-  const data: ProjectsData = { ...serverData, projects };
-  const p = projects[0];
+  const { data, question, change } = useProjectSave(serverData);
+  // A project deleted in the portfolio a moment ago is missing here until the save ends
+  const p = data.projects.find((x) => x.id === serverData.projects[0].id) ?? serverData.projects[0];
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   // A deleted milestone disappears from the filter too
@@ -124,7 +124,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
     if (taskId !== null) router.replace(`/projekty/${p.id}`, { scroll: false });
   }
 
-  function describeStatus(t: Task, after: Project): [text: string, extra?: { label: string; onClick: () => void }] {
+  function describeStatus(t: Task, after: Project): Described {
     const a = condition(after, data.today);
     if (after.status === "wip" && a.open === 0)
       return [
@@ -144,32 +144,69 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
     if (!byMouse) followCard(t.id);
     const newFocus = focusTarget.current;
     const changed = { status, doneOn: status === "done" ? data.today : null };
-    const description = describeStatus({ ...t, ...changed }, withTask(p, t, changed));
-    void save(t, status, () => setTaskStatus(t.id, status), () => description, { projectId: p.id, change: (x) => withTask(x, t, changed) }).then((ok) => {
+    const description = describeStatus({ ...t, ...changed }, withTask(p, t.id, changed));
+    void saveTaskChange(t, status, changed, () => setTaskStatus(t.id, status), description).then((ok) => {
       // A rejected repeat does not rerender anything, so only the next render would take the focus
       if (!ok && focusTarget.current === newFocus) focusTarget.current = previousFocus;
     });
   }
 
-  function removeTask(t: Task) {
-    void save(t, "delete", () => deleteTask(t.id), () => [`Usunięto zadanie „${t.title}”`], { projectId: p.id, change: (x) => withTask(x, t, null) });
+  function saveTaskChange(t: Task, what: string, changed: Partial<Task>, action: (version: string) => Promise<SaveResult>, description: Described) {
+    const previous = Object.fromEntries(Object.keys(changed).map((k) => [k, t[k as keyof Task]]));
+    return saveVersioned({
+      thing: t,
+      what,
+      change: inProject(p.id, (x) => withTask(x, t.id, changed)),
+      revert: inProject(p.id, (x) => withTask(x, t.id, previous)),
+      action,
+      describe: () => description,
+      refresh: router.refresh,
+    });
   }
 
-  function addNewTask(i: TaskInput, suffix: string, onError: (message: string) => void): Promise<boolean> {
+  function removeTask(t: Task) {
+    const index = p.tasks.findIndex((x) => x.id === t.id);
+    void saveVersioned({
+      thing: t,
+      what: "delete",
+      change: inProject(p.id, (x) => withTask(x, t.id, null)),
+      revert: inProject(p.id, (x) => withNewTask(x, t, index)),
+      action: () => deleteTask(t.id),
+      describe: () => [`Usunięto zadanie „${t.title}”`],
+      refresh: router.refresh,
+    });
+  }
+
+  function addNewTask(i: TaskInput, suffix = "") {
     const { block, ...fields } = i;
     const t: Task = { ...fields, id: crypto.randomUUID(), doneOn: i.status === "done" ? data.today : null, updatedAt: "", block: null, future: [] };
     const description = `Dodano „${i.title}”${suffix} · ${plPlural(p.tasks.length + 1, "zadanie", "zadania", "zadań")}${block ? ` · blok ${blockLabel(block, data.today)}` : ""}`;
-    return save(t, "add", () => addTask(p.id, i), () => [description], { projectId: p.id, change: (x) => withTask(x, t, t) }, onError);
+    void saveVersioned({
+      thing: t,
+      what: "add",
+      creates: true,
+      change: inProject(p.id, (x) => withNewTask(x, t, x.tasks.length)),
+      revert: inProject(p.id, (x) => withTask(x, t.id, null)),
+      // Its milestone may still be on its way with the project
+      action: () => afterSaves(p.id, () => addTask(p.id, i, t.id)),
+      describe: () => [description],
+      refresh: router.refresh,
+    });
   }
 
   // The block from when the dialog opened goes together with the new one, so that the server knows whether the dialog
   // touched it
-  function saveDialog(t: Task, i: TaskInput, onError: (message: string) => void): Promise<boolean> {
+  function saveDialog(t: Task, i: TaskInput) {
     const { block, ...fields } = i;
     const seen = t.block && { date: t.block.date, startMin: t.block.startMin, endMin: t.block.endMin };
-    const changed = { ...fields, doneOn: i.status !== "done" ? null : t.status === "done" ? t.doneOn : data.today };
+    const changed = {
+      ...fields,
+      doneOn: i.status !== "done" ? null : t.status === "done" ? t.doneOn : data.today,
+      // A new block shows with fresh data, because only the server knows its id
+      block: block && t.block && { ...t.block, ...block },
+    };
     if (i.status !== t.status) followCard(t.id);
-    const [text, extra] = i.status === t.status ? [`Zapisano „${i.title}”`] : describeStatus({ ...t, ...changed }, withTask(p, t, changed));
+    const [text, extra] = i.status === t.status ? [`Zapisano „${i.title}”`] : describeStatus({ ...t, ...changed }, withTask(p, t.id, changed));
     const blockText =
       block && (!seen || blockLabel(block, data.today) !== blockLabel(seen, data.today))
         ? ` · blok ${blockLabel(block, data.today)}`
@@ -177,7 +214,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
           ? // A block that is not the task's own stays, only the task leaves it
             t.block.own ? " · blok zdjęty z Kalendarza" : " · zadanie zdjęte z bloku"
           : "";
-    return save(t, "dialog", (version) => saveTask(t.id, i, { updatedAt: version, block: seen }), () => [text + blockText, extra], { projectId: p.id, change: (x) => withTask(x, t, changed) }, onError);
+    void saveTaskChange(t, `dialog ${JSON.stringify(i)}`, changed, (version) => afterSaves(p.id, () => saveTask(t.id, i, { updatedAt: version, block: seen })), [text + blockText, extra]);
   }
 
   const actions = { onStatus: (t: Task, to: TaskStatus) => changeStatus(t, to), onOpen: open, onDelete: removeTask };
@@ -185,7 +222,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
   const c = condition(p, data.today);
   const repoHref = repoUrl(p.repo);
   // The dialog keeps the project version from its opening, so during a save it would be outdated at once
-  const edit = pending ? undefined : () => setEditing(true);
+  const edit = p.saving ? undefined : () => setEditing(true);
 
   return (
     <div className="flex min-w-0 flex-col">
@@ -278,9 +315,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
                   onDrop={(t, to) => changeStatus(t, to, true)}
                   onAdd={(title, status) => {
                     const m = p.milestones.find((x) => x.id === newTaskMilestone);
-                    return addNewTask({ title, milestoneId: newTaskMilestone, status, priority: "mid", due: null, note: "", block: null }, m ? ` · ${milestoneLabel(m, p.milestones)}` : "", (message) =>
-                      toast.error(`Nie dodano „${title}”. ${message}`),
-                    );
+                    addNewTask({ title, milestoneId: newTaskMilestone, status, priority: "mid", due: null, note: "", block: null }, m ? ` · ${milestoneLabel(m, p.milestones)}` : "");
                   }}
                 />
               ) : (
@@ -302,7 +337,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
           task={dialog.task}
           data={data}
           milestoneId={newTaskMilestone}
-          onSave={(i, onError) => (dialog.task ? saveDialog(dialog.task, i, onError) : addNewTask(i, "", onError))}
+          onSave={(i) => (dialog.task ? saveDialog(dialog.task, i) : addNewTask(i))}
           onDelete={(t) => {
             closeDialog(dialog);
             removeTask(t);
@@ -310,7 +345,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
           onClose={() => closeDialog(dialog)}
         />
       )}
-      {editing && <EditProjectDialog project={p} data={data} onClose={() => setEditing(false)} onSaved={() => {}} />}
+      {editing && <EditProjectDialog project={p} data={data} onClose={() => setEditing(false)} />}
     </div>
   );
 }

@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), revalidatePath: vi.fn() }));
+const { getUser, from, rpc, refresh } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import { deleteArea, saveArea, undoDeleteArea } from "./area-actions";
 
@@ -38,7 +38,7 @@ describe("saveArea", () => {
     expect(areas.insert).toHaveBeenCalledWith({ user_id: "u1", name: "Wolontariat", position: 4 });
     expect(await saveArea({ id: A, name: "Uczelnia" })).toEqual({ ok: true, id: A, before: { id: A, name: "Studia" } });
     expect(areas.update).toHaveBeenCalledExactlyOnceWith({ name: "Uczelnia" });
-    expect(revalidatePath).toHaveBeenCalledWith("/projekty");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("empty, too long and taken name", async () => {
@@ -56,6 +56,28 @@ describe("saveArea", () => {
     areas = fakeTable({ single: null });
     expect(await saveArea({ id: B, name: "x" })).toEqual({ ok: false, message: "Nie znaleziono obszaru." });
     expect(areas.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("a repeated save, because the first answer got lost", () => {
+  const taken = () => areas.insert.mockReturnValue(fakeTable({ error: { code: "23505" } }));
+
+  it("a new area with an id the user already has is a success, any other taken id or name is not", async () => {
+    taken();
+    expect(await saveArea({ id: null, name: "Wolontariat" }, A)).toEqual({ ok: true, id: A });
+    expect(areas.insert).toHaveBeenCalledWith({ id: A, user_id: "u1", name: "Wolontariat", position: 4 });
+    expect(areas.eq).toHaveBeenCalledWith("user_id", "u1");
+    areas = fakeTable({ single: null });
+    taken();
+    expect(await saveArea({ id: null, name: "Wolontariat" }, B)).toEqual(TAKEN);
+    expect((await saveArea({ id: null, name: "Wolontariat" }, "x")).ok).toBe(false);
+  });
+
+  it("deleting and undoing twice is a success", async () => {
+    rpc.mockResolvedValue(error("P0001", "area_not_found"));
+    expect(await deleteArea(A, null)).toEqual({ ok: true });
+    rpc.mockResolvedValue(error("23505"));
+    expect(await undoDeleteArea({ area: { id: A, name: "Studia" }, to: B, projects: [] })).toEqual({ ok: true });
   });
 });
 
@@ -80,14 +102,15 @@ describe("deleting an area", () => {
 
   it("database refusals have readable messages", async () => {
     for (const [code, text] of [
-      ["area_not_empty", "Ten obszar ma projekty. Wybierz, dokąd je przenieść."], ["last_area", "Ostatniego obszaru nie da się usunąć."], ["area_not_found", "Nie znaleziono obszaru."],
+      ["area_not_empty", "Ten obszar ma projekty. Wybierz, dokąd je przenieść."], ["last_area", "Ostatniego obszaru nie da się usunąć."],
     ]) {
       rpc.mockResolvedValue(error("P0001", code));
       expect(await deleteArea(A, null)).toEqual({ ok: false, message: text });
     }
     expect((await undoDeleteArea({ area: {} })).ok).toBe(false);
     rpc.mockResolvedValue(error("23505"));
+    areas = fakeTable({ single: null });
     expect(await undoDeleteArea(undo)).toEqual({ ok: false, message: "Nie można cofnąć: obszar „Studia” już jest." });
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

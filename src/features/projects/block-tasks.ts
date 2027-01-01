@@ -3,7 +3,7 @@
 // A task exists once and a `tasks` row only points to it: triggers from `20261223100000_projekty.sql` link the check
 // and the title. A task is in at most one upcoming block, so choosing it in another one moves the same row.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
 
@@ -35,11 +35,6 @@ async function authenticate() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
   return { supabase, userId: user.id };
-}
-
-function refresh() {
-  for (const path of ["/kalendarz", "/dzis", "/nawyki", "/projekty"]) revalidatePath(path);
-  revalidatePath("/projekty/[id]", "page");
 }
 
 async function loadNow(supabase: SupabaseClient<Database>, userId: string) {
@@ -208,7 +203,7 @@ export async function setBlockTasks(
     }
   }
 
-  refresh();
+  refreshApp();
   return { ok: true, added: toAdd.length, moved: movedCount, undo };
 }
 
@@ -233,6 +228,6 @@ export async function undoBlockTasks(undo: BlockTasksUndo): Promise<ActionResult
   const parsed = blockTasksUndoSchema.safeParse(undo);
   if (!parsed.success) return { ok: false, message: SAVE_ERROR };
   const ok = await restoreRows(supabase, userId, parsed.data);
-  refresh();
+  refreshApp();
   return ok ? { ok: true } : { ok: false, message: SAVE_ERROR };
 }

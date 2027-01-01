@@ -2,14 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), revalidatePath: vi.fn() }));
+const { getUser, from, rpc, refresh } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import { addExpense, deleteCategory, discardExpense, saveCategory, updateExpense, type ExpenseInput } from "./expense-actions";
 
@@ -46,7 +46,7 @@ describe("expenses", () => {
     expect(await addExpense(lidl)).toEqual({ ok: true, id: EXPENSE });
     expect(rpc).toHaveBeenCalledWith("ensure_money", { p_month: "2026-11-01" });
     expect(tables.money_transactions.insert).toHaveBeenCalledWith({ user_id: "u1", kind: "expense", account_id: ACCOUNT, date: "2026-11-16", description: "Lidl", amount: 19.99, category_id: FOOD });
-    expect(revalidatePath).toHaveBeenCalledWith("/wydatki");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("refuses a bad amount, an empty description, a future day and a category of another screen", async () => {

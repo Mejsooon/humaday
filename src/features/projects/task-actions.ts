@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -42,11 +42,6 @@ async function authenticate() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
   return { supabase, userId: user.id };
-}
-
-function refresh() {
-  for (const path of ["/projekty", "/kalendarz", "/dzis", "/ustawienia/kosz"]) revalidatePath(path);
-  revalidatePath("/projekty/[id]", "page");
 }
 
 async function loadProject(id: string): Promise<Loaded | { ok: false; message: string }> {
@@ -105,19 +100,33 @@ async function saveChange({ supabase, p }: Loaded, id: string, change: SaveChang
     const blockGone = ["block_not_found", "block_recurring"].includes(error.message);
     return { ok: false, message: blockGone ? BLOCK_CHANGED : error.message === "project_not_found" ? PROJECT_NOT_FOUND : SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true, id, undo: data, updatedAt: (data as { tasks_after: Record<string, string> }).tasks_after[id] };
 }
 
 // updatedAt in the results of this file is the task version. Undoing any change = undoProject.
-export async function addTask(projectId: string, i: TaskInput): Promise<SaveResult> {
-  return addTasks(projectId, [i]);
+// `id`: assigned by a browser that already shows the task; saving it again with the same one adds nothing.
+export async function addTask(projectId: string, i: TaskInput, id?: string): Promise<SaveResult> {
+  return addTasks(projectId, [i], id);
+}
+
+// null = the user has no such task, also in the trash
+async function findTask({ supabase, userId }: Pick<Loaded, "supabase" | "userId">, id: string): Promise<SaveResult | null> {
+  const { data, error } = await supabase.from("project_tasks").select("updated_at").eq("id", id).eq("user_id", userId).maybeSingle();
+  if (error) return { ok: false, message: SAVE_ERROR };
+  return data && { ok: true, id, updatedAt: data.updated_at };
 }
 
 // All of them or none. id and updatedAt are of the first one.
-export async function addTasks(projectId: string, list: TaskInput[]): Promise<SaveResult> {
+export async function addTasks(projectId: string, list: TaskInput[], id?: string): Promise<SaveResult> {
   const loaded = await loadProject(projectId);
   if (!loaded.ok) return loaded;
+  if (id !== undefined) {
+    if (!idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
+    // Before the save: the database would update this task and add its block once more
+    const saved = await findTask(loaded, id);
+    if (saved) return saved;
+  }
   const parsed = z.array(taskInputSchema).min(1, SAVE_ERROR).max(50, SAVE_ERROR).safeParse(list);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   for (const n of parsed.data) {
@@ -125,12 +134,14 @@ export async function addTasks(projectId: string, list: TaskInput[]): Promise<Sa
     if (message) return { ok: false, message };
   }
   // The ids are assigned here, so that a block from the same save can point to its task
-  const tasks = parsed.data.map((n) => ({ ...n, id: crypto.randomUUID() }));
-  return saveChange(loaded, tasks[0].id, {
+  const tasks = parsed.data.map((n, index) => ({ ...n, id: (index === 0 && id) || crypto.randomUUID() }));
+  const result = await saveChange(loaded, tasks[0].id, {
     tasks: tasks.map((n) => ({ id: n.id, ...columns(n) })),
     blocks: tasks.flatMap((n) => (n.block ? [{ op: "add" as const, task_id: n.id, ...slotColumns(n.block), timezone: loaded.data.timezone }] : [])),
     log: tasks.flatMap((n) => [`dodano: ${n.title}`, ...(n.block ? [`blok: ${n.title} ${blockLabel(n.block, loaded.data.today)}`] : [])]),
   });
+  // Two tries at the same moment: the other one was first (23505)
+  return result.ok || id === undefined ? result : ((await findTask(loaded, id)) ?? result);
 }
 
 // seen: the version and block of the task from when the dialog opened. A block change in the calendar does not change
@@ -144,6 +155,10 @@ export async function saveTask(id: string, i: TaskInput, seen: { updatedAt: stri
   const n = parsed.data;
   const parsedSeen = taskSeenSchema.safeParse(seen);
   if (!parsedSeen.success) return { ok: false, message: SAVE_ERROR };
+  const before = columns(task);
+  const changed = Object.fromEntries(Object.entries(columns(n)).filter(([k, v]) => v !== before[k as keyof typeof before]));
+  // Already saved, only the answer got lost
+  if (Object.keys(changed).length === 0 && sameSlot(n.block, task.block)) return { ok: true, id, updatedAt: task.updatedAt };
   if (parsedSeen.data.updatedAt !== task.updatedAt) return { ok: false, message: "Zadanie zmieniło się w innym oknie. Odśwież stronę." };
   const slotChanged = !sameSlot(n.block, parsedSeen.data.block);
   if (slotChanged && !sameSlot(task.block, parsedSeen.data.block)) return { ok: false, message: BLOCK_CHANGED };
@@ -151,12 +166,14 @@ export async function saveTask(id: string, i: TaskInput, seen: { updatedAt: stri
   if (message) return { ok: false, message };
   const blocks = slotChanged ? await blockOps(loaded, task, task.block, n.block) : [];
   if (!blocks) return { ok: false, message: SAVE_ERROR };
-  // Only the changed fields: a check from Today during the save has to stay
-  const before = columns(task);
-  const changed = Object.fromEntries(Object.entries(columns(n)).filter(([k, v]) => v !== before[k as keyof typeof before]));
   if (blocks.length === 0 && Object.keys(changed).length === 0) return { ok: true, id, updatedAt: task.updatedAt };
   const blockLog = blocks.length === 0 ? [] : [n.block ? `blok: ${n.title} ${blockLabel(n.block, loaded.data.today)}` : `zdjęto blok: ${n.title}`];
-  return saveChange(loaded, id, { tasks: [{ id, ...changed }], blocks, log: [...statusLog(loaded.p, task, n), ...blockLog] });
+  return saveChange(loaded, id, {
+    // Only the changed fields: a check from Today during the save has to stay
+    tasks: [{ id, ...changed }],
+    blocks,
+    log: [...statusLog(loaded.p, task, n), ...blockLog],
+  });
 }
 
 // Counted from the state in the database, without a version: with quick clicking the last action wins
@@ -171,7 +188,12 @@ export async function setTaskStatus(id: string, to: TaskStatus): Promise<SaveRes
 
 export async function deleteTask(id: string): Promise<SaveResult> {
   const loaded = await loadTask(id);
-  if (!loaded.ok) return loaded;
+  if (!loaded.ok) {
+    if (loaded.message !== TASK_NOT_FOUND || !idSchema.safeParse(id).success) return loaded;
+    // Already in the trash: the answer to the first delete got lost
+    const { supabase, userId } = await authenticate();
+    return (await findTask({ supabase, userId }, id)) ?? loaded;
+  }
   const blocks: BlockOp[] = [];
   for (const b of loaded.task.future) {
     const ops = await blockOps(loaded, loaded.task, b, null);
@@ -195,7 +217,7 @@ export async function restoreTask(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: TASK_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -213,6 +235,6 @@ export async function deleteTaskForever(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: TASK_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }

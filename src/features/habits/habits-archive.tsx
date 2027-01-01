@@ -1,11 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, RotateCcw, SearchIcon } from "lucide-react";
-import { toast } from "sonner";
 
 import { KpiRow, type Kpi } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
@@ -16,13 +13,12 @@ import { AskSwitch } from "@/features/assistant/ask/ask-switch";
 import { NotificationBell } from "@/features/notifications/inbox";
 import { isUnlimited, LIMIT_INFO, planLabel, showLimit, type Plan } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
-import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { foldText } from "@/features/pages/table-model";
-import { setHabitArchived, undoHabitArchive } from "./actions";
 import { DeleteHabitDialog } from "./delete-habit-dialog";
 import { HABIT_PALETTE } from "./habit-icon";
+import { removeHabitForever, restoreHabit, useHabitSaves } from "./habit-saves";
 import type { HabitsPageData } from "./load-habits";
 import {
   activeVersion,
@@ -34,7 +30,7 @@ import {
   type Checks,
   type Habit,
 } from "./model";
-import { restoredNote, streakUnit } from "./text";
+import { streakUnit } from "./text";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 const CRUMB = "rounded-sm text-muted-foreground no-underline outline-none hover:text-foreground focus-visible:shadow-focus";
@@ -47,70 +43,48 @@ const SHADES = ["bg-black/[.06]", "bg-[#dce7df]", "bg-[#a9c9b2]", "bg-[#5f9070]"
 const shadeOf = (dayCount: number) => SHADES[dayCount === 0 ? 0 : dayCount <= 2 ? 1 : dayCount <= 4 ? 2 : dayCount <= 6 ? 3 : 4];
 
 export function HabitsArchive({
-  data,
+  data: server,
   plan,
 }: {
   data: HabitsPageData;
   // undefined = unknown (read error): no limit on the screen, the database guards it
   plan: Plan | undefined;
 }) {
+  const data = useHabitSaves(server);
   const { today, weekStart } = data;
-  const router = useRouter();
-  const undoToast = useUndoToast();
   const table = useRef<HTMLElement>(null);
   const [search, setSearch] = useState("");
   const [deleting, setDeleting] = useState<{ id: string; name: string; checks: number } | null>(null);
-  // Rows that left the table before the server data caught up
-  const [hidden, setHidden] = useState<{ id: string; restored: boolean }[]>([]);
 
   const checks: Checks = new Map();
   for (const c of data.checks) checks.set(c.habitId, (checks.get(c.habitId) ?? new Set()).add(c.date));
   // Last archived first
-  const archived = data.habits
+  const rows = data.habits
     .flatMap((h) => {
       const since = archivedSince(h, today);
       return since ? [{ h, since, checkCount: totalChecks(h.id, checks), streak: longestStreak(h, checks, today, weekStart) }] : [];
     })
     .sort((a, b) => (a.since < b.since ? 1 : a.since > b.since ? -1 : 0));
-  // The data already knows: the entry goes away, so that the same habit archived again is visible
-  const stillListed = hidden.filter((item) => archived.some((row) => row.h.id === item.id));
-  if (stillListed.length < hidden.length) setHidden(stillListed);
-
-  const rows = archived.filter((row) => !stillListed.some((item) => item.id === row.h.id));
   const query = foldText(search.trim());
   const visible = rows.filter((row) => foldText(row.h.name).includes(query));
-  const activeCount = data.habits.length - archived.length + stillListed.filter((item) => item.restored).length;
+  const activeCount = data.habits.length - rows.length;
   const isFull = plan === "free" && activeCount >= LIMIT_INFO.habits.limit;
   // A week counts as 7 days, as on the dashboard
   const streakDays = (row: (typeof rows)[number]) => row.streak.value * (row.streak.unit === "weeks" ? 7 : 1);
   const record = rows.reduce<(typeof rows)[number] | null>((a, b) => (a && streakDays(a) >= streakDays(b) ? a : b), null);
   const unitText = (row: (typeof rows)[number]) => streakUnit(activeVersion(row.h, today)?.type, row.streak.value);
 
-  const reveal = (id: string) => setHidden((items) => items.filter((x) => x.id !== id));
-
   async function restore(h: Habit) {
     if (isFull) return void showLimit({ ok: false, limit: "habits" });
-    setHidden((items) => [...items, { id: h.id, restored: true }]);
+    const saving = restoreHabit(h.id, today, `Przywrócono „${h.name}”`, " na listę nawyków. Seria liczy się dalej.");
     // The button disappears together with the row
     table.current?.focus({ preventScroll: true });
-    const result = await setHabitArchived(h.id, false, { fitToday: true }).catch(() => null);
-    if (!result?.ok) {
-      // The row comes back at once, so that the focus has somewhere to return (unless someone moved it meanwhile)
-      flushSync(() => reveal(h.id));
+    if (await saving) return;
+    // The row is back, so the focus returns to its button (unless someone moved it meanwhile)
+    window.setTimeout(() => {
       if (document.activeElement === table.current)
         table.current?.querySelector<HTMLElement>(`[data-restore="${h.id}"]`)?.focus({ preventScroll: true });
-      if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
-      return;
-    }
-    const { undo, hiddenFromToday } = result;
-    undoToast(
-      `Przywrócono „${h.name}”${restoredNote(hiddenFromToday) || " na listę nawyków. Seria liczy się dalej."}`,
-      undo &&
-        (() => {
-          reveal(h.id);
-          return undoHabitArchive(h.id, undo);
-        }),
-    );
+    });
   }
 
   const { limit } = LIMIT_INFO.habits;
@@ -295,14 +269,11 @@ export function HabitsArchive({
       {deleting && (
         <DeleteHabitDialog
           consent
-          habitId={deleting.id}
           name={deleting.name}
           checks={deleting.checks}
-          onDeleted={() => {
-            setHidden((items) => [...items, { id: deleting.id, restored: false }]);
+          onDelete={() => {
+            removeHabitForever(deleting.id, `Usunięto „${deleting.name}” z historią.`);
             setDeleting(null);
-            undoToast(`Usunięto „${deleting.name}” z historią.`);
-            router.refresh();
             window.setTimeout(() => table.current?.focus({ preventScroll: true }));
           }}
           onClose={() => setDeleting(null)}

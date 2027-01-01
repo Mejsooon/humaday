@@ -450,11 +450,10 @@ describe("AppSidebar", () => {
       expect(screen.queryByRole("link", { name: "Dodaj pierwszy nawyk" })).toBeNull();
     });
 
-    it("checking refreshes the route; a failed save reverts the checkbox and shows an error toast", async () => {
+    it("checking saves; a failed save reverts the checkbox and shows an error toast", async () => {
       const user = userEvent.setup();
       render(<AppSidebar user={account} pinned={[water]} habits={habitsFrom(water)} today="2026-12-03" />);
       await user.click(screen.getByRole("checkbox", { name: "Odhacz: Woda 2 l" }));
-      await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
 
       setHabitCheck.mockResolvedValue({ ok: false, message: "x" });
       render(<AppSidebar user={account} pinned={[run]} habits={habitsFrom(run)} today="2026-12-03" />);
@@ -463,7 +462,6 @@ describe("AppSidebar", () => {
       await user.click(running);
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nie udało się zapisać. Spróbuj ponownie.", expect.anything()));
       expect(running).toBeChecked();
-      expect(refresh).toHaveBeenCalledOnce();
       setHabitCheck.mockClear();
       setHabitCheck.mockResolvedValue({ ok: true });
       act(() => toast.error.mock.calls.at(-1)![1].action.onClick());

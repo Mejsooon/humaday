@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { z } from "zod";
@@ -109,16 +109,6 @@ async function todayFor(
   return date && date > today ? ((await awayClock(supabase, userId))?.today ?? today) : today;
 }
 
-function revalidateHabits() {
-  revalidatePath("/nawyki");
-  revalidatePath("/nawyki/[id]", "page");
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  // Minutes from reading habits
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-}
-
 // Is the today screen full, not counting `exceptId`; null on a query error. shortcut: two writes at once can give 6;
 // move the limit to the database if that becomes a problem.
 async function todayIsFull(
@@ -162,10 +152,11 @@ async function ownSeries(
   return error ? null : (data ?? []).map((b) => b.id);
 }
 
-// `fitToday`: with a full today list save without showing there instead of returning an error
+// `fitToday`: with a full today list save without showing there instead of returning an error. `id` comes from the
+// browser, and a repeated save with the same one finishes the first instead of adding a second habit.
 export async function createHabit(
   input: HabitInput,
-  o: { fitToday?: boolean } = {},
+  o: { fitToday?: boolean; id?: string } = {},
 ): Promise<ActionResult & { id?: string; hiddenFromToday?: boolean }> {
   const supabase = await createClient();
   const {
@@ -173,6 +164,7 @@ export async function createHabit(
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
+  if (o.id !== undefined && !idSchema.safeParse(o.id).success) return { ok: false, message: SAVE_ERROR };
   const parsed = habitInputSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -184,7 +176,7 @@ export async function createHabit(
   const today = await todayFor(supabase, user.id);
   if (!today) return { ok: false, message: SAVE_ERROR };
 
-  const isFull = fields.showOnToday && (await todayIsFull(supabase, user.id, today));
+  const isFull = fields.showOnToday && (await todayIsFull(supabase, user.id, today, o.id));
   if (isFull === null) return { ok: false, message: SAVE_ERROR };
   if (isFull && !o.fitToday) return { ok: false, message: TODAY_FULL };
   if (fields.blockId) {
@@ -193,9 +185,10 @@ export async function createHabit(
     if (ownBlocks.length === 0) return { ok: false, message: NO_BLOCK };
   }
 
-  const { data: created, error } = await supabase
+  const { data: inserted, error } = await supabase
     .from("habits")
     .insert({
+      ...(o.id && { id: o.id }),
       user_id: user.id,
       name: fields.name,
       remind_at: fields.remindAt,
@@ -213,26 +206,53 @@ export async function createHabit(
     })
     .select("id")
     .single();
-  if (error || !created) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  let created = inserted;
+  if (error && o.id) {
+    // Any error, not only 23505: the plan limit is checked before the duplicate id
+    const { data: own, error: ownError } = await supabase
+      .from("habits")
+      .select("id, habit_schedules(valid_from)")
+      .eq("id", o.id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (ownError) return { ok: false, message: SAVE_ERROR };
+    created = own;
+    if (own?.habit_schedules.some((v) => v.valid_from < today)) {
+      // Saved whole before midnight: a version from today would only repeat it
+      refreshApp();
+      return { ok: true, id: own.id };
+    }
+  }
+  if (!created) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
 
-  const { error: versionError } = await supabase.from("habit_schedules").insert({
-    habit_id: created.id,
-    user_id: user.id,
-    valid_from: today,
-    schedule_type: fields.schedule.type,
-    weekdays: fields.schedule.weekdays,
-    times_per_week: fields.schedule.timesPerWeek,
-  });
+  // The first try may have written these rows already
+  const once = { onConflict: "habit_id,valid_from", ignoreDuplicates: true };
+  const { error: versionError } = await supabase.from("habit_schedules").upsert(
+    {
+      habit_id: created.id,
+      user_id: user.id,
+      valid_from: today,
+      schedule_type: fields.schedule.type,
+      weekdays: fields.schedule.weekdays,
+      times_per_week: fields.schedule.timesPerWeek,
+    },
+    once,
+  );
   const { error: blockError } =
     fields.blockId && !versionError
-      ? await supabase.from("habit_blocks").insert({
-          habit_id: created.id,
-          user_id: user.id,
-          block_id: fields.blockId,
-          valid_from: today,
-        })
+      ? await supabase.from("habit_blocks").upsert(
+          {
+            habit_id: created.id,
+            user_id: user.id,
+            block_id: fields.blockId,
+            valid_from: today,
+          },
+          once,
+        )
       : { error: null };
   if (versionError || blockError) {
+    // The first try may have saved the whole habit, so a repeated one deletes nothing
+    if (!inserted) return { ok: false, message: SAVE_ERROR };
     // Leave no habit without a schedule or without the chosen block
     const { error: undoError } = await supabase
       .from("habits")
@@ -240,7 +260,7 @@ export async function createHabit(
       .eq("id", created.id)
       .eq("user_id", user.id);
     if (undoError) {
-      revalidateHabits();
+      refreshApp();
       return {
         ok: false,
         message:
@@ -250,7 +270,7 @@ export async function createHabit(
     return { ok: false, message: SAVE_ERROR };
   }
 
-  revalidateHabits();
+  refreshApp();
   return { ok: true, id: created.id, ...(isFull ? { hiddenFromToday: true } : {}) };
 }
 
@@ -289,7 +309,7 @@ async function saveHabit(
     return { ok: false, message: NO_HABIT };
   // Already here (Next refreshes after the action ends): the screen must show these fields also when a later write
   // fails
-  revalidateHabits();
+  refreshApp();
 
   // When all versions are in the future, the first one
   const currentVersion = scheduleOn(habit, today) ?? habit.schedules[0];
@@ -540,12 +560,12 @@ export async function setHabitReminder(
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data || data.length === 0) return { ok: false, message: NO_HABIT };
 
-  revalidateHabits();
-  revalidatePath("/ustawienia/powiadomienia");
+  refreshApp();
   return { ok: true };
 }
 
-// To the trash for 30 days, with history, notes and block links
+// To the trash for 30 days, with history, notes and block links. As with every delete here, a missing row is not an
+// error, because that is the goal (also of a repeated save).
 export async function deleteHabit(id: string): Promise<ActionResult> {
   const supabase = await createClient();
   const {
@@ -555,14 +575,9 @@ export async function deleteHabit(id: string): Promise<ActionResult> {
   if (!idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
 
   const { error } = await supabase.rpc("trash_habit", { p_id: id });
-  if (error) return { ok: false, message: error.code === "P0002" ? NO_HABIT : SAVE_ERROR };
-  revalidateAfterDelete();
+  if (error && error.code !== "P0002") return { ok: false, message: SAVE_ERROR };
+  refreshApp();
   return { ok: true };
-}
-
-// Without /nawyki/[id]: refreshing the route of a deleted habit would flash a 404 before moving to the list
-function revalidateAfterDelete() {
-  for (const path of ["/nawyki", "/dzis", "/kalendarz", "/ustawienia/kosz"]) revalidatePath(path);
 }
 
 // Skips the trash: the undo of adding and permanent deletion in the archive
@@ -577,21 +592,17 @@ export async function discardHabit(id: string): Promise<ActionResult> {
     return { ok: false, message: SAVE_ERROR };
 
   // The database cascade deletes versions, checks and notes
-  const { data: deleted, error } = await supabase
+  const { error } = await supabase
     .from("habits")
     .delete()
     .eq("id", id)
-    .eq("user_id", user.id)
-    .select("id");
+    .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
-  if (!deleted || deleted.length === 0)
-    return { ok: false, message: NO_HABIT };
 
-  revalidateAfterDelete();
+  refreshApp();
   return { ok: true };
 }
 
-// The sidebar is in the shell, so the whole layout is refreshed
 export async function setHabitPinned(id: string, pinned: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const {
@@ -611,7 +622,7 @@ export async function setHabitPinned(id: string, pinned: boolean): Promise<Actio
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data || data.length === 0) return { ok: false, message: NO_HABIT };
 
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -678,16 +689,13 @@ export async function setHabitCheck(
   }
 
   // RLS hides habits of other users anyway
-  const { data: habitRow, error } = await supabase
-    .from("habits")
-    .select("*")
-    .eq("id", habitId)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [{ data: habitRow, error }, today, schedules] = await Promise.all([
+    supabase.from("habits").select("*").eq("id", habitId).eq("user_id", user.id).maybeSingle(),
+    todayFor(supabase, user.id, date),
+    done ? supabase.from("habit_schedules").select("*").eq("habit_id", habitId) : null,
+  ]);
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!habitRow) return { ok: false, message: NO_HABIT };
-
-  const today = await todayFor(supabase, user.id, date);
   if (!today) return { ok: false, message: SAVE_ERROR };
   if (date > today)
     return { ok: false, message: "Tego dnia nie można odhaczyć." };
@@ -695,13 +703,9 @@ export async function setHabitCheck(
   // Any day up to today can be unchecked (also a check orphaned by a schedule change); only days the schedule allows
   // can be checked
   let habit: Habit | null = null;
-  if (done) {
-    const { data: versions, error: versionError } = await supabase
-      .from("habit_schedules")
-      .select("*")
-      .eq("habit_id", habitId);
-    if (versionError) return { ok: false, message: SAVE_ERROR };
-    [habit] = mapHabits([habitRow], versions ?? []);
+  if (schedules) {
+    if (schedules.error) return { ok: false, message: SAVE_ERROR };
+    [habit] = mapHabits([habitRow], schedules.data ?? []);
     if (!canCheck(habit, date, today)) {
       return { ok: false, message: "Tego dnia nie można odhaczyć." };
     }
@@ -748,7 +752,7 @@ export async function setHabitCheck(
 
   if (habit && date === today) notifyStreak(supabase, user.id, habit, today);
 
-  revalidateHabits();
+  refreshApp();
   return {
     ok: true,
     ...(removedQty !== undefined && { removedQty }),
@@ -827,7 +831,7 @@ export async function setHabitProgress(
   }
   if (qty >= goalQty && date === today) notifyStreak(supabase, user.id, habit, today);
 
-  revalidateHabits();
+  refreshApp();
   return { ok: true, ...(removedMinutes !== undefined && { removedMinutes }) };
 }
 
@@ -935,8 +939,7 @@ export async function setHabitArchived(
     if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   }
 
-  revalidateHabits();
-  revalidatePath("/nawyki/archiwum");
+  refreshApp();
 
   // After the schedule: if this write fails the habit is restored anyway, only it also shows on today
   let hidden: boolean | undefined;
@@ -996,8 +999,7 @@ export async function undoHabitArchive(
 
   // The write first (one query), then deleting the rest: the habit is never without a version, and after an error the
   // same undo finishes the job. The database checks the Free limit when a habit becomes active again.
-  revalidateHabits();
-  revalidatePath("/nawyki/archiwum");
+  refreshApp();
   if (targets.length > 0) {
     const { error } = await supabase.from("habit_schedules").upsert(
       targets.map((v) => ({
@@ -1040,6 +1042,8 @@ export async function addHabitNote(
   habitId: string,
   date: IsoDate,
   text: string,
+  // From the browser: a repeated save with the same id adds no second note
+  id?: string,
 ): Promise<ActionResult & { id?: string }> {
   const supabase = await createClient();
   const {
@@ -1048,7 +1052,7 @@ export async function addHabitNote(
   if (!user) redirect("/logowanie");
 
   const parsedText = noteTextSchema.safeParse(text);
-  if (!isoDateSchema.safeParse(date).success)
+  if (!isoDateSchema.safeParse(date).success || !idSchema.optional().safeParse(id).success)
     return { ok: false, message: SAVE_ERROR };
   if (!parsedText.success) {
     return {
@@ -1067,6 +1071,7 @@ export async function addHabitNote(
   const { data, error } = await supabase
     .from("habit_notes")
     .insert({
+      ...(id && { id }),
       habit_id: habitId,
       user_id: user.id,
       date,
@@ -1074,10 +1079,14 @@ export async function addHabitNote(
     })
     .select("id")
     .single();
-  if (error || !data) return { ok: false, message: SAVE_ERROR };
+  let saved = data;
+  if (error?.code === "23505" && id) {
+    saved = (await supabase.from("habit_notes").select("id").eq("id", id).eq("user_id", user.id).maybeSingle()).data;
+  }
+  if (!saved) return { ok: false, message: SAVE_ERROR };
 
-  revalidateHabits();
-  return { ok: true, id: data.id };
+  refreshApp();
+  return { ok: true, id: saved.id };
 }
 
 export async function deleteHabitNote(id: string): Promise<ActionResult> {
@@ -1090,17 +1099,14 @@ export async function deleteHabitNote(id: string): Promise<ActionResult> {
   if (!idSchema.safeParse(id).success)
     return { ok: false, message: SAVE_ERROR };
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("habit_notes")
     .delete()
     .eq("id", id)
-    .eq("user_id", user.id)
-    .select("id");
+    .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
-  if (!data || data.length === 0)
-    return { ok: false, message: "Nie znaleziono notatki." };
 
-  revalidateHabits();
+  refreshApp();
   return { ok: true };
 }
 
@@ -1146,7 +1152,7 @@ export async function saveSleepLog(input: SleepInput): Promise<ActionResult> {
   // is not verified
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidateHabits();
+  refreshApp();
   return { ok: true };
 }
 
@@ -1168,6 +1174,6 @@ export async function deleteSleepLog(date: IsoDate): Promise<ActionResult> {
     .eq("date", date);
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidateHabits();
+  refreshApp();
   return { ok: true };
 }

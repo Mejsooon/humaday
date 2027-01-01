@@ -5,13 +5,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   saveRun: vi.fn(),
   deleteItems: vi.fn(),
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("./actions", () => ({ saveRun: m.saveRun }));
 vi.mock("./session-actions", () => ({ deleteItems: m.deleteItems, undoSession: vi.fn() }));
 
+import { clearSaves } from "@/lib/saves";
 import { RunSteps } from "./run-steps";
 import { run, sportData } from "./sport-test-data";
 
@@ -35,6 +36,7 @@ async function goToRating() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   m.saveRun.mockResolvedValue({ ok: true, id: "nowy" });
   m.deleteItems.mockResolvedValue({ ok: true });
 });
@@ -65,6 +67,7 @@ describe("Save a run in steps", () => {
     await click("Zapisz bieg");
     expect(m.saveRun).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "easy", date: "2026-11-12", start: "07:30", distanceKm: 8, durationS: 2752, difficulty: 4, showInCalendar: true }),
+      expect.any(String),
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     await act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
@@ -92,16 +95,18 @@ describe("Save a run in steps", () => {
     expect(screen.queryByText(/Ten tydzień po zapisie/)).toBeNull();
   });
 
-  it("while saving Escape does not close the dialog, and a server error stays visible", async () => {
+  it("the dialog closes before the server answers; after an error \"Ponów\" sends the same run with the same id", async () => {
     let finish: (r: unknown) => void = () => {};
     m.saveRun.mockReturnValueOnce(new Promise((r) => (finish = r)));
     const { onClose } = renderDialog();
     await goToRating();
     await click("5", "radio");
     await click("Zapisz bieg");
-    await userEvent.keyboard("{Escape}");
-    expect(onClose).not.toHaveBeenCalled();
-    await act(async () => finish({ ok: false, message: "Brak sieci." }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Brak sieci.");
+    expect(onClose).toHaveBeenCalled();
+    expect(m.toast).not.toHaveBeenCalled();
+    await act(async () => finish({ ok: false, message: "Nie udało się zapisać." }));
+    await act(async () => m.toast.error.mock.lastCall![1].action.onClick());
+    expect(m.saveRun.mock.calls[1]).toEqual(m.saveRun.mock.calls[0]);
+    expect(m.toast).toHaveBeenCalledOnce();
   });
 });

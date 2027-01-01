@@ -301,7 +301,9 @@ export function applyOps(
   };
 
   for (const op of ops) {
-    if ("newId" in op && op.newId && state.has(op.newId)) return { ok: false, message: "Ta pozycja jest już zapisana." };
+    // Added or removed already = a repeated save whose first answer was lost
+    if ("newId" in op && op.newId && state.has(op.newId)) continue;
+    if (op.op === "remove" && !state.has(op.id)) continue;
     if (op.op === "add") {
       if (!editable(op.date)) return { ok: false, message: DAY_CLOSED };
       // A screen opened before midnight adds "for today", which is already yesterday

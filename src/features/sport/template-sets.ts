@@ -124,6 +124,19 @@ export async function setsForPlan(
   return data?.length ? true : setsFromTemplate(supabase, userId, session.id, session.template_id);
 }
 
+// A repeated save of a new workout (its answer was lost): the user's own session with this id. No data = it is
+// not there, `error` = it is not known
+export async function ownSession(supabase: SupabaseClient<Database>, userId: string, id: string, type: "run" | "gym" | "other") {
+  const { data, error } = await supabase
+    .from("sport_sessions")
+    .select("id")
+    .eq("id", id)
+    .eq("user_id", userId)
+    .eq("type", type)
+    .maybeSingle();
+  return { data, error };
+}
+
 // Which of the given sessions have at least one set with an entered value; null = read error.
 // weightCounts false: a weight alone is no result, because a made plan writes it into the empty sets
 export async function sessionsWithValues(

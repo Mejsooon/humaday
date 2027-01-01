@@ -52,7 +52,7 @@ function Attention({ p, data, pending, onPlan }: { p: Project; data: ProjectsDat
           : `; dodaj ${blocksText(withoutBlock)} przed ${dm(due)}, żeby zdążyć.`;
   const clock = (min: number) => formatClockTime(Math.floor(min / 60), min % 60, data.clock);
 
-  // Without useTransition: a transition would wait for project saves in progress
+  // Without useTransition: an async transition would hold back opening another tab
   async function search() {
     setSearching(true);
     const result = await loadProjectBusy().catch(() => null);

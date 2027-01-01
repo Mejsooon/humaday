@@ -1,7 +1,5 @@
 "use client";
 
-// Saving is not optimistic: the dialog is locked meanwhile, an error stays in it, and success closes it and shows a
-// toast with an undo.
 import { useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
@@ -11,17 +9,16 @@ import { StepDialog } from "@/components/step-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ReasonField, saveReason, undoBoth } from "@/features/assistant/memory/reason-field";
+import { ReasonField } from "@/features/assistant/memory/reason-field";
 import { addDays, weekdayOf } from "@/features/calendar/view-range";
-import { showLimit } from "@/features/plan/limits";
 import { hhmm, parseHour } from "@/features/sport/model";
-import { BTN, LBL as LABEL, FERR, FLD, SEG as SEGMENT, STEP, INPUT, SportDialog, SwitchRow, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { BTN, LBL as LABEL, FERR, FLD, SEG as SEGMENT, STEP, INPUT, SportDialog, SwitchRow } from "@/features/sport/sport-dialog";
 import { CHIP } from "@/features/today/move-dialog";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
-import { createHabit, discardHabit, setHabitArchived, undoHabitArchive, undoHabitEdit, updateHabit } from "./actions";
 import type { BlockSeries } from "./block-items";
 import { HABIT_ICONS, HABIT_PALETTE, HabitIcon } from "./habit-icon";
+import { restoreHabit, saveHabitEdit, saveNewHabit } from "./habit-saves";
 import {
   activeVersion,
   archivedSince,
@@ -33,7 +30,7 @@ import {
   type HabitIconKey,
   type ScheduleType,
 } from "./model";
-import { describeSchedule, restoredNote, WEEKDAYS_SHORT } from "./text";
+import { describeSchedule, WEEKDAYS_SHORT } from "./text";
 
 const SCHEDULE_TYPES: [ScheduleType, string][] = [
   ["daily", "Codziennie"],
@@ -105,8 +102,6 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
   const [reason, setReason] = useState("");
   const [step, setStep] = useState(preset?.goal && !archivedMatch ? 2 : 1);
   const [error, setError] = useState("");
-  const { pending, save: send } = useSave();
-  const undoToast = useUndoToast();
 
   const amount = Number(amountText.replace(",", "."));
   const badAmount = goalMode === "amount" && !(amount > 0);
@@ -158,15 +153,15 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
     if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
     e.preventDefault();
     if (step < 3) next();
-    else void save();
+    else save();
   };
 
-  async function save() {
+  function save() {
     setTried(true);
     const missingField = !trimmedName ? "habit-name" : badAmount ? "habit-amount" : badUnit ? "habit-unit" : badTime ? "habit-time" : null;
     if (missingField) return document.getElementById(missingField)?.focus();
     if (noDays) return;
-    setError("");
+    if (goalMode === "amount" && amount > 100000) return setError("Za duża ilość.");
     const selectedBlockId = inBlock ? blockId : null;
     const input = {
       name: trimmedName,
@@ -186,39 +181,8 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
       // An unchanged block is left alone, together with links from a future date
       blockId: selectedBlockId === currentBlockId ? undefined : selectedBlockId,
     };
-    if (habit) {
-      const result = await send(() => updateHabit(habit.id, input));
-      if (!result) return;
-      if (!result.ok) return setError(result.message);
-      const { undo } = result;
-      undoToast(`Zapisano zmiany w „${trimmedName}”`, undo && (() => undoHabitEdit(habit.id, undo)));
-    } else {
-      const result = await send(() => createHabit(input));
-      if (!result) return;
-      if (!result.ok) {
-        showLimit(result);
-        return setError(result.message);
-      }
-      const { id } = result;
-      const goalId = id ? await saveReason({ text: trimmedName, reason, area: "habits", linkKind: "habit", linkId: id, targetOn: null }) : null;
-      undoToast(`Dodano „${trimmedName}”${isScheduled(today) ? ", jest już na dziś" : ""}`, id ? () => undoBoth(() => discardHabit(id), goalId) : undefined);
-    }
-    onOpenChange(false);
-  }
-
-  async function restore(a: { id: string; name: string }) {
-    setError("");
-    const result = await send(() => setHabitArchived(a.id, false, { fitToday: true }));
-    if (!result) return;
-    if (!result.ok) {
-      showLimit(result);
-      return setError(result.message);
-    }
-    const { undo, hiddenFromToday } = result;
-    undoToast(
-      `Przywrócono „${a.name}” z historią${restoredNote(hiddenFromToday)}`,
-      undo && (() => undoHabitArchive(a.id, undo)),
-    );
+    if (habit) saveHabitEdit(habit, input, today, `Zapisano zmiany w „${trimmedName}”`);
+    else saveNewHabit({ input, reason, today, text: `Dodano „${trimmedName}”${isScheduled(today) ? ", jest już na dziś" : ""}` });
     onOpenChange(false);
   }
 
@@ -259,8 +223,10 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
           <Button
             variant="outline"
             className={cn(BTN, "px-3.5 text-[#18181b]")}
-            disabled={pending}
-            onClick={() => void restore(archivedMatch)}
+            onClick={() => {
+              void restoreHabit(archivedMatch.id, today, `Przywrócono „${archivedMatch.name}” z historią`);
+              onOpenChange(false);
+            }}
           >
             Przywróć z historią
           </Button>
@@ -565,7 +531,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
         title={["Jaki nawyk?", "Jak często?", "Kiedy przypomnieć?"][step - 1]}
         crumbs={[trimmedName, `${scheduleText}${goalMode === "amount" ? `, ${amountText} ${unit.trim()}` : ""}`].slice(0, step - 1)}
         error={error || undefined}
-        pending={pending}
+        pending={false}
         onStep={(n) => {
           setTried(false);
           setError("");
@@ -573,7 +539,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
         }}
         onClose={() => onOpenChange(false)}
         actions={
-          <Button className="px-4" disabled={pending} onClick={() => (step < 3 ? next() : void save())}>
+          <Button className="px-4" onClick={() => (step < 3 ? next() : save())}>
             {step < 3 ? "Dalej" : "Dodaj nawyk"}
           </Button>
         }
@@ -589,7 +555,6 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
       wide
       title="Edytuj nawyk"
       description="Zmiana harmonogramu i celu nie przelicza przeszłych dni."
-      pending={pending}
       onClose={() => onOpenChange(false)}
       info={
         error ? (
@@ -601,7 +566,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
         )
       }
       actions={
-        <Button className="px-4" disabled={pending} onClick={() => void save()}>
+        <Button className="px-4" onClick={save}>
           Zapisz zmiany
         </Button>
       }

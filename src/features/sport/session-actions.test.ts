@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, revalidatePath, planGymSession } = vi.hoisted(() => ({
+const { getUser, from, refresh, planGymSession } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   planGymSession: vi.fn(),
 }));
 
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("./actions", () => ({ planGymSession }));
 
 import {
@@ -125,6 +125,15 @@ describe("duplicateSession", () => {
     expect(await duplicateSession(occurrence, "2026-12-05", "18:30")).toMatchObject({ ok: true });
     expect(inserted.insert).toHaveBeenCalledWith(expect.not.objectContaining({ template_date: expect.anything() }));
     expect(table("gym_sets").insert.mock.calls[0][0]).toHaveLength(2);
+  });
+
+  it("a repeated copy with the same id (23505) is a success without copying the details again", async () => {
+    const sessions = fakeTable({ single: { ...row({ type: "run", title: "Bieg" }), id: COPY } });
+    sessions.insert = vi.fn(() => fakeTable({ error: { code: "23505" } }));
+    tables.sport_sessions = sessions;
+    expect(await duplicateSession({ sessionId: SESSION }, "2026-12-05", "18:30", COPY)).toEqual({ ok: true, id: COPY, before: null });
+    expect(sessions.insert).toHaveBeenCalledWith(expect.objectContaining({ id: COPY }));
+    expect(table("runs").insert).not.toHaveBeenCalled();
   });
 
   it("without its details the copy is removed", async () => {
@@ -374,6 +383,11 @@ describe("undoSession", () => {
     expect(table("template_skips").upsert).not.toHaveBeenCalled();
   });
 
+  it("a new session that is already gone counts as undone", async () => {
+    tables.sport_sessions = fakeTable({ single: null });
+    expect(await undoSession(SESSION, null)).toEqual({ ok: true });
+  });
+
   it("does not delete a new session with a filled set", async () => {
     tables.gym_sets = fakeTable({ data: [set({ reps: 8 })] });
     expect(await undoSession(SESSION, null)).toMatchObject({ ok: false });
@@ -429,7 +443,7 @@ describe("deleteItems", () => {
       ],
       { onConflict: "template_id,date" },
     );
-    expect(revalidatePath).toHaveBeenCalledWith("/dzis");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("a session that is already gone counts as deleted", async () => {
@@ -464,7 +478,7 @@ describe("deleteItems", () => {
     );
     expect(deletion.delete).toHaveBeenCalled();
     expect(deletion.in).toHaveBeenCalledWith("id", ids.slice(0, 100));
-    expect(revalidatePath).toHaveBeenCalledWith("/sport");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("bad data and more than 500 items are rejected without a query", async () => {

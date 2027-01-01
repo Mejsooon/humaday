@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 
 import { deleteExercise, saveExercise, setExerciseHidden } from "./exercise-actions";
 
@@ -51,6 +51,15 @@ describe("saveExercise", () => {
     expect(await saveExercise({ ...fresh, id: ID, name: "deska" })).toEqual({ ok: false, message: "Takie ćwiczenie już jest.", field: "name" });
     tables.exercises = fakeTable({ error: { code: "23505", message: "dup" } });
     expect(await saveExercise(fresh)).toEqual({ ok: false, message: "Takie ćwiczenie już jest.", field: "name" });
+  });
+
+  it("a repeated save with the same id (23505) is a success; a taken name of another exercise is not", async () => {
+    tables.exercises.insert = vi.fn(() => fakeTable({ error: { code: "23505", message: "dup" } }));
+    expect(await saveExercise(fresh, ID)).toEqual({ ok: true, id: ID });
+    expect(tables.exercises.insert).toHaveBeenCalledWith(expect.objectContaining({ id: ID }));
+    tables.exercises = fakeTable({ data: [], single: null });
+    tables.exercises.insert = vi.fn(() => fakeTable({ error: { code: "23505", message: "dup" } }));
+    expect(await saveExercise(fresh, ID)).toEqual({ ok: false, message: "Takie ćwiczenie już jest.", field: "name" });
   });
 
   it("a built-in one changes only the rest and the note", async () => {
@@ -112,6 +121,13 @@ describe("hiding and deleting", () => {
     expect(tables.exercises.insert).toHaveBeenCalledWith(expect.objectContaining({ name: "Deska", kind: "dur", equipment: "Masa ciała" }));
     expect(tables.exercises.update).toHaveBeenCalledWith({ hidden: true });
     expect(await setExerciseHidden({ name: "Nieznane" }, true)).toMatchObject({ ok: false });
+  });
+
+  it("one that is already gone counts as deleted, an unknown state does not", async () => {
+    tables.exercises = fakeTable({ single: null });
+    expect(await deleteExercise(ID)).toEqual({ ok: true });
+    tables.exercises = fakeTable({ error: { code: "x" } });
+    expect(await deleteExercise(ID)).toMatchObject({ ok: false });
   });
 
   it("deletes only unused custom ones", async () => {

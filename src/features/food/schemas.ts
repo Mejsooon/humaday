@@ -39,6 +39,8 @@ export type RecipeUndo = z.infer<typeof recipeUndoSchema>;
 
 export const shoppingSchema = z.object({ atHome: z.boolean().optional(), boughtQty: z.number().finite().min(0).max(1_000_000).optional() });
 
+export const MAX_ITEMS = 50;
+export const TOO_MANY_ITEMS = "Przepis może mieć maksymalnie 50 składników.";
 export const recipeInputSchema = z.object({
   name: z.string().trim().min(1, "Podaj nazwę przepisu.").max(120, "Nazwa może mieć maksymalnie 120 znaków."),
   meal: mealLabel,
@@ -48,7 +50,7 @@ export const recipeInputSchema = z.object({
   items: z
     .array(z.object({ productId: productIdSchema, qty: z.number("Podaj ilość.").positive("Podaj ilość.").max(2000), inMeasure: z.boolean() }))
     .min(1, "Dodaj co najmniej jeden składnik z bazy.")
-    .max(50, "Przepis może mieć maksymalnie 50 składników."),
+    .max(MAX_ITEMS, TOO_MANY_ITEMS),
 });
 export type RecipeInput = z.infer<typeof recipeInputSchema>;
 

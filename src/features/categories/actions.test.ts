@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import {
   createCategory,
@@ -102,7 +102,7 @@ describe("createCategory", () => {
         is_system: false,
       }),
     );
-    expect(revalidatePath).toHaveBeenCalledWith("/kalendarz");
+    expect(refresh).toHaveBeenCalled();
   });
 });
 
@@ -178,7 +178,7 @@ describe("moveCategory", () => {
       p_id: list[0].id,
       p_dir: 1,
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/kalendarz");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("returns a message when the rpc fails", async () => {

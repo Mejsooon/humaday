@@ -15,10 +15,13 @@ export type CourseChange =
   | { kind: "status"; to: Course["status"] }
   | { kind: "lessons"; lessons: string[] }
   // index from 0, as in lessons and lessonName
-  | { kind: "removeLesson"; index: number }
+  // left = the list without this lesson. A repeated save finds it already done and does not remove the next lesson.
+  | { kind: "removeLesson"; index: number; left?: string[] }
   | { kind: "details"; title: string; platform: Platform; lessonMin: number; due: IsoDate | null }
   | { kind: "plan"; plan: BlockPlan | null }
   | { kind: "delete" };
+export const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
 type Update = { course: Partial<Course> & { deleted?: true }; log: LogOp; blocks: "start" | "end" | "replace" | null };
 export type BusySlot = Busy & { title: string };
 
@@ -91,7 +94,7 @@ export function courseChange(c: Course, ch: CourseChange, today: IsoDate): Updat
       return withList(c, ch.lessons, Math.min(c.done, len), map, today);
     }
     case "removeLesson": {
-      if (n <= 1 || ch.index < 0 || ch.index >= n) return unchanged;
+      if (n <= 1 || ch.index < 0 || ch.index >= n || (ch.left && sameList(c.lessons, ch.left))) return unchanged;
       const map: Record<string, number | null> = {};
       for (let number = ch.index + 1; number <= c.done; number++) map[number] = number === ch.index + 1 ? null : number - 1;
       return withList(c, c.lessons.filter((_, i) => i !== ch.index), ch.index < c.done ? c.done - 1 : c.done, map, today);
@@ -109,6 +112,24 @@ export function courseChange(c: Course, ch: CourseChange, today: IsoDate): Updat
       return { ...unchanged, course: { deleted: true }, blocks: "end" };
   }
 }
+
+// The course after the change, the way the server will count it; null = deleted
+export function courseAfter(c: Course, ch: CourseChange, d: LearnData): Course | null {
+  const { course, blocks } = courseChange(c, ch, d.today);
+  const { deleted, ...changed } = course;
+  if (deleted) return null;
+  const updated = { ...c, ...changed };
+  if (blocks) updated.nextBlock = blocks !== "end" && updated.plan ? { date: firstPlanDay(updated.plan, d.today, d.nowMin), startMin: updated.plan.startMin } : null;
+  return updated;
+}
+
+// "Cofnij": the whole course from before the change. Its terms are saved on their own, so they stay as they are.
+export const putCourse = (course: Course, index: number) => (d: LearnData): LearnData => ({
+  ...d,
+  courses: d.courses.some((c) => c.id === course.id)
+    ? d.courses.map((c) => (c.id === course.id ? { ...course, terms: c.terms } : c))
+    : d.courses.toSpliced(index, 0, course),
+});
 
 // Busy slots that the blocks would hit in the 14 days from today; one title once per weekday
 export function planHits(plan: BlockPlan, busy: BusySlot[], today: IsoDate): { day: number; title: string }[] {

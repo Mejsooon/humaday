@@ -1,6 +1,6 @@
 // Carrying out and undoing one operation, always with the actions that the screens of the app use. A thing outside the
 // calendar blocks is compared by its fields (State); blocks have block-undo.ts.
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { changeOccurrence, createBlock } from "@/features/calendar/actions";
@@ -9,7 +9,7 @@ import { addDays } from "@/features/calendar/view-range";
 import { deleteSleepLog, saveSleepLog, setHabitArchived, setHabitCheck, setHabitProgress, undoHabitArchive, undoHabitEdit, updateHabit, type HabitArchiveUndo, type HabitInput } from "@/features/habits/actions";
 import { mapHabits } from "@/features/habits/load-habits";
 import { activeVersion, archivedSince, canCheck, type Habit } from "@/features/habits/model";
-import { ensureProducts, refresh as refreshFood } from "@/features/food/food-db";
+import { ensureProducts } from "@/features/food/food-db";
 import { saveFoodGoal } from "@/features/food/goal-actions";
 import { guessAisle } from "@/features/food/library";
 import { DEFAULT_KCAL, goalOn, type Goal, type GoalKind } from "@/features/food/model";
@@ -33,9 +33,6 @@ import type { MenuProduct } from "./menu";
 import type { ResolvedOp } from "./operations";
 import { applyRecord, isRecordDone, isRecordOp, readRecord, similarRecords, undoRecord } from "./records";
 import type { Schedule, Slot } from "./targets";
-
-// Undoing an action of the app writes rows, so it has to refresh the screens by itself
-const REFRESHED = ["/dzis", "/kalendarz", "/sport", "/nawyki", "/projekty", "/wydatki", "/subskrypcje", "/nauka", "/podroze", "/odzywianie", "/ustawienia/kosz"];
 
 // projects: only for a set of reads without a write in between, so that ten tasks of one project read it once
 export type Env = { supabase: Db; userId: string; clock: SportClock; projects?: Map<string, Promise<Project | null>> };
@@ -516,7 +513,7 @@ async function addMeals({ supabase, userId }: Env, { products = [], recipes, ent
     if (limitResult(error)) return { ok: false, message: `Plan Free ma miejsce na ${LIMIT_INFO.recipes.limit} przepisów, a nowe potrawy z tego jadłospisu się w nim nie mieszczą.` };
     return reply({ ok: false, message: error.code === "23505" ? "Przepis o takiej nazwie już jest w bazie." : error.code === "P0002" ? "Któregoś przepisu albo produktu z tego planu już nie ma." : undefined });
   }
-  refreshFood();
+  refreshApp();
   return { ok: true };
 }
 
@@ -608,7 +605,8 @@ export async function undoThing(env: Env, op: ThingOp, saved: Saved, now: State,
   const before = saved.state;
   if (op.kind === "app") {
     const result = await restoreRows(env, scopeOf(op, saved.id), before!.record as Rows, now.record as Rows);
-    for (const path of REFRESHED) revalidatePath(path, "layout");
+    // The rows are written here, not by an action that refreshes by itself
+    refreshApp();
     return reply(result);
   }
   if (isRecordOp(op)) return reply(await undoRecord(op, saved.id!));
@@ -656,7 +654,7 @@ export async function undoThing(env: Env, op: ThingOp, saved: Saved, now: State,
       return reply(await deleteSleepLog(op.date));
     case "add_meals": {
       const { error } = await env.supabase.rpc("undo_meal_plan", { p_entries: op.entries.map((e) => e.id), p_recipes: op.recipes.map((r) => r.id) });
-      if (!error) refreshFood(true);
+      if (!error) refreshApp();
       return reply({ ok: !error });
     }
     case "set_food_goal": {
@@ -668,7 +666,7 @@ export async function undoThing(env: Env, op: ThingOp, saved: Saved, now: State,
       }
       const goals = env.supabase.from("food_goals");
       const { error } = await (row ? goals.upsert(row, { onConflict: "user_id,valid_from" }) : goals.delete().eq("user_id", env.userId).eq("valid_from", date));
-      if (!error) refreshFood();
+      if (!error) refreshApp();
       return reply({ ok: !error });
     }
     case "change_task_due":

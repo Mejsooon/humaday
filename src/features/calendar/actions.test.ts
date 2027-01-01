@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import { changeOccurrence, createBlock, loadMoveBusy } from "./actions";
 import { expandOccurrences } from "./occurrences";
@@ -112,7 +112,17 @@ describe("createBlock", () => {
     expect(tables.blocks.insert).not.toHaveBeenCalled();
   });
 
-  it("a valid block → insert with the profile time zone, revalidate", async () => {
+  it("the same id sent again: the user's block is there → ok, someone else's → an error, never a second insert", async () => {
+    tables.blocks = fakeTable({ single: { id: BLOCK_ID } });
+    tables.blocks.insert = vi.fn(() => fakeTable({ error: { code: "23505", message: "duplicate" } }));
+    expect(await createBlock({ ...input, id: BLOCK_ID })).toEqual({ ok: true, id: BLOCK_ID });
+    tables.blocks = fakeTable({ single: null });
+    tables.blocks.insert = vi.fn(() => fakeTable({ error: { code: "23505", message: "duplicate" } }));
+    expect(await createBlock({ ...input, id: BLOCK_ID })).toEqual({ ok: false, message: SAVE_ERROR });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("a valid block → insert with the profile time zone, refresh", async () => {
     tables.profiles = fakeTable({ single: { timezone: "Europe/Berlin" } });
     const result = await createBlock(input);
     expect(result).toEqual({ ok: true, id: "b1000000-0000-4000-8000-000000000001" });
@@ -128,9 +138,7 @@ describe("createBlock", () => {
         remind: true,
       }),
     );
-    for (const route of ["/kalendarz", "/dzis", "/nawyki", "/nauka", "/nauka/kursy", "/projekty"])
-      expect(revalidatePath).toHaveBeenCalledWith(route);
-    expect(revalidatePath).toHaveBeenCalledWith("/projekty/[id]", "page");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("a save error → message", async () => {
@@ -613,6 +621,33 @@ describe("changeOccurrence", () => {
         recurrence: { freq: "custom", byWeekday: [2, 4] },
       }),
     );
+  });
+
+  it("a series already moved by the same change is not moved again", async () => {
+    // Monday and Tuesday moved by a day; only the answer of the first try was lost
+    tables.blocks = fakeTable({ data: [{ id: BLOCK_ID }], single: { ...block, start_local: "2026-11-03T08:00:00", recurrence: { freq: "custom", byWeekday: [2, 3] } } });
+    const result = await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-10", scope: "all", patch: { date: "2026-11-11", title: "Nowy" }, currentDay: true, startDay: "2026-11-03" });
+    expect(result).toEqual({ ok: true, date: "2026-11-11" });
+    const saved = tables.blocks.update.mock.calls[0][0];
+    expect(saved).toMatchObject({ title: "Nowy", start_local: "2026-11-03T08:00:00" });
+    expect(saved).not.toHaveProperty("recurrence");
+  });
+
+  it("a one-off block already on the new day: the answer still gives the day, and deleting a missing one is done", async () => {
+    tables.blocks = fakeTable({ data: [{ id: BLOCK_ID }], single: { ...block, start_local: "2026-11-12T08:00:00", recurrence: null } });
+    expect(await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-10", scope: "all", patch: { date: "2026-11-12" }, currentDay: true })).toEqual({ ok: true, date: "2026-11-12" });
+    tables.blocks = fakeTable({ single: null });
+    expect(await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-10", scope: "all", delete: true, currentDay: true })).toEqual({ ok: true });
+    tables.blocks = fakeTable({ single: null, error: { message: "offline" } });
+    expect((await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-10", scope: "all", delete: true, currentDay: true })).ok).toBe(false);
+  });
+
+  it("deleting a day that a series no longer has is refused: the series was moved, not deleted", async () => {
+    tables.blocks = fakeTable({ single: { ...block, start_local: "2026-11-03T08:00:00", recurrence: { freq: "weekly" } } });
+    tables.block_exceptions = fakeTable({ data: [], single: null });
+    for (const scope of ["this", "following", "all"] as const)
+      expect((await changeOccurrence({ blockId: BLOCK_ID, date: "2026-11-09", scope, delete: true, currentDay: true })).ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("all with a day change in a weekly series moves the start, repetition unchanged", async () => {

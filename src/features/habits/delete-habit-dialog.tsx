@@ -5,22 +5,18 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { plPlural } from "@/features/sport/model";
-import { BTN, FERR, SportDialog, useSave } from "@/features/sport/sport-dialog";
-import { cn } from "@/lib/utils";
-import { deleteHabit, discardHabit } from "./actions";
+import { BTN, SportDialog } from "@/features/sport/sport-dialog";
 
 export function DeleteHabitDialog({
-  habitId,
   name,
   checks,
   notes,
   blockTitle,
   consent = false,
   onArchive,
-  onDeleted,
+  onDelete,
   onClose,
 }: {
-  habitId: string;
   name: string;
   checks: number;
   notes?: number;
@@ -28,29 +24,13 @@ export function DeleteHabitDialog({
   // Archive: deleting is possible only after ticking the consent box
   consent?: boolean;
   // Missing = the habit is already archived
-  onArchive?: () => Promise<{ ok: boolean }>;
-  // The dialog stays locked after deleting; the screen closes it (by navigation or on its own)
-  onDeleted: () => void;
+  onArchive?: () => void;
+  // Closing after it is up to the screen: the details leave for the list
+  onDelete: () => void;
   onClose: () => void;
 }) {
-  const [error, setError] = useState("");
   const [agreed, setAgreed] = useState(false);
   const blocked = consent && !agreed;
-  const { pending, save } = useSave();
-
-  async function remove() {
-    if (blocked) return;
-    setError("");
-    const result = await save(() => (consent ? discardHabit(habitId) : deleteHabit(habitId)));
-    if (!result) return;
-    if (!result.ok) return setError(result.message);
-    onDeleted();
-  }
-
-  async function archive(action: () => Promise<{ ok: boolean }>) {
-    const result = await save(action);
-    if (result?.ok) onClose();
-  }
 
   return (
     <SportDialog
@@ -66,12 +46,18 @@ export function DeleteHabitDialog({
       ]
         .filter(Boolean)
         .join(" ")}
-      pending={pending}
       onClose={onClose}
       actions={
         <>
           {onArchive && (
-            <Button variant="outline" className={BTN} disabled={pending} onClick={() => void archive(onArchive)}>
+            <Button
+              variant="outline"
+              className={BTN}
+              onClick={() => {
+                onArchive();
+                onClose();
+              }}
+            >
               Archiwizuj
             </Button>
           )}
@@ -79,33 +65,22 @@ export function DeleteHabitDialog({
             variant="destructive"
             className="bg-[#b42318] px-4 text-white hover:bg-[#9a1c12] aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-[#b42318]"
             aria-disabled={blocked || undefined}
-            disabled={pending}
-            onClick={() => void remove()}
+            onClick={() => !blocked && onDelete()}
           >
             {consent ? "Usuń na zawsze" : "Usuń nawyk"}
           </Button>
         </>
       }
     >
-      {(consent || error) && (
-        <>
-          {consent && (
-            <label className="-mt-2.5 -mb-[18px] flex min-h-10 cursor-pointer items-center gap-3 self-start text-[13px] leading-5">
-              <Checkbox
-                checked={agreed}
-                disabled={pending}
-                onCheckedChange={(v) => setAgreed(v === true)}
-                className="size-5 shadow-none data-[state=checked]:border-[#b42318] data-[state=checked]:bg-[#b42318]"
-              />
-              Rozumiem, historia zniknie
-            </label>
-          )}
-          {error && (
-            <p role="alert" className={cn(FERR, consent && "mt-[18px]")}>
-              {error}
-            </p>
-          )}
-        </>
+      {consent && (
+        <label className="-mt-2.5 -mb-[18px] flex min-h-10 cursor-pointer items-center gap-3 self-start text-[13px] leading-5">
+          <Checkbox
+            checked={agreed}
+            onCheckedChange={(v) => setAgreed(v === true)}
+            className="size-5 shadow-none data-[state=checked]:border-[#b42318] data-[state=checked]:bg-[#b42318]"
+          />
+          Rozumiem, historia zniknie
+        </label>
       )}
     </SportDialog>
   );

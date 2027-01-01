@@ -1,22 +1,22 @@
 "use client";
 
-import { startTransition, useOptimistic, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useRef } from "react";
 import { toast } from "sonner";
 
-import { showLimit } from "@/features/plan/limits";
-import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
+import { save, savedToast, useSaves } from "@/lib/saves";
 import {
   addItem,
   addTripExpense,
   deleteBooking,
   deletePoint,
+  deleteTrip,
   deleteTripExpense,
   markPackingSeen,
   movePoint,
   payBooking,
   payPoint,
   refundBooking,
+  restoreTrip,
   saveBooking,
   savePoint,
   setBookingCalendar,
@@ -28,10 +28,33 @@ import {
   updateTrip,
   type TripResult,
 } from "./actions";
-import { bookingMoney, bookingName, lostPoints, nextPayments, nights, samePlace, type TripData, type TripPage, type TripPayment, type TripPoint } from "./model";
+import { bookingMoney, bookingName, lostPoints, nextPayments, nights, samePlace, tripSummary, type TravelData, type TripData, type TripPage, type TripPayment, type TripPoint, type TripSummary } from "./model";
 import { templateItems, type PackGroup } from "./packing";
 import type { Travel } from "./routes";
 import type { BookingInput, EditTripInput, ExpenseInput, MoveInput, PointInput, PointPayInput, RefundInput } from "./schemas";
+
+// The data of every screen is a list of trips: all of them, or the one the screen shows
+const SCOPE = "travel";
+
+// The list of trips with changes that are still being saved
+export function useTrips({ trips, today }: Pick<TravelData, "trips" | "today">): TripSummary[] {
+  const shown = useTripData(trips, trips);
+  return useMemo(() => (shown === trips ? trips : shown.map((t) => tripSummary(t, today))), [shown, trips, today]);
+}
+
+export function removeTrip(trip: TripSummary, text: string) {
+  const { id } = trip.trip;
+  void save({
+    scope: SCOPE,
+    key: id,
+    change: (trips: TripData[]) => trips.filter((t) => t.trip.id !== id),
+    send: () => deleteTrip(id),
+    onSaved: () =>
+      savedToast(text, () =>
+        save({ scope: SCOPE, key: id, change: (trips: TripData[]) => (trips.some((t) => t.trip.id === id) ? trips : [...trips, trip]), send: () => restoreTrip(id) }),
+      ),
+  });
+}
 
 // Undo returns the whole trip from before the change, so an older one would wipe a newer save. Every save (here and in
 // the calendar) therefore hides the previous toast. The id differs each time, because sonner loses a toast shown under
@@ -78,48 +101,50 @@ export function applyBooking(d: TripData, input: BookingInput): TripData {
   };
 }
 
-// `data`: the trip with changes that are still being saved. Every change resolves to false when it was not saved (the
-// toast has already been shown). message null = no toast and no undo.
-export function useTripSave(page: Pick<TripPage, "data" | "today">) {
-  const router = useRouter();
-  const undoToast = useUndoToast();
-  const [data, applyPatch] = useOptimistic(page.data, (state: TripData, patch: (d: TripData) => TripData) => patch(state));
-  // The last save in the queue and the key of the running action: a second click on the same thing is dropped
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const lastAction = useRef("");
-  const id = page.data.trip.id;
+export const useTripData = (server: unknown, trips: TripData[]) => useSaves<TripData[]>(SCOPE, server, trips);
 
-  function run(action: unknown[], patch: (d: TripData) => TripData, send: () => Promise<TripResult>, message: string | null): Promise<boolean> {
-    const actionKey = JSON.stringify(action);
-    if (lastAction.current === actionKey) return Promise.resolve(false);
-    lastAction.current = actionKey;
-    const toastId = nextTripToast();
-    const request = queue.current.then(() => send().catch(() => null));
-    queue.current = request;
-    let settle!: (ok: boolean) => void;
-    const done = new Promise<boolean>((r) => (settle = r));
-    startTransition(async () => {
-      applyPatch(patch);
-      const result = await request;
-      if (lastAction.current === actionKey) lastAction.current = "";
-      settle(result?.ok === true);
-      if (!result?.ok) {
-        if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
-      }
+// One change of a trip. All of them share the key of the trip, because undo restores the whole trip (`before`). message
+// null = no toast and no undo. A refused addition must not take the other changes of the trip with it, so none `creates`.
+export function saveTripChange(before: TripData, patch: (d: TripData) => TripData, send: () => Promise<TripResult>, message: string | null): Promise<boolean> {
+  const { id } = before.trip;
+  const toastId = nextTripToast();
+  const change = (next: (d: TripData) => TripData) => (trips: TripData[]) => trips.map((t) => (t.trip.id === id ? next(t) : t));
+  let tries = 0;
+  return save({
+    scope: SCOPE,
+    key: id,
+    change: change(patch),
+    send: () => {
+      tries++;
+      return send();
+    },
+    onSaved: ({ undo }) => {
       // When the next save has already started, it shows the toast
-      else if (message !== null && isLastTripToast(toastId)) {
-        const { undo } = result;
-        const undoAction = undo === undefined ? undefined : async () => {
-          if (!isLastTripToast(toastId)) return { ok: true as const };
-          const u = queue.current.then(() => undoTrip(undo));
-          queue.current = u.catch(() => null);
-          return u;
-        };
-        undoToast(message, undoAction, undefined, toastId);
-      }
-      router.refresh();
+      if (message === null || !isLastTripToast(toastId)) return;
+      // The first try may have been saved although its answer was lost, and then the state read by the second one
+      // already has this change
+      const canUndo = undo !== undefined && tries === 1;
+      savedToast(message, canUndo ? () => isLastTripToast(toastId) && save({ scope: SCOPE, key: id, change: change(() => before), send: () => undoTrip(undo) }) : undefined, toastId);
+    },
+  });
+}
+
+// `data`: the trip with changes that are still being saved
+export function useTripSave(page: Pick<TripPage, "data" | "today">) {
+  const id = page.data.trip.id;
+  const own = useMemo(() => [page.data], [page.data]);
+  // A trip deleted on the list leaves its kept page as it was
+  const data = useTripData(page.data, own).find((t) => t.trip.id === id) ?? page.data;
+  // The running action: a second click on the same thing is dropped
+  const lastAction = useRef("");
+
+  function run(action: unknown[], patch: (d: TripData) => TripData, send: () => Promise<TripResult>, message: string | null) {
+    const actionKey = JSON.stringify(action);
+    if (lastAction.current === actionKey) return;
+    lastAction.current = actionKey;
+    void saveTripChange(data, patch, send, message).then(() => {
+      if (lastAction.current === actionKey) lastAction.current = "";
     });
-    return done;
   }
 
   const patchPoint = (pointId: string, change: Partial<TripPoint>) => (d: TripData): TripData => ({ ...d, points: d.points.map((p) => (p.id === pointId ? { ...p, ...change } : p)) });
@@ -136,7 +161,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
     data,
 
     updateTrip: (input: EditTripInput, message: string | null) =>
-      run(["trip", input], (d) => applyTrip(d, input), () => updateTrip(id, input), message),
+      run(["trip", input], (d) => applyTrip(d, input), () => updateTrip(id, input, { title: data.trip.title, route: data.trip.route }), message),
 
     savePoint: (input: PointInput, message: string | null, pay?: PointPayInput | null) =>
       run(["point", input, pay], (before) => {
@@ -195,7 +220,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
       run(["item", itemId, done], (d) => ({ ...d, items: d.items.map((i) => (i.id === itemId ? { ...i, done } : i)) }), () => toggleItem(id, itemId, done), message),
     addItem: (grp: PackGroup, title: string, message: string | null = null) => {
       const item = { id: crypto.randomUUID(), grp, title: title.trim() };
-      return run(["item+", grp, title], (d) => ({ ...d, items: [...d.items, { ...item, done: false, fromTemplate: false, position: 2000 }] }), () => addItem(id, item), message);
+      run(["item+", grp, title], (d) => ({ ...d, items: [...d.items, { ...item, done: false, fromTemplate: false, position: 2000 }] }), () => addItem(id, item), message);
     },
     uncheckItems: (message: string | null) => run(["uncheck"], (d) => ({ ...d, items: d.items.map((i) => ({ ...i, done: false })) }), () => uncheckItems(id), message),
     markPackingSeen: () => run(["seen"], (d) => ({ ...d, trip: { ...d.trip, packingSeen: true } }), () => markPackingSeen(id), null),

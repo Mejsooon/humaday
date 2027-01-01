@@ -1,9 +1,10 @@
 "use server";
 
+import { refreshApp } from "@/lib/refresh-app";
 import { limitResult } from "@/features/plan/limits";
 import type { ActionResult } from "@/lib/action-result";
 import type { Json } from "@/types/database";
-import { SAVE_ERROR, ensureProducts, refresh, authenticate, type Saved } from "./food-db";
+import { SAVE_ERROR, ensureProducts, authenticate, rowState, type Saved } from "./food-db";
 import { loadCatalog, loadFoodProfile } from "./load-food";
 import { foodIndex, itemGrams, type Meal } from "./model";
 import { idSchema, recipeInputSchema, recipeUndoSchema, type EntryRow, type RecipeInput, type RecipeUndo } from "./schemas";
@@ -45,7 +46,7 @@ export async function saveRecipe(id: string | null, input: RecipeInput): Promise
     p_items: items.map((i) => ({ product_id: i.productId, qty: i.qty, in_measure: i.inMeasure })) as Json,
   });
   if (error) return limitResult(error) ?? { ok: false, message: error.code === "23505" ? NAME_TAKEN : error.code === "P0002" ? RECIPE_NOT_FOUND : SAVE_ERROR };
-  refresh();
+  refreshApp();
   return {
     ok: true,
     id: data,
@@ -69,30 +70,46 @@ export async function toggleFavorite(id: string, on: boolean): Promise<ActionRes
   const { data, error } = await supabase.from("food_recipes").update({ favorite: on }).eq("id", id).eq("user_id", userId).is("deleted_at", null).select("id");
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data.length) return { ok: false, message: RECIPE_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
-// To the Trash together with uneaten entries from today; `removed`: how many there were
-export async function deleteRecipe(id: string): Promise<Saved<RecipeUndo> & { removed?: number }> {
+// To the Trash together with uneaten entries from today; `removed`: how many there were. Without `undo` it was in the
+// Trash already (a repeated save), and those entries are not known any more.
+export async function deleteRecipe(id: string): Promise<ActionResult & { undo?: RecipeUndo; removed?: number }> {
   const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(id).success) return { ok: false, message: RECIPE_NOT_FOUND };
   const profile = await loadFoodProfile(supabase, userId).catch(() => null);
   if (!profile) return { ok: false, message: SAVE_ERROR };
   const { data, error } = await supabase.rpc("delete_food_recipe", { p_id: id, p_from: profile.today });
-  if (error) return { ok: false, message: error.code === "P0002" ? RECIPE_NOT_FOUND : SAVE_ERROR };
+  if (error) {
+    const state = error.code === "P0002" ? await rowState(supabase, userId, "food_recipes", id) : "error";
+    if (state === "trashed") {
+      refreshApp();
+      return { ok: true };
+    }
+    return { ok: false, message: state === "none" ? RECIPE_NOT_FOUND : SAVE_ERROR };
+  }
   const entries = data as unknown as EntryRow[];
-  refresh(true);
+  refreshApp();
   return { ok: true, undo: { id, entries }, removed: entries.length };
 }
 
 export async function undoDeleteRecipe(u: RecipeUndo): Promise<ActionResult> {
-  const { supabase } = await authenticate();
+  const { supabase, userId } = await authenticate();
   const parsed = recipeUndoSchema.safeParse(u);
   if (!parsed.success) return { ok: false, message: SAVE_ERROR };
   const { error } = await supabase.rpc("undo_delete_food_recipe", { p_id: parsed.data.id, p_entries: parsed.data.entries as unknown as Json });
-  if (error) return limitResult(error) ?? { ok: false, message: error.code === "23505" ? NAME_TAKEN : error.code === "P0002" ? RECIPE_NOT_FOUND : SAVE_ERROR };
-  refresh(true);
+  if (error?.code === "P0002") {
+    const state = await rowState(supabase, userId, "food_recipes", parsed.data.id);
+    if (state === "live") {
+      refreshApp();
+      return { ok: true };
+    }
+    return { ok: false, message: state === "none" ? RECIPE_NOT_FOUND : SAVE_ERROR };
+  }
+  if (error) return limitResult(error) ?? { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
+  refreshApp();
   return { ok: true };
 }
 
@@ -106,6 +123,6 @@ export async function deleteRecipeForever(id: string): Promise<ActionResult> {
   if (!idSchema.safeParse(id).success) return { ok: false, message: RECIPE_NOT_FOUND };
   const { error } = await supabase.from("food_recipes").delete().eq("id", id).eq("user_id", userId);
   if (error) return { ok: false, message: SAVE_ERROR };
-  refresh(true);
+  refreshApp();
   return { ok: true };
 }

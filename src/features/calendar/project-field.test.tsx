@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -35,7 +35,7 @@ const NEW_BLOCK: BlockDialogInitial = {
 };
 const EDITED: BlockDialogInitial = { ...NEW_BLOCK, blockId: "b1", occurrenceDate: "2026-11-17" };
 
-const CATEGORIES = ["Studia", "Praca własna"].map((name, i) => ({ id: `k${i}`, name, color: "#2643a8", hidden: false, is_system: false, position: i, user_id: "u1", created_at: null }));
+const CATEGORIES = ["Studia", "Praca własna"].map((name, i) => ({ id: `a${i}000000-0000-4000-8000-000000000001`, name, color: "#2643a8", hidden: false, is_system: false, position: i, user_id: "u1", created_at: null }));
 
 function renderDialog(mode: "create" | "edit", initial: BlockDialogInitial, category: string | null = null) {
   render(
@@ -93,6 +93,8 @@ describe("the project field in the block dialog", () => {
     renderDialog("create", { ...NEW_BLOCK, project: { id: "p1", title: "rhytm v3", status: "wip", color: 0, origin: "project" } });
     await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
     expect(createBlock.mock.calls[0][0].project).toEqual({ id: "p1", origin: "project" });
+    cleanup();
+    renderDialog("create", { ...NEW_BLOCK, project: { id: "p1", title: "rhytm v3", status: "wip", color: 0, origin: "project" } });
     await pick(/NetScope/);
     await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
     expect(createBlock.mock.calls[1][0].project).toEqual({ id: "p2", origin: "calendar" });
@@ -124,17 +126,17 @@ describe("the project field in the block dialog", () => {
   });
 
   it("the field is shown only with the projects category, and a category change unlinks the project", async () => {
-    renderDialog("create", { ...NEW_BLOCK, categoryId: "k0" }, "k1");
+    renderDialog("create", { ...NEW_BLOCK, categoryId: "a0000000-0000-4000-8000-000000000001" }, "a1000000-0000-4000-8000-000000000001");
     expect(screen.queryByRole("combobox", { name: /^Projekt: / })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Praca własna" }));
     await pick(/NetScope/);
     await userEvent.click(screen.getByRole("radio", { name: "Studia" }));
     await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
-    expect(createBlock.mock.calls[0][0]).toMatchObject({ categoryId: "k0", project: undefined });
+    expect(createBlock.mock.calls[0][0]).toMatchObject({ categoryId: "a0000000-0000-4000-8000-000000000001", project: undefined });
   });
 
   it("an older block with a project in another category: a title change does not unlink the project", async () => {
-    renderDialog("edit", { ...EDITED, categoryId: "k0", project: FINISHED }, "k1");
+    renderDialog("edit", { ...EDITED, categoryId: "a0000000-0000-4000-8000-000000000001", project: FINISHED }, "a1000000-0000-4000-8000-000000000001");
     expect(projectSelect()).toHaveAccessibleName("Projekt: Stary projekt");
     await userEvent.type(screen.getByLabelText("Tytuł"), "!");
     await save();

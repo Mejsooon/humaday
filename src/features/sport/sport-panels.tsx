@@ -32,14 +32,12 @@ export function UpcomingPanel({
   items,
   data: details,
   clock,
-  busy,
   onSkip,
   onReschedule,
 }: {
   items: SportItem[];
   data: SportDetails;
   clock: SportClock;
-  busy: boolean;
   onSkip: (item: SportItem) => void;
   onReschedule: (item: SportItem) => void;
 }) {
@@ -95,7 +93,6 @@ export function UpcomingPanel({
                 size="icon-sm"
                 aria-label={`Edytuj: ${i.title}, ${shortDay(i.date)}`}
                 title="Edytuj"
-                disabled={busy}
                 onClick={() => onReschedule(i)}
               >
                 <Pencil aria-hidden="true" className="size-3.5" />
@@ -105,7 +102,6 @@ export function UpcomingPanel({
                 size="icon-sm"
                 aria-label={`Pomiń: ${i.title}, ${shortDay(i.date)}`}
                 title="Pomiń"
-                disabled={busy}
                 onClick={() => onSkip(i)}
               >
                 <CircleX aria-hidden="true" className="size-3.5" />

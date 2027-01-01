@@ -10,16 +10,28 @@ import type { IsoDate } from "@/components/controls/calendar-math";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { createBlock } from "@/features/calendar/actions";
+import { addBlock } from "@/features/calendar/block-change";
+import { saveBlock } from "@/features/calendar/block-saves";
 import { WEEKDAYS_SHORT } from "@/features/calendar/pl";
+import { createBlockSchema } from "@/features/calendar/schemas";
 import { addDays, weekdayOf } from "@/features/calendar/view-range";
-import { createHabit, saveSleepLog } from "@/features/habits/actions";
+import { createHabit, saveSleepLog, type HabitInput } from "@/features/habits/actions";
+import { addHabit, newHabit } from "@/features/habits/habit-changes";
+import { HABITS_SCOPE } from "@/features/habits/habit-saves";
+import type { HabitsPageData } from "@/features/habits/load-habits";
+import { TODAY_LIMIT } from "@/features/habits/model";
+import { habitInputSchema, sleepInputSchema } from "@/features/habits/schemas";
 import type { SleepLog } from "@/features/habits/sleep";
 import { useHealthConsent } from "@/features/health/health-gate";
-import { planGymSession, saveRun } from "@/features/sport/actions";
+import type { RunInput } from "@/features/sport/actions";
 import type { ActivityKind } from "@/features/sport/activities";
-import { saveActivity } from "@/features/sport/activity-actions";
+import type { ActivityInput } from "@/features/sport/activity-actions";
 import { openGymLog } from "@/features/sport/gym-actions";
+import { activityInputSchema, runInputSchema } from "@/features/sport/schemas";
+import { inputError } from "@/lib/input-error";
+import { addActivity, addGymPlan, addRun } from "@/features/sport/sport-saves";
 import type { ActionResult } from "@/lib/action-result";
+import { save } from "@/lib/saves";
 import { parseQuickAdd, type QuickAdd } from "./quick-add";
 import { showLimit } from "@/features/plan/limits";
 
@@ -127,7 +139,7 @@ export function QuickAddDialog({
     ...(lastCell[1] === "—" ? [lastCell[0]] : []),
   ].map((e) => e.toLowerCase());
 
-  async function save() {
+  async function submit() {
     if (isEmpty || loading || closed || submitting.current) return;
     const problem =
       (p.type === "block" || p.type === "habit") && p.title === ""
@@ -142,60 +154,104 @@ export function QuickAddDialog({
       return;
     }
     submitting.current = true;
-    setPending(true);
-    setError("");
-    let result: ActionResult & { hiddenFromToday?: boolean };
-    try {
-      if (p.type === "run") {
-        result = await saveRun({ kind: p.runKind, date: p.date, start: hhmm(start), distanceKm: p.distanceKm, durationS: null, difficulty: null, note: "", showInCalendar: true, plannedMin: null, feeling: null });
-      } else if (p.type === "gym") {
-        if (!plansGym) {
-          const log = await openGymLog({ date: p.date, start: p.startMin === null ? undefined : hhmm(p.startMin), templateId: p.template?.id });
-          if (log.ok && log.id) {
-            // An existing plan with another time may come back: the log shows the typed one
-            router.push(`/sport/trening/${log.id}${p.startMin === null ? "" : `?data=${p.date}&godzina=${hhmm(p.startMin)}`}`);
-            onClose();
-            return;
-          }
-          result = log;
-        } else {
-          const endMin = start + (lengthMin || 90);
-          result = await planGymSession({
-            templateId: p.template?.id,
-            date: p.date,
-            start: hhmm(start),
-            end: hhmm(endMin % 1440),
-            endDate: addDays(p.date, Math.floor(endMin / 1440)),
-            showInCalendar: true,
-          });
-        }
-      } else if (p.type === "other") {
-        const activity = p.activity!;
-        result = await saveActivity({ kind: activity.name, color: activity.color, hasDistance: activity.hasDistance, done: false, date: p.date, start: hhmm(start), durationS: lengthMin ? lengthMin * 60 : null, distanceKm: activity.hasDistance ? p.distanceKm || null : null, difficulty: null, note: "", showInCalendar: true });
-      } else if (p.type === "sleep") {
-        const night = sleepLogs.find((l) => l.date === today);
-        result = await saveSleepLog({ date: today, sleptAt: hhmm(p.startMin!), wokeAt: hhmm(p.endMin!), feeling: night?.feeling ?? null, tags: night?.tags ?? [], note: night?.note ?? null, wakeups: night?.wakeups });
-      } else if (p.type === "habit") {
-        result = await createHabit({ name: p.title, schedule: { type: "daily", weekdays: [], timesPerWeek: null }, remindAt: null, showOnToday: true }, { fitToday: true });
-      } else {
-        result = await createBlock({ title: p.title, categoryId: null, date: p.date, startMin: start, durationMin: lengthMin ?? Math.min(60, 1440 - start), recurrence: null, note: "", remind: true });
+    const announceAdded = (description?: string) =>
+      toast.success(`Dodano: ${name.toLowerCase()} · ${dayText}${timeRange === "—" ? "" : `, ${timeRange}`}`, { duration: 6000, description });
+    if (p.type === "block") {
+      const id = crypto.randomUUID();
+      const fields = { id, title: p.title, categoryId: null, date: p.date, startMin: start, durationMin: lengthMin ?? Math.min(60, 1440 - start), recurrence: null, note: "", remind: true };
+      const parsed = createBlockSchema.safeParse(fields);
+      if (!parsed.success) {
+        submitting.current = false;
+        setError(parsed.error.issues[0].message);
+        return;
       }
-    } catch {
-      result = { ok: false, message: SAVE_ERROR };
-    }
-    submitting.current = false;
-    setPending(false);
-    if (!result.ok) {
-      setError(result.message);
-      showLimit(result);
+      void saveBlock({ blockId: id, creates: true, change: addBlock(id, fields), send: () => createBlock(fields), onSaved: () => announceAdded() });
+      onClose();
       return;
     }
-    toast.success(`Dodano: ${name.toLowerCase()} · ${dayText}${timeRange === "—" ? "" : `, ${timeRange}`}`, {
-      duration: 6000,
-      description: result.hiddenFromToday ? "Bez ekranu Dziś: jest tam już 5 nawyków." : undefined,
-    });
-    router.refresh();
+    if (p.type === "gym" && !plansGym) {
+      setPending(true);
+      setError("");
+      const log = await openGymLog({ date: p.date, start: p.startMin === null ? undefined : hhmm(p.startMin), templateId: p.template?.id }).catch(() => null);
+      submitting.current = false;
+      setPending(false);
+      if (!log?.ok || !log.id) {
+        setError(log && !log.ok ? log.message : SAVE_ERROR);
+        if (log) showLimit(log);
+        return;
+      }
+      // An existing plan with another time may come back: the log shows the typed one
+      router.push(`/sport/trening/${log.id}${p.startMin === null ? "" : `?data=${p.date}&godzina=${hhmm(p.startMin)}`}`);
+      onClose();
+      return;
+    }
+    const refused = saveInBackground(announceAdded);
+    if (refused) {
+      submitting.current = false;
+      setError(refused);
+      return;
+    }
     onClose();
+  }
+
+  // Everything that has no screen to open: the first problem the server would report, "" = the save is on its way
+  function saveInBackground(announceAdded: (description?: string) => void): string {
+    const options = { text: "", onSaved: () => announceAdded() };
+    if (p.type === "run") {
+      const input: RunInput = { kind: p.runKind, date: p.date, start: hhmm(start), distanceKm: p.distanceKm, durationS: null, difficulty: null, note: "", showInCalendar: true, plannedMin: null, feeling: null };
+      const problem = inputError(runInputSchema, input);
+      if (!problem) addRun(input, null, options);
+      return problem;
+    }
+    if (p.type === "gym") {
+      const durationMin = lengthMin || 90;
+      const endMin = start + durationMin;
+      addGymPlan(
+        { templateId: p.template?.id, date: p.date, start: hhmm(start), end: hhmm(endMin % 1440), endDate: addDays(p.date, Math.floor(endMin / 1440)), showInCalendar: true },
+        p.template,
+        start,
+        durationMin,
+        options,
+      );
+      return "";
+    }
+    if (p.type === "other") {
+      const activity = p.activity!;
+      const input: ActivityInput = { kind: activity.name, color: activity.color, hasDistance: activity.hasDistance, done: false, date: p.date, start: hhmm(start), durationS: lengthMin ? lengthMin * 60 : null, distanceKm: activity.hasDistance ? p.distanceKm || null : null, difficulty: null, note: "", showInCalendar: true };
+      const problem = inputError(activityInputSchema, input);
+      if (!problem) addActivity(input, activity.met, null, options);
+      return problem;
+    }
+    if (p.type === "sleep") {
+      const night = sleepLogs.find((l) => l.date === today);
+      const log = { date: today, sleptAt: hhmm(p.startMin!), wokeAt: hhmm(p.endMin!), feeling: night?.feeling ?? null, tags: night?.tags ?? [], note: night?.note ?? null, wakeups: night?.wakeups ?? null };
+      const problem = inputError(sleepInputSchema, log);
+      if (!problem) {
+        void save<HabitsPageData, ActionResult>({
+          scope: HABITS_SCOPE,
+          key: `sleep|${today}`,
+          change: (d) => ({ ...d, sleepLogs: [...d.sleepLogs.filter((l) => l.date !== today), log].sort((a, b) => (a.date < b.date ? -1 : 1)) }),
+          send: () => saveSleepLog(log),
+          onSaved: options.onSaved,
+        });
+      }
+      return problem;
+    }
+    const id = crypto.randomUUID();
+    const input: HabitInput = { name: p.title, schedule: { type: "daily", weekdays: [], timesPerWeek: null }, remindAt: null, showOnToday: true };
+    const habit = { ...newHabit(id, input, today), createdAt: new Date().toISOString() };
+    const problem = inputError(habitInputSchema, input);
+    if (!problem) {
+      void save<HabitsPageData, Awaited<ReturnType<typeof createHabit>>>({
+        scope: HABITS_SCOPE,
+        key: id,
+        creates: true,
+        change: (d) => addHabit(d, { ...habit, showOnToday: d.todayCount < TODAY_LIMIT }),
+        send: () => createHabit(input, { fitToday: true, id }),
+        onSaved: ({ hiddenFromToday }) => announceAdded(hiddenFromToday ? "Bez ekranu Dziś: jest tam już 5 nawyków." : undefined),
+      });
+    }
+    return problem;
   }
 
   return (
@@ -209,7 +265,7 @@ export function QuickAddDialog({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void save();
+            void submit();
           }}
         >
           <div className="flex items-center gap-3 border-b border-black/[.07] px-[22px] py-5">

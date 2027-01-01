@@ -394,7 +394,7 @@ export function parseRepsInput(text: string): number | null | undefined {
 }
 
 // "18:30:00" or "18:30" -> minutes from midnight
-const minutesFromTime = (time: string) =>
+export const minutesFromTime = (time: string) =>
   Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 // Template occurrences since plan_since (also past ones), on days from weekdays, without template_skips and without

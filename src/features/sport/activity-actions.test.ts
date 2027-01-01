@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({
     rpc,
   }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
 vi.mock("./load-sport", () => ({ loadSportAll }));
@@ -136,6 +136,16 @@ describe("saveActivity", () => {
     tables.activities = fakeTable({ error: { message: "x" } });
     expect((await saveActivity(input)).ok).toBe(false);
     expect(tables.sport_sessions.delete).toHaveBeenCalled();
+  });
+
+  it("a repeated save with the same id (23505) of the user's own workout is a success without saving it again", async () => {
+    const id = "b1000000-0000-4000-8000-0000000000aa";
+    tables.sport_sessions = fakeTable({ single: { id } });
+    tables.sport_sessions.insert = vi.fn(() => fakeTable({ error: { code: "23505" } }));
+    tables.activities = fakeTable({ single: { session_id: id } });
+    expect(await saveActivity(input, id)).toEqual({ ok: true, id });
+    expect(tables.sport_sessions.insert).toHaveBeenCalledWith(expect.objectContaining({ id }));
+    expect(tables.activities.upsert).not.toHaveBeenCalled();
   });
 
   it("rejects a completed one without a duration", async () => {

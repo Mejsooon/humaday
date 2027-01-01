@@ -11,16 +11,18 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
 import { CHIP } from "@/features/today/move-dialog";
 import { cn } from "@/lib/utils";
-import { planGymSession, saveRun } from "./actions";
+import type { RunInput } from "./actions";
 import { activityKinds, durationLabel } from "./activities";
-import { saveActivity } from "./activity-actions";
+import type { ActivityInput } from "./activity-actions";
 import type { SportData } from "./load-sport";
-import { DISTANCE_ERROR, estimateMinutes, formatPace, hhmm, isRunKm, parseDuration, parseHour, parseKm, sportStatus, type IsoDate, type RunKind, type SessionBefore, type SportItem } from "./model";
+import { DISTANCE_ERROR, estimateMinutes, formatPace, hhmm, isRunKm, parseDuration, parseHour, parseKm, sportStatus, type IsoDate, type RunKind, type SportItem } from "./model";
 import { ClashNote, useDayBusy } from "./plan-busy";
 import { findClash, freeTimes, minutesTo } from "./plan-times";
-import { undoSession } from "./session-actions";
-import { BTN, FERR, FLD, LBL, INPUT, useSave, useUndoToast } from "./sport-dialog";
+import { activityInputSchema, runInputSchema } from "./schemas";
+import { BTN, FERR, FLD, LBL, INPUT } from "./sport-dialog";
 import { SportIcon } from "./sport-icon";
+import { inputError } from "@/lib/input-error";
+import { addActivity, addGymPlan, addRun } from "./sport-saves";
 import type { PlanPrefill } from "./sport-week";
 import { DayPicker, TILE, TILE_ROW, INPUT_UNIT, MUTED_BUTTON } from "./steps";
 import { shortDay, formatNumber } from "./week-model";
@@ -44,18 +46,15 @@ export function PlanSteps({
   ownSport,
   flush,
   onLogNow,
-  onSaved,
   onClose,
 }: {
   prefill: PlanPrefill;
   data: SportData;
   ownSport?: string;
-  // Deferred deletions go before the save; false = they failed (the message was already shown)
+  // Deferred deletions go before the save
   flush?: () => Promise<boolean>;
   // Log of a gym workout from the selected template
   onLogNow?: (templateId: string | null) => void;
-  // After a successful save (before onClose)
-  onSaved?: () => void;
   onClose: () => void;
 }) {
   const { today, nowMin, profile, templates } = data;
@@ -78,8 +77,6 @@ export function PlanSteps({
     prefill.start ? { from: prefill.start, until: "" } : null,
   );
   const [error, setError] = useState("");
-  const { pending, save: send } = useSave(flush);
-  const undoToast = useUndoToast();
 
   const selected = templates.find((t) => t.id === templateId) ?? null;
   const km = parseKm(distance);
@@ -128,36 +125,36 @@ export function PlanSteps({
     goToSchedule();
   }
 
-  function sendPlan(startMin: number, min: number): Promise<{ ok: true; id?: string; before?: SessionBefore } | { ok: false; message: string }> {
-    const shared = { date: day, start: hhmm(startMin), difficulty: null, note: "", showInCalendar: true };
-    if (kind === "gym")
-      return planGymSession({
-        templateId: templateId ?? undefined,
-        date: day,
-        start: hhmm(startMin),
-        end: hhmm((startMin + min) % 1440),
-        endDate: addDays(day, Math.floor((startMin + min) / 1440)),
-        showInCalendar: true,
-      });
-    if (kind === "run") return saveRun({ ...shared, kind: runKind, distanceKm: km, durationS: null, plannedMin: min, feeling: null });
-    // The repeated sport may have left the list
-    const k = sportKinds.find((x) => x.name === sport) ?? { name: sport, color: data.items.find((i) => i.title === sport)?.color ?? sportKinds[0].color, hasDistance: false };
-    return saveActivity({ ...shared, kind: k.name, color: k.color, hasDistance: k.hasDistance, done: false, distanceKm: null, durationS: min * 60 });
-  }
-  async function save() {
+  function save() {
     if (!scheduleOk) return;
-    setError("");
-    const result = await send(() => sendPlan(start, durationMin));
-    if (!result) return;
-    if (!result.ok) return setError(result.message);
-    const { id, before = null } = result;
     const whenText = `${shortDay(day)} · ${hhmm(start)}`;
-    undoToast(
-      kind === "run" ? `Zaplanowano „${name}” · ${formatNumber(km ?? 0)} km · ${whenText}` : `Zaplanowano „${name}” · ${whenText}–${hhmm((start + durationMin) % 1440)}`,
-      // The plan may have taken over an unfinished log of this template: `before` restores it instead of deleting it
-      id ? () => undoSession(id, before) : undefined,
-    );
-    onSaved?.();
+    const options = {
+      text: kind === "run" ? `Zaplanowano „${name}” · ${formatNumber(km ?? 0)} km · ${whenText}` : `Zaplanowano „${name}” · ${whenText}–${hhmm((start + durationMin) % 1440)}`,
+      flush,
+    };
+    const shared = { date: day, start: hhmm(start), difficulty: null, note: "", showInCalendar: true };
+    if (kind === "gym") {
+      const end = start + durationMin;
+      addGymPlan(
+        { templateId: templateId ?? undefined, date: day, start: hhmm(start), end: hhmm(end % 1440), endDate: addDays(day, Math.floor(end / 1440)), showInCalendar: true },
+        selected,
+        start,
+        durationMin,
+        options,
+      );
+    } else if (kind === "run") {
+      const input: RunInput = { ...shared, kind: runKind, distanceKm: km, durationS: null, plannedMin: durationMin, feeling: null };
+      const problem = inputError(runInputSchema, input);
+      if (problem) return setError(problem);
+      addRun(input, profile.weightKg, options);
+    } else {
+      // The repeated sport may have left the list
+      const k = sportKinds.find((x) => x.name === sport) ?? { name: sport, color: data.items.find((i) => i.title === sport)?.color ?? sportKinds[0].color, hasDistance: false, met: 5 };
+      const input: ActivityInput = { ...shared, kind: k.name, color: k.color, hasDistance: k.hasDistance, done: false, distanceKm: null, durationS: durationMin * 60 };
+      const problem = inputError(activityInputSchema, input);
+      if (problem) return setError(problem);
+      addActivity(input, k.met, profile.weightKg, options);
+    }
     onClose();
   }
 
@@ -181,7 +178,7 @@ export function PlanSteps({
         kind === "gym" ? (selected?.name ?? "Bez szablonu") : kind === "run" ? `${runKind === "long" ? runTile[2] : runTile[1]}, ${distance.trim()} km` : sport,
       ].slice(0, step - 1)}
       error={error}
-      pending={pending}
+      pending={false}
       onStep={goTo}
       onClose={onClose}
       actions={
@@ -195,7 +192,6 @@ export function PlanSteps({
             <Button
               variant="outline"
               className={BTN}
-              disabled={pending}
               onClick={() => {
                 onClose();
                 onLogNow(templateId ?? null);
@@ -205,7 +201,7 @@ export function PlanSteps({
             </Button>
           )}
           {step === 3 && (
-            <Button className={cn("px-4", MUTED_BUTTON)} aria-disabled={!scheduleOk} disabled={pending} onClick={() => void save()}>
+            <Button className={cn("px-4", MUTED_BUTTON)} aria-disabled={!scheduleOk} onClick={save}>
               {scheduleOk ? `Zaplanuj na ${shortDay(day)}, ${hhmm(start)}` : "Zaplanuj"}
             </Button>
           )}

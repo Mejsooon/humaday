@@ -54,6 +54,8 @@ export type Habit = {
   icon: HabitIconKey;
   color: HabitColorKey;
   links: HabitLink[]; // ascending by from, never overlapping
+  // A new one the server does not have yet, so its page would not open
+  unsaved?: boolean;
 };
 
 // Only such habits save minutes on a day and can count as reading

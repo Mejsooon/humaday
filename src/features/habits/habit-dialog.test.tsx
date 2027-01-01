@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,11 +10,12 @@ const actions = vi.hoisted(() => ({
   setHabitArchived: vi.fn(),
   undoHabitArchive: vi.fn(),
 }));
-const { toast } = vi.hoisted(() => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
+const { toast } = vi.hoisted(() => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }) }));
 vi.mock("./actions", () => actions);
 vi.mock("sonner", () => ({ toast }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
+import { clearSaves } from "@/lib/saves";
 import type { BlockSeries } from "./block-items";
 import { HabitDialog } from "./habit-dialog";
 import type { Habit } from "./model";
@@ -57,6 +58,7 @@ const clickUndo = () => toast.mock.lastCall?.[1].action.onClick();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true });
 });
 
@@ -106,7 +108,6 @@ describe("HabitDialog", () => {
   });
 
   it("an added habit carries the icon, color, goal and block, and the undo deletes it", async () => {
-    actions.createHabit.mockResolvedValue({ ok: true, id: "new" });
     const { u, onOpenChange } = renderDialog({ preset: { name: "Woda", icon: "water", color: "lupek" } });
     await next(u);
     await u.click(screen.getByRole("radio", { name: "Ilość" }));
@@ -121,7 +122,8 @@ describe("HabitDialog", () => {
     await u.type(screen.getByLabelText("Godzina przypomnienia"), "7:05");
     await u.click(screen.getByRole("button", { name: "Dodaj nawyk" }));
 
-    expect(actions.createHabit).toHaveBeenCalledWith({
+    const [input, { id }] = actions.createHabit.mock.calls[0];
+    expect(input).toEqual({
       name: "Woda",
       schedule: { type: "daily", weekdays: [], timesPerWeek: null },
       remindAt: "07:05",
@@ -134,7 +136,7 @@ describe("HabitDialog", () => {
     });
     expect(onOpenChange).toHaveBeenCalledWith(false);
     await clickUndo();
-    expect(actions.discardHabit).toHaveBeenCalledWith("new");
+    expect(actions.discardHabit).toHaveBeenCalledWith(id);
   });
 
   it("\"Licz jako czytanie\" only with a goal in minutes; changing the unit to pages turns it off", async () => {
@@ -279,18 +281,13 @@ describe("HabitDialog", () => {
     expect(actions.updateHabit.mock.calls[0][1]).toMatchObject({ schedule: { type: "weekdays", weekdays: [1, 3, 5] }, blockId: "b2" });
   });
 
-  it("while saving it cannot be saved again or closed, and an error stays in the dialog", async () => {
-    let respond: (result: unknown) => void = () => {};
-    actions.createHabit.mockReturnValue(new Promise((r) => (respond = r)));
-    const { u, onOpenChange } = renderDialog({ preset: { name: "Woda", icon: "water", color: "lupek" } });
-    await next(u);
-    await next(u);
-    await u.dblClick(screen.getByRole("button", { name: "Dodaj nawyk" }));
-    await u.keyboard("{Escape}");
-    expect(actions.createHabit).toHaveBeenCalledTimes(1);
+  it("an amount over the database limit is refused before closing", async () => {
+    const { u, onOpenChange } = renderDialog({ habit: { ...HABIT, goalQty: 20, goalUnit: "min" } });
+    await u.clear(screen.getByLabelText("Ilość"));
+    await u.type(screen.getByLabelText("Ilość"), "100001");
+    await u.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Za duża ilość.");
+    expect(actions.updateHabit).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
-    respond({ ok: false, message: "Brak połączenia" });
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Brak połączenia"));
-    expect(toast).not.toHaveBeenCalled();
   });
 });

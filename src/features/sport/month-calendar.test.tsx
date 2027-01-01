@@ -21,7 +21,6 @@ function TestCalendar({ changes }: { changes?: Partial<Parameters<typeof MonthCa
       recordKeys={new Set()}
       selectedKey={selected}
       onSelect={setSelected}
-      busy={false}
       onAdd={noop}
       onOpen={noop}
       onDelete={noop}

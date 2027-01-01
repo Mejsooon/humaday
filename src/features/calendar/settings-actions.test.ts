@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getUser, from, revalidatePath } = vi.hoisted(() => ({
+const { getUser, from, refresh } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser }, from }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
@@ -47,7 +47,7 @@ describe("saveCalendarSettings: confirming blocks", () => {
       auto_routines: false,
     });
     expect(eq).toHaveBeenCalledWith("user_id", "u1");
-    expect(revalidatePath).toHaveBeenCalledWith("/dzis");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it.each([1110, 1150, 1400])("rejects the summary time %i, not a half-hour between 19:00 and 23:00", async (min) => {
