@@ -2,13 +2,14 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { loadInbox, markRead, push, toastError } = vi.hoisted(() => ({
+const { deleteAll, loadInbox, markRead, push, toastError } = vi.hoisted(() => ({
+  deleteAll: vi.fn(),
   loadInbox: vi.fn(),
   markRead: vi.fn(),
   push: vi.fn(),
   toastError: vi.fn(),
 }));
-vi.mock("./inbox-actions", () => ({ markRead }));
+vi.mock("./inbox-actions", () => ({ deleteAll, markRead }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
 
@@ -97,6 +98,33 @@ describe("NotificationBell", () => {
     expect(markRead).toHaveBeenCalledWith(["a"]);
     expect(await screen.findByRole("img", { name: "nieprzeczytane" })).toBeInTheDocument();
     expect(toastError).toHaveBeenCalled();
+  });
+
+  it("deletes everything up to the newest entry, only after the confirmation", async () => {
+    deleteAll.mockResolvedValue({ ok: true });
+    const user = await openBell();
+    const newest = (await loadInbox.mock.results[0].value).items[0].createdAt;
+    await user.click(screen.getByRole("button", { name: "Usuń wszystkie" }));
+    await user.click(await screen.findByRole("button", { name: "Anuluj" }));
+    expect(deleteAll).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /Powiadomienia/ }));
+    await user.click(screen.getByRole("button", { name: "Usuń wszystkie" }));
+    loadInbox.mockResolvedValue({ timeZone: "Europe/Warsaw", items: [] });
+    await user.click(await screen.findByRole("button", { name: "Usuń wszystkie" }));
+    expect(deleteAll).toHaveBeenCalledWith(newest);
+    await user.click(await screen.findByRole("button", { name: "Powiadomienia" }));
+    expect(screen.getByText("Nie masz jeszcze powiadomień")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Usuń wszystkie" })).toBeNull();
+  });
+
+  it("an error while deleting keeps the list", async () => {
+    deleteAll.mockResolvedValue({ ok: false });
+    const user = await openBell();
+    await user.click(screen.getByRole("button", { name: "Usuń wszystkie" }));
+    await user.click(await screen.findByRole("button", { name: "Usuń wszystkie" }));
+    expect(toastError).toHaveBeenCalled();
+    expect(await screen.findByRole("button", { name: "Powiadomienia, 1 nieprzeczytane" })).toBeInTheDocument();
   });
 
   it("without unread items there is no mark-all button and no counter", async () => {

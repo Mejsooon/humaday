@@ -1,6 +1,7 @@
 // Draws every image of the brand in public/ and desktop/ from its sources: src/components/brand/logo-paths.ts (the
-// mark), src/components/brand/line-art.ts (the landscape and the assistant), app-icon.svg (the icon of the installed
-// app) and app-icon-small.svg (the same below 32 px).
+// mark), src/components/brand/line-art.ts (the landscape and the assistant), app-icon.svg (the icon of the app
+// installed from the browser), desktop-icon.webp (the painted icon of the desktop program) and desktop-icon-small.webp
+// (the same up to 48 px, with a larger head and eyes).
 // Usage: node scripts/brand/render.mjs
 // After a change raise ?v= in src/app/layout.tsx, src/app/manifest.ts, public/sw.js and supabase/templates, because the
 // browser remembers an image by its address.
@@ -13,7 +14,8 @@ import { LOGO_INK, LOGO_WIDTH, MARK, WORDMARK } from "../../src/components/brand
 const PUBLIC = new URL("../../public/", import.meta.url);
 const DESKTOP = new URL("../../desktop/", import.meta.url);
 const APP_ICON = readFileSync(new URL("app-icon.svg", import.meta.url));
-const SMALL_APP_ICON = readFileSync(new URL("app-icon-small.svg", import.meta.url));
+const DESKTOP_ICON = readFileSync(new URL("desktop-icon.webp", import.meta.url));
+const SMALL_DESKTOP_ICON = readFileSync(new URL("desktop-icon-small.webp", import.meta.url));
 
 const element = ({ d, fill = "none", stroke, width = 1, opacity = 1 }) =>
   `<path d="${d}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${+width.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"` : ""}${opacity === 1 ? "" : ` opacity="${opacity}"`}/>`;
@@ -79,7 +81,7 @@ save("landscape/mail.png", await sharp(Buffer.from(svg(draw(mail) + mailLogo, 11
 async function desktopIcon(size, margin = 0, corner = 0.22) {
   const inner = Math.round(size * (1 - 2 * margin));
   const shape = svg(`<rect width="${inner}" height="${inner}" rx="${inner * corner}"/>`, inner, inner);
-  const source = await sharp(inner < 32 ? SMALL_APP_ICON : APP_ICON).resize(inner, inner).png().toBuffer();
+  const source = await sharp(inner <= 48 ? SMALL_DESKTOP_ICON : DESKTOP_ICON).resize(inner, inner).png().toBuffer();
   const cut = await sharp(source).composite([{ input: Buffer.from(shape), blend: "dest-in" }]).png().toBuffer();
   const [before, after] = [Math.floor((size - inner) / 2), Math.ceil((size - inner) / 2)];
   return sharp(cut).extend({ top: before, left: before, bottom: after, right: after, background: "#0000" }).png({ compressionLevel: 9 }).toBuffer();

@@ -152,6 +152,22 @@ describe("the day and its tasks for the agent", () => {
     expect(planned.needsClick).toBe(true);
   });
 
+  it("keeps the order in which the tasks were given, after the ones that are already there", async () => {
+    const order = (block: string, date: string) =>
+      db.all("tasks").filter((t) => t.block_id === uid(block) && t.occurrence_date === date).sort((a, b) => (a.position as number) - (b.position as number)).map((t) => t.title);
+    const before = order("Nauka", THU);
+    await carryOut(db, "add_block_tasks", { id: ref("Nauka"), date: THU, titles: ["C", "A", "B"] });
+    expect(order("Nauka", THU)).toEqual([...before, "C", "A", "B"]);
+    await carryOut(db, "move_block_tasks", { tasks: [ref("Słówka"), ref("Grzebień")], to: ref("Nauka"), date: THU });
+    expect(order("Nauka", THU)).toEqual([...before, "C", "A", "B", "Słówka", "Grzebień"]);
+
+    const { undo } = await carryOut(db, "order_block_tasks", { id: ref("Nauka"), date: THU, tasks: [ref("Grzebień"), ref("Słówka")] });
+    expect(order("Nauka", THU)).toEqual(["Grzebień", "Słówka", ...before, "C", "A", "B"]);
+    await undo();
+    expect(order("Nauka", THU)).toEqual([...before, "C", "A", "B", "Słówka", "Grzebień"]);
+    await expect(plan(db, "order_block_tasks", { id: ref("Fryzjer"), tasks: [ref("Grzebień")] })).rejects.toThrow("nie ma w tym bloku");
+  });
+
   it("a tick that the database carries over to the project goes back on both sides", async () => {
     const [task] = db.all("tasks").filter((t) => t.title === "Umowa");
     const [source] = db.all("project_tasks").filter((t) => t.title === "Umowa");
