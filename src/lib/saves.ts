@@ -218,11 +218,6 @@ export function save<D, R extends ActionResult>({
   });
 }
 
-// After a save. `undo` is one more save of the same key, so it also shows at once and waits its turn.
-export function savedToast(text: string, undo?: () => unknown, id?: string) {
-  toast(text, { id, action: undo && { label: "Cofnij", onClick: () => void undo() } });
-}
-
 // For saves kept elsewhere (statuses on Today, tasks): they wait until the thing itself is saved. `superseded` = it was
 // not, and its own message is already on the screen.
 export async function afterSaves<R extends ActionResult>(key: string, action: (realId: string) => Promise<R>): Promise<R | { ok: false; message: string; superseded: true }> {

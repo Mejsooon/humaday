@@ -89,7 +89,7 @@ export function HeadingPanel({
   const isOpen = open ?? ownOpen;
   const setIsOpen = onOpenChange ?? setOwnOpen;
   const trigger = useRef<HTMLButtonElement>(null);
-  // Its last row went away while it was open: "Cofnij" must not open it again
+  // Its last row went away while it was open: a new row must not open it again
   if (ownOpen && emptyReason) setOwnOpen(false);
   // A screen left behind stays in <Activity> with its state
   useLayoutEffect(() => () => setOwnOpen(false), []);

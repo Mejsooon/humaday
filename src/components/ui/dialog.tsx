@@ -56,7 +56,7 @@ function DialogContent({
           className,
         )}
         onInteractOutside={(e) => {
-          // A click on a toast ("Cofnij") must not close a dialog with typed data
+          // A click on a toast ("Ponów") must not close a dialog with typed data
           if ((e.target as Element | null)?.closest("[data-sonner-toaster]")) e.preventDefault();
           onInteractOutside?.(e);
         }}
