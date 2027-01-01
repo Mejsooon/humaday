@@ -691,11 +691,11 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
             <section class="pn rise" style="animation-delay: 60ms" aria-labelledby="t1">
               <div class="pn-h"><span class="kk" id="t1">:: 01 · <b>Toasty</b> · Sonner · dół ekranu · 6 s</span></div>
               <div class="ex">
-                <div class="row"><span class="tst">Usunięto blok „Wykład — ekonomia”<button type="button" class="tb">Cofnij</button></span></div>
-                <div class="row"><span class="tst">✓ Zapisano trening Push</span></div>
+                
+                <div class="row"><span class="tst">Skopiowano link do bloku</span></div>
                 <div class="row"><span class="tst">⚠ Nie udało się zapisać. Spróbuj ponownie.<button type="button" class="tb">Ponów</button></span></div>
-                <p>Cofnij: po każdym usunięciu (blok, wiersz, nawyk, trening). Ponów: gdy zapis się nie udał, próbuje zapisać jeszcze raz.</p>
-                <div class="row"><button type="button" class="btn s" onClick="{{t1}}">Pokaż: usunięcie</button><button type="button" class="btn s" onClick="{{t2}}">Pokaż: zapisano</button><button type="button" class="btn s" onClick="{{t3}}">Pokaż: błąd zapisu</button></div>
+                <p>Udana zmiana nie pokazuje komunikatu, bo widać ją na ekranie. Zostaje informacja o tym, czego nie widać, i „Ponów”, gdy zapis się nie udał. „Cofnij” mają tylko zmiany asystenta, na karcie w rozmowie.</p>
+                <div class="row"><button type="button" class="btn s" onClick="{{t2}}">Pokaż: skopiowano</button><button type="button" class="btn s" onClick="{{t3}}">Pokaż: błąd zapisu</button></div>
               </div>
             </section>
             <section class="pn rise" style="animation-delay: 100ms" aria-labelledby="t3h">
@@ -726,8 +726,8 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
             </section>
             <section class="pn rise" style="animation-delay: 160ms" aria-labelledby="t5h">
               <div class="pn-h"><span class="kk" id="t5h">:: 05 · <b>Potwierdzenia usuwania</b></span></div>
-              <div class="ex"><h4>1. Bez okna, z Cofnij</h4><p>Blok jednorazowy, wiersz tabeli, trening, wpis snu, odhaczenie nawyku.</p><div class="row"><span class="tst">Usunięto „Fryzjer”<button type="button" class="tb">Cofnij</button></span></div></div>
-              <div class="ex"><h4>2. Okno potwierdzenia</h4><p>Blok cykliczny (wybór zakresu), strona, nawyk z historią, szablon treningu.</p>
+              <div class="ex"><h4>1. Bez okna, prosto do Kosza</h4><p>Mała rzecz, która jest w Koszu 30 dni: blok jednorazowy, jeden wiersz, zadanie, książka, wydatek.</p></div>
+              <div class="ex"><h4>2. Okno potwierdzenia</h4><p>Większa rzecz (strona, baza, projekt, kurs, podróż, nawyk, kilka naraz) i wszystko, co nie trafia do Kosza. Całość: „Usuwanie — kiedy pytamy”.</p>
                 <div class="alrt" style="flex-direction: column; gap: 6px"><b>Usunąć nawyk „Medytacja 10 min”?</b><span class="mut">Trafi do Kosza razem z historią: 48 odhaczeń i notatki. Przywrócisz go przez 30 dni. Jeśli chcesz tylko przestać go śledzić, wybierz Archiwizuj.</span><div class="row" style="align-self: flex-end"><button type="button" class="btn s">Anuluj</button><button type="button" class="btn s">Archiwizuj</button><button type="button" class="btn s" style="background: #b42318; border-color: #b42318; color: #fff">Usuń nawyk</button></div></div></div>
               <div class="ex"><h4>3. Wpisanie słowa</h4><p>Usunięcie konta (USUŃ) i reset sejfu (RESETUJ).</p>
                 <div class="fld"><label for="fb-w">Wpisz <b>USUŃ</b>, żeby potwierdzić</label><input id="fb-w" class="inp mono" placeholder="USUŃ" value="{{word}}" onInput="{{setWord}}"></div>
@@ -767,7 +767,7 @@ class Component extends DCLogic {
     const nmErr = tried && !nm.trim(), tErr = tried && t1v <= t0;
     const busy = st.busy === undefined ? true : st.busy;
     const vals = {
-      t1: () => say('Usunięto blok „Wykład — ekonomia”'), t2: () => say('✓ Zapisano trening Push'), t3: () => say('⚠ Nie udało się zapisać. Spróbuj ponownie.'),
+      t2: () => say('Skopiowano link do bloku'), t3: () => say('⚠ Nie udało się zapisać. Spróbuj ponownie.'),
       offOn: offline || !!st.back, offC: offline ? 'alrt warn rise' : 'alrt ok rise', offT: offline ? 'Jesteś offline. Zmiany nie zapiszą się, dopóki nie wróci internet.' : 'Znów online.',
       goOn: () => { set({ off: false, back: true }); clearTimeout(this.bt); this.bt = setTimeout(() => this.setState({ back: false }), 4000); }, goOff: () => set({ off: true, back: false }),
       nm, t0, t1v, nmErr, tErr, nmInv: nmErr ? 'true' : 'false', tInv: tErr ? 'true' : 'false',

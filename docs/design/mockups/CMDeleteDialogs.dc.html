@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Usuwanie — kiedy pytamy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa}
+.dd,.dd *{box-sizing:border-box}
+.dd{max-width:1440px;min-height:1400px;margin:0 auto;padding:48px;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:20px;color:#18181b}
+.dd h1{margin:0 0 4px;font-family:'Public Sans','Inter',sans-serif;font-size:32px;line-height:40px;font-weight:500;letter-spacing:-.02em}
+.dd>p{margin:0 0 32px;max-width:720px;font-size:16px;line-height:24px;color:#52525b}
+.dd .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 24px}
+.dd .k{display:block;margin-bottom:8px;font-size:13px;color:#6b6b73}
+.dd .d{display:flex;flex-direction:column;height:176px;padding:20px;border:1px solid #e4e4e7;border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(9,9,11,.08)}
+.dd h2{margin:0 0 6px;font-family:'Public Sans','Inter',sans-serif;font-size:18px;line-height:24px;font-weight:500;letter-spacing:-.01em}
+.dd .d p{margin:0;color:#52525b}
+.dd .d>div{display:flex;justify-content:flex-end;gap:8px;margin-top:auto}
+.dd button{height:36px;padding:0 14px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;font:inherit;font-weight:500;cursor:pointer}
+.dd .r{border-color:#b42318;background:#b42318;color:#fff}
+.dd .l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:48px}
+.dd .l h3{margin:0 0 6px;font-size:16px;line-height:24px;font-weight:600}
+.dd .l p{margin:0;max-width:60ch;color:#52525b}
+</style>
+</helmet>
+<main class="dd"><h1>Usuwanie: kiedy pytamy</h1><p>Po ręcznej zmianie nie ma już komunikatu z „Cofnij”. Pytamy przy większych rzeczach i zawsze wtedy, gdy rzecz nie trafia do Kosza.</p>
+<div class="g"><section><span class="k">Strony · baza danych</span><div class="d" role="group" aria-label="Usunąć bazę „Lista zakupów”?"><h2>Usunąć bazę „Lista zakupów”?</h2><p>8 wierszy trafi do Kosza na 30 dni, razem z treścią i zdjęciami.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń bazę</button></div></div></section>
+<section><span class="k">Strony · kilka wierszy</span><div class="d" role="group" aria-label="Usunąć 3 wiersze?"><h2>Usunąć 3 wiersze?</h2><p>Trafią do Kosza na 30 dni, razem z podwierszami.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń wiersze</button></div></div></section>
+<section><span class="k">Strony · kolumna</span><div class="d" role="group" aria-label="Usunąć kolumnę „Cena”?"><h2>Usunąć kolumnę „Cena”?</h2><p>Zniknie na stałe razem z danymi z 8 wierszy.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń kolumnę</button></div></div></section>
+<section><span class="k">Strony · widok</span><div class="d" role="group" aria-label="Usunąć widok „Tablica”?"><h2>Usunąć widok „Tablica”?</h2><p>Wiersze zostaną. Ustawień tego widoku nie przywrócisz.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń widok</button></div></div></section>
+<section><span class="k">Projekty · projekt</span><div class="d" role="group" aria-label="Usunąć projekt „Ankieta”?"><h2>Usunąć projekt „Ankieta”?</h2><p>Trafi do Kosza na 30 dni z zadaniami i kamieniami. 2 przyszłe bloki znikną z Kalendarza na stałe.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń projekt</button></div></div></section>
+<section><span class="k">Nauka · kurs</span><div class="d" role="group" aria-label="Usunąć kurs „Statystyka”?"><h2>Usunąć kurs „Statystyka”?</h2><p>Trafi do Kosza na 30 dni z lekcjami i terminami. 4 przyszłe bloki nauki znikną na stałe.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń kurs</button></div></div></section>
+<section><span class="k">Podróże · podróż</span><div class="d" role="group" aria-label="Usunąć podróż „Lizbona”?"><h2>Usunąć podróż „Lizbona”?</h2><p>Trafi do Kosza na 30 dni z planem, rezerwacjami i wydatkami.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń podróż</button></div></div></section>
+<section><span class="k">Nawyki · nawyk</span><div class="d" role="group" aria-label="Usunąć nawyk „Medytacja”?"><h2>Usunąć nawyk „Medytacja”?</h2><p>Trafi do Kosza na 30 dni z 48 odhaczeniami i notatkami.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń nawyk</button></div></div></section>
+<section><span class="k">Odżywianie · przepis w planie</span><div class="d" role="group" aria-label="Usunąć przepis „Curry”?"><h2>Usunąć przepis „Curry”?</h2><p>Trafi do Kosza na 30 dni. Z planu na stałe znikną 2 niezjedzone posiłki.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń przepis</button></div></div></section>
+<section><span class="k">Sport · trening</span><div class="d" role="group" aria-label="Usunąć trening „Push”?"><h2>Usunąć trening „Push”?</h2><p>Zniknie na stałe razem z wynikami.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń trening</button></div></div></section>
+<section><span class="k">Sport · kilka naraz</span><div class="d" role="group" aria-label="Usunąć 4 treningi?"><h2>Usunąć 4 treningi?</h2><p>Znikną na stałe razem z wynikami.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń treningi</button></div></div></section>
+<section><span class="k">Kalendarz · zadanie w bloku</span><div class="d" role="group" aria-label="Usunąć zadanie „Kupić bilety”?"><h2>Usunąć zadanie „Kupić bilety”?</h2><p>Zniknie na stałe.</p><div><button type="button">Anuluj</button><button type="button" class="r">Usuń zadanie</button></div></div></section></div>
+<div class="l"><section><h3>Tak samo pytamy, bo nie ma ich w Koszu</h3><p>Szablon i własne ćwiczenie, ćwiczenie i seria z wynikami, lekcja i termin kursu, notatka nawyku, zjedzony albo zaplanowany posiłek, odnowienie subskrypcji, zdjęcie profilu, gatunek, kategoria i obszar, jeśli coś w nich jest.</p></section><section><h3>Znika od razu i czeka w Koszu</h3><p>Jeden wiersz, blok jednorazowy, zadanie projektu, książka, wydatek, produkt, rezerwacja i punkt podróży bez płatności, wpis w Hasłach. Zwykły blok na stronie wraca przez Ctrl+Z.</p></section></div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

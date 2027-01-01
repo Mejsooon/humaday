@@ -231,6 +231,21 @@ a:hover{color:#1f3a28}
 .zm:focus{outline:0}
 .zm:focus-visible{outline:2px solid #3f7350;outline-offset:2px}
 .pop.mo{left:auto;right:172px;width:240px}
+.af{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:10px 10px 0;list-style:none}
+.af li{display:flex;align-items:center;gap:8px;max-width:260px;min-height:40px;padding:4px 4px 4px 10px;border:1px solid var(--bd);border-radius:8px;background:#fafaf9;font-size:13px;line-height:18px}
+.af li>svg{flex:none;color:#6b6b73}
+.af li span{min-width:0;flex:1}
+.af b,.af small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.af b{font-weight:500}
+.af small{font-size:12px;line-height:16px;color:#6b6b73}
+.af li.er{max-width:100%;border-color:#f0c9c4;background:#fdf5f4}
+.af li.er small{white-space:normal;color:#b42318}
+.af .ib{flex:none;width:28px;height:28px}
+.msg .af{justify-content:flex-end;padding:0 0 6px}
+.msg .af li{padding-right:12px;background:#fff}
+.af-d{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:12px;border:2px dashed #3f7350;border-radius:12px;background:rgba(246,250,247,.94);text-align:center;color:#2f5239}
+.af-d b{font-size:16px;line-height:24px;font-weight:600}
+.af-d span{font-size:13.5px;line-height:20px;color:#52525b}
 .pi textarea:disabled,.pi-b:disabled{cursor:not-allowed}
 .pi-b:disabled{opacity:.5}
 .go i{width:11px;height:11px;border-radius:2px;background:#fff}
@@ -327,7 +342,8 @@ a:hover{color:#1f3a28}
       </div></sc-if>
     </header>
     <div class="rz">
-      <section class="rz-m" aria-label="{{thT}}">
+      <section class="rz-m" aria-label="{{thT}}" style="position: relative">
+        <sc-if value="{{drop}}" hint-placeholder-val="{{false}}"><div class="af-d"><b>Upuść pliki tutaj</b><span>Zdjęcia, PDF, Word, Excel i tekst. Do 10 plików, każdy do 10 MB.</span></div></sc-if>
         <sc-if value="{{web}}" hint-placeholder-val="{{false}}"><div class="rz-e"><div class="ai-off"><h2>Asystent działa w programie na komputer</h2><p>Zapytasz tam o swój plan i zmienisz go w rozmowie, przez swoje konto ChatGPT, Claude albo Gemini. Konto i dane są te same co tutaj.</p><div class="ai-dl"><a class="btn p" href="#">Pobierz na Windows</a><a class="btn" href="CMTodayFlow.dc.html">Wróć do Dziś</a></div><p class="ai-ft">W przeglądarce możesz pytać przez Claude: „Zapytaj AI” na ekranach modułów otworzy tam Twoje pytanie.</p></div></div></sc-if>
         <sc-if value="{{mac}}" hint-placeholder-val="{{false}}"><div class="rz-e"><div class="ai-off"><h2>Programu na Maca jeszcze nie ma</h2><p>Asystent działa na razie tylko w programie na Windows. Reszta Humaday działa w przeglądarce, na tym samym koncie.</p><p>Zanim powstanie program na Maca, możesz pytać o swój plan w Claude albo ChatGPT, też w planie Free. Wystarczy połączyć je z Humaday w Ustawieniach. Zmienią Twój plan do 250 razy w miesiącu, a pytania się nie liczą.</p><div class="ai-dl"><a class="btn p" href="CMSettingsConnectionsMacEmpty.dc.html">Zobacz, jak połączyć</a><a class="btn" href="CMTodayFlow.dc.html">Wróć do Dziś</a></div></div></div></sc-if>
         <sc-if value="{{off}}" hint-placeholder-val="{{false}}"><div class="rz-e"><div class="ai-off"><h2>Połącz AI, żeby tu rozmawiać</h2><p>Zapytasz o swój dzień i zmienisz go w rozmowie. AI działa na Twoim koncie, a Humaday nic za nie nie pobiera.</p><div class="ai-two"><sc-for list="{{ais}}" as="a" hint-placeholder-count="3"><a href="{{a.href}}"><i class="ai-i" style="{{a.st}}" aria-hidden="true">{{a.s}}</i><span><b>{{a.n}}</b><small>{{a.h}}</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></sc-for></div><p class="ai-ft">Reszta Humaday działa bez AI.</p></div></div></sc-if>
@@ -336,7 +352,7 @@ a:hover{color:#1f3a28}
           <div class="rz-b" id="rz-b" tabindex="0" role="region" aria-label="Wiadomości"><div class="rz-in">
             <sc-for list="{{msgs}}" as="m" hint-placeholder-count="4">
               <sc-if value="{{m.day}}" hint-placeholder-val="{{false}}"><div class="day">{{m.day}}</div></sc-if>
-              <sc-if value="{{m.u}}" hint-placeholder-val="{{false}}"><div class="msg u"><div class="ub"><div class="bub">{{m.u}}</div></div></div></sc-if>
+              <sc-if value="{{m.u}}" hint-placeholder-val="{{false}}"><div class="msg u"><div class="ub"><sc-if value="{{m.fsOn}}" hint-placeholder-val="{{false}}"><ul class="af" aria-label="Dołączone pliki"><sc-for list="{{m.fs}}" as="f" hint-placeholder-count="1"><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span><b>{{f.n}}</b><small>{{f.d}}</small></span></li></sc-for></ul></sc-if><div class="bub">{{m.u}}</div></div></div></sc-if>
               <sc-if value="{{m.a}}" hint-placeholder-val="{{true}}"><div class="msg a">
                 <div class="ai-who"><i class="ai-i sm" style="{{m.st}}" aria-hidden="true">{{m.s}}</i>{{m.ai}}</div>
                 <sc-if value="{{m.stepOn}}" hint-placeholder-val="{{false}}"><ul class="lst" aria-label="Co robi {{m.ai}}"><li><i></i><span class="shm">{{m.step}}</span></li></ul></sc-if>
@@ -355,10 +371,11 @@ a:hover{color:#1f3a28}
           <sc-if value="{{net}}" hint-placeholder-val="{{false}}"><div class="ai-net" role="status"><span><b>Brak internetu.</b> Napisane pytanie zostaje tutaj. Wyślesz je, gdy wróci sieć.</span><button type="button" class="btn s" onClick="{{netGo}}">Sprawdź ponownie</button></div></sc-if>
           <div class="pi" onKeyDown="{{moKey}}">
             <sc-if value="{{moOn}}" hint-placeholder-val="{{false}}"><div class="ai-out" aria-hidden="true" onClick="{{moX}}"></div><div class="pop mo" role="menu" aria-label="Kto odpowiada"><span class="lb">Kto odpowiada</span><sc-for list="{{mos}}" as="o" hint-placeholder-count="3"><button type="button" role="menuitemradio" aria-checked="{{o.on}}" onClick="{{o.go}}"><i class="ai-i sm" style="{{o.st}}" aria-hidden="true">{{o.s}}</i><span>{{o.n}}<small>{{o.d}}</small></span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></sc-for></div></sc-if>
+            <sc-if value="{{afOn}}" hint-placeholder-val="{{false}}"><ul class="af" aria-label="Pliki do wysłania"><sc-for list="{{af}}" as="f" hint-placeholder-count="2"><li class="{{f.c}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span><b>{{f.n}}</b><small>{{f.d}}</small></span><button type="button" class="ib" aria-label="{{f.l}}" title="Usuń plik" onClick="{{f.x}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></li></sc-for></ul></sc-if>
             <textarea id="rz-q" rows="2" placeholder="{{ph}}" aria-label="Wiadomość" value="{{q}}" onInput="{{onQ}}" onKeyDown="{{qKey}}"></textarea>
-            <div class="pi-t"><button type="button" class="pi-b" id="rz-mo" aria-label="Kto odpowiada: {{ai}}" aria-haspopup="menu" aria-expanded="{{moE}}" onClick="{{moGo}}"><i class="ai-i sm" style="{{aiS}}" aria-hidden="true">{{aiI}}</i>{{ai}}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><span class="sp"></span><sc-if value="{{idle}}" hint-placeholder-val="{{true}}"><button type="button" class="go" aria-label="Wyślij" title="Wyślij" disabled="{{noSend}}" onClick="{{send}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></sc-if><sc-if value="{{busy}}" hint-placeholder-val="{{false}}"><button type="button" class="go" aria-label="Zatrzymaj odpowiedź" title="Zatrzymaj" onClick="{{stop}}"><i class="ai-sq"></i></button></sc-if></div>
+            <div class="pi-t"><button type="button" class="pi-b" style="padding: 0 7px" aria-label="Dodaj plik" title="Dodaj plik" onClick="{{afAdd}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><button type="button" class="pi-b" id="rz-mo" aria-label="Kto odpowiada: {{ai}}" aria-haspopup="menu" aria-expanded="{{moE}}" onClick="{{moGo}}"><i class="ai-i sm" style="{{aiS}}" aria-hidden="true">{{aiI}}</i>{{ai}}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><span class="sp"></span><sc-if value="{{idle}}" hint-placeholder-val="{{true}}"><button type="button" class="go" aria-label="Wyślij" title="Wyślij" disabled="{{noSend}}" onClick="{{send}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></sc-if><sc-if value="{{busy}}" hint-placeholder-val="{{false}}"><button type="button" class="go" aria-label="Zatrzymaj odpowiedź" title="Zatrzymaj" onClick="{{stop}}"><i class="ai-sq"></i></button></sc-if></div>
           </div>
-          <span class="pi-n">{{ai}} może się mylić. Sprawdzaj liczby, zanim coś zmienisz.</span>
+          <span class="pi-n">{{note}}</span>
         </div></div></sc-if>
       </section>
     </div>
@@ -367,7 +384,7 @@ a:hover{color:#1f3a28}
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="toast" role="status" style="bottom: auto; top: 72px; padding: 8px 16px"><span>{{toast}}</span></div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"thread":{"editor":"select","options":["new","first","typing","read","change","delete","limit","logout","offline","fail","off","web","mac"],"default":"new"},"ai":{"editor":"select","options":["ChatGPT","Claude","Gemini"],"default":"ChatGPT"},"list":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"thread":{"editor":"select","options":["new","first","typing","read","change","delete","limit","logout","offline","fail","off","web","mac","files","drop"],"default":"new"},"ai":{"editor":"select","options":["ChatGPT","Claude","Gemini"],"default":"ChatGPT"},"list":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
 const AI = { ChatGPT: { s: 'GP', st: 'color: #10694f; background: #e7f3ee', h: 'Plan Go, Plus, Pro albo Business', lim: 'na swoim koncie ChatGPT' }, Claude: { s: 'CL', st: 'color: #8a4b22; background: #f6ece4', h: 'Plan Pro albo wyższy i Claude Code, od 18 lat', lim: 'na swoim koncie Claude' }, Gemini: { s: 'GE', st: 'color: #2b4a9b; background: #e8edf9', h: 'Konto Google i Antigravity, od 18 lat', lim: 'w Antigravity' } };
 // moduł: [kolor, ikona]
 const MD = {
@@ -385,6 +402,7 @@ const TALK = {
   typing: { t: 'Czas na ankietę', md: 'pro', u: 'Kiedy w tym tygodniu mam czas na ankietę?', step: 'Czytam Kalendarz i Projekty', ps: ['Do terminu w piątek 20.11 zostały 3 dni i 2 zadania.', 'Wolne masz jutro od 13:30 do 15:00 i w czwartek od 8:00 do 10:00, razem 3,5 godziny. Wstawić tam bloki na ankietę?'], sr: [['pro', 'Projekty', '1 projekt, 5 zadań'], ['cal', 'Kalendarz', 'bloki z 4 dni']] },
   read: { t: 'Sen a poranne biegi', md: 'sle', u: 'Czy śpię lepiej, kiedy biegam rano?', step: 'Czytam Sen i Sport', ps: ['Na razie to tylko 4 poranne biegi w 14 dniach. Po nich sen trwał średnio 7 h 40 min, po pozostałych dniach 6 h 55 min.', 'To może być bieg, ale też wcześniejsze kładzenie się spać. W dni z biegiem zasypiasz przed 23:00. Sprawdź jeden tydzień z tą samą porą snu, także bez biegania.'], sr: [['sle', 'Sen', '14 nocy, od 3 do 16 listopada'], ['spo', 'Sport', '6 biegów, w tym 4 rano']], open: true },
   change: { t: 'Przesunięcie biegu', md: 'spo', u: 'Przesuń czwartkowy bieg na jutro na 7:30', step: 'Sprawdzam Kalendarz', ps: ['Zrobione. Jutro między 7:30 a 9:00 masz wolne, potem „Blog — wpisy”.'], z: { k: 'done', md: 'spo', t: 'Bieg przesunięty', n: 'Bieg regeneracyjny 6 km', x: 'czw. 7:00', y: 'jutro 7:30' }, sr: [['cal', 'Kalendarz', 'bloki z 2 dni']] },
+  files: { t: 'Terminy z sylabusa', md: 'lea', u: 'Co z tego mam oddać do końca miesiąca?', fs: [{ n: 'sylabus-statystyka.pdf', d: 'PDF · 412 KB' }], step: 'Czytam plik i Projekty', ps: ['Dwie rzeczy: raport z ankiety w piątek 20.11 i prezentację 27.11.', 'Raport masz już w Projektach. Prezentacji nie ma. Dodać ją z terminem 27.11?'], sr: [['pro', 'Projekty', '1 projekt, 5 zadań']] },
   delete: { t: 'Odwołany fryzjer', md: 'cal', u: 'Fryzjer w piątek odwołany, usuń go', step: 'Sprawdzam Kalendarz', ps: ['Mam ten blok. Usunę go dopiero, gdy potwierdzisz.'], z: { k: 'del', md: 'cal', t: 'Usunąć blok?', n: 'Fryzjer', x: 'pt. 15:30', y: 'w Koszu' }, sr: [['cal', 'Kalendarz', 'bloki z piątku']] }
 };
 // zaraz po połączeniu AI zaczyna pierwsze: jedno pytanie i gotowe odpowiedzi, niczego jeszcze nie czyta
@@ -406,6 +424,7 @@ const BAD = {
   logout: { of: 'read', t: (n) => n + ' jest wylogowany', p: () => 'Zaloguj się jeszcze raz, a odpowiedź pojawi się tutaj. Rozmowy i dostęp do danych zostają bez zmian.' },
   offline: { of: 'read' }, fail: { of: 'change' }
 };
+const AF = [{ n: 'notatki z wykładu.docx', d: 'Word · 86 KB' }, { n: 'tablica.jpg', d: 'Zdjęcie · 2,1 MB' }, { n: 'nagranie.m4a', d: 'Tego pliku AI nie odczyta. Działają zdjęcia, PDF, Word, Excel i tekst.', er: true }];
 const SUGS = ['typing', 'read', 'change'];
 const FAIL = ['Nie udało mi się zapisać tej zmiany. Bieg nadal jest w czwartek o 7:00.'];
 const last = (t) => { const m = t.m[t.m.length - 1]; return m.a ? (m.z && m.z.s === 'undone' ? 'Zmiana cofnięta.' : m.ps && m.ps.length ? m.ps[0] : m.er ? 'Bez odpowiedzi.' : 'Pisze…') : m.u; };
@@ -417,7 +436,7 @@ class Component extends DCLogic {
   // element może pojawić się dopiero po przerysowaniu, stąd ponowienia
   focus(q, left = 10) { setTimeout(() => { const e = document.querySelector(q); if (e) e.focus({ preventScroll: true }); else if (left) this.focus(q, left - 1); }, 40); }
   seed() {
-    const P = this.props || {}, bad = BAD[P.thread], k = bad ? bad.of : P.thread || 'new', ai = AI[P.ai] ? P.ai : 'ChatGPT', T = TALK[k], ths = k === 'off' || k === 'web' || k === 'mac' ? [] : OLD.slice();
+    const P = this.props || {}, bad = BAD[P.thread], k = bad ? bad.of : P.thread === 'drop' ? 'new' : P.thread || 'new', ai = AI[P.ai] ? P.ai : 'ChatGPT', T = TALK[k], ths = k === 'off' || k === 'web' || k === 'mac' ? [] : OLD.slice();
     // po łączeniu odzywa się to AI, które zostało wybrane
     const own = AI[location.hash.slice(1)] ? location.hash.slice(1) : ai;
     if (k === 'first') return { ths: [{ id: k, g: 'Dziś', tm: 'teraz', t: 'Pierwsza rozmowa', md: 'any', ai: own, m: [{ day: 'Dziś, 16:24' }, { a: own, ps: [FIRST], opts: true }] }], cur: k, ai: own };
@@ -427,18 +446,21 @@ class Component extends DCLogic {
     if (P.thread === 'fail') Object.assign(a, { ps: FAIL, z: Object.assign({}, T.z, { s: 'fail' }) });
     // plansza „pisze”: odpowiedź zatrzymana w połowie, kwadrat ją przerywa
     if (P.thread === 'typing') Object.assign(a, { ps: [T.ps[0], T.ps[1].slice(0, 58)], sr: null, live: true, full: T });
-    return { ths: [{ id: k, g: 'Dziś', tm: 'teraz', t: T.t, md: T.md, ai, m: [{ day: 'Dziś, 16:24' }, { u: T.u }, a] }].concat(ths), cur: k, ai };
+    return { ths: [{ id: k, g: 'Dziś', tm: 'teraz', t: T.t, md: T.md, ai, m: [{ day: 'Dziś, 16:24' }, { u: T.u, fs: T.fs }, a] }].concat(ths), cur: k, ai };
   }
   data() { const S = this.state || {}; return S.ths ? S : Object.assign(this.seed(), S); }
   patch(id, f, o) { const D = this.data(); this.setState(Object.assign({ ths: D.ths.map((t) => t.id === id ? f(t) : t), cur: D.cur, ai: D.ai }, o)); }
   ans(id, o) { this.patch(id, (t) => Object.assign({}, t, { m: t.m.map((m, i) => i === t.m.length - 1 ? Object.assign({}, m, o) : m) })); }
   net() { return (this.props || {}).thread === 'offline' && !(this.state || {}).net; }
   // podane AI otwiera nową rozmowę z tym samym pytaniem
+  // pliki idą tylko do AI tej osoby; w historii zostaje sama nazwa
+  files() { const S = this.state || {}; return S.af || ((this.props || {}).thread === 'files' && !S.q0 ? AF : []); }
   ask(text, ai) {
+    const fs = this.files().filter((f) => !f.er);
     const D = Object.assign({}, this.data(), ai ? { ai, cur: null } : {}); if (!text.trim() || this.busy() || this.net()) return;
     const key = Object.keys(TALK).find((k) => TALK[k].u === text.trim()), T = key ? TALK[key] : { t: text.trim().slice(0, 40), md: 'any', ps: ['To makieta. W programie odpowie tu ' + D.ai + '.'] };
-    const id = D.cur || 'n' + (this.n = (this.n || 0) + 1), add = [{ u: text.trim() }, { a: D.ai, ps: [], step: T.step || 'Myślę nad odpowiedzią', live: true }], old = D.ths.find((t) => t.id === id);
-    this.setState({ q: '', cur: id, ai: D.ai, mo: false, ths: old ? D.ths.map((t) => t === old ? Object.assign({}, t, { m: t.m.concat(add) }) : t) : [{ id, g: 'Dziś', tm: 'teraz', t: T.t, md: T.md, ai: D.ai, m: [{ day: 'Dziś, 16:24' }].concat(add) }].concat(D.ths) });
+    const id = D.cur || 'n' + (this.n = (this.n || 0) + 1), add = [{ u: text.trim(), fs }, { a: D.ai, ps: [], step: T.step || 'Myślę nad odpowiedzią', live: true }], old = D.ths.find((t) => t.id === id);
+    this.setState({ q: '', q0: true, af: [], cur: id, ai: D.ai, mo: false, ths: old ? D.ths.map((t) => t === old ? Object.assign({}, t, { m: t.m.concat(add) }) : t) : [{ id, g: 'Dziś', tm: 'teraz', t: T.t, md: T.md, ai: D.ai, m: [{ day: 'Dziś, 16:24' }].concat(add) }].concat(D.ths) });
     this.down(60); this.focus('#rz-q');
     this.write(id, T);
   }
@@ -454,7 +476,7 @@ class Component extends DCLogic {
     const say = (t) => { clearTimeout(this.tT); this.tT = setTimeout(() => this.setState({ toast: '' }), 2600); return { toast: t }; };
     const lq = (S.lq || '').trim().toLowerCase(), list = D.ths.filter((t) => !lq || (t.t + ' ' + last(t)).toLowerCase().includes(lq)), h = S.sbH || false, li = S.li === undefined ? P.list === true || P.list === 'true' : S.li, dth = D.ths.find((t) => t.id === S.del);
     const act = (i, s) => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((m, j) => j === i ? Object.assign({}, m, { z: Object.assign({}, m.z, { s }) }, m.ps === FAIL ? { ps: TALK.change.ps } : {}) : m) }), { say: { undone: 'Zmiana cofnięta', kept: 'Blok zostaje', done: 'Przeniesione do Kosza', back: 'Blok przywrócony' }[s] || '' });
-    const q = S.q === undefined ? (P.thread === 'offline' ? 'A jak wyglądało to w październiku?' : '') : S.q;
+    const q = S.q === undefined ? (P.thread === 'offline' ? 'A jak wyglądało to w październiku?' : P.thread === 'files' ? 'Ułóż z tego plan nauki na weekend' : '') : S.q;
     const err = (m, i) => { const E = BAD[m.er], u = th.m[i - 1].u, two = Object.keys(AI).filter((n) => n !== m.a); return { t: E.t(m.a), p: E.p(m.a), btns: m.er === 'logout' ? [{ t: 'Zaloguj ponownie', c: 'btn s p', go: () => this.retry(th.id, u, 'Czekam na logowanie w przeglądarce') }] : [{ t: 'Spróbuj ponownie', c: 'btn s', go: () => this.retry(th.id, u) }].concat(two.map((n) => ({ t: 'Zapytaj ' + n, c: 'btn s', go: () => this.ask(u, n) }))) }; };
     const card = (z, i) => {
       const s = z.s, del = z.k === 'del', B = (t, c, n) => ({ t, c: 'btn s' + c, go: () => act(i, n) });
@@ -467,8 +489,9 @@ class Component extends DCLogic {
       groups: ['Dziś', 'Wcześniej'].map((g) => ({ t: g, its: list.filter((t) => t.g === g).map((t) => ({ t: t.t, tm: t.tm, ic: MD[t.md][1], icS: tint(t.md), cur: t.id === D.cur ? 'true' : 'false', dL: 'Usuń rozmowę: ' + t.t, del: () => { set({ del: t.id, li: false, lq: '' }); this.focus('#rz-no'); }, go: () => { set({ cur: t.id, mo: false, li: false, lq: '' }); this.down(60); this.focus('#rz-q'); } })) })).map((g) => Object.assign(g, { n: g.its.length })).filter((g) => g.n),
       ais: Object.keys(AI).map((n) => ({ n, s: AI[n].s, st: AI[n].st, h: AI[n].h, href: (n === 'ChatGPT' ? 'CMDesktopAILinkWait' : 'CMDesktopAILinkAge') + '.dc.html#assistant-' + n })),
       has: !!th, thT: th ? th.t : 'Nowa rozmowa', fresh: !off && !th, ai, aiS: AI[ai].st, aiI: AI[ai].s,
-      msgs: th ? th.m.map((m, i) => { const ps = m.ps || [], op = m.open; return m.a ? { a: true, ai: m.a, s: AI[m.a].s, st: AI[m.a].st, stepOn: !!m.live && !!m.step, step: m.step, ps: ps.map((t, j) => ({ t, car: !!m.live && j === ps.length - 1 })), opOn: !!m.opts && i === th.m.length - 1, opts: OPTS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })), erOn: !!m.er, er: m.er ? err(m, i) : null, zOn: !!m.z, z: m.z ? card(m.z, i) : null, srOn: !!m.sr, srA: op ? 'true' : 'false', srT: 'Odczytane dane: ' + (m.sr || []).map((x) => x[1]).join(', '), srGo: () => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((x, j) => j === i ? Object.assign({}, x, { open: !op }) : x) })), sr: (m.sr || []).map((x) => ({ d: 'background: ' + MD[x[0]][0], t: x[1], n: x[2] })) } : m; }) : [],
+      msgs: th ? th.m.map((m, i) => { const ps = m.ps || [], op = m.open; return m.a ? { a: true, ai: m.a, s: AI[m.a].s, st: AI[m.a].st, stepOn: !!m.live && !!m.step, step: m.step, ps: ps.map((t, j) => ({ t, car: !!m.live && j === ps.length - 1 })), opOn: !!m.opts && i === th.m.length - 1, opts: OPTS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })), erOn: !!m.er, er: m.er ? err(m, i) : null, zOn: !!m.z, z: m.z ? card(m.z, i) : null, srOn: !!m.sr, srA: op ? 'true' : 'false', srT: 'Odczytane dane: ' + (m.sr || []).map((x) => x[1]).join(', '), srGo: () => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((x, j) => j === i ? Object.assign({}, x, { open: !op }) : x) })), sr: (m.sr || []).map((x) => ({ d: 'background: ' + MD[x[0]][0], t: x[1], n: x[2] })) } : Object.assign({ fsOn: !!(m.fs && m.fs.length) }, m); }) : [],
       sugs: SUGS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })),
+      drop: P.thread === 'drop', note: this.files().some((f) => !f.er) ? 'Pliki trafią tylko do ' + ai + ' na Twoim koncie. Humaday zapisze same nazwy.' : ai + ' może się mylić. Sprawdzaj liczby, zanim coś zmienisz.', afOn: this.files().length > 0, af: this.files().map((f) => Object.assign({}, f, { c: f.er ? 'er' : '', l: 'Usuń plik: ' + f.n, x: () => { set({ af: this.files().filter((x) => x !== f) }); this.focus('#rz-q'); } })), afAdd: () => { set({ af: this.files().concat([{ n: 'plan-zajec.xlsx', d: 'Excel · 24 KB' }]) }); this.focus('#rz-q'); },
       q, ph: th ? 'Odpowiedz albo dopytaj' : 'Napisz pytanie albo co zmienić', onQ: (e) => set({ q: e.target.value }), qKey: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.ask(e.target.value); } }, noSend: !q.trim() || !!busy || net, send: () => this.ask(q),
       busy: mine, idle: !mine, stop: () => { clearTimeout(this.t); const m = th.m[th.m.length - 1], ps = (m.ps || []).slice(); if (ps.length) ps[ps.length - 1] = ps[ps.length - 1].replace(/[ ,.]*$/, '…'); this.ans(th.id, { live: false, step: '', ps: ps.length ? ps : ['Odpowiedź zatrzymana.'] }); this.focus('#rz-q'); },
       moOn: !!S.mo, moE: S.mo ? 'true' : 'false', moGo: () => { set({ mo: !S.mo }); if (!S.mo) this.focus('.pop.mo [aria-checked="true"]'); },
