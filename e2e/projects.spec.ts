@@ -202,7 +202,7 @@ test.describe("Projects", () => {
     const plan = page.getByTestId("web-today").getByRole("list", { name: "Plan dnia w kolejności godzin" });
     await plan.getByRole("button", { name: /^Laboratorium/ }).click();
     await expect(plan.getByRole("button", { name: "Odznacz: Raport", exact: true })).toBeVisible();
-    await expect(plan.getByRole("link", { name: "Sieci", exact: true })).toHaveAttribute("href", `/projekty/${id}`);
+    await expect(plan.getByRole("link", { name: "Sieci", exact: true }).first()).toHaveAttribute("href", `/projekty/${id}`);
   });
 
   test("a task with a block today, checked on Today, is done in the project, and unchecked in the project it is open on Today", async ({ page }, info) => {

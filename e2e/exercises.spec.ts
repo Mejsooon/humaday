@@ -70,12 +70,12 @@ test.describe("Exercises", () => {
     await expect(plan.getByRole("button", { name: "Zmień: Poranny" })).toBeVisible();
     await expect(plan.getByRole("textbox", { name: "Od", exact: true })).toHaveValue("06:15");
     await plan.getByRole("textbox", { name: "Do", exact: true }).fill("07:00");
-    const planned = waitForSave(page);
     await plan.getByRole("button", { name: /^Zaplanuj na/ }).click();
     await expect(plan).toBeHidden();
-    await planned;
-    const { data } = await adminClient().from("sport_sessions").select("title, start_local, end_local").eq("user_id", userId);
     const tomorrow = shiftDate(warsawToday(), 1);
-    expect(data).toEqual([{ title: "Poranny", start_local: `${tomorrow}T06:15:00`, end_local: `${tomorrow}T07:00:00` }]);
+    // Saving the template is a request of its own, so wait for the row, not for the next save
+    await expect
+      .poll(async () => (await adminClient().from("sport_sessions").select("title, start_local, end_local").eq("user_id", userId)).data)
+      .toEqual([{ title: "Poranny", start_local: `${tomorrow}T06:15:00`, end_local: `${tomorrow}T07:00:00` }]);
   });
 });

@@ -94,11 +94,9 @@ test.describe("sport (web)", () => {
     await tile.click();
     await page.getByRole("dialog", { name: "Trening siłowy", exact: true }).getByRole("button", { name: "Przenieś", exact: true }).click();
     const moveDialog = page.getByRole("dialog", { name: /^Przenieś „Trening siłowy”/ });
-    const moved = waitForSave(page);
     await moveDialog.getByRole("button", { name: /^Przenieś na / }).click();
     await expect(moveDialog).toBeHidden();
-    await moved;
-    expect(await loadSession()).toMatchObject({
+    await expect.poll(loadSession).toMatchObject({
       start_local: `${shiftDate(today, 1)}T00:00:00`,
       end_local: `${shiftDate(today, 1)}T01:30:00`,
       skipped_at: null,
