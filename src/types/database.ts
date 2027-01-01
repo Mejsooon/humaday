@@ -3729,6 +3729,26 @@ export type Database = {
         Args: { p_block_id: string; p_positions: Json; p_parents: Json; p_values: Json; p_settings: Json | null };
         Returns: undefined;
       };
+      move_page_database: {
+        Args: { p_id: string; p_page_id: string; p_target_version: number; p_version: number };
+        Returns: Json;
+      };
+      move_rows_to_database: {
+        Args: { p_add?: boolean; p_from: string; p_ids: string[]; p_missing?: Json | null; p_to: string };
+        Returns: Json;
+      };
+      page_doc_without: {
+        Args: { p_doc: Json; p_id: string };
+        Returns: Json;
+      };
+      page_place_above: {
+        Args: { p_page_id: string; p_row_id: string | null };
+        Returns: { block_id: string | null; row_id: string | null }[];
+      };
+      page_rows_contents_follow: {
+        Args: { p_page_id: string; p_rows: string[] };
+        Returns: undefined;
+      };
       set_row_values: {
         Args: { p_block_id: string; p_values: Json };
         Returns: number;
