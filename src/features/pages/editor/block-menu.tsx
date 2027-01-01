@@ -22,12 +22,14 @@ type Props = {
   onTurn: (item: string) => void;
   onColor: (prop: "textColor" | "backgroundColor", color: string) => void;
   onDuplicate: () => void;
+  // Only for a database
+  onMove?: () => void;
   onCopyLink: () => void;
   onRemove: () => void;
 };
 
 // The submenu pages replace the list in the same popover
-export function BlockMenu({ type, props, several, x, y, onClose, onClosed, onTurn, onColor, onDuplicate, onCopyLink, onRemove }: Props) {
+export function BlockMenu({ type, props, several, x, y, onClose, onClosed, onTurn, onColor, onDuplicate, onMove, onCopyLink, onRemove }: Props) {
   const [page, setPage] = useState<"" | "turn" | "color">("");
   const contentRef = useRef<HTMLDivElement>(null);
   const first = useRef(true);
@@ -100,6 +102,16 @@ export function BlockMenu({ type, props, several, x, y, onClose, onClosed, onTur
                 </i>
                 Duplikuj<em>Ctrl D</em>
               </DropdownMenuItem>
+              {onMove && (
+                <DropdownMenuItem className="dx-o" onSelect={onMove}>
+                  <i>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </i>
+                  Przenieś do…
+                </DropdownMenuItem>
+              )}
               {!several && (
                 <DropdownMenuItem className="dx-o" onSelect={onCopyLink}>
                   <i>

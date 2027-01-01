@@ -10,10 +10,11 @@ import type { Json } from "@/types/database";
 import type { DocBlock } from "./doc-model";
 import { normalizeValue } from "./fields";
 import type { CellValue, PageField } from "./fields";
+import { NOT_MOVED } from "./catalog";
 import { loadRowContent, type LoadedDatabase } from "./load-page";
-import { SAVE_ERROR, PAGE_CHANGED, PAGE_GONE, ROW_GONE } from "./messages";
+import { DATABASE_GONE, MOVE_CHANGED, MOVE_FAILED, PAGE_CHANGED, PAGE_GONE, ROW_GONE, SAVE_ERROR, TOO_MANY_OPTIONS } from "./messages";
 import { type StoredSettings } from "./page-model";
-import { databasePatchSchema, databaseStartSchema, idSchema, pageBodySchema, pageIconSchema, pagePatchSchema, refsSchema } from "./schemas";
+import { databasePatchSchema, databaseStartSchema, idSchema, pageBodySchema, missingColumnsSchema, pageIconSchema, pagePatchSchema, refsSchema, rowIdsSchema, type MissingColumn } from "./schemas";
 
 // conflict = the same content changed in another tab; stale = the page or row no longer exists
 type Failure = { ok: false; message: string; code?: "conflict" | "stale"; limit?: LimitKind };
@@ -204,6 +205,91 @@ export async function openRowContent(rowId: string): Promise<{ ok: true; databas
   return result ? { ok: true, ...result } : { ok: false, message: "Nie udało się wczytać treści wiersza." };
 }
 
+
+export type MovePage = { id: string; title: string; parentTitle: string | null };
+export type MoveDatabase = { id: string; title: string; pageId: string; pageTitle: string; rows: number };
+
+// Pages a database can be moved to
+export async function listMovePages(): Promise<{ ok: true; pages: MovePage[] } | Failure> {
+  const { supabase, user } = await signedIn();
+  const { data, error } = await supabase.from("pages").select("id, title, parent_id").eq("user_id", user.id).eq("is_system", false).is("deleted_at", null).or(NOT_MOVED).order("position");
+  if (error) return { ok: false, message: "Nie udało się wczytać stron." };
+  const titles = new Map(data.map((p) => [p.id, p.title || "Nowa strona"]));
+  return { ok: true, pages: data.map((p) => ({ id: p.id, title: titles.get(p.id)!, parentTitle: titles.get(p.parent_id ?? "") ?? null })) };
+}
+
+// Databases rows can be moved to, with the number of their top-level rows
+export async function listMoveDatabases(): Promise<{ ok: true; databases: MoveDatabase[] } | Failure> {
+  const { supabase, user } = await signedIn();
+  const { data, error } = await supabase
+    .from("page_blocks")
+    .select("id, content, pages!inner(id, title), page_rows(count)")
+    .eq("user_id", user.id)
+    .eq("type", "table")
+    .is("deleted_at", null)
+    .eq("pages.is_system", false)
+    .is("pages.deleted_at", null)
+    .or(NOT_MOVED, { referencedTable: "pages" })
+    .is("page_rows.deleted_at", null)
+    .is("page_rows.parent_id", null)
+    .order("position");
+  if (error) return { ok: false, message: "Nie udało się wczytać baz." };
+  return {
+    ok: true,
+    databases: data.map((b) => {
+      const title = (b.content as { title?: unknown } | null)?.title;
+      return { id: b.id, title: (typeof title === "string" && title) || "Baza danych", pageId: b.pages.id, pageTitle: b.pages.title || "Nowa strona", rows: b.page_rows[0]?.count ?? 0 };
+    }),
+  };
+}
+
+// version: of the document the database stands in now (page or row)
+export async function moveDatabaseToPage(id: string, pageId: string, version: number): Promise<{ ok: true; version: number } | Failure> {
+  const { supabase, user } = await signedIn();
+  if (!idSchema.safeParse(id).success || !idSchema.safeParse(pageId).success || !Number.isInteger(version)) return { ok: false, message: MOVE_FAILED };
+  const { data: target, error: readError } = await supabase.from("pages").select("body_version").eq("id", pageId).eq("user_id", user.id).is("deleted_at", null).maybeSingle();
+  if (readError) return { ok: false, message: MOVE_FAILED };
+  if (!target) return { ok: false, message: PAGE_GONE };
+  const { data, error } = await supabase.rpc("move_page_database", { p_id: id, p_page_id: pageId, p_version: version, p_target_version: target.body_version });
+  if (error || typeof data !== "number") {
+    if (error?.message === "body_conflict") return { ok: false, message: MOVE_CHANGED };
+    if (error?.message === "target_missing") return { ok: false, message: PAGE_GONE };
+    if (error?.message === "same_place") return { ok: false, message: "Ta baza już jest na tej stronie." };
+    if (error?.message === "target_inside") return { ok: false, message: "Ta strona leży w wierszu tej bazy. Wybierz inną." };
+    if (error?.code === "P0002") return { ok: false, message: DATABASE_GONE };
+    if (error?.code === "23514") return { ok: false, message: "Na wybranej stronie nie ma już miejsca. Wybierz inną." };
+    return limitResult(error) ?? { ok: false, message: MOVE_FAILED };
+  }
+  refreshApp();
+  return { ok: true, version: data };
+}
+
+// Without `choice` rows move only when all their data has a column in the target; otherwise `missing` says what does
+// not. `choice.missing` is the list the person saw: the database refuses when it is no longer true.
+export async function moveRowsToDatabase(
+  from: string,
+  to: string,
+  ids: string[],
+  choice?: { add: boolean; missing: MissingColumn[] },
+): Promise<{ ok: true } | (Failure & { missing?: MissingColumn[] })> {
+  const { supabase } = await signedIn();
+  const parsed = z.object({ from: idSchema, to: idSchema, ids: rowIdsSchema, choice: z.object({ add: z.boolean(), missing: missingColumnsSchema }).optional() }).safeParse({ from, to, ids, choice });
+  if (!parsed.success) return { ok: false, message: MOVE_FAILED };
+  const d = parsed.data;
+  const { data, error } = await supabase.rpc("move_rows_to_database", { p_from: d.from, p_to: d.to, p_ids: d.ids, p_missing: d.choice?.missing ?? null, p_add: d.choice?.add ?? true });
+  if (error) {
+    if (error.message === "row_missing") return { ok: false, message: ROW_GONE };
+    if (error.message === "target_missing") return { ok: false, message: DATABASE_GONE };
+    if (error.message === "target_inside") return { ok: false, message: "Ta baza leży w przenoszonym wierszu. Wybierz inną." };
+    if (error.message === "options_limit") return { ok: false, message: TOO_MANY_OPTIONS };
+    return limitResult(error) ?? { ok: false, message: MOVE_FAILED };
+  }
+  const missing = missingColumnsSchema.safeParse((data as { missing?: unknown } | null)?.missing);
+  if (missing.success) return { ok: false, message: "", missing: missing.data };
+  if (typeof (data as { moved?: unknown } | null)?.moved !== "number") return { ok: false, message: MOVE_FAILED };
+  refreshApp();
+  return { ok: true };
+}
 
 // The database returns to the end of the document it was in (reading the page adds it)
 export async function restoreDatabase(id: string): Promise<{ ok: true } | Failure> {

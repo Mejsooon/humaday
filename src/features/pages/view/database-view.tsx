@@ -155,6 +155,8 @@ function DatabaseContent({ full }: { full: DatabaseStore }) {
       ref={root}
       tabIndex={-1}
       aria-label={`Baza danych: ${store.title || "bez nazwy"}`}
+      data-database={id}
+      data-title={store.title}
       // Links and selected text must not start a drag in the editor
       onDragStart={(e) => e.preventDefault()}
       onKeyDown={(e) => {
@@ -165,7 +167,7 @@ function DatabaseContent({ full }: { full: DatabaseStore }) {
       // With a block selected the editor hides the cursor and breaks long words; database fields need their own. The
       // editor styles for p, a, td and table are outside the Tailwind layers, hence `!` on table classes and <div>
       // instead of <p>.
-      className="min-w-0 text-[14px] leading-5 wrap-normal text-[#18181b] caret-[#18181b] outline-none"
+      className="min-w-0 text-[14px] leading-5 wrap-normal text-[#18181b] caret-[#18181b] outline-none data-drop-over:rounded-[8px] data-drop-over:bg-[#f1f6f2] data-drop-over:shadow-[0_0_0_2px_#3f7350]"
     >
       {!settings.hide_title && <Title store={store} />}
       <div className="flex min-h-[42px] flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
@@ -258,7 +260,7 @@ function DatabaseContent({ full }: { full: DatabaseStore }) {
           {`widoczne ${tree.nodes.length} z ${tree.total}`}
         </div>
       )}
-      {layout === "table" && <BulkBar store={store} ids={selected} tree={visible} base={root} panel={ctx.panel.length > 0} onClear={clear} />}
+      {layout === "table" && <BulkBar store={store} ids={selected} tree={visible} base={root} panel={ctx.panel.length > 0} onClear={clear} onMove={(ids) => ctx.askMove({ kind: "rows", from: id, ids })} />}
       <ImportDialog store={store} open={openPopover === "import"} onOpenChange={(o) => setOpenPopover(o ? "import" : null)} />
     </section>
   );

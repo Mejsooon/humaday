@@ -14,7 +14,7 @@ export type { DatabaseEngine, DatabaseStart, DatabaseStore } from "./database-en
 
 // Without a network Next turns a refresh into a full reload, which would lose unsaved text, so this waits for a
 // response first
-async function whenOnline() {
+export async function whenOnline() {
   while (!(await fetch("/favicon.ico", { method: "HEAD", cache: "no-store" }).catch(() => null))) await new Promise((ok) => setTimeout(ok, 5000));
 }
 

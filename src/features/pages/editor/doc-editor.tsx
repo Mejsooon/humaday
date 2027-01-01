@@ -309,6 +309,7 @@ export function DocEditor({ initial, small, host, onChange, onTop, apiRef, ariaL
                 () => toast.error("Nie udało się skopiować linku."),
               )
             }
+            onMove={!several && selected.type === "database" && selected.props.ref ? () => (afterMenu.current = () => host.askMoveDatabase(String(selected.props.ref))) : undefined}
             onRemove={() => (afterMenu.current = () => (several ? selection.removeSelected() : remove(editor, menuIds)))}
           />
         )}

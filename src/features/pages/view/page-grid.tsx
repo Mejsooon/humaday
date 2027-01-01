@@ -8,6 +8,7 @@ import { Check, ChevronRight, Minus, Plus } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { DatabaseStore } from "../database-store";
+import { usePageContext } from "../page-context";
 import type { GroupedRows, RowGroup } from "../group-model";
 import {
   childrenOf,
@@ -77,6 +78,7 @@ export function PageGrid({
   onClearSearch: () => void;
 }) {
   const { id: databaseId, fields, rows, settings } = store;
+  const { askMove, moveRows } = usePageContext();
   const columns = visibleFields(fields, settings);
   const hasChildren = rows.some((r) => r.parentId !== null);
   const width = MARGIN + columns.reduce((s, f) => s + columnWidth(f, settings), 0) + ADD_WIDTH;
@@ -242,9 +244,9 @@ export function PageGrid({
   const someSelected = (nodes: TreeNode[]) => nodes.some((n) => isRowSelected(n.row, selected) || (n.open && n.children.some((child) => isRowSelected(child, selected))));
 
   // Rows skip a change of these functions (memo), so they read the state from here
-  const latest = useRef({ rows, expanded, selected, onExpanded, onSelected, onOpen });
+  const latest = useRef({ rows, expanded, selected, onExpanded, onSelected, onOpen, askMove });
   useLayoutEffect(() => {
-    latest.current = { rows, expanded, selected, onExpanded, onSelected, onOpen };
+    latest.current = { rows, expanded, selected, onExpanded, onSelected, onOpen, askMove };
   });
   const [actions] = useState(() => {
     const expand = (id: string, on: boolean) => {
@@ -256,6 +258,7 @@ export function PageGrid({
     return {
       expand,
       open: (id: string) => latest.current.onOpen(id),
+      moveAway: (id: string) => latest.current.askMove({ kind: "rows", from: databaseId, ids: [id] }),
       select: (row: PageRow) => latest.current.onSelected(toggleRow(row, latest.current.selected, latest.current.rows)),
       addSub(id: string) {
         flushSync(() => expand(id, true));
@@ -268,6 +271,7 @@ export function PageGrid({
     store,
     context: { fields, rows, sort: settings.sort, nodes: (grouped?.tree ?? tree).nodes, grouped },
     selected,
+    moveAway: (ids, to) => void moveRows(databaseId, to, ids),
     expand: (id) => !expanded.has(id) && onExpanded(new Set(expanded).add(id)),
   });
   const [rowActions] = useState(() => ({ ...actions, ...rowMove.actions }));

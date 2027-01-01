@@ -100,6 +100,16 @@ export function docRefs(doc: DocBlock[]): Set<string> {
   return result;
 }
 
+// The document without the blocks of this database; blocks nested in them take their place (as in page_doc_without)
+export function docWithout(doc: DocBlock[], ref: string): DocBlock[] {
+  if (!docRefs(doc).has(ref)) return doc;
+  return doc.flatMap((b) => {
+    const children = b.children && docWithout(b.children, ref);
+    if (b.type === "database" && b.props?.ref === ref) return children ?? [];
+    return [children ? { ...b, children } : b];
+  });
+}
+
 function blockText(b: DocBlock): string {
   if (typeof b.content === "string") return b.content;
   if (!Array.isArray(b.content)) return "";

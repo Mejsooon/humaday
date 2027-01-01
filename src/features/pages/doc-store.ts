@@ -8,9 +8,9 @@ import { showLimit } from "@/features/plan/limits";
 
 import { setFavorite } from "./actions";
 import { savePageBody, updatePage } from "./doc-actions";
-import { refTracker, stamp, type DocBlock } from "./doc-model";
+import { docWithout, refTracker, stamp, type DocBlock } from "./doc-model";
 import type { LoadedPage } from "./load-page";
-import { SAVE_ERROR } from "./messages";
+import { MOVE_UNSAVED, SAVE_ERROR } from "./messages";
 import { PAGE_EVENT, type PageEventDetail } from "./page-event";
 
 type Header = LoadedPage["page"];
@@ -57,6 +57,8 @@ export function createDocStore(data: LoadedPage, beforeSave: () => Promise<unkno
   let paused = false;
   // The dialog opens once: every later edit retries the save and must not interrupt typing again
   let limitShown = false;
+  // A database is being moved out: a save now would write its block back
+  let held = false;
 
   const showError = (message: string) => void toast.error(message, { id: "page-error" });
   function schedule(ms = SAVE_DELAY) {
@@ -93,7 +95,7 @@ export function createDocStore(data: LoadedPage, beforeSave: () => Promise<unkno
         return false;
       });
     }
-    if (!draft || conflict || paused) return;
+    if (!draft || conflict || paused || held) return;
     const doc = draft;
     draft = null;
     const { removed, restored } = trackRefs(doc);
@@ -172,6 +174,25 @@ export function createDocStore(data: LoadedPage, beforeSave: () => Promise<unkno
     },
     flush,
     idle: () => queue,
+    // Takes a database out of the content. `move` gets the saved version and returns the new one. What is typed
+    // meanwhile stays and is saved on top of it.
+    async detach<R extends { ok: boolean }>(ref: string, move: (version: number) => Promise<(R & { ok: false }) | { ok: true; version: number } | null>) {
+      flush();
+      held = true;
+      const job = queue.then(() => (conflict || paused || uncertain ? { ok: false as const, message: MOVE_UNSAVED } : move(version).catch(() => null)));
+      queue = job;
+      const result = await job;
+      held = false;
+      if (result?.ok) {
+        version = Math.max(version, result.version);
+        if (draft) draft = docWithout(draft, ref);
+        const doc = docWithout(state.doc, ref);
+        // A new editor: Ctrl+Z in the old one would bring the block back
+        if (doc !== state.doc) setState({ doc, start: { revision: state.start.revision + 1, doc } });
+      }
+      if (draft) schedule();
+      return result;
+    },
     // The editor is created again only when nothing waits to be saved and the content differs
     adopt(next: LoadedPage) {
       if (next === source) return;

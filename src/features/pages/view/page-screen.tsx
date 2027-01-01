@@ -22,6 +22,7 @@ import { SAVE_ERROR } from "../messages";
 import { PageProvider, useDoc, usePageContext, type OpenRow } from "../page-context";
 import { PageIcon } from "../page-icon";
 import { formatIcon, parseIcon } from "../icons";
+import { MoveDialog } from "./move-dialog";
 import { RowPanel } from "./row-panel";
 import { useBlockAnchor, useEditorHost } from "./use-editor-host";
 
@@ -47,6 +48,7 @@ export function PageScreen({ data, open, fresh }: { data: LoadedPage; open: Open
     <PageProvider key={data.page.id} data={data}>
       <PageContent data={data} open={open} fresh={fresh} />
       <RowPanel />
+      <MoveDialog />
     </PageProvider>
   );
 }

@@ -8,6 +8,7 @@ const { actions, toast } = vi.hoisted(() => ({
     [
       "addColumn", "addOption", "copyRows", "deleteColumn", "deletePageRows", "importRows", "insertRow", "movePageRows", "reorderFields", "saveColumn", "saveRowBody",
       "saveTableSettings", "setRowValues", "fillDatabase", "setDatabase", "setRowIcon", "cloneDatabase", "createDatabase", "createSubpage", "openRowContent", "savePageBody", "updatePage", "setFavorite",
+      "listMoveDatabases", "listMovePages", "moveDatabaseToPage", "moveRowsToDatabase",
     ].map((n) => [n, vi.fn()]),
   ) as Record<string, ReturnType<typeof vi.fn>>,
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn(), getToasts: vi.fn(() => []) }),
@@ -25,6 +26,7 @@ import type { StoredSettings } from "../table-model";
 import { PageProvider, usePageContext } from "../page-context";
 import { filmsDatabase, pluginsDatabase, emptyDatabase, pageWith, shoppingDatabase } from "../test-data";
 import { DatabaseView } from "./database-view";
+import { MoveDialog } from "./move-dialog";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -47,6 +49,7 @@ function show(...databases: LoadedDatabase[]) {
           <DatabaseView key={b.id} id={b.id} />
         ))}
       </main>
+      <MoveDialog />
       <Panel />
     </PageProvider>,
   );
@@ -464,4 +467,46 @@ it("a rectangle over cells selects rows without opening a cell, Shift adds, Esc 
   drag(handle("Rower gravel"), [10, 230], [10, 105]);
   release();
   expect(names().slice(0, 3)).toEqual(["Aparat", "Rower gravel", "Remont mieszkania"]);
+});
+
+it("the row menu finds a database to move to; the other answer about missing columns is sent with the list", async () => {
+  const missing = [{ id: "price", name: "Kwota", type: "number", rows: 1 }];
+  actions.listMoveDatabases.mockResolvedValue({
+    ok: true,
+    databases: [
+      { id: "zakupy", title: "Na co zbieram", pageId: "p1", pageTitle: "Dom", rows: 5 },
+      { id: "inna", title: "Kupione", pageId: "p9", pageTitle: "Archiwum", rows: 2 },
+    ],
+  });
+  actions.moveRowsToDatabase.mockResolvedValueOnce({ ok: false, message: "", missing });
+  const u = show(shoppingDatabase());
+  await u.click(handle("Aparat"));
+  await u.click(await screen.findByRole("menuitem", { name: "Przenieś do bazy…" }));
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByRole("radio", { name: /Kupione/ });
+  // The database itself is not a target
+  expect(within(dialog).getAllByRole("radio")).toHaveLength(1);
+  const move = within(dialog).getByRole("button", { name: "Przenieś" }) as HTMLButtonElement;
+  expect(move.disabled).toBe(true);
+  await u.type(within(dialog).getByRole("textbox"), "kup");
+  await u.click(within(dialog).getByRole("radio", { name: /Kupione/ }));
+  await u.click(move);
+  await u.click(await screen.findByRole("radio", { name: /Przenieś bez tych danych/ }));
+  await u.click(screen.getByRole("button", { name: "Przenieś bez nich" }));
+  await waitFor(() => expect(actions.moveRowsToDatabase).toHaveBeenLastCalledWith("zakupy", "inna", ["c"], { add: false, missing }));
+  await waitFor(() => expect(names()).not.toContain("Aparat"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("a row dropped on another database moves there", async () => {
+  layOut();
+  show(shoppingDatabase(), filmsDatabase());
+  const target = document.querySelector("[data-database=filmy]")!;
+  Object.assign(document, { elementFromPoint: () => target });
+  const first = screen.getByRole("region", { name: "Baza danych: Na co zbieram" });
+  drag(within(first).getByRole("button", { name: "Menu wiersza: Aparat" }), [10, 200], [10, 900]);
+  release();
+  Reflect.deleteProperty(document, "elementFromPoint");
+  await waitFor(() => expect(actions.moveRowsToDatabase).toHaveBeenCalledWith("zakupy", "filmy", ["c"], undefined));
+  expect(actions.movePageRows).not.toHaveBeenCalled();
 });

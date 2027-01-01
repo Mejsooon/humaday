@@ -37,7 +37,7 @@ type Props = {
   // The table has children: rows without them keep an empty place for the arrow
   gap: boolean;
   // The same for the whole life of the table
-  actions: { open: (id: string) => void; select: (row: PageRow) => void; expand: (id: string, on: boolean) => void; addSub: (id: string) => void } & RowMoveActions;
+  actions: { open: (id: string) => void; select: (row: PageRow) => void; expand: (id: string, on: boolean) => void; addSub: (id: string) => void; moveAway: (id: string) => void } & RowMoveActions;
 };
 
 function Row({ store, row, kids, fields, open, selected, current, gap, actions }: Props) {
@@ -91,6 +91,9 @@ function Row({ store, row, kids, fields, open, selected, current, gap, actions }
             )}
             <DropdownMenuItem className={MENU} onSelect={() => void store.duplicate([row.id])}>
               Duplikuj
+            </DropdownMenuItem>
+            <DropdownMenuItem className={MENU} onSelect={() => actions.moveAway(row.id)}>
+              Przenieś do bazy…
             </DropdownMenuItem>
             {isTopLevel && endSeason(row, store.fields) && (
               <DropdownMenuItem className={MENU} onSelect={() => void store.episode(row.id, "season")}>

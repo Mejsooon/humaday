@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Copy, Download, Trash2, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Copy, Download, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/controls";
@@ -22,7 +22,7 @@ let clearPrevious: (() => void) | null = null;
 
 // The counter and all actions use the same list `selectedIds`. `base`: the database the bar is centered under; `panel`:
 // the row panel is open
-export function BulkBar({ store, ids, tree, base, panel, onClear }: { store: DatabaseStore; ids: ReadonlySet<string>; tree: PageTree; base: React.RefObject<HTMLElement | null>; panel: boolean; onClear: () => void }) {
+export function BulkBar({ store, ids, tree, base, panel, onClear, onMove }: { store: DatabaseStore; ids: ReadonlySet<string>; tree: PageTree; base: React.RefObject<HTMLElement | null>; panel: boolean; onClear: () => void; onMove: (ids: string[]) => void }) {
   const { fields, rows, settings } = store;
   const [menu, setMenu] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
@@ -70,7 +70,7 @@ export function BulkBar({ store, ids, tree, base, panel, onClear }: { store: Dat
       const { left, right } = el.getBoundingClientRect();
       const inPanel = el.closest("[data-panel]") !== null;
       const edge = Math.max(left, Math.min(right, panel && !inPanel ? window.innerWidth - 560 : window.innerWidth));
-      setPlacement({ center: (left + edge) / 2, narrow: edge - left < 700, inPanel });
+      setPlacement({ center: (left + edge) / 2, narrow: edge - left < 880, inPanel });
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -144,6 +144,10 @@ export function BulkBar({ store, ids, tree, base, panel, onClear }: { store: Dat
       >
         <Copy aria-hidden="true" className="size-3.5" />
         <span className={labelClass}>Duplikuj</span>
+      </button>
+      <button type="button" title="Przenieś do bazy…" className={BUTTON} onClick={withinLimit(() => onMove(selectedIds))}>
+        <ArrowRight aria-hidden="true" className="size-3.5" />
+        <span className={labelClass}>Przenieś do bazy…</span>
       </button>
       <button type="button" title="Eksportuj CSV" className={BUTTON} onClick={withinLimit(() => downloadCsv(exportCsv(store.title || "Baza danych", fields, rows, selectedIds)))}>
         <Download aria-hidden="true" className="size-3.5" />

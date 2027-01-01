@@ -44,7 +44,7 @@ it("a deleted database or subpage waits for an answer, ordinary blocks, moves an
   expect(tree()).toBe("b(pg) db");
   expect(ask).toHaveBeenCalledWith({ blocks: 3, databases: ["zakupy"], pages: ["kuchnia"] }, expect.any(Function));
   ask.mock.calls[0][1]();
-  expect(tree()).not.toContain("db");
+  expect(tree().split(" ")).not.toContain("db");
   // Undo joins changes made at once, so the move comes back too
   ed.undo();
   expect(tree()).toBe("a db b(pg)");

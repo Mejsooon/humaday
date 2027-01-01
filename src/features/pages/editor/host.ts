@@ -18,6 +18,9 @@ export type EditorHost = {
   // null = the page does not exist or is in the trash
   pageInfo(id: string): { title: string; icon: string } | null;
   databaseInfo(id: string): { title: string; rows: number } | null;
+  // Opens the dialog with the list of pages
+  askMoveDatabase(id: string): void;
+  moveDatabase(id: string, page: { id: string; title: string }): void;
   blockLink(blockId: string): string;
   imageUrl(path: string): Promise<string | null>;
   // The path of the uploaded image; null = an error, the message was already shown

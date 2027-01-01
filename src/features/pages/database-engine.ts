@@ -2,10 +2,10 @@
 // a failed save removes only its own change, and new server data does not lose unsaved ones.
 import type * as pageActions from "./actions";
 import type * as docActions from "./doc-actions";
-import { refTracker, stamp, type DocBlock } from "./doc-model";
+import { docWithout, refTracker, stamp, type DocBlock } from "./doc-model";
 import type { LoadedDatabase } from "./load-page";
 import type { RowMove } from "./row-move";
-import { SAVE_ERROR, TOO_MANY_OPTIONS, TOO_MANY_ROWS } from "./messages";
+import { MOVE_UNSAVED, SAVE_ERROR, TOO_MANY_OPTIONS, TOO_MANY_ROWS } from "./messages";
 import {
   applySettings,
   byPosition,
@@ -232,6 +232,10 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
   const uncertainBodies = new Map<string, { blocks: DocBlock[]; version: number }>();
   const uncertainRows = new Map<string, string>();
   let uncertainImport: { fingerprint: string; plan: ImportPlan } | null = null;
+  // The row a database is being moved out of: a save now would write its block back
+  let heldRow: string | null = null;
+  // Rows now in another database: server data from just before the move must not bring them back
+  const movedOut = new Set<string>();
   let bodyTimer: ReturnType<typeof setTimeout> | undefined;
   let settingsDraft: StoredSettings | null = null;
   let settingsTimer: ReturnType<typeof setTimeout> | undefined;
@@ -323,6 +327,7 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
     clearTimeout(bodyTimer);
     if (settingsDraft) saveSettings();
     for (const [id, blocks] of [...drafts]) {
+      if (id === heldRow) continue;
       drafts.delete(id);
       if (!state.rows.some((r) => r.id === id)) continue;
       const batch = { id, blocks };
@@ -625,6 +630,36 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       base = confirmed.reduce((s, p) => p.change(s), freshBase);
       recompute();
     },
+    // As in the page document (doc-store), for a database in the body of a row
+    async detach<R extends { ok: boolean }>(rowId: string, ref: string, move: (version: number) => Promise<(R & { ok: false }) | { ok: true; version: number } | null>) {
+      flushBody();
+      heldRow = rowId;
+      const job = queue.then(() => {
+        const row = base.rows.find((r) => r.id === rowId);
+        return !row || staleVersions.has(rowId) || uncertainBodies.has(rowId) ? { ok: false as const, message: MOVE_UNSAVED } : move(row.bodyVersion).catch(() => null);
+      });
+      queue = job;
+      const result = await job;
+      heldRow = null;
+      if (result?.ok) {
+        staleVersions.delete(rowId);
+        confirm((s) => ({ ...s, rows: s.rows.map((r) => (r.id === rowId && r.bodyVersion <= result.version ? { ...r, body: docWithout(r.body, ref), bodyVersion: result.version } : r)) }));
+        if (drafts.has(rowId)) drafts.set(rowId, docWithout(drafts.get(rowId)!, ref));
+        recompute();
+      }
+      if (drafts.size) {
+        clearTimeout(bodyTimer);
+        bodyTimer = setTimeout(flushBody, BODY_DELAY);
+      }
+      return result;
+    },
+    dropRows(ids: string[]) {
+      for (const id of ids) movedOut.add(id);
+      confirm((s) => removeRows(movedOut)(s));
+      recompute();
+    },
+    // Rows on their way here, perhaps back after a moment
+    expectRows: (ids: string[]) => ids.forEach((id) => movedOut.delete(id)),
     unsaved: () => queuedCount > 0 || drafts.size > 0 || settingsDraft !== null,
     idle: () => queue,
     // Leaving the page: the last characters get saved, then other screens fetch new data. Returns whether there was

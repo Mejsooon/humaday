@@ -170,4 +170,36 @@ describe("createDocStore", () => {
     expect(updatePage.mock.calls.map(([, p]) => p)).toEqual([{ title: "Dom 1" }, { title: "Dom 2" }]);
     expect(s.get()).toMatchObject({ status: "saved", page: { title: "Dom 2" } });
   });
+
+  it("a database moved out leaves the content; text typed meanwhile stays and saves on top of the new version", async () => {
+    const s = createDocStore(data(doc("x", "b1", "b2")), async () => {});
+    s.setDoc(doc("before", "b1", "b2"));
+    let answer: (v: { ok: true; version: number }) => void = () => {};
+    const move = vi.fn(() => new Promise<{ ok: true; version: number }>((ok) => (answer = ok)));
+    const done = s.detach("b1", move);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(texts()).toEqual([["before", 1]]);
+    expect(move).toHaveBeenCalledWith(2);
+    s.setDoc(doc("during", "b1", "b2"));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(savePageBody).toHaveBeenCalledTimes(1);
+    const { revision } = s.get().start;
+    answer({ ok: true, version: 3 });
+    expect(await done).toEqual({ ok: true, version: 3 });
+    expect(s.get().doc).toEqual(doc("during", "b2"));
+    expect(s.get().start).toEqual({ revision: revision + 1, doc: doc("during", "b2") });
+    await vi.advanceTimersByTimeAsync(600);
+    expect(savePageBody.mock.calls[1].slice(0, 3)).toEqual(["p1", doc("during", "b2"), 3]);
+  });
+
+  it("a move that failed or cannot start leaves the database in its place", async () => {
+    const s = createDocStore(data(doc("x", "b1")), async () => {});
+    for (const result of [{ ok: false as const, message: "Nie" }, null]) expect(await s.detach("b1", async () => result)).toEqual(result);
+    savePageBody.mockResolvedValue({ ok: false, message: "Konflikt", code: "conflict" });
+    s.setDoc(doc("mine", "b1"));
+    const move = vi.fn();
+    expect(await s.detach("b1", move)).toMatchObject({ ok: false });
+    expect(move).not.toHaveBeenCalled();
+    expect(s.get().doc).toEqual(doc("mine", "b1"));
+  });
 });

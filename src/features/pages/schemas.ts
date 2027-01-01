@@ -122,6 +122,10 @@ export const rowValuesSchema = z.record(z.string(), z.unknown());
 
 export const rowIdsSchema = z.array(idSchema).min(1, TOO_MANY_ROWS).max(500, TOO_MANY_ROWS);
 
+// The columns whose data the person agreed to move or to lose
+export const missingColumnsSchema = z.array(z.object({ id: idSchema, name: z.string().max(200), type: fieldTypeSchema, rows: z.number().int().positive() })).max(500);
+export type MissingColumn = z.infer<typeof missingColumnsSchema>[number];
+
 // Up to 5000 rows, new fields without Secret, new select options (key = field id or "new:<index>")
 export const importRowsSchema = z.array(rowValuesSchema).max(5000, IMPORT_TOO_LARGE);
 export const importNewFieldsSchema = z

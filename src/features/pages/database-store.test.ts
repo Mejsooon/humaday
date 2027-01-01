@@ -42,6 +42,7 @@ const start = (data = shoppingDatabase()) => {
     adopt: engine.adopt,
     leave: engine.leave,
     unsaved: engine.unsaved,
+    engine,
   };
 };
 type Db = ReturnType<typeof start>;
@@ -447,4 +448,32 @@ it("a failed move returns the rows to their places", async () => {
   await settle();
   expect(row(e, "c")).toMatchObject({ parentId: null, position: 9 });
   expect(toast.error).toHaveBeenCalled();
+});
+
+it("a database moved out of a row body: later typing neither writes its block back nor loses text", async () => {
+  const withBlock = (text: string): DocBlock[] => [...content(text), { id: "k2", type: "database", props: { ref: "inner" } }];
+  const data = shoppingDatabase();
+  Object.assign(data.rows.find((r) => r.id === "c")!, { body: withBlock("a"), bodyVersion: 1 });
+  const e = start(data);
+  let answer: (v: { ok: true; version: number }) => void = () => {};
+  const done = e.engine.detach("c", "inner", () => new Promise<{ ok: true; version: number }>((ok) => (answer = ok)));
+  await settle();
+  e.s.setBody("c", withBlock("b"));
+  await pause();
+  expect(actions.saveRowBody).not.toHaveBeenCalled();
+  answer({ ok: true, version: 2 });
+  await done;
+  expect(row(e, "c")!.body).toEqual(content("b"));
+  await pause();
+  expect(actions.saveRowBody.mock.calls[0].slice(0, 3)).toEqual(["c", content("b"), 2]);
+});
+
+it("rows moved away do not come back with stale server data, but do when they are moved back", async () => {
+  const e = start();
+  e.engine.dropRows(["c"]);
+  e.adopt(shoppingDatabase());
+  expect(row(e, "c")).toBeUndefined();
+  e.engine.expectRows(["c"]);
+  e.adopt(shoppingDatabase());
+  expect(row(e, "c")).toBeDefined();
 });

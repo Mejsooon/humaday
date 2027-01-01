@@ -7,10 +7,11 @@ import type { Editor } from "./blocks";
 import { isEmptyText } from "./commands";
 import { useBlockContext } from "./host";
 import { blockName } from "./menu";
+import { watchPageDrop } from "./page-drop";
 
 export function BlockHandle() {
   const editor = useBlockNoteEditor() as unknown as Editor;
-  const { openMenu, isSelected, grabSelected, justDropped } = useBlockContext();
+  const { host, openMenu, isSelected, grabSelected, justDropped } = useBlockContext();
   const sideMenu = useExtension(SideMenuExtension);
   const slashMenu = useExtension(SuggestionMenu);
   const id = useExtensionState(SideMenuExtension, { selector: (s) => s?.blockId });
@@ -41,7 +42,11 @@ export function BlockHandle() {
         // Selected blocks may have gaps between them, which the browser drag of the editor cannot carry
         draggable={!isSelected(b.id)}
         onPointerDown={(e) => isSelected(b.id) && grabSelected(e)}
-        onDragStart={(e) => sideMenu.blockDragStart(e.nativeEvent, b.id)}
+        onDragStart={(e) => {
+          sideMenu.blockDragStart(e.nativeEvent, b.id);
+          const ref = b.type === "database" && b.props.ref;
+          if (ref) watchPageDrop((page) => host.moveDatabase(ref, page));
+        }}
         onDragEnd={() => sideMenu.blockDragEnd()}
         onClick={(e) => {
           if (justDropped()) return;

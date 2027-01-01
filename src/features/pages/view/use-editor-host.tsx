@@ -69,6 +69,8 @@ export function useEditorHost(place: Place): EditorHost {
         const database = ctx.engine(id)?.get();
         return database ? { title: database.title, rows: database.rows.length } : null;
       },
+      askMoveDatabase: (id) => ctx.askMove({ kind: "database", id }),
+      moveDatabase: (id, page) => void ctx.moveDatabase(id, page),
       patchBlock: (blockId, props) => ctx.patchBlock({ rowId }, blockId, props),
       blockLink: (blockId) => `${window.location.origin}/strony/${ctx.pageId}${rowId ? `?wiersz=${rowId}` : ""}#${blockId}`,
       imageUrl,
