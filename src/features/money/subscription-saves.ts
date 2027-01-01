@@ -30,7 +30,7 @@ export function changeSubscription(sub: Subscription, patch: Partial<Subscriptio
 }
 
 export function removeSubscription(id: string) {
-  void save({ scope: SCOPE, key: id, change: changeSubs((subs) => subs.filter((s) => s.rowId !== id)), send: () => deleteSubscription(id) });
+  void save({ scope: SCOPE, key: id, deletes: true, change: changeSubs((subs) => subs.filter((s) => s.rowId !== id)), send: () => deleteSubscription(id) });
 }
 
 export function saveRenewalSetting(patch: Partial<Pick<MoneyData, "showRenewals" | "todayRenewals">>, send: () => Promise<ActionResult>) {

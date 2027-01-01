@@ -43,6 +43,7 @@ export function removeTrip(id: string) {
   void save({
     scope: SCOPE,
     key: id,
+    deletes: true,
     change: (trips: TripData[]) => trips.filter((t) => t.trip.id !== id),
     send: () => deleteTrip(id),
   });
@@ -86,11 +87,12 @@ export function applyBooking(d: TripData, input: BookingInput): TripData {
 export const useTripData = (server: unknown, trips: TripData[]) => useSaves<TripData[]>(SCOPE, server, trips);
 
 // One change of a trip. A refused addition must not take the other changes of the trip with it, so none `creates`.
-export function saveTripChange(before: TripData, patch: (d: TripData) => TripData, send: () => Promise<TripResult>): Promise<boolean> {
+export function saveTripChange(before: TripData, patch: (d: TripData) => TripData, send: () => Promise<TripResult>, deletes = false): Promise<boolean> {
   const { id } = before.trip;
   return save({
     scope: SCOPE,
     key: id,
+    deletes,
     change: (trips: TripData[]) => trips.map((t) => (t.trip.id === id ? patch(t) : t)),
     send,
   });
@@ -105,11 +107,11 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
   // The running action: a second click on the same thing is dropped
   const lastAction = useRef("");
 
-  function run(action: unknown[], patch: (d: TripData) => TripData, send: () => Promise<TripResult>) {
+  function run(action: unknown[], patch: (d: TripData) => TripData, send: () => Promise<TripResult>, deletes = false) {
     const actionKey = JSON.stringify(action);
     if (lastAction.current === actionKey) return;
     lastAction.current = actionKey;
-    void saveTripChange(data, patch, send).then(() => {
+    void saveTripChange(data, patch, send, deletes).then(() => {
       if (lastAction.current === actionKey) lastAction.current = "";
     });
   }
@@ -142,7 +144,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
         ...d,
         points: d.points.filter((p) => p.id !== pointId),
         payments: d.payments.flatMap((p) => (p.pointId !== pointId ? p : keep ? { ...p, pointId: null } : [])),
-      }), () => deletePoint(id, pointId, keep)),
+      }), () => deletePoint(id, pointId, keep), true),
     movePoint: (pointId: string, to: MoveInput) => run(["move", pointId, to], patchPoint(pointId, to), () => movePoint(id, pointId, to)),
     setPointCalendar: (pointId: string, on: boolean) => run(["cal", pointId, on], patchPoint(pointId, { inCalendar: on }), () => setPointCalendar(id, pointId, on)),
 
@@ -156,7 +158,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
         ...d,
         bookings: d.bookings.filter((b) => b.id !== bookingId),
         payments: d.payments.flatMap((p) => (p.bookingId !== bookingId ? p : keep ? { ...p, bookingId: null, cancelled: true } : [])),
-      }), () => deleteBooking(id, bookingId, keep)),
+      }), () => deleteBooking(id, bookingId, keep), true),
     payBooking: (bookingId: string) =>
       run(["pay", bookingId], (d) => {
         const b = d.bookings.find((x) => x.id === bookingId);
@@ -181,7 +183,7 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
         payments: [...d.payments, withCreatedAt({ id: input.id, bookingId: null, amount: input.amount, date: input.date ?? page.today, description: input.description })],
       }), () => addTripExpense(id, input)),
     deleteExpense: (paymentId: string) =>
-      run(["expense-", paymentId], (d) => ({ ...d, payments: d.payments.filter((p) => p.id !== paymentId) }), () => deleteTripExpense(id, paymentId)),
+      run(["expense-", paymentId], (d) => ({ ...d, payments: d.payments.filter((p) => p.id !== paymentId) }), () => deleteTripExpense(id, paymentId), true),
 
     toggleItem: (itemId: string, done: boolean) =>
       run(["item", itemId, done], (d) => ({ ...d, items: d.items.map((i) => (i.id === itemId ? { ...i, done } : i)) }), () => toggleItem(id, itemId, done)),

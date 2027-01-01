@@ -156,6 +156,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
     void saveVersioned({
       thing: t,
       what: "delete",
+      deletes: true,
       change: inProject(p.id, (x) => withTask(x, t.id, null)),
       action: () => deleteTask(t.id),
       refresh: router.refresh,

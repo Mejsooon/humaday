@@ -163,6 +163,41 @@ describe("block saves", () => {
     expect(closingAsks()).toBe(false);
   });
 
+  it("a newer change does not send a failed delete again, only \"Ponów\" does", async () => {
+    const view = show(add("b", "0")(empty()));
+    const remove = vi.fn(async () => null);
+    const fail = () => act(async () => void saveBlock({ blockId: "b", deletes: true, change: (d) => ({ ...d, blocks: [] }), send: remove }));
+    await fail();
+    expect(titles(view)).toEqual(["0"]);
+    await retry();
+    expect(remove).toHaveBeenCalledTimes(2);
+
+    await act(async () => void saveBlock({ blockId: "b", change: rename("b", "1"), send: async () => ({ ok: true }) }));
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(titles(view)).toEqual(["1"]);
+    expect(dismiss).toHaveBeenLastCalledWith(toastError.mock.calls.at(-1)![1].id);
+    expect(closingAsks()).toBe(false);
+  });
+
+  it("what waited behind a failed delete goes again, unless it was counted on that delete", async () => {
+    show(add("b", "0")(empty()));
+    for (const creates of [false, true]) {
+      toastError.mockClear();
+      const removal = deferred();
+      const waiting = vi.fn(async (): Promise<ActionResult> => ({ ok: true }));
+      act(() => {
+        void saveBlock({ blockId: "b", deletes: true, creates, change: (d) => d, send: () => removal.promise });
+        void saveBlock({ blockId: "b", change: rename("b", "1"), send: waiting });
+      });
+      await removal.answer({ ok: false, message: SAVE_ERROR });
+      await act(async () => void saveBlock({ blockId: "b", change: rename("b", "2"), send: async () => ({ ok: true }) }));
+      expect(waiting).toHaveBeenCalledTimes(creates ? 0 : 1);
+      // Dropped with a message, never silently
+      expect(toastError).toHaveBeenCalledTimes(creates ? 2 : 1);
+      expect(closingAsks()).toBe(false);
+    }
+  });
+
   it("signing out settles what is still being saved", async () => {
     show();
     const save = saveBlock({ blockId: "n", creates: true, change: add("n"), send: () => new Promise(() => {}) });

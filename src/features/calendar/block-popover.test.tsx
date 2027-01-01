@@ -352,6 +352,7 @@ describe("BlockPopover", () => {
     await userEvent.click(screen.getByRole("button", { name: "Usuń zadanie" }));
     expect(screen.queryByText("Szablony")).not.toBeInTheDocument();
     expect(deleteTask).toHaveBeenCalledWith({ id: "t2" });
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Szczegóły bloku" })).toHaveFocus());
   });
 
   it("a recurring block shows a badge, and Delete and Edit call the callbacks", async () => {

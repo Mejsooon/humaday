@@ -115,8 +115,7 @@ async function loadCourse(supabase: Client, userId: string, id: string): Promise
   return { stored: courseFromRow({ ...row.data, learn_terms: [] }, plans?.get(id)), now };
 }
 
-// Today's course minutes after the change minus before. `entries` holds the course entries from before the change (from
-// the "Cofnij" data).
+// Today's course minutes after the change minus before. `entries` holds the course entries from before the change.
 async function growth(
   supabase: Client,
   userId: string,

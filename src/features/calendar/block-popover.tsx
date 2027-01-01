@@ -251,12 +251,17 @@ export function BlockPopover({
       title: `Usunąć zadanie „${task.title}”?`,
       description: "Zniknie na stałe.",
       confirmLabel: "Usuń zadanie",
-      onConfirm: () =>
+      onConfirm: () => {
         void applyOptimistic(
           (d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== task.id) }),
           () => deleteTask({ id: task.id }),
           task.id,
-        ),
+        );
+        // The button that asked disappears with the task: keep the focus in the popover
+        window.setTimeout(() => {
+          if (document.activeElement === document.body) content.current?.focus();
+        });
+      },
     });
   }
 

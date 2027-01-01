@@ -676,6 +676,7 @@ export function CalendarView({
   function removeBlock(o: Occurrence, scope: Scope) {
     void saveBlock({
       blockId: o.blockId,
+      deletes: true,
       change: changeBlockLater({ occurrence: o, scope, delete: true }),
       send: (id) => changeOccurrence({ blockId: id, date: o.key.slice(o.blockId.length + 1), scope, delete: true, currentDay: true }),
     });

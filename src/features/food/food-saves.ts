@@ -16,8 +16,8 @@ type Change = (d: FoodData) => FoodData;
 
 export const useFoodSaves = (server: FoodData) => useSaves(SCOPE, server, server);
 
-export const saveFood = <R extends ActionResult>(change: Change, send: () => Promise<R>, onSaved?: (result: Extract<R, { ok: true }>) => void) =>
-  save<FoodData, R>({ scope: SCOPE, key: SCOPE, change, send, onSaved });
+export const saveFood = <R extends ActionResult>(change: Change, send: () => Promise<R>, onSaved?: (result: Extract<R, { ok: true }>) => void, deletes = false) =>
+  save<FoodData, R>({ scope: SCOPE, key: SCOPE, deletes, change, send, onSaved });
 
 // ---------- products ----------
 
@@ -59,6 +59,7 @@ export function removeProduct(product: Product) {
     () => deleteProduct(product.id),
     // The product stays on the list, so the screen does not show what is gone
     () => product.libraryKey && toast(`Usunięto Twoją wersję produktu: ${product.name} · wraca wersja z biblioteki`),
+    true,
   );
 }
 
@@ -84,4 +85,4 @@ export const saveRecipeChange = (id: string, input: RecipeInput) => void saveFoo
 
 export const flipFavorite = ({ id, favorite }: Recipe) => void saveFood(patchRecipe(id, { favorite: !favorite }), () => toggleFavorite(id, !favorite));
 
-export const removeRecipe = (id: string) => void saveFood(dropRecipe(id), () => deleteRecipe(id));
+export const removeRecipe = (id: string) => void saveFood(dropRecipe(id), () => deleteRecipe(id), undefined, true);

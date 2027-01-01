@@ -82,7 +82,6 @@ export function RunDialog({
   week?: { from: IsoDate; km: number; goal: number | null } | null;
   // Average pace (s/km) of recent runs for the badge at the pace
   avgPaceS?: number | null;
-  // Deferred deletions go before the save
   shown: string;
   onClose: () => void;
 }) {

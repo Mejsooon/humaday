@@ -50,7 +50,6 @@ export function PlanSteps({
   prefill: PlanPrefill;
   data: SportData;
   ownSport?: string;
-  // Deferred deletions go before the save
   // Log of a gym workout from the selected template
   onLogNow?: (templateId: string | null) => void;
   onClose: () => void;

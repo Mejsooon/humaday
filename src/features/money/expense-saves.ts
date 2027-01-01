@@ -36,7 +36,7 @@ export function saveExpense(before: Expense, input: ExpenseInput, text?: string)
 
 export function deleteExpense(expense: Expense) {
   const { id } = expense;
-  void save({ scope: SCOPE, key: id, change: (d: MonthData) => changeExpense(d, expense, null), send: () => trashTransaction(id) });
+  void save({ scope: SCOPE, key: id, deletes: true, change: (d: MonthData) => changeExpense(d, expense, null), send: () => trashTransaction(id) });
 }
 
 export function saveCategoryChange({ id, name, color }: Category) {
@@ -52,6 +52,7 @@ export function removeCategory(id: string, toId: string) {
   void save({
     scope: SCOPE,
     key: id,
+    deletes: true,
     change: (d: MonthData) => ({ ...moveExpenses(d, id, toId), categories: d.categories.filter((c) => c.id !== id) }),
     send: () => deleteCategory(id, toId),
   });

@@ -38,7 +38,6 @@ export function ActivityDialog({
   today: IsoDate;
   profile: SportProfile;
   kinds: ActivityKindRow[];
-  // Deferred deletions go before the save
   shown: string;
   onClose: () => void;
   onDelete?: (item: SportItem) => void;

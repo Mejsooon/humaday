@@ -55,6 +55,7 @@ export function deleteWorkouts(items: SportItem[]) {
   void save({
     scope: SCOPE,
     key: items.length === 1 ? workoutKey(items[0]) : crypto.randomUUID(),
+    deletes: true,
     change: (d: SportData) => ({
       ...d,
       items: items.reduce((list, i) => changeItem(list, [i.key, sessionKey(i)], () => null), d.items),
@@ -76,7 +77,7 @@ export function deleteWorkouts(items: SportItem[]) {
 export const afterDiscard = <R extends Answer>(action: () => Promise<R>) => afterSaves("draft", action);
 
 export function discardDraft(id: string) {
-  void save({ scope: SCOPE, key: "draft", creates: true, change: (d: SportData) => (d.draft?.id === id ? { ...d, draft: null } : d), send: () => cancelGymLog(id) });
+  void save({ scope: SCOPE, key: "draft", creates: true, deletes: true, change: (d: SportData) => (d.draft?.id === id ? { ...d, draft: null } : d), send: () => cancelGymLog(id) });
 }
 
 const updated = (item: SportItem, update: (item: SportItem) => SportItem | null) => (d: SportData) => ({

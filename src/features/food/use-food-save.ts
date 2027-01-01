@@ -50,6 +50,7 @@ export function useFoodSave(serverData: FoodData) {
           },
           () => changeEntries(opsWithIds),
           () => text && toast(text),
+          ops.some((o) => o.op === "remove"),
         ),
       );
     },

@@ -81,7 +81,7 @@ export function changeExercise(item: CatalogItem, previous: CatalogItem) {
 }
 
 export function removeExercise(c: CatalogItem) {
-  void save({ scope: SCOPE, key: keyOf(c), change: put(c, null), send: deleteExercise });
+  void save({ scope: SCOPE, key: keyOf(c), deletes: true, change: put(c, null), send: deleteExercise });
 }
 
 export function hideExercise(c: CatalogItem, hidden: boolean) {

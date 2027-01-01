@@ -67,13 +67,22 @@ export function CourseSheet({
   const close = () => setEdit((e) => (e === edit ? null : e));
 
   const { confirm, confirmDialog } = useConfirm();
+  // The list may change while the question is open, and the index would then point at another lesson
+  const current = useRef({ course, onChange });
+  useLayoutEffect(() => {
+    current.current = { course, onChange };
+  });
   const change: ChangeFn = (ch) => {
     if (ch.kind !== "removeLesson") return onChange(course, ch);
     confirm({
       title: `Usunąć lekcję „${lessonName(course, ch.index)}”?`,
       description: "Zniknie na stałe.",
       confirmLabel: "Usuń lekcję",
-      onConfirm: () => onChange(course, ch),
+      onConfirm: () => {
+        const now = current.current;
+        if (!sameList(now.course.lessons, course.lessons)) return void toast.error(LIST_CHANGED);
+        now.onChange(now.course, ch);
+      },
     });
   };
 

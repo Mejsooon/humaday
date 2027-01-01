@@ -179,6 +179,17 @@ describe("names and the lesson list", () => {
     expect(inSheet().queryByRole("button", { name: /^Usuń lekcję/ })).toBeNull();
   });
 
+  it("a list changed while the question is open: nothing is deleted", async () => {
+    const user = userEvent.setup();
+    const view = (lessons: string[]) => <CoursesView data={learnData({ courses: [makeCourse({ lessons })] })} openCourse="k" />;
+    const { rerender } = render(view(["A", "B", "C"]));
+    await user.click(button("Usuń lekcję 1"));
+    rerender(view(["B", "C"]));
+    await answer(user, "Usuń lekcję");
+    expect(actions.changeCourse).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith("Lista lekcji się zmieniła. Spróbuj ponownie.");
+  });
+
   it("a shorter list warns that the course will be finished, and is saved cleaned", async () => {
     const user = open("k", makeCourse({ lessons: ["A", "", "C", "D"], done: 3 }));
     await user.click(button("Edytuj całą listę"));

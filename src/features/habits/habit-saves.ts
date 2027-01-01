@@ -78,11 +78,11 @@ export function saveReminder({ id }: Habit, remindAt: string, onSaved: () => voi
 }
 
 export function removeHabit(id: string) {
-  void save({ scope: HABITS_SCOPE, key: id, change: onHabit(id, () => null), send: () => deleteHabit(id) });
+  void save({ scope: HABITS_SCOPE, key: id, deletes: true, change: onHabit(id, () => null), send: () => deleteHabit(id) });
 }
 
 export function removeHabitForever(id: string) {
-  void save({ scope: HABITS_SCOPE, key: id, change: onHabit(id, () => null), send: () => discardHabit(id) });
+  void save({ scope: HABITS_SCOPE, key: id, deletes: true, change: onHabit(id, () => null), send: () => discardHabit(id) });
 }
 
 // Newest first, as from the server; only the details of this habit have its notes
@@ -99,7 +99,7 @@ export function saveNewNote(habitId: string, date: IsoDate, text: string) {
 }
 
 export function removeNote({ id }: Note) {
-  void save({ scope: HABITS_SCOPE, key: id, change: withoutNote(id), send: () => deleteHabitNote(id) });
+  void save({ scope: HABITS_SCOPE, key: id, deletes: true, change: withoutNote(id), send: () => deleteHabitNote(id) });
 }
 
 export function saveSleep(log: SleepLog) {

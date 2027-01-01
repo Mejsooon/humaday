@@ -65,7 +65,7 @@ export function TemplatesList({
   const templates = useMemo(() => data.templates.filter((t) => t.id !== deleteId), [data.templates, deleteId]);
 
   function remove(id: string) {
-    void save({ scope: SCOPE, key: id, change: (d: TemplatesData) => ({ ...d, templates: d.templates.filter((t) => t.id !== id) }), send: deleteTemplate });
+    void save({ scope: SCOPE, key: id, deletes: true, change: (d: TemplatesData) => ({ ...d, templates: d.templates.filter((t) => t.id !== id) }), send: deleteTemplate });
   }
 
   // `?usun=`: one deletion and a clean address. The template may be gone (refreshed address).

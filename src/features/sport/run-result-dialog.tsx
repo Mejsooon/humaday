@@ -47,7 +47,6 @@ export function RunResultDialog({
   item: SportItem;
   mode: "save" | "done";
   data: SportData;
-  // Deferred deletions go before the save
   onClose: () => void;
 }) {
   const { profile } = data;

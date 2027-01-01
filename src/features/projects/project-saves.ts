@@ -56,6 +56,7 @@ export function saveVersioned({
   thing: { id, updatedAt },
   what,
   creates,
+  deletes,
   change,
   action,
   describe,
@@ -64,6 +65,7 @@ export function saveVersioned({
   thing: { id: string; updatedAt: string };
   what: string;
   creates?: boolean;
+  deletes?: boolean;
   change: Change;
   action: (version: string) => Promise<SaveResult>;
   describe?: (result: SaveResult) => Described | null;
@@ -76,6 +78,7 @@ export function saveVersioned({
     scope: SCOPE,
     key: id,
     creates,
+    deletes,
     change,
     send: async () => {
       const result = await sendVersioned(id, updatedAt, action);
@@ -104,6 +107,7 @@ export function saveProject(p: Project, ch: ProjectChange, describe: (result: Sa
   void saveVersioned({
     thing: p,
     what: JSON.stringify(ch),
+    deletes: ch.kind === "delete",
     change: (d) =>
       inProject(p.id, (x) => {
         const after = afterChange(x, ch, d);
@@ -155,6 +159,7 @@ export function removeArea(data: ProjectsData, id: string, to: Area | null) {
   void save({
     scope: SCOPE,
     key: id,
+    deletes: true,
     change: (d: ProjectsData) => ({
       ...d,
       areas: d.areas.filter((a) => a.id !== id),

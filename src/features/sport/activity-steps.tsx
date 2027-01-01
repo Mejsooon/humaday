@@ -58,7 +58,6 @@ export function ActivitySteps({
   kinds: ActivityKindRow[];
   // Dots at days that already have something saved
   items: SportItem[];
-  // Deferred deletions go before the save
   shown: string;
   onClose: () => void;
 }) {

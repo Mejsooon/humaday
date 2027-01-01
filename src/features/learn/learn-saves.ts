@@ -113,7 +113,7 @@ export const moveBook = (book: Book, status: Book["status"]) =>
   void once(`${book.id}|${status}`, () => saveBookFields(book, { ...book, status }, () => patchBook(book.id, { status })));
 
 export const trashBook = (book: Book) =>
-  void once(`${book.id}|trash`, () => save({ scope, key: book.id, change: removeBook(book.id), send: () => deleteBook(book.id) }));
+  void once(`${book.id}|trash`, () => save({ scope, key: book.id, deletes: true, change: removeBook(book.id), send: () => deleteBook(book.id) }));
 
 export function saveBookPage(book: Book, page: number) {
   const target = Math.max(0, Math.min(book.pages ?? 0, page));
@@ -141,7 +141,7 @@ export function saveNewGenre({ name, color }: GenreFields): string {
 
 export const saveGenreChange = (genre: Genre) => void save({ scope, key: genre.id, change: changeGenre(genre), send: () => saveGenre(genre) });
 
-export const removeGenreSave = (id: string) => void once(id, () => save({ scope, key: id, change: removeGenre(id), send: () => deleteGenre(id) }));
+export const removeGenreSave = (id: string) => void once(id, () => save({ scope, key: id, deletes: true, change: removeGenre(id), send: () => deleteGenre(id) }));
 
 // ---- Courses ----
 
@@ -188,6 +188,7 @@ export async function saveCourse(d: LearnData, { id }: Course, change: CourseCha
     key: id,
     // The later changes were counted on this one
     creates: true,
+    deletes: ch.kind === "delete" || ch.kind === "removeLesson",
     change: (data: LearnData) => ({ ...data, courses: data.courses.flatMap((x) => (x.id === id ? (courseAfter(x, ch, d) ?? []) : [x])) }),
     send: async () => {
       const result = isNext && ch.kind === "progress" ? await completeNext(id, ch.to) : await changeCourse(id, ch, latestVersion(id, seen));
@@ -233,4 +234,4 @@ export function saveTermFields(courseId: string, previous: Term | null, t: TermF
 
 export const saveTermDone = (t: Term, done: boolean) => void save({ scope, key: t.id, change: changeTerm(t, { done }), send: () => setTermDone(t.id, done) });
 
-export const trashTerm = (t: Term) => void save({ scope, key: t.id, change: removeTerm(t), send: () => deleteTerm(t.id) });
+export const trashTerm = (t: Term) => void save({ scope, key: t.id, deletes: true, change: removeTerm(t), send: () => deleteTerm(t.id) });
