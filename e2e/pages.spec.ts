@@ -211,7 +211,7 @@ test.describe("pages", () => {
     await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveText(["Ala", "Ola"]);
 
     await page.getByRole("textbox", { name: "Nazwa bazy danych" }).hover();
-    await handle.dragTo(inSidebar(page, "Kontakty"));
+    await handle.dragTo(inSidebar(page, "Kontakty"), { steps: 15 });
     await expect(page.getByText("Przeniesiono bazę na stronę „Kontakty”")).toBeVisible();
     await openPage(page, source, "Kontakty");
     await expect(region).toHaveCount(1);
@@ -241,7 +241,8 @@ test.describe("pages", () => {
     await expect(dialog.getByRole("heading", { name: /^W bazie „.+” brakuje \d kolumn/ })).toBeVisible();
     await expect(dialog.getByText("Repozytorium")).toBeVisible();
     await dialog.getByRole("button", { name: "Dodaj i przenieś" }).click();
-    await expect(page.getByText(/^Przeniesiono 2 wiersze do bazy/)).toBeVisible();
+    // Selecting a parent selects its subrow too
+    await expect(page.getByText(/^Przeniesiono 3 wiersze do bazy/)).toBeVisible();
     await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveText(["Figma MCP", "Task Master"]);
     await page.reload();
     await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveText(["Figma MCP", "Task Master"]);
@@ -545,7 +546,9 @@ test.describe("pages", () => {
     // Into another row, then back
     await dragRow("Figma MCP", "Superpowers", 0.5);
     await expect(page.getByRole("button", { name: "Zwiń: Superpowers, 1 podwiersz" })).toBeVisible();
-    await useRowMenu(page, "Figma MCP", "Zmień w zwykły wiersz");
+    await save(page, () => useRowMenu(page, "Figma MCP", "Zmień w zwykły wiersz"));
+    await order("Task Master", "Superpowers", "Figma MCP", "Context7");
+    await dragRow("Figma MCP", "Context7", 0.9);
     await order("Task Master", "Superpowers", "Context7", "Figma MCP");
     await page.reload();
     await waitForPage(page, "Pluginy");

@@ -35,6 +35,8 @@ export function useDrag() {
 
   function start(e: Pick<PointerEvent, "button" | "clientX" | "clientY">, { cursor, threshold, scroll, vertical, onMove, onEnd }: Drag) {
     if (e.button !== 0) return;
+    // A new press is a click of its own, however soon after the drop
+    droppedAt.current = 0;
     const { clientX: x0, clientY: y0 } = e;
     let x = x0;
     let y = y0;
