@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
 import { idSchema } from "@/features/calendar/schemas";
+import { splitNames } from "@/features/desktop-ai/attachments";
 import { readAllPages } from "@/features/learn/load-learn";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Database } from "@/types/database";
@@ -105,7 +106,7 @@ export function toMessage(row: MessageRow, now = Date.now()): Message {
 const MAX_PREVIEW_CHARS = 160;
 
 function previewOf({ role, text }: Pick<MessageRow, "role" | "text">): string {
-  const plain = (role === "user" ? text : plainAnswer(text)).replace(/\s+/g, " ").trim();
+  const plain = (role === "user" ? splitNames(text).text : plainAnswer(text)).replace(/\s+/g, " ").trim();
   return `${role === "user" ? "Ty: " : ""}${[...plain].slice(0, MAX_PREVIEW_CHARS).join("")}`;
 }
 

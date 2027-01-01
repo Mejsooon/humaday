@@ -13,6 +13,13 @@ const ID = "0b8f7c1e-3a52-4c0e-9d53-6f1f0f0a7b21";
 const QUESTION = { ai: "claude" as const, messageId: ID, text: "Co mam dziś?", history: [] };
 
 describe("readQuestion", () => {
+  it("takes files, but never a path", () => {
+    const files = [{ name: "a.txt", type: "text/plain" as const, data: "Hej" }];
+    expect(readQuestion({ ...QUESTION, files })).toEqual({ ...QUESTION, files });
+    expect(readQuestion({ ...QUESTION, files: [] })).toEqual(QUESTION);
+    expect(() => readQuestion({ ...QUESTION, files: ["C:/a.txt"] })).toThrow(/^Not a/);
+  });
+
   it("keeps only what it knows", () => {
     expect(readQuestion({ ...QUESTION, path: "C:/evil.exe", history: [{ role: "user", text: "a", tool: "b" }] })).toEqual({ ...QUESTION, history: [{ role: "user", text: "a" }] });
   });

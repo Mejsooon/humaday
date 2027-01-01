@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { IncomingHttpHeaders } from "node:http";
 import path from "node:path";
 
@@ -10,7 +10,7 @@ import { closeWindow, exit, launch, test as base, visible } from "./program";
 const ID = "0b8f7c1e-3a52-4c0e-9d53-6f1f0f0a7b21";
 
 type AiWindow = Window & { rhytmDesktop: { ai: AiBridge }; events: AiEvent[]; end: AiEnd };
-type Started = { pid: number; helper?: number; args: string[]; question?: string };
+type Started = { pid: number; helper?: number; args: string[]; question?: string; files?: unknown[] };
 type Claude = { state(value: string): void; runs(): Started[] };
 type Server = { calls: { method: string; headers: IncomingHttpHeaders }[]; answer: "tools" | "redirect" | "refuse" };
 
@@ -191,16 +191,40 @@ test.describe("on Windows", () => {
     expect(running(claude)).toHaveLength(2);
   });
 
+  test("gives Claude the files of the question and writes them nowhere", async ({ page, claude, userData }) => {
+    await ready(page);
+    expect(await page.evaluate(() => (window as unknown as AiWindow).rhytmDesktop.ai.files)).toBe(true);
+    const files = [{ name: "notatki.txt", type: "text/plain" as const, data: "kolokwium w środę" }, { name: "a.pdf", type: "application/pdf" as const, data: Buffer.from("%PDF-1.4 secret").toString("base64") }];
+    expect(await page.evaluate(([messageId, files]) => (window as unknown as AiWindow).rhytmDesktop.ai.ask({ ai: "claude", messageId, text: "Co to?", history: [], files }), [ID, files] as const)).toEqual({ ok: true, text: "OK" });
+    const [run] = claude.runs();
+    expect(run.files).toEqual([
+      { type: "document", title: "notatki.txt", source: { type: "text", media_type: "text/plain", data: "kolokwium w środę" } },
+      { type: "document", title: "a.pdf", source: { type: "base64", media_type: "application/pdf", data: files[1].data } },
+    ]);
+    expect(run.args.join(" ")).not.toContain("kolokwium");
+    // `runs` is what the pretended Claude writes down for this test
+    for (const entry of readdirSync(userData, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || entry.name === "runs") continue;
+      let content = "";
+      try {
+        content = readFileSync(path.join(entry.parentPath, entry.name), "utf8");
+      } catch {
+        // Chromium keeps some of its files locked
+      }
+      expect(content, entry.name).not.toContain("kolokwium");
+    }
+  });
+
   test("refuses bad values from the page", async ({ page, claude }) => {
     await ready(page);
     const good = { ai: "claude", messageId: ID, text: "Jaki plan?", history: [] };
     const refused = await page.evaluate(async (good) => {
       const { ai } = (window as unknown as AiWindow).rhytmDesktop as unknown as { ai: Record<string, (value?: unknown) => Promise<unknown>> };
-      const questions = [undefined, { ...good, ai: "C:/evil.exe" }, { ...good, messageId: "1" }, { ...good, text: "a".repeat(8001) }, { ...good, history: [{ role: "system", text: "a" }] }];
+      const questions = [undefined, { ...good, ai: "C:/evil.exe" }, { ...good, messageId: "1" }, { ...good, text: "a".repeat(8001) }, { ...good, history: [{ role: "system", text: "a" }] }, { ...good, files: ["C:/Windows/win.ini"] }, { ...good, files: [{ name: "a.pdf", type: "application/pdf", data: "AAAA" }] }];
       const calls = [...questions.map((question) => ai.ask(question)), ai.check("cmd.exe"), ai.signIn({ ai: "claude" })];
       return (await Promise.allSettled(calls)).map(({ status }) => status);
     }, good);
-    expect(refused).toEqual(Array(7).fill("rejected"));
+    expect(refused).toEqual(Array(9).fill("rejected"));
     expect(claude.runs()).toEqual([]);
   });
 });

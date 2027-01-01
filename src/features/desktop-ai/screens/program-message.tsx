@@ -81,7 +81,7 @@ function troubleTexts(trouble: AiTrouble | null, { name, program }: AiInfo): { t
   }
 }
 
-function TroubleBox({ message, ai, bridge, canAsk, onRetry }: { message: ChatMessage; ai: AiInfo; bridge: AiBridge; canAsk: boolean; onRetry: () => void }) {
+function TroubleBox({ message, ai, bridge, canAsk, filesGone, onRetry }: { message: ChatMessage; ai: AiInfo; bridge: AiBridge; canAsk: boolean; filesGone: boolean; onRetry: () => void }) {
   const [trouble, setTrouble] = useState<AiTrouble | null>(message.trouble ?? null);
   const [signingIn, setSigningIn] = useState(false);
   // The question belongs to this conversation: after leaving it the sign-in must not repeat another one
@@ -110,7 +110,7 @@ function TroubleBox({ message, ai, bridge, canAsk, onRetry }: { message: ChatMes
   return (
     <div role="alert" className="mt-1 rounded-[10px] border border-[#f0cfc9] bg-[#fef8f6] px-4 py-3.5">
       <b className="block text-[14.5px] leading-[21px] font-medium">{title}</b>
-      <p className="mt-0.5 mb-3 text-[13.5px] leading-5 text-[#52525b]">{text}</p>
+      <p className="mt-0.5 mb-3 text-[13.5px] leading-5 text-[#52525b]">{filesGone ? "Plików już tu nie ma. Dodaj je ponownie w nowym pytaniu." : text}</p>
       <div className="flex flex-wrap gap-2">
         {trouble === "signed-out" && (
           <Button type="button" size="sm" disabled={!canAsk} onClick={() => void signIn()}>
@@ -122,7 +122,7 @@ function TroubleBox({ message, ai, bridge, canAsk, onRetry }: { message: ChatMes
             <Link href={CONNECT_HREF}>{`Połącz ${ai.name}`}</Link>
           </Button>
         )}
-        {trouble !== "signed-out" && (
+        {trouble !== "signed-out" && !filesGone && (
           <Button type="button" size="sm" variant="outline" className="bg-white" disabled={!canAsk} onClick={onRetry}>
             Spróbuj ponownie
           </Button>
@@ -132,7 +132,7 @@ function TroubleBox({ message, ai, bridge, canAsk, onRetry }: { message: ChatMes
   );
 }
 
-export function ProgramMessage({ message, changes, ai, bridge, chat, clock, isLast, canAsk, onRetry, children }: { message: ChatMessage; changes: ChangeView[]; ai: AiInfo; bridge: AiBridge; chat: AssistantChat; clock: ChatClock; isLast: boolean; canAsk: boolean; onRetry: () => void; children?: ReactNode }) {
+export function ProgramMessage({ message, changes, ai, bridge, chat, clock, isLast, canAsk, filesGone, onRetry, children }: { message: ChatMessage; changes: ChangeView[]; ai: AiInfo; bridge: AiBridge; chat: AssistantChat; clock: ChatClock; isLast: boolean; canAsk: boolean; filesGone: boolean; onRetry: () => void; children?: ReactNode }) {
   const { text, status } = message;
   const isWriting = status === "pending";
   const step = currentText(message.steps);
@@ -156,7 +156,7 @@ export function ProgramMessage({ message, changes, ai, bridge, chat, clock, isLa
           Nie udało się zapisać tej odpowiedzi. Zniknie po zamknięciu rozmowy, więc skopiuj, co chcesz zachować.
         </p>
       )}
-      {status === "error" && isLast && <TroubleBox message={message} ai={ai} bridge={bridge} canAsk={canAsk} onRetry={onRetry} />}
+      {status === "error" && isLast && <TroubleBox message={message} ai={ai} bridge={bridge} canAsk={canAsk} filesGone={filesGone} onRetry={onRetry} />}
       {!isWriting && <ReadData message={message} />}
     </div>
   );
