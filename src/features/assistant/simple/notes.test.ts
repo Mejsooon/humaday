@@ -118,6 +118,8 @@ it("after a page from the web nothing is forgotten and no return is cancelled, a
 
 it("what an agreement was made from goes with it, and without it the model does not get the agreement", async () => {
   const LINE = "Ustalenie w tej rozmowie";
+  // With Sport the sleep would come with a comparison made from both
+  db.tables.assistant_settings[0].read_modules = ["calendar", "habits"];
   await ask("Jak śpię?", [["read", { module: "sleep" }]]);
   // The sleep is known here only from the answer before
   await ask("Dobrze", [["set_return", { text: "śpisz 5:40, celem jest 7:00", date: FRI }]]);

@@ -160,6 +160,12 @@ describe("travel for the agent", () => {
     await thereAndBack("delete_trip_points", { ids: [id], payments: "remove" }, () => expect(paid()).toEqual([]));
   });
 
+  it("refuses amounts in another currency, also of one point", async () => {
+    const trip = refOf(TRIP);
+    await expect(plan(db, "add_trip_expense", { trip, name: "Lunch", amount: 12, currency: "EUR" })).rejects.toThrow("Konto jest w PLN");
+    await expect(plan(db, "add_trip_points", { trip, points: [{ title: "Muzeum", date: "2027-02-13", cost: 12, currency: "EUR" }] })).rejects.toThrow("Konto jest w PLN");
+  });
+
   it("deletes a booking with or without the payments, and a trip always with them", async () => {
     const isGone = (id: string) => find("money_transactions", (m) => m.id === id)!.deleted_at !== null;
     for (const [payments, gone] of [["keep", false], ["remove", true]] as const) {

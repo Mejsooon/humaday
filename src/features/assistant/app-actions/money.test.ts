@@ -67,6 +67,19 @@ describe("money for the agent", () => {
     await roundTrip("delete_category", { id: refOf(FUN), to: "Inne" }, () => expect(db.all("money_transactions").filter((t) => t.category_id === OTHER)).toHaveLength(2));
   });
 
+  it("refuses an amount in another currency than that of the account, and takes its own by code or symbol", async () => {
+    const lunch = { amount: 12, name: "Lunch", category: "Jedzenie" };
+    const sub = { name: "Spotify", price: 12, next: "2026-12-01" };
+    for (const currency of ["USD", "usd", "$", "CHF"]) await expect(plan(db, "save_transaction", { ...lunch, currency })).rejects.toThrow(/Konto jest w PLN.*kursie/);
+    await expect(plan(db, "save_subscription", { ...sub, currency: "USD" })).rejects.toThrow("Konto jest w PLN");
+    for (const currency of ["PLN", "zł", null]) expect((await plan(db, "save_transaction", { ...lunch, currency })).card.rows[0][2]).toContain("12 zł");
+
+    db.tables.profiles[0].currency = "USD";
+    expect((await plan(db, "save_transaction", { ...lunch, currency: "USD" })).card.rows[0][2]).toContain("12 $");
+    await expect(plan(db, "save_transaction", { ...lunch, currency: "PLN" })).rejects.toThrow("Konto jest w USD ($)");
+    expect(await money.always!(envOf(db))).toEqual([expect.stringContaining("Waluta konta: USD ($).")]);
+  });
+
   it("without a fitting category it tells to ask, and does not guess", async () => {
     await expect(plan(db, "save_transaction", { amount: 120, name: "Karma" })).rejects.toThrow(/Nie zgaduj.*save_category.*„Jedzenie”/);
     await expect(plan(db, "save_transaction", { amount: 120, name: "Karma", category: "Zwierzęta" })).rejects.toThrow(/„Zwierzęta”.*Nie zgaduj/);

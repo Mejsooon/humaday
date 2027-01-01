@@ -267,6 +267,34 @@ it("changes of apps do not use up the limit of the assistant", async () => {
   expect(await isOverLimit(db.client as never, USER)).toBe(false);
 });
 
+describe("sleep after training", () => {
+  const readSleep = async (sources: Connection["sources"]) => {
+    const noted: string[][] = [];
+    const tools = new Map<string, (input: unknown) => Promise<{ content: { text: string }[] }>>();
+    const rules = { take: async () => ({ ok: true, day: "2026-11-17" }), note: async (read: string[]) => Boolean(noted.push([...read])) };
+    addTools({ registerTool: (tool: string, _: unknown, run: never) => void tools.set(tool, run) } as never, { id: LINK, supabase: readOnly(), changer: db.client, userId: USER, sources, changeModules: [], weightKg: null } as never, rules as never);
+    return { text: (await tools.get("read")!({ module: "sleep" })).content[0].text, noted: noted.flat() };
+  };
+
+  it("needs both consents, and then sport counts as read", async () => {
+    const both = await readSleep(["sleep", "sport"]);
+    expect(both.text).toContain("Sen po biegu");
+    expect(both.noted).toEqual(expect.arrayContaining(["sleep", "sport"]));
+
+    const alone = await readSleep(["sleep"]);
+    expect(alone.text).not.toContain("biegu");
+    expect(alone.noted).not.toContain("sport");
+    expect((await call("read", { module: "sport" }, { sources: ["sport"] })).text).not.toContain("Sen po");
+  });
+});
+
+it("the instruction asks for the language of the person, and over the one of old programs only there", () => {
+  const replaced = "zastępuje „Pisz po polsku”";
+  expect(instructionsFor({ changeModules: [] })).toContain("Odpowiadaj w języku, w którym pisze ta osoba");
+  expect(instructionsFor({ changeModules: [] })).not.toContain(replaced);
+  expect(instructionsFor({ changeModules: [] }, true)).toContain(replaced);
+});
+
 it("the instruction names only what may be changed", () => {
   expect(instructionsFor({ changeModules: [] })).toContain("tylko czytać");
   const text = instructionsFor({ changeModules: ["money"] });

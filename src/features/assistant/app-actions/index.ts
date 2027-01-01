@@ -2,7 +2,7 @@
 import type { ChangeCard } from "../changes/cards";
 import { Refusal } from "../changes/planned-change";
 import type { ChangeModule, SourceKey } from "../sources";
-import type { AnyAction, AppModule, AppOp, Env, Part } from "./core";
+import { checkCurrency, type AnyAction, type AppModule, type AppOp, type Env, type Part } from "./core";
 import { calendar } from "./calendar";
 import { food } from "./food";
 import { habits } from "./habits";
@@ -37,6 +37,7 @@ export async function planAction(name: string, input: unknown, changeModules: re
   const parsed = action.schema.safeParse(input);
   if (!parsed.success) throw new Refusal(`${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}. Postać: ${action.signature}`);
   if (NIGHTS.includes(name) && !env.mayUse?.("sleep")) throw new Refusal("Sen jest niedostępny: ta osoba go wyłączyła albo nie zgodziła się na dane o zdrowiu.");
+  await checkCurrency(input, env);
   const plan = await action.plan(parsed.data, env);
   return {
     op: { kind: "app", name: plan.name, module: own, action: name, input: plan.input },
