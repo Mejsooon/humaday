@@ -6,8 +6,10 @@ const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
 
+import { PROGRAM_CLIENT_ID } from "@/features/desktop-ai/consent";
 import { disconnectApp } from "./disconnect-action";
 import { loadConnections } from "./load-connections";
+import { forgetOldApproval } from "./reconnect-action";
 
 const USER = "u1";
 const CLAUDE = "11111111-1111-4111-8111-111111111111";
@@ -31,8 +33,28 @@ beforeEach(() => {
 
 it("shows only open connections and the modules they reach now", async () => {
   // Money was turned off on the account after connecting
-  const { apps } = await loadConnections(account([connection(), connection({ id: "old", ended_at: "2026-11-13" }), connection({ id: "text", consent_version: 2 }), connection({ id: "other", user_id: "u2" })]), USER, CLOCK, NOW);
-  expect(apps).toEqual([{ id: CLAUDE, name: "Claude", read: ["Kalendarz i Dziś", "Sport", "Nawyki i sen", "Odżywianie"], change: ["Kalendarz i Dziś", "Nawyki i sen"], closed: [], needsConsent: false, since: "12.11.2026" }]);
+  const { apps } = await loadConnections(account([connection(), connection({ id: "old", ended_at: "2026-11-13" }), connection({ id: "other", user_id: "u2" })]), USER, CLOCK, NOW);
+  expect(apps).toEqual([{ id: CLAUDE, outdated: false, name: "Claude", read: ["Kalendarz i Dziś", "Sport", "Nawyki i sen", "Odżywianie"], change: ["Kalendarz i Dziś", "Nawyki i sen"], closed: [], needsConsent: false, since: "12.11.2026" }]);
+});
+
+it("one given to an older text stays on the list as not working, by the version of its own consent", async () => {
+  const program = { id: "program", client_id: PROGRAM_CLIENT_ID, client_name: "Program" };
+  const { apps } = await loadConnections(account([connection({ consent_version: 2 }), connection({ ...program, consent_version: 2 }), connection({ ...program, consent_version: 1 })]), USER, CLOCK, NOW);
+  expect(apps.map(({ name, outdated }) => [name, outdated])).toEqual([["Claude", true], ["Program", false], ["Program", true]]);
+});
+
+it("connecting again forgets only an approval that no longer works", async () => {
+  account([connection()]);
+  await forgetOldApproval(CLAUDE);
+  account([connection({ consent_version: 2, user_id: "u2" })]);
+  await forgetOldApproval(CLAUDE);
+  expect(revokeGrant).not.toHaveBeenCalled();
+  const rows = [connection({ consent_version: 2 })];
+  account(rows);
+  await forgetOldApproval(CLAUDE);
+  expect(revokeGrant.mock.calls).toEqual([[{ clientId: "c1" }]]);
+  // It stays on the list until the new consent
+  expect(rows[0].ended_at).toBeNull();
 });
 
 it("without the consent to health data tells what is closed", async () => {

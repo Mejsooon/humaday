@@ -3,10 +3,12 @@
 // The connections tab: the apps connected through MCP, how to connect one, the limit and what they changed
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Copy, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/controls";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ChangeView } from "@/features/assistant/changes/change-store";
@@ -14,6 +16,7 @@ import type { ChatClock } from "@/features/assistant/conversation-groups";
 import { APPS, type AppName } from "@/features/mcp/connect-path";
 import { disconnectApp } from "@/features/mcp/disconnect-action";
 import type { ConnectedApp, Connections } from "@/features/mcp/load-connections";
+import { forgetOldApproval } from "@/features/mcp/reconnect-action";
 import { isUnlimited, MONTHLY_CHANGES, planLabel } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
 import { APP_NAME } from "@/lib/brand";
@@ -22,6 +25,7 @@ import { BTN_S, Foot, Row, RowIcon, Section, Seg, Used } from "./section";
 
 const LINE = "border-t border-black/[.07]";
 const DETAIL = "text-[12.5px] leading-[18px] text-muted-foreground [&_b]:font-medium [&_b]:text-[#3f3f46]";
+const WARN = "text-[12.5px] leading-[18px] text-[#b45309]";
 const FAILED = "Nie udało się rozłączyć. Spróbuj ponownie.";
 
 // from: where it works; keeper: who keeps what it has read
@@ -31,15 +35,17 @@ const LOOK: Record<ConnectedApp["name"], { short: string; color: string; backgro
   Program: { short: "PR", color: "#3f3f46", background: "#f4f4f5", from: `rozmowa z AI w programie ${APP_NAME}`, keeper: "w firmie, której AI odpowiadało" },
 };
 
-// The buttons have the names from the help pages of Claude and ChatGPT
-const HOW: Record<AppName, { steps: string[]; hint: string; href: string }> = {
+// The buttons have the names from the help pages of Claude and ChatGPT. again: what to do there after losing access
+const HOW: Record<AppName, { steps: string[]; again: string; hint: string; href: string }> = {
   Claude: {
     steps: ["Otwórz konektory w Claude i wybierz „Add”, a potem „Add custom connector”.", "Wklej adres i zatwierdź. Logowanie Claude wykryje sam.", `Kliknij „Connect”. Na stronie ${APP_NAME} wybierz, co Claude czyta i zmienia.`],
+    again: `kliknij „Reconnect” przy ${APP_NAME}`,
     hint: "Darmowy Claude pozwala na jeden własny konektor",
     href: "https://claude.ai/customize/connectors",
   },
   ChatGPT: {
     steps: ["Otwórz wtyczki w ChatGPT, kliknij plus i wybierz „Add custom MCP server”.", `Wpisz nazwę ${APP_NAME}, wklej adres i potwierdź ostrzeżenie.`, `Połącz konto. Na stronie ${APP_NAME} wybierz, co ChatGPT czyta i zmienia.`],
+    again: `wybierz ${APP_NAME} i połącz konto`,
     hint: "Nie każdy plan ChatGPT pozwala dodać własny serwer",
     href: "https://chatgpt.com/plugins",
   },
@@ -51,7 +57,15 @@ function Connected({ apps, canConnect }: { apps: ConnectedApp[]; canConnect: boo
   const [isOpen, setIsOpen] = React.useState(false);
   const [error, setError] = React.useState("");
   const [pending, startTransition] = React.useTransition();
+  const router = useRouter();
   const shown = apps.filter(({ id }) => !gone.includes(id));
+  const waiting = shown.filter(({ outdated }) => outdated).length;
+
+  // The link opens the app in a new tab. The list is read again when the person comes back.
+  function reconnect(id: string) {
+    void forgetOldApproval(id).catch(() => {});
+    window.addEventListener("focus", () => router.refresh(), { once: true });
+  }
 
   function disconnect({ id, name }: ConnectedApp) {
     setError("");
@@ -70,7 +84,7 @@ function Connected({ apps, canConnect }: { apps: ConnectedApp[]; canConnect: boo
       nr="02"
       title="Połączone aplikacje"
       description="Czytają i zmieniają tylko to, na co pozwolisz przy łączeniu. Dane trafiają do firmy, która prowadzi aplikację, i obowiązują tam jej zasady."
-      meta={shown.length === 0 ? "brak połączeń" : plPlural(shown.length, "połączona", "połączone", "połączonych")}
+      meta={waiting > 0 ? <Badge className="h-6 gap-1.5 rounded-[6px] bg-[#fdf4d7] px-[9px] text-[#7a5a06] before:size-1.5 before:rounded-[2px] before:bg-current">{plPlural(waiting, "czeka", "czekają", "czeka")} na ponowne połączenie</Badge> : shown.length === 0 ? "brak połączeń" : plPlural(shown.length, "połączona", "połączone", "połączonych")}
     >
       {shown.length === 0 && <Row title="Nic nie jest połączone" description={canConnect && "Adres i kroki są niżej. Potem zapytasz Claude o wszystko, na co pozwolisz."} />}
       {shown.map((app) => {
@@ -80,17 +94,36 @@ function Connected({ apps, canConnect }: { apps: ConnectedApp[]; canConnect: boo
             <RowIcon color={color} background={background}>{short}</RowIcon>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="text-sm leading-5 font-medium">{app.name}</div>
-              <div className={DETAIL}>
-                <b>Odczyt:</b> {app.read.join(", ") || "nic"}
-              </div>
-              <div className={DETAIL}>
-                <b>Modyfikacja:</b> {app.change.join(", ") || "nic"}
-              </div>
-              {app.closed.length > 0 && <div className="text-[12.5px] leading-[18px] text-[#b45309]">Bez dostępu do danych o zdrowiu: {app.closed.join(", ")}. {app.needsConsent ? `Włącz zgodę w zakładce Konto, a potem rozłącz ${app.name} i połącz jeszcze raz.` : `Rozłącz ${app.name} i połącz jeszcze raz, żeby je udostępnić.`}</div>}
+              {app.outdated ? (
+                <>
+                  <div className={WARN}>Nie ma teraz dostępu do Twoich danych.</div>
+                  <div className={DETAIL}>
+                    Zmieniliśmy treść zgody. Przeczytaj nową i połącz {app.name === "Program" ? `AI jeszcze raz w programie ${APP_NAME}.` : `${app.name} jeszcze raz: po otwarciu ${app.name} ${HOW[app.name].again}.`}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className={DETAIL}>
+                    <b>Odczyt:</b> {app.read.join(", ") || "nic"}
+                  </div>
+                  <div className={DETAIL}>
+                    <b>Modyfikacja:</b> {app.change.join(", ") || "nic"}
+                  </div>
+                </>
+              )}
+              {!app.outdated && app.closed.length > 0 && <div className={WARN}>Bez dostępu do danych o zdrowiu: {app.closed.join(", ")}. {app.needsConsent ? `Włącz zgodę w zakładce Konto, a potem rozłącz ${app.name} i połącz jeszcze raz.` : `Rozłącz ${app.name} i połącz jeszcze raz, żeby je udostępnić.`}</div>}
               <div className={DETAIL}>
                 {from} · połączono {app.since}
               </div>
             </div>
+            {app.outdated && app.name !== "Program" && canConnect && (
+              <Button asChild className="-mr-2.5 px-4 has-[>svg]:px-4">
+                <a href={HOW[app.name].href} target="_blank" rel="noreferrer" aria-label={`Połącz ponownie ${app.name}`} onClick={() => reconnect(app.id)}>
+                  Połącz ponownie
+                  <ExternalLink aria-hidden="true" className="size-3.5" />
+                </a>
+              </Button>
+            )}
             <Button
               variant="outline"
               className={BTN_S}
@@ -112,7 +145,7 @@ function Connected({ apps, canConnect }: { apps: ConnectedApp[]; canConnect: boo
           open={isOpen}
           onOpenChange={setIsOpen}
           title={`Rozłączyć ${asked.name}?`}
-          description={`${asked.name} od razu straci dostęp do ${APP_NAME}. To, co już przeczytał, zostaje ${LOOK[asked.name].keeper}. Zrobione zmiany zostają i nadal możesz je cofnąć.`}
+          description={`${asked.name} ${asked.outdated ? "nie ma już dostępu do Twoich danych. Po rozłączeniu zniknie też z tej listy." : `od razu straci dostęp do ${APP_NAME}.`} To, co już przeczytał, zostaje ${LOOK[asked.name].keeper}. Zrobione zmiany zostają i nadal możesz je cofnąć.`}
           confirmLabel="Rozłącz"
           hasTrash={false}
           pending={pending}
