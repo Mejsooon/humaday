@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Komponent — przenoszenie bazy i wierszy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+.mvd,.mvd *{box-sizing:border-box}
+.mvd{font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:20px;color:#18181b}
+.mvd-x{position:fixed;inset:0;z-index:60;background:rgba(9,9,11,.4)}
+.mvd-d{position:fixed;left:50%;top:50%;z-index:61;display:flex;flex-direction:column;width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 48px);background:#fff;border:1px solid #e4e4e7;border-radius:16px;box-shadow:0 24px 60px rgba(9,9,11,.25);transform:translate(-50%,-50%)}
+.mvd-h{padding:20px 20px 4px}.mvd-h h2{margin:0 0 2px;font-family:'Public Sans','Inter',sans-serif;font-size:18px;line-height:24px;font-weight:500;letter-spacing:-.01em}.mvd-h p{margin:0;color:#52525b}
+.mvd-b{display:flex;flex-direction:column;gap:12px;padding:14px 20px;overflow:auto}
+.mvd-s{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid #e4e4e7;border-radius:8px;color:#6b6b73}.mvd-s:focus-within{border-color:#a1a1aa;box-shadow:0 0 0 3px rgba(24,24,27,.06)}.mvd-s input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;color:#18181b}
+.mvd-l{display:flex;flex-direction:column;gap:2px;max-height:264px;margin:0 -8px;overflow:auto}
+.mvd-l button{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 8px;border:0;border-radius:6px;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}.mvd-l button:hover{background:rgba(0,0,0,.04)}.mvd-l button[aria-checked="true"]{background:#ecf5ee}
+.mvd-l span{flex:1;min-width:0}.mvd-l small{display:block;font-size:12px;line-height:16px;color:#6b6b73}.mvd-l em{font-style:normal;color:#3f7350}
+.mvd-n{margin:0;color:#6b6b73;padding:8px}
+.mvd-c{margin:0;padding:0;list-style:none;border:1px solid #e4e4e7;border-radius:10px}.mvd-c li{display:flex;justify-content:space-between;gap:12px;padding:10px 12px}.mvd-c li+li{border-top:1px solid #f0f0f2}.mvd-c small{color:#6b6b73;font-size:13px}
+.mvd-r{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #e4e4e7;border-radius:10px;cursor:pointer}.mvd-r[aria-checked="true"]{border-color:#3f7350;background:#f6faf7}.mvd-r i{flex:none;width:16px;height:16px;margin-top:2px;border:1px solid #a1a1aa;border-radius:50%;background:#fff}.mvd-r[aria-checked="true"] i{border:5px solid #3f7350}.mvd-r b{display:block;font-weight:500}.mvd-r small{display:block;font-size:13px;line-height:18px;color:#52525b}
+.mvd-g{display:flex;flex-direction:column;gap:8px}
+.mvd-f{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid #f0f0f2}
+.mvd-f button{height:36px;padding:0 14px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;font:inherit;font-weight:500;cursor:pointer}.mvd-f .p{border-color:#3b3e44;background:#4d5056;color:#fff}.mvd-f .p:disabled{opacity:.45;cursor:not-allowed}
+.mvd button:focus-visible{outline:2px solid #3f7350;outline-offset:2px}
+</style>
+</helmet>
+<div class="mvd"><div class="mvd-x" onClick="{{no}}"></div>
+  <div class="mvd-d" role="dialog" aria-modal="true" aria-labelledby="mvd-t" onKeyDown="{{key}}">
+    <div class="mvd-h"><h2 id="mvd-t">{{t}}</h2><p>{{p}}</p></div>
+    <sc-if value="{{pick}}" hint-placeholder-val="{{true}}"><div class="mvd-b"><label class="mvd-s"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input aria-label="{{ph}}" placeholder="{{ph}}" value="{{q}}" onInput="{{onQ}}"></label><div class="mvd-l" role="radiogroup" aria-label="{{ph}}"><sc-for list="{{l}}" as="o" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{o.on}}" onClick="{{o.go}}"><span>{{o.t}}<small>{{o.d}}</small></span><sc-if value="{{o.sel}}" hint-placeholder-val="{{false}}"><em><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></em></sc-if></button></sc-for><sc-if value="{{none}}" hint-placeholder-val="{{false}}"><p class="mvd-n">Nic nie pasuje</p></sc-if></div></div></sc-if>
+    <sc-if value="{{cols}}" hint-placeholder-val="{{false}}"><div class="mvd-b"><ul class="mvd-c"><sc-for list="{{miss}}" as="m" hint-placeholder-count="2"><li><span>{{m.t}}</span><small>{{m.d}}</small></li></sc-for></ul><div class="mvd-g" role="radiogroup" aria-label="Co zrobić z tymi danymi"><div class="mvd-r" role="radio" tabindex="0" aria-checked="{{addA}}" onClick="{{addGo}}"><i></i><span><b>Dodaj brakujące kolumny</b><small>Wszystkie dane przejdą razem z wierszami.</small></span></div><div class="mvd-r" role="radio" tabindex="0" aria-checked="{{cutA}}" onClick="{{cutGo}}"><i></i><span><b>Przenieś bez tych danych</b><small>Znikną na stałe z przenoszonych wierszy.</small></span></div></div></div></sc-if>
+    <div class="mvd-f"><button type="button" onClick="{{no}}">Anuluj</button><button type="button" class="p" disabled="{{off}}" onClick="{{yes}}">{{ok}}</button></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"select","options":["db","rows","cols"],"default":"db"},"onClose":{"editor":null},"$preview":{"width":900,"height":700}}'>
+const PG = [['Strony internetowe', 'Strona główna'], ['Plan wyjazdu', 'Strona główna'], ['Miejsca w okolicy', 'Strona główna'], ['Noclegi', 'w: Plan wyjazdu']];
+const DB = [['Kupione', 'Ta strona · 8 wierszy'], ['Lista życzeń', 'Ta strona · 3 wiersze'], ['Filmy i seriale', 'Strona: Strony internetowe · 14 wierszy']];
+class Component extends DCLogic {
+  renderVals() {
+    const P = this.props || {}, S = this.state || {}, k = P.kind || 'db', cols = S.cols || k === 'cols', q = (S.q || '').toLowerCase(), all = k === 'db' ? PG : DB, sel = S.sel === undefined ? all[k === 'db' ? 1 : 0][0] : S.sel, no = () => P.onClose && P.onClose();
+    const l = all.filter((o) => o[0].toLowerCase().includes(q)), cut = !!S.cut;
+    return { no, key: (e) => e.key === 'Escape' && no(), pick: !cols, cols, q: S.q || '', onQ: (e) => this.setState({ q: e.target.value }), ph: k === 'db' ? 'Szukaj strony' : 'Szukaj bazy', none: !l.length,
+      t: cols ? 'W bazie „' + (sel || 'Kupione') + '” brakuje 2 kolumn' : k === 'db' ? 'Przenieś bazę „Lista zakupów”' : 'Przenieś 3 wiersze', p: cols ? 'Te dane nie mają tam swojego miejsca:' : k === 'db' ? 'Przejdzie z wierszami, widokami i zdjęciami na koniec wybranej strony.' : 'Przejdą z treścią, zdjęciami i podwierszami.',
+      l: l.map((o) => ({ t: o[0], d: o[1], on: sel === o[0] ? 'true' : 'false', sel: sel === o[0], go: () => this.setState({ sel: o[0] }) })),
+      miss: [{ t: 'Sklep', d: 'Wybór · 3 wiersze' }, { t: 'Gwarancja do', d: 'Data · 1 wiersz' }], addA: cut ? 'false' : 'true', cutA: cut ? 'true' : 'false', addGo: () => this.setState({ cut: false }), cutGo: () => this.setState({ cut: true }),
+      off: !cols && !l.some((o) => o[0] === sel), ok: cols ? (cut ? 'Przenieś bez nich' : 'Dodaj i przenieś') : 'Przenieś', yes: () => k === 'rows' && !cols ? this.setState({ cols: true, sel }) : no() };
+  }
+}
+</script>
+</body>
+</html>

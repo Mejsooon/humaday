@@ -105,4 +105,6 @@ it("insight bars: numbers from the design and a visible difference with short sl
   expect(insightBars(480, 472, 438)).toEqual({ with: 93, without: 65 });
   expect(insightBars(480, 340, 310)).toEqual({ with: 30, without: 15 });
   expect(insightBars(480, 540, 500)).toEqual({ with: 100, without: 67 });
+  // After training the sleep can be shorter too
+  expect(insightBars(480, 340, 400)).toEqual({ with: 18, without: 53 });
 });

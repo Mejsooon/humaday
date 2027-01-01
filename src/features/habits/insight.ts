@@ -58,8 +58,8 @@ export function sleepInsight(habits: Habit[], checks: Checks, logs: SleepLog[], 
 // Widths in percent: the scale is the last 2 hours before the goal, and with shorter sleep it starts half an hour
 // before the shorter result, so that the difference is always visible
 export function insightBars(goalMin: number, withMin: number, withoutMin: number): { with: number; without: number } {
-  const end = Math.max(goalMin, withMin);
-  const start = Math.min(end - 120, withoutMin - 30);
+  const end = Math.max(goalMin, withMin, withoutMin);
+  const start = Math.min(end - 120, Math.min(withMin, withoutMin) - 30);
   const percent = (min: number) => Math.round(((min - start) / (end - start)) * 100);
   return { with: percent(withMin), without: percent(withoutMin) };
 }

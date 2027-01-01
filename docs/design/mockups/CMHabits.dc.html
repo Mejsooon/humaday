@@ -1075,6 +1075,8 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           <div class="hp-b"><div class="wn-r"><span>Z „Bez telefonu”</span><span class="wn-tr"><i style="width: 93%"></i></span><b class="num">7:52 h</b></div><div class="wn-r"><span>Bez tego nawyku</span><span class="wn-tr"><i class="lo" style="width: 65%"></i></span><b class="num">7:18 h</b></div><p>W noce z odhaczonym „Bez telefonu po 23:00” śpisz średnio o 34 min dłużej. Dziś jeszcze nieodhaczony.</p>
             <div class="wn-b"><button type="button" class="btn s p" onClick="{{wnGo}}">Przypomnij o 22:30</button><button type="button" class="btn s g" onClick="{{wnWhy}}" aria-expanded="{{wnOpenA}}">Skąd to wiem?</button></div>
             <sc-if value="{{wnOpen}}" hint-placeholder-val="{{false}}"><p class="hp-w">14 nocy z ostatniego miesiąca: 6 z odhaczonym nawykiem (średnio 7:52 h) i 8 bez niego (7:18 h). Liczymy noce z wpisem snu, a nawyk liczy się, gdy był odhaczony tego wieczoru.</p></sc-if></div>
+          <div class="hp-h" style="border-top: 1px solid rgba(0,0,0,.07)"><span class="sx-kk">:: <b>Trening a sen</b> · 21 nocy z 30 dni</span></div>
+          <div class="hp-b"><div class="wn-r"><span>Po bieganiu</span><span class="wn-tr"><i style="width: 84%"></i></span><b class="num">7:41 h</b></div><div class="wn-r"><span>Bez treningu</span><span class="wn-tr"><i class="lo" style="width: 62%"></i></span><b class="num">7:12 h</b></div><p>Po bieganiu (6 nocy) śpisz średnio o 29 min dłużej niż po dniach bez treningu (13 nocy). To średnia, nie dowód, że to przez bieganie.</p><p class="hp-w">Siłownia: na razie 2 noce po treningu. Porównamy od 3.</p></div>
         </div></sc-if></span></sc-if></sc-if><sc-if value="{{emSl}}" hint-placeholder-val="{{false}}"><button type="button" class="btn" disabled title="Pojawi się po 10 nocach z wpisem snu">Wniosek<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></sc-if></div>
       </div>
 
@@ -1153,7 +1155,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
             <div class="sx-ph"><span class="sx-kk" id="sl-t">:: 04 · <b>Sen</b> · {{slN}} nocy</span><div class="sx-phr"><div class="seg" role="group" aria-label="Zakres"><sc-for list="{{rng}}" as="r" hint-placeholder-count="3"><button type="button" aria-pressed="{{r.on}}" onClick="{{r.pick}}">{{r.t}}</button></sc-for></div><div class="seg" role="group" aria-label="Widok snu"><sc-for list="{{slV}}" as="v" hint-placeholder-count="2"><button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}">{{v.t}}</button></sc-for></div></div></div>
             <div class="sln">
               <div class="sln-l"><span class="sx-kk"><b>Ostatnia noc</b><span>{{LN.date}}</span></span><sc-if value="{{noLN}}" hint-placeholder-val="{{false}}"><p class="sm mut" style="margin: 8px 0 0">Brak wpisu z dzisiaj. Wystarczą godziny zaśnięcia i pobudki.</p><button type="button" class="btn s p" onClick="{{goSleep}}">Zapisz sen</button></sc-if><sc-if value="{{hasLN}}" hint-placeholder-val="{{true}}"><b class="sln-v num">{{LN.dur}}<small>h</small></b>
-                <div class="ln-t"><div><span class="xs mut">Zasnąłem</span><b class="num">{{LN.from}}</b></div><div class="ln-bar"><i></i></div><div style="text-align: right"><span class="xs mut">Wstałem</span><b class="num">{{LN.to}}</b></div></div>
+                <sc-if value="{{LN.noH}}" hint-placeholder-val="{{false}}"><p class="sm mut" style="margin: 4px 0 8px">Wpisana sama długość, bez godzin.</p></sc-if><sc-if value="{{LN.hrs}}" hint-placeholder-val="{{true}}"><div class="ln-t"><div><span class="xs mut">Zasnąłem</span><b class="num">{{LN.from}}</b></div><div class="ln-bar"><i></i></div><div style="text-align: right"><span class="xs mut">Wstałem</span><b class="num">{{LN.to}}</b></div></div></sc-if>
                 <div class="chips"><sc-for list="{{LN.pills}}" as="p" hint-placeholder-count="3"><span class="{{p.c}}"><i></i>{{p.t}}</span></sc-for></div>
                 <button type="button" class="btn s" onClick="{{editSleep}}">Edytuj wpis</button></sc-if></div>
               <div>
@@ -1247,11 +1249,13 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
       <sc-if value="{{SD.W.hasCr}}" hint-placeholder-val="{{false}}"><div class="wz-cr"><sc-for list="{{SD.W.crumbs}}" as="c" hint-placeholder-count="1"><button type="button" aria-label="{{c.a}}" title="Zmień" onClick="{{c.go}}">{{c.t}}</button></sc-for></div></sc-if>
       <div class="dlg-b" onKeyDown="{{SD.W.key}}">
         <sc-if value="{{SD.W.s1}}" hint-placeholder-val="{{true}}"><div class="fld"><span class="lbl">Noc</span><div class="seg" role="radiogroup" aria-label="Dzień pobudki" style="align-self: flex-start"><sc-for list="{{SD.nights}}" as="n" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{n.on}}" aria-pressed="{{n.on}}" onClick="{{n.pick}}">{{n.t}}</button></sc-for></div></div></sc-if>
+        <sc-if value="{{SD.W.s1}}" hint-placeholder-val="{{true}}"><div class="fld"><div class="seg" role="radiogroup" aria-label="Co wpisujesz" style="align-self: flex-start"><button type="button" role="radio" aria-checked="{{SD.hA}}" aria-pressed="{{SD.hA}}" onClick="{{SD.hGo}}">Godziny</button><button type="button" role="radio" aria-checked="{{SD.lA}}" aria-pressed="{{SD.lA}}" onClick="{{SD.lGo}}">Sama długość</button></div></div></sc-if>
         <sc-if value="{{SD.W.s1}}" hint-placeholder-val="{{true}}"><div class="sdg">
           <div class="sdg-f">
-            <label class="fld"><span class="lbl">Zaśnięcie</span><span class="tstep"><button type="button" aria-label="15 minut wcześniej" onClick="{{SD.fromDn}}">−15</button><input class="inp num" value="{{SD.from}}" aria-invalid="{{SD.fromInv}}" onInput="{{SD.onFrom}}" onChange="{{SD.onFrom}}" placeholder="gg:mm"><button type="button" aria-label="15 minut później" onClick="{{SD.fromUp}}">+15</button></span></label>
-            <label class="fld"><span class="lbl">Pobudka</span><span class="tstep"><button type="button" aria-label="15 minut wcześniej" onClick="{{SD.toDn}}">−15</button><input class="inp num" value="{{SD.to}}" aria-invalid="{{SD.toInv}}" onInput="{{SD.onTo}}" onChange="{{SD.onTo}}" placeholder="gg:mm"><button type="button" aria-label="15 minut później" onClick="{{SD.toUp}}">+15</button></span></label>
-            <sc-if value="{{SD.timeErr}}" hint-placeholder-val="{{false}}"><span class="ferr">Wpisz godziny w formacie GG:MM, np. 23:30.</span></sc-if>
+            <sc-if value="{{SD.hOn}}" hint-placeholder-val="{{true}}"><label class="fld"><span class="lbl">Zaśnięcie</span><span class="tstep"><button type="button" aria-label="15 minut wcześniej" onClick="{{SD.fromDn}}">−15</button><input class="inp num" value="{{SD.from}}" aria-invalid="{{SD.fromInv}}" onInput="{{SD.onFrom}}" onChange="{{SD.onFrom}}" placeholder="gg:mm"><button type="button" aria-label="15 minut później" onClick="{{SD.fromUp}}">+15</button></span></label>
+            <label class="fld"><span class="lbl">Pobudka</span><span class="tstep"><button type="button" aria-label="15 minut wcześniej" onClick="{{SD.toDn}}">−15</button><input class="inp num" value="{{SD.to}}" aria-invalid="{{SD.toInv}}" onInput="{{SD.onTo}}" onChange="{{SD.onTo}}" placeholder="gg:mm"><button type="button" aria-label="15 minut później" onClick="{{SD.toUp}}">+15</button></span></label></sc-if>
+            <sc-if value="{{SD.lOn}}" hint-placeholder-val="{{false}}"><label class="fld"><span class="lbl">Ile trwał sen</span><span class="tstep"><button type="button" aria-label="15 minut mniej" onClick="{{SD.lDn}}">−15</button><input class="inp num" value="{{SD.len}}" aria-invalid="{{SD.lInv}}" onInput="{{SD.onLen}}" onChange="{{SD.onLen}}" placeholder="g:mm"><button type="button" aria-label="15 minut więcej" onClick="{{SD.lUp}}">+15</button></span></label></sc-if>
+            <sc-if value="{{SD.timeErr}}" hint-placeholder-val="{{false}}"><span class="ferr">{{SD.errT}}</span></sc-if>
           </div>
           <div class="sring">
             <svg width="112" height="112" viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="46" fill="none" stroke="#eef2ef" stroke-width="10"/><circle class="sr-a" cx="56" cy="56" r="46" fill="none" stroke="{{SD.arcC}}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{SD.arcD}}" transform="rotate(-90 56 56)"/></svg>
@@ -1275,7 +1279,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"closed":{"editor":"boolean","default":false},"only":{"editor":"boolean","default":false},"onClose":{"editor":null,"default":null},"onDone":{"editor":null,"default":null},"anim":{"editor":"boolean","default":true},"open":{"editor":"select","options":["","habit","reading","sleep"],"default":""},"empty":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"closed":{"editor":"boolean","default":false},"only":{"editor":"boolean","default":false},"onClose":{"editor":null,"default":null},"onDone":{"editor":null,"default":null},"anim":{"editor":"boolean","default":true},"open":{"editor":"select","options":["","habit","reading","sleep","sleeplen","nohours","insight"],"default":""},"empty":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1800}}'>
 class Component extends DCLogic {
   // okna dodawania w krótkich krokach: pasek postępu, zebrane wybory, Wstecz i Dalej. „Dalej” sprawdza tylko bieżący krok.
   // Edycja (one) zostaje jednym oknem. Bez parametrów: okno zamknięte, następnym razem zaczyna od pierwszego kroku.
@@ -1383,7 +1387,7 @@ class Component extends DCLogic {
     const P = this.props || {};
     const anim = P.anim !== false && P.anim !== 'false';
     const toRead = typeof location !== 'undefined' && location.hash === '#czytanie';
-    const dlg = st.inited ? st.dlg : (P.open === 'habit' || P.open === 'sleep' ? P.open : P.open === 'reading' || toRead ? 'habit' : null);
+    const dlg = st.inited ? st.dlg : (P.open === 'habit' || P.open === 'sleep' ? P.open : P.open === 'sleeplen' ? 'sleep' : P.open === 'reading' || toRead ? 'habit' : null);
     // only: samo okno nawyku albo snu nad ekranem nowego konta; zamknięcie i zapis oddajemy temu ekranowi
     const set = (o) => P.only && o.dlg === null ? (o.toast ? P.onDone(o.toast, { habit: (o.add || []).slice(-1)[0], sleep: o.sleep }) : P.onClose()) : this.setState(Object.assign({ inited: true, dlg }, o));
     const ICON = {
@@ -1511,10 +1515,11 @@ class Component extends DCLogic {
     const HDdemo = Object.assign({}, HD0, { name: 'Medytacja 10 min', ic: 'leaf', mode: 'days', on: [0, 1, 2, 3, 4], place: 'block', time: '07:10' });
     const hd = st.hd || (P.only ? HD0 : P.open === 'habit' ? HDdemo : P.open === 'reading' || toRead ? HDread : HD0);
     const ARCHH = { 'medytacja 10 min': ['Medytacja 10 min', '78 odhaczeń, najdłuższa seria 19 dni'], 'dziennik wieczorny': ['Dziennik wieczorny', '44 odhaczenia, najdłuższa seria 4 dni'], 'zimny prysznic': ['Zimny prysznic', '62 odhaczenia, najdłuższa seria 10 dni'] };
+    const hpW = st.hp === undefined ? P.open === 'insight' : st.hp === 'W';
     const LN0 = { night: 0, from: '23:40', to: '07:20', mood: 4, tags: ['Ekran w łóżku'], wak: 1, note: '' };
     const sleep = st.sleep || null;
-    const LNs = sleep || LN0;
-    const sd = st.sd || Object.assign({}, LN0, { from: '23:48', to: '07:00', mood: 3, tags: ['Ekran w łóżku', 'Kawa po 16:00'], wak: 0, edit: false }, P.only ? { from: '23:30', to: '07:30', mood: 0, tags: [] } : {});
+    const LNs = sleep || (P.open === 'nohours' ? Object.assign({}, LN0, { mode: 'len', len: '7:00', from: '', to: '' }) : LN0);
+    const sd = st.sd || Object.assign({}, LN0, { from: '23:48', to: '07:00', mood: 3, tags: ['Ekran w łóżku', 'Kawa po 16:00'], wak: 0, edit: false }, P.only ? { from: '23:30', to: '07:30', mood: 0, tags: [] } : {}, P.open === 'sleeplen' ? { mode: 'len', len: '7:00' } : {});
     const setHd = (o) => set({ hd: Object.assign({}, hd, o) });
     const setSd = (o) => set({ sd: Object.assign({}, sd, o) });
     const toM = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t).trim()); return m && +m[1] < 24 && +m[2] < 60 ? (+m[1]) * 60 + (+m[2]) : null; };
@@ -1570,8 +1575,8 @@ class Component extends DCLogic {
       { t: 'Jaki nawyk?', ok: () => !!nm, sum: nm }, { t: 'Jak często?', ok: () => !daysErr && !qtyBad, sum: schTxt(hd) + (hd.goal === 'qty' ? ', ' + hd.qty + ' ' + hd.unit : '') }, { t: 'Kiedy przypomnieć?' }] } : null);
     // sen
     const NIGHTS = [['wt. 17.11', 'Noc z poniedziałku na wtorek', 29], ['pn. 16.11', 'Noc z niedzieli na poniedziałek', 28], ['niedz. 15.11', 'Noc z soboty na niedzielę', 27]];
-    const a = toM(sd.from), b = toM(sd.to), okT = a !== null && b !== null;
-    const mins = okT ? ((b - a + 1440) % 1440) : 0;
+    const inL = sd.mode === 'len', lenM = toM(sd.len || ''), a = toM(sd.from), b = toM(sd.to), okT = inL ? !!lenM : a !== null && b !== null;
+    const mins = !okT ? 0 : inL ? lenM : ((b - a + 1440) % 1440);
     const diff = 480 - mins;
     const C46 = 2 * Math.PI * 46;
     const sl7 = SL.slice(23, 30).map((m, i) => (23 + i === NIGHTS[sd.night][2] && okT ? mins : P.only ? 0 : m));
@@ -1582,11 +1587,12 @@ class Component extends DCLogic {
       title: sd.edit ? 'Edytuj wpis snu' : 'Wpis snu', nightTxt: (sd.nl ? 'Noc na ' + sd.nl : NIGHTS[sd.night][1]) + (sd.edit ? ' · zapisane wcześniej' : ''),
       nights: NIGHTS.map((n, i) => ({ t: (i === 0 ? 'dziś, ' : '') + n[0], on: sd.night === i && !sd.nl ? 'true' : 'false', pick: () => setSd({ night: i, nl: '' }) })),
       from: sd.from, to: sd.to, onFrom: (e) => setSd({ from: e.target.value }), onTo: (e) => setSd({ to: e.target.value }),
+      hOn: !inL, lOn: inL, hA: inL ? 'false' : 'true', lA: inL ? 'true' : 'false', hGo: () => setSd({ mode: '' }), lGo: () => setSd({ mode: 'len', len: okT ? Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0') : '7:00' }), len: sd.len || '', lInv: okT ? 'false' : 'true', onLen: (e) => setSd({ len: e.target.value }), lDn: () => lenM > 15 && setSd({ len: Math.floor((lenM - 15) / 60) + ':' + String((lenM - 15) % 60).padStart(2, '0') }), lUp: () => lenM && lenM < 1425 && setSd({ len: Math.floor((lenM + 15) / 60) + ':' + String((lenM + 15) % 60).padStart(2, '0') }), errT: inL ? 'Wpisz długość snu, np. 7:00.' : 'Wpisz godziny w formacie GG:MM, np. 23:30.',
       fromInv: a === null ? 'true' : 'false', toInv: b === null ? 'true' : 'false', timeErr: !okT,
       fromDn: nudge('from', -15), fromUp: nudge('from', 15), toDn: nudge('to', -15), toUp: nudge('to', 15),
       dur: okT ? Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0') : '—',
       arcC: mins >= 480 ? '#3f7350' : mins >= 420 ? '#6b9a78' : '#d0a93c', arcD: (Math.min(1, mins / 480) * C46).toFixed(1) + ' ' + C46.toFixed(1),
-      goalPc: !okT ? 'pill gr' : diff > 0 ? 'pill warn' : 'pill ok', goalTxt: !okT ? 'uzupełnij godziny' : diff > 0 ? Math.floor(diff / 60) + ':' + String(diff % 60).padStart(2, '0') + ' h do celu' : 'cel 8 h osiągnięty',
+      goalPc: !okT ? 'pill gr' : diff > 0 ? 'pill warn' : 'pill ok', goalTxt: !okT ? (inL ? 'uzupełnij długość' : 'uzupełnij godziny') : diff > 0 ? Math.floor(diff / 60) + ':' + String(diff % 60).padStart(2, '0') + ' h do celu' : 'cel 8 h osiągnięty',
       s7: sl7.map((m, i) => ({ c: 23 + i === NIGHTS[sd.night][2] ? 'on' : m < 450 ? 'lo' : '', s: 'height:' + Math.round(m / 600 * 100) + '%', l: String(11 + i) })),
       moods: MOODS.map((t, i) => ({ t, n: String(i + 1), on: sd.mood === i + 1 ? 'true' : 'false', pick: () => setSd({ mood: i + 1 }) })),
       tags: TAGS.map((t) => ({ t, on: sd.tags.includes(t) ? 'true' : 'false', tog: () => setSd({ tags: sd.tags.includes(t) ? sd.tags.filter((x) => x !== t) : sd.tags.concat([t]) }) })),
@@ -1596,16 +1602,16 @@ class Component extends DCLogic {
       save: () => { if (!okT) return; set({ sleep: sd.nl ? st.sleep || null : Object.assign({}, sd), dlg: null, toast: 'Zapisano sen: ' + Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0') + ' h, ' + (sd.nl || NIGHTS[sd.night][0]), canUndo: true, last: snap }); }
     };
     SDv.W = this._wz('sd', dlg === 'sleep' ? { one: !!sd.edit, c: 'dlg', title: 'Edytuj wpis snu', kick: 'wpis snu', set: setSd, save: SDv.save, steps: [
-      { t: 'Od której do której?', ok: () => okT, sum: sd.from + '–' + sd.to + ', ' + SDv.dur + ' h' }, { t: 'Jak się spało?' }] } : null);
+      { t: inL ? 'Ile trwał sen?' : 'Od której do której?', ok: () => okT, sum: (inL ? '' : sd.from + '–' + sd.to + ', ') + SDv.dur + ' h' }, { t: 'Jak się spało?' }] } : null);
     // ostatnia noc (karta)
-    const la = toM(LNs.from), lb = toM(LNs.to), lm = (lb - la + 1440) % 1440, ld = lm - 480;
+    const noH = LNs.mode === 'len', la = toM(LNs.from), lb = toM(LNs.to), lm = noH ? toM(LNs.len) : (lb - la + 1440) % 1440, ld = lm - 480;
     const noLN = newU && !(st.sleep && st.sleep.night === 0);
     const openNight = (i) => { const n = slN - 1 - i, b = beds[i]; if (!ns[i]) return set({ dlg: 'sleep', sd: Object.assign({}, LN0, { night: Math.min(2, n), from: '23:30', to: '07:00', tags: [], wak: 0, edit: false }) }); if (n === 0) return editSleep(); set({ dlg: 'sleep', sd: Object.assign({}, LN0, { night: Math.min(2, n), nl: n > 2 ? nl(i) : '', from: clk(b), to: clk(b + ns[i]), tags: [], wak: 0, edit: true }) }); };
     const late = (la < 720 ? la + 1440 : la) - 1380;
     const LN = {
-      date: ['16/17.11', '15/16.11', '14/15.11'][LNs.night], dur: Math.floor(lm / 60) + ':' + String(lm % 60).padStart(2, '0'),
+      hrs: !noH, noH, date: ['16/17.11', '15/16.11', '14/15.11'][LNs.night], dur: Math.floor(lm / 60) + ':' + String(lm % 60).padStart(2, '0'),
       dC: ld >= 0 ? 'd up num' : 'd dn num', dT: ld >= 0 ? 'cel osiągnięty' : '−' + (-ld >= 60 ? Math.floor(-ld / 60) + ' h ' : '') + (-ld % 60) + ' min do celu', from: LNs.from, to: LNs.to,
-      pills: [[LNs.mood >= 4 ? 'pill ok' : LNs.mood === 3 ? 'pill gr' : 'pill bad', MOODS[LNs.mood - 1].toLowerCase()], ['pill gr', LNs.wak === 0 ? 'bez pobudek' : LNs.wak === 1 ? '1 pobudka' : LNs.wak + ' pobudki']].concat(late > 10 ? [['pill warn', late + ' min po planie']] : []).concat(LNs.tags.slice(0, 1).map((t) => ['pill info', t])).map(([c, t]) => ({ c, t }))
+      pills: [[LNs.mood >= 4 ? 'pill ok' : LNs.mood === 3 ? 'pill gr' : 'pill bad', MOODS[LNs.mood - 1].toLowerCase()], ['pill gr', LNs.wak === 0 ? 'bez pobudek' : LNs.wak === 1 ? '1 pobudka' : LNs.wak + ' pobudki']].concat(!noH && late > 10 ? [['pill warn', late + ' min po planie']] : []).concat(LNs.tags.slice(0, 1).map((t) => ['pill info', t])).map(([c, t]) => ({ c, t }))
     };
     const openSleep = () => set({ dlg: 'sleep', sd: Object.assign({}, LN0, { from: '23:30', to: '07:00', mood: 4, tags: [], wak: 0, note: '', edit: false }) });
     const editSleep = () => set({ dlg: 'sleep', sd: Object.assign({}, LNs, { edit: true }) });
@@ -1665,7 +1671,7 @@ class Component extends DCLogic {
       slFrom: nl(0), slNote: slView === 'dur' ? 'Żółte słupki: noce krótsze niż 7,5 h. Ciemny: ostatnia noc.' : 'Słupek pokazuje sen od zaśnięcia do pobudki (21:00 u góry, 9:00 na dole).',
       archN: String(archN),
       wnOpen: !!st.wnOpen, wnOpenA: st.wnOpen ? 'true' : 'false', wnWhy: () => set({ wnOpen: !st.wnOpen }),
-      hpW: st.hp === 'W' ? 'true' : 'false', hpWOn: st.hp === 'W', hpWGo: () => set({ hp: st.hp === 'W' ? null : 'W', wnOpen: false }), hpX: () => set({ hp: null }),
+      hpW: hpW ? 'true' : 'false', hpWOn: hpW, hpWGo: () => set({ hp: hpW ? null : 'W', wnOpen: false }), hpX: () => set({ hp: null }),
       wnGo: () => set({ hp: null, toast: 'Przypomnienie o 22:30: „Bez telefonu po 23:00”' }),
       goSleep: openSleep, goAdd: () => openAdd(), editSleep,
       pinL: vis.filter((h) => pins[h[0]]).map((h) => { const d = isDone(h) && h[5]; return { t: h[1], p: d ? 'true' : 'false', offA: h[5] ? 'false' : 'true', lbl: h[5] ? (d ? 'Cofnij odhaczenie: ' : 'Odhacz dziś: ') + h[1] : h[1] + ' — dziś nie w planie', sC: 'sb-ps num' + (h[5] ? '' : ' no'), fl: !!h[5], s: !h[5] ? 'nie dziś' : String(h[6] + (h[5] && d && !h[10] ? 1 : 0) - (h[5] && !d && h[10] ? h[6] : 0)), flS: 'color:' + (h[6] >= 7 ? '#c2410c' : '#a1a1aa'),
@@ -1677,7 +1683,7 @@ class Component extends DCLogic {
       pmL: vis.map((h) => ({ t: h[1], p: pins[h[0]] ? 'true' : 'false', go: () => set({ pins: Object.assign({}, pins, { [h[0]]: !pins[h[0]] }) }) })),
       hdOn: dlg === 'habit', sdOn: dlg === 'sleep', HD: HDv, SD: SDv, LN,
       closeDlg: () => set({ dlg: null, editId: null }), dlgKey: (e) => { if (e && e.key === 'Escape') set({ dlg: null, editId: null }); },
-      isEmpty: isEmptyP, notEmpty: !isEmptyP, wnA: !newU, noLN, hasLN: !noLN, slpOn: !noLN && !((P.closed === true || P.closed === 'true') && !st.hcOn), newU, nsN,
+      isEmpty: isEmptyP, notEmpty: !isEmptyP, wnA: !newU, noLN, hasLN: !noLN, slpOn: !noLN && LNs.mode !== 'len' && !((P.closed === true || P.closed === 'true') && !st.hcOn), newU, nsN,
       quick: [['Woda 2 l', 'water', 'lupek'], ['Czytanie 20 min', 'book', 'szalwia', READ], ['Rozciąganie', 'act', 'oliwka'], ['Bez telefonu po 23:00', 'phone', 'grafit'], ['Medytacja 10 min', 'leaf', 'szalwia']].map(([t, ic, col, g]) => ({ t, d: ICON[ic], pick: () => openAdd(Object.assign({ name: t, ic, col }, g)) })),
       ghostHm: Array.from({ length: 210 }, (_, i) => ({ c: i < 203 ? 'l0' : ['l1', 'l2', 'l1', 'l3', 'l2', 'l1', 'l0'][i - 203] })),
       ghostSl: [62, 70, 55, 74, 66, 58, 72, 68, 60, 76].map((v) => ({ s: 'height:' + v + '%' })),
