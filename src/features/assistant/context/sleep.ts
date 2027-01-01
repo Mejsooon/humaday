@@ -22,7 +22,7 @@ function trainingText(after: string, i: TrainingInsight): string {
 // How the night felt, tags and wake-ups stay out: the consent names hours and notes. sport: null = not allowed here
 export function sleepContext(d: HabitsPageData, sport: Pick<SportData, "items"> | null = null): SourceContext {
   const days = PERIOD_DAYS;
-  const { avg, metGoal, nights, avgSleptAt } = sleepSummary(d.sleepLogs, d.today, days, d.sleepGoalMin);
+  const { avg, metGoal, nights, timedNights, avgSleptAt } = sleepSummary(d.sleepLogs, d.today, days, d.sleepGoalMin);
   const saved = sleepStats(d.sleepLogs, d.today, days, d.sleepGoalMin).bars.flatMap((b) => (b.minutes === null ? [] : [{ date: b.date, minutes: b.minutes, log: nightLog(d.sleepLogs, b.date)! }]));
   const training = sport && trainingInsight(sport.items, d.sleepLogs, d.today);
   const byLength = [...saved].sort((a, b) => a.minutes - b.minutes);
@@ -32,11 +32,13 @@ export function sleepContext(d: HabitsPageData, sport: Pick<SportData, "items"> 
     return `${equal.length > 1 ? many : one}: ${listed(equal, 7)}, ${hours(minutes)}${equal.length > 1 ? " każda" : ""}.`;
   };
 
+  const bedtime = avgSleptAt === null ? "godzin zaśnięcia brak" : `średnia pora zaśnięcia ${time(avgSleptAt)}${timedNights < nights ? ` (noce z godzinami: ${timedNights} z ${nights})` : ""}`;
+
   return sourceContext("sleep", nightsText(nights), [
     ...(nights < MIN_NIGHTS ? [`Za mało danych do wniosku: ${nights} z ${MIN_NIGHTS} nocy.`] : []),
-    ...(avg !== null && avgSleptAt !== null
+    ...(avg !== null
       ? [
-          `Ostatnie ${days} nocy: zapisane ${nights}, średnia długość snu ${hours(avg)}, średnia pora zaśnięcia ${time(avgSleptAt)}.`,
+          `Ostatnie ${days} nocy: zapisane ${nights}, średnia długość snu ${hours(avg)}, ${bedtime}.`,
           `Cel snu to ${hours(d.sleepGoalMin)}. Poniżej celu: ${nights - metGoal} z ${nights} nocy.`,
           `${extreme("Najkrótsza noc", "Najkrótsze noce", byLength[0].minutes)} ${extreme("Najdłuższa noc", "Najdłuższe noce", byLength.at(-1)!.minutes)}`,
         ]
@@ -46,7 +48,8 @@ export function sleepContext(d: HabitsPageData, sport: Pick<SportData, "items"> 
       : []),
     ...saved.reverse().map(({ date, minutes, log }) => {
       const note = log.note?.trim() ? ` Notatka: „${clean(log.note, 200)}”.` : "";
-      return `Noc ${nightDates(date)}: ${clockText(log.sleptAt)}–${clockText(log.wokeAt)}, ${hours(minutes)}.${note}`;
+      const length = log.sleptAt === null ? `${hours(minutes)} (bez godzin)` : `${clockText(log.sleptAt)}–${clockText(log.wokeAt)}, ${hours(minutes)}`;
+      return `Noc ${nightDates(date)}: ${length}.${note}`;
     }),
   ]);
 }

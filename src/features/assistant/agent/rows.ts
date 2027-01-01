@@ -6,7 +6,7 @@ import { addDays } from "@/features/calendar/view-range";
 import { plain, words } from "@/features/food/library";
 import { dayTarget, entryValue, foodIndex, GOALS, goalOn, itemGrams, mealOf, recipeMacro, type FoodData } from "@/features/food/model";
 import type { HabitsPageData } from "@/features/habits/load-habits";
-import { nightDates, sleepMinutes } from "@/features/habits/sleep";
+import { nightDates, nightMinutes } from "@/features/habits/sleep";
 import type { LearnData } from "@/features/learn/model";
 import type { ProjectsData } from "@/features/projects/model";
 import type { SportData } from "@/features/sport/load-sport";
@@ -79,8 +79,10 @@ export function rowsOf(input: RowsData, clock: SportClock, { from, to }: Range):
       return input.data.items.map((i) => workoutRow(input.data, clock, i));
     case "sleep":
       return input.data.sleepLogs.map((n) => {
-        const minutes = sleepMinutes(n.sleptAt, n.wokeAt);
-        return { date: n.date, text: `Noc ${nightDates(n.date)} (pobudka ${on(n.date)}): ${n.sleptAt}–${n.wokeAt}${minutes === null ? "" : `, ${hours(minutes)}`}${n.note?.trim() ? `. Notatka: „${clean(n.note, 200)}”` : ""}` };
+        const minutes = nightMinutes(n);
+        const length = minutes === null ? "" : hours(minutes);
+        const time = n.sleptAt === null ? `${length} (bez godzin)` : [`${n.sleptAt}–${n.wokeAt}`, length].filter(Boolean).join(", ");
+        return { date: n.date, text: `Noc ${nightDates(n.date)} (pobudka ${on(n.date)}): ${time}${n.note?.trim() ? `. Notatka: „${clean(n.note, 200)}”` : ""}` };
       });
     case "habits": {
       const { habits, checks } = input.data;

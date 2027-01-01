@@ -113,7 +113,7 @@ describe("QuickAddDialog", () => {
 
   it("quick sleep keeps the wake-ups", async () => {
     saveSleepLog.mockResolvedValue({ ok: true });
-    const log = { date: "2026-11-17", sleptAt: "23:00", wokeAt: "06:30", feeling: 4, tags: ["Stres"], note: "x", wakeups: 2 };
+    const log = { date: "2026-11-17", sleptAt: "23:00", wokeAt: "06:30", minutes: null, feeling: 4, tags: ["Stres"], note: "x", wakeups: 2 };
     render(<QuickAddDialog {...props} sleepLogs={[log]} />);
     await userEvent.type(screen.getByRole("textbox", { name: "Co chcesz dodać?" }), "sen 23:40–7:10{Enter}");
     expect(saveSleepLog).toHaveBeenCalledWith({ ...log, sleptAt: "23:40", wokeAt: "07:10" });

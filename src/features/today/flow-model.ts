@@ -6,7 +6,7 @@ import { addDays } from "@/features/calendar/view-range";
 import type { HabitBlockItem } from "@/features/habits/block-items";
 import type { Checks, Habit } from "@/features/habits/model";
 import { dueToday } from "@/features/habits/overview-model";
-import { sleepMinutes, type SleepLog } from "@/features/habits/sleep";
+import { nightMinutes, type SleepLog } from "@/features/habits/sleep";
 import type { TodayTripData } from "@/features/travel/load-travel";
 import { rowsForm } from "@/features/pages/rows-label";
 import { clockInstant, flightLegs, legInstants, planInstant } from "@/features/travel/model";
@@ -165,16 +165,17 @@ export function flowRows(input: {
   const night = input.sleepLogs.find((l) => l.date === today);
   const goal = input.sleepGoalMin;
   if (night) {
-    const sleptMin = sleepMinutes(night.sleptAt, night.wokeAt) ?? 0;
-    const wakeMin = minutesOf(night.wokeAt);
+    const sleptMin = nightMinutes(night) ?? 0;
+    // Without hours the row has no time, and its empty range keeps it off the bar
+    const wakeMin = night.wokeAt === null ? 0 : minutesOf(night.wokeAt);
     rows.push({
       ...blank,
       key: `sleep:${today}`,
       kind: "sleep",
       state: "sleep",
-      startMin: wakeMin - sleptMin,
+      startMin: night.wokeAt === null ? 0 : wakeMin - sleptMin,
       endMin: wakeMin,
-      time: `${clockText(minutesOf(night.sleptAt), clock)}–${clockText(wakeMin, clock)}`,
+      time: night.sleptAt === null ? "" : `${clockText(minutesOf(night.sleptAt), clock)}–${clockText(wakeMin, clock)}`,
       title: "Sen",
       sub: sleptMin < goal ? `${goal - sleptMin} min poniżej celu ${hm(goal)}` : `cel ${hm(goal)} osiągnięty`,
       dur: `${hm(sleptMin)} h`,

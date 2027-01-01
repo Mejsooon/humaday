@@ -210,9 +210,9 @@ async function readDecision({ supabase, userId }: Env, block: string, date: IsoD
 }
 
 async function readNight({ supabase, userId }: Env, date: IsoDate): Promise<State | null> {
-  const { data, error } = await supabase.from("sleep_logs").select("slept_at, woke_at, feeling, tags, note, wakeups").eq("user_id", userId).eq("date", date).maybeSingle();
+  const { data, error } = await supabase.from("sleep_logs").select("slept_at, woke_at, minutes, feeling, tags, note, wakeups").eq("user_id", userId).eq("date", date).maybeSingle();
   READ(error, "night");
-  return data && { sleep: [data.slept_at.slice(0, 5), data.woke_at.slice(0, 5)], note: data.note || null, night: [data.feeling ?? null, data.tags ?? [], data.wakeups ?? null] };
+  return data && { sleep: data.slept_at && data.woke_at ? [data.slept_at.slice(0, 5), data.woke_at.slice(0, 5)] : [data.minutes], note: data.note || null, night: [data.feeling ?? null, data.tags ?? [], data.wakeups ?? null] };
 }
 
 // null = nothing that undoing would take away: eaten meals stay, and so does a new recipe that another planned meal uses

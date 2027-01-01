@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  nightMinutes,
   nightTitle,
   sleepMinutes,
   sleepStats,
   sleepSummary,
+  sleepTimeBars,
   nightLog,
   nightToLog,
   eveningReminder,
@@ -18,6 +20,30 @@ describe("sleepMinutes", () => {
     expect(sleepMinutes("00:30", "07:00")).toBe(390);
     expect(sleepMinutes("23:48", "07:00")).toBe(432);
     expect(sleepMinutes("07:00", "07:00")).toBeNull();
+  });
+});
+
+describe("nights saved only with their length", () => {
+  const base = { feeling: null, tags: [], note: null, wakeups: null };
+  const timed = (date: string, sleptAt: string, wokeAt: string): SleepLog => ({ ...base, date, sleptAt, wokeAt, minutes: null });
+  const length = (date: string, minutes: number): SleepLog => ({ ...base, date, sleptAt: null, wokeAt: null, minutes });
+
+  it("nightMinutes reads both forms", () => {
+    expect(nightMinutes(timed("2026-11-17", "23:30", "07:00"))).toBe(450);
+    expect(nightMinutes(length("2026-11-17", 420))).toBe(420);
+  });
+
+  it("the length counts towards the average and the goal, the bedtime comes only from nights with hours", () => {
+    const logs = [timed("2026-11-17", "23:00", "07:00"), length("2026-11-16", 420), length("2026-11-15", 480)];
+    expect(sleepSummary(logs, "2026-11-17", 7, 480)).toEqual({ avg: 460, metGoal: 2, nights: 3, timedNights: 1, regularity: 0, avgSleptAt: 1380 });
+    expect(sleepTimeBars(logs, "2026-11-17", 7).slice(-2)).toEqual([
+      { date: "2026-11-16", startMin: null, minutes: 420 },
+      { date: "2026-11-17", startMin: 660, minutes: 480 },
+    ]);
+  });
+
+  it("without any hours there is no bedtime", () => {
+    expect(sleepSummary([length("2026-11-17", 420)], "2026-11-17", 7, 480)).toMatchObject({ avg: 420, nights: 1, timedNights: 0, regularity: null, avgSleptAt: null });
   });
 });
 
@@ -38,6 +64,7 @@ describe("sleepStats", () => {
     date,
     sleptAt,
     wokeAt,
+    minutes: null,
     wakeups: null,
     feeling: null,
     tags: [],
@@ -84,7 +111,7 @@ describe("regularity", () => {
 });
 
 describe("a 7-day range and nightLog", () => {
-  const entry = (date: string): SleepLog => ({ date, sleptAt: "23:00", wokeAt: "07:00", feeling: null, tags: [], note: null, wakeups: null });
+  const entry = (date: string): SleepLog => ({ date, sleptAt: "23:00", wokeAt: "07:00", minutes: null, feeling: null, tags: [], note: null, wakeups: null });
 
   it("sleepStats and sleepSummary count a 7-day window", () => {
     const logs = [entry("2026-11-17"), entry("2026-11-11"), entry("2026-11-10")];

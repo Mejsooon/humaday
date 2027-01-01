@@ -1,7 +1,7 @@
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { addDays } from "@/features/calendar/view-range";
 import { archivedSince, isPlanned, type Checks, type Habit } from "./model";
-import { sleepMinutes, type SleepLog } from "./sleep";
+import { nightMinutes, type SleepLog } from "./sleep";
 
 export type SleepInsight =
   | { state: "collecting"; nights: number }
@@ -20,7 +20,7 @@ export function nightsInWindow(logs: SleepLog[], today: IsoDate): Map<IsoDate, n
   const from = addDays(today, -(WINDOW - 1));
   const nights = new Map<IsoDate, number>();
   for (const l of logs) {
-    const min = sleepMinutes(l.sleptAt, l.wokeAt);
+    const min = nightMinutes(l);
     if (l.date >= from && l.date <= today && min !== null && !nights.has(l.date)) nights.set(l.date, min);
   }
   return nights;

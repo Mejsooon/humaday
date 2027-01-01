@@ -153,8 +153,15 @@ export const habitArchiveUndoSchema = z
 export const sleepInputSchema = z
   .object({
     date: isoDateSchema,
-    sleptAt: timeSchema,
-    wokeAt: timeSchema,
+    sleptAt: timeSchema.nullish(),
+    wokeAt: timeSchema.nullish(),
+    // Instead of the hours
+    minutes: z
+      .number()
+      .int()
+      .min(1, "Długość snu to od 1 minuty do 24 godzin.")
+      .max(1440, "Długość snu to od 1 minuty do 24 godzin.")
+      .nullish(),
     feeling: z
       .union([
         z.literal(1),
@@ -175,9 +182,20 @@ export const sleepInputSchema = z
     // Omitted = leave as is, null = not given
     wakeups: z.number().int().min(0).max(9).nullish(),
   })
-  .refine((s) => s.sleptAt !== s.wokeAt, {
-    message: "Godziny zaśnięcia i pobudki muszą się różnić.",
-    path: ["wokeAt"],
+  .transform(({ sleptAt, wokeAt, minutes, ...rest }, context) => {
+    if (minutes && !sleptAt && !wokeAt)
+      return { ...rest, sleptAt: null, wokeAt: null, minutes };
+    if (sleptAt && wokeAt && !minutes && sleptAt !== wokeAt)
+      return { ...rest, sleptAt, wokeAt, minutes: null };
+    context.addIssue({
+      code: "custom",
+      message:
+        sleptAt && sleptAt === wokeAt
+          ? "Godziny zaśnięcia i pobudki muszą się różnić."
+          : "Podaj obie godziny albo samą długość snu.",
+      path: ["wokeAt"],
+    });
+    return z.NEVER;
   });
 
 export const noteTextSchema = z

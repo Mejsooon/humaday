@@ -236,6 +236,15 @@ describe("sleepContext", () => {
     expect(texts(sleepContext(habitsData({ sleepLogs: [night("2026-11-16", "23:59", "07:00"), night(TODAY, "00:00", "07:00")] })))[1]).toContain("średnia pora zaśnięcia 0:00.");
   });
 
+  it("nights without hours count with their length, and the bedtime says how many nights it comes from", () => {
+    const length = (date: string, minutes: number) => ({ ...night(date, "", ""), sleptAt: null, wokeAt: null, minutes });
+    const mixed = texts(sleepContext(habitsData({ sleepLogs: [length("2026-11-16", 420), night(TODAY, "23:00", "07:00")] })));
+    expect(mixed[1]).toBe("Ostatnie 14 nocy: zapisane 2, średnia długość snu 7:30 h, średnia pora zaśnięcia 23:00 (noce z godzinami: 1 z 2).");
+    expect(mixed.at(-1)).toBe("Noc 15/16.11: 7 h (bez godzin).");
+    const none = texts(sleepContext(habitsData({ sleepLogs: [length(TODAY, 420)] })));
+    expect(none[1]).toBe("Ostatnie 14 nocy: zapisane 1, średnia długość snu 7 h, godzin zaśnięcia brak.");
+  });
+
   it("ten nights are enough, none gives only the lack of data", () => {
     const sleepLogs = Array.from({ length: 10 }, (_, i) => night(`2026-11-${String(i + 8).padStart(2, "0")}`, "23:00", "07:00"));
     expect(texts(sleepContext(habitsData({ sleepLogs })))[0]).toContain("zapisane 10");

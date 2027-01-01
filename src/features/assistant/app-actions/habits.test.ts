@@ -110,6 +110,31 @@ describe("habits for the agent", () => {
     await thereAndBack("delete_habit_note", { id: refOf(uid("note")) }, () => expect(db.all("habit_notes")).toEqual([]));
   });
 
+  it("saves only the length, and the undo brings back the hours of the night", async () => {
+    const today = () => db.all("sleep_logs").find((n) => n.date === TODAY);
+    await thereAndBack("save_night", { date: YESTERDAY, minutes: 420 }, () => expect(db.all("sleep_logs").find((n) => n.date === YESTERDAY)).toMatchObject({ slept_at: null, woke_at: null, minutes: 420 }));
+    const planned = await thereAndBack("save_night", { minutes: 420 }, () => expect(today()).toMatchObject({ slept_at: null, woke_at: null, minutes: 420 }));
+    expect(planned.card.rows[0].slice(1)).toEqual(["23:00–07:00 (8 h)", "7 h (bez godzin)"]);
+    expect(today()).toMatchObject({ slept_at: "23:00:00", woke_at: "07:00:00" });
+    // The saved hours already say it
+    await expect(plan(db, "save_night", { minutes: 480 })).rejects.toThrow(/już tak wpisana/);
+    await carryOut(db, "save_night", { minutes: 420 });
+    await thereAndBack("save_night", { feeling: 2 }, () => expect(today()).toMatchObject({ slept_at: null, minutes: 420, feeling: 2 }));
+    await expect(plan(db, "save_night", { slept: "23:00" })).rejects.toThrow(/samą długość/);
+    await expect(plan(db, "save_night", { woke: "07:00", minutes: 420 })).rejects.toThrow(/Nie wyliczaj/);
+    await thereAndBack("save_night", { slept: "23:00", woke: "06:30" }, () => expect(today()).toMatchObject({ slept_at: "23:00", woke_at: "06:30", minutes: null }));
+    expect(await habits.list(envOf(db), { from: TODAY }, ["habits", "sleep"])).toContainEqual(expect.stringContaining("7 h (bez godzin)"));
+  });
+
+  it("undoes a night changed before the column with the length existed", async () => {
+    const { undo } = await carryOut(db, "save_night", { woke: "08:15" });
+    for (const change of db.all("assistant_changes"))
+      for (const key of ["undo", "after"]) change[key] = JSON.parse(JSON.stringify(change[key], (column, value) => (column === "minutes" ? undefined : value)));
+    for (const row of db.all("sleep_logs")) row.minutes = null;
+    expect(await undo()).toMatchObject({ ok: true });
+    expect(db.all("sleep_logs").find((n) => n.date === TODAY)).toMatchObject({ woke_at: "07:00:00" });
+  });
+
   it("adds, corrects and deletes a night", async () => {
     await thereAndBack("save_night", { date: YESTERDAY, slept: "23:40", woke: "06:50", feeling: 4, wakeups: 1, tags: ["Stres"], note: "Upał" }, () => expect(db.all("sleep_logs").find((n) => n.date === YESTERDAY)).toMatchObject({ slept_at: "23:40", woke_at: "06:50", feeling: 4, wakeups: 1, tags: ["Stres"], note: "Upał" }));
     db.all("sleep_logs").find((n) => n.date === TODAY)!.feeling = 5;

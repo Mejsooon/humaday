@@ -16,6 +16,7 @@ const MONDAY: SleepLog = {
   date: "2026-11-16",
   sleptAt: "22:30",
   wokeAt: "06:30",
+  minutes: null,
   wakeups: null,
   feeling: 5,
   tags: ["Trening"],
@@ -48,6 +49,7 @@ describe("SleepDialog", () => {
       date: "2026-11-17",
       sleptAt: "23:30",
       wokeAt: "07:00",
+      minutes: null,
       feeling: null,
       tags: [],
       note: null,
@@ -133,6 +135,22 @@ describe("SleepDialog", () => {
     await u.clear(screen.getByLabelText(/Notatka/));
     await u.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
     expect(actions.saveSleepLog).toHaveBeenCalledWith({ ...MONDAY, note: null });
+  });
+
+  it("a night with only a length keeps it, and gets hours only when somebody types them", async () => {
+    const night: SleepLog = { ...MONDAY, sleptAt: null, wokeAt: null, minutes: 420 };
+    const { u } = renderDialog({ date: night.date, logs: [night] });
+    expect(screen.getByLabelText("Zaśnięcie")).toHaveValue("");
+    await u.type(screen.getByLabelText(/Notatka/), "!");
+    await u.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+    expect(actions.saveSleepLog).toHaveBeenLastCalledWith({ ...night, note: "późny bieg!" });
+    // One hour is not enough
+    await u.type(screen.getByLabelText("Zaśnięcie"), "23:00");
+    await u.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+    expect(actions.saveSleepLog).toHaveBeenCalledTimes(1);
+    await u.type(screen.getByLabelText("Pobudka"), "06:00");
+    await u.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+    expect(actions.saveSleepLog).toHaveBeenLastCalledWith(expect.objectContaining({ sleptAt: "23:00", wokeAt: "06:00", minutes: null }));
   });
 
   it("an older night has a fourth button, and sleep across midnight counts towards the profile goal", async () => {

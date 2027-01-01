@@ -311,6 +311,7 @@ describe("loadToday", () => {
         date: "2026-11-19",
         sleptAt: "23:00",
         wokeAt: "07:00",
+        minutes: null,
         feeling: 4,
         tags: [],
         note: null,

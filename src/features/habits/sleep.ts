@@ -3,15 +3,18 @@ import { addDays, weekdayOf } from "@/features/calendar/view-range";
 
 export type HabitRange = 7 | 14 | 30;
 
+// Both hours ('HH:MM'), or only the length when nobody gave the hours
+export type NightTime =
+  | { sleptAt: string; wokeAt: string; minutes: null }
+  | { sleptAt: null; wokeAt: null; minutes: number };
+
 export type SleepLog = {
   date: IsoDate; // the wake-up day
-  sleptAt: string; // 'HH:MM'
-  wokeAt: string; // 'HH:MM'
   feeling: number | null;
   tags: string[];
   note: string | null;
   wakeups: number | null; // null = not given
-};
+} & NightTime;
 
 export const SLEEP_TAGS = [
   "Kawa po 16",
@@ -65,6 +68,9 @@ export function sleepMinutes(sleptAt: string, wokeAt: string): number | null {
   return diff;
 }
 
+export const nightMinutes = (night: NightTime): number | null =>
+  night.sleptAt === null ? night.minutes : sleepMinutes(night.sleptAt, night.wokeAt);
+
 // "Noc z poniedziałku na wtorek"
 export function nightTitle(date: IsoDate): string {
   const yesterday = addDays(date, -1);
@@ -99,7 +105,7 @@ export function sleepStats(
   for (let i = days - 1; i >= 0; i--) {
     const date = addDays(today, -i);
     const log = byDate.get(date);
-    const minutes = log ? sleepMinutes(log.sleptAt, log.wokeAt) : null;
+    const minutes = log ? nightMinutes(log) : null;
     const met = minutes !== null && minutes >= goalMin;
     if (minutes !== null) {
       sum += minutes;
@@ -132,7 +138,7 @@ export function sleepRegularity(times: string[]): number | null {
   );
 }
 
-// startMin in minutes from noon, as in bedtimeOffset; no entry = null
+// startMin in minutes from noon, as in bedtimeOffset; no entry = null, a night without hours has only minutes
 export function sleepTimeBars(
   logs: SleepLog[],
   today: IsoDate,
@@ -144,13 +150,13 @@ export function sleepTimeBars(
   for (let i = days - 1; i >= 0; i--) {
     const date = addDays(today, -i);
     const log = byDate.get(date);
-    const minutes = log ? sleepMinutes(log.sleptAt, log.wokeAt) : null;
-    result.push({ date, startMin: log && minutes !== null ? bedtimeOffset(log.sleptAt) : null, minutes });
+    const minutes = log ? nightMinutes(log) : null;
+    result.push({ date, startMin: log?.sleptAt && minutes !== null ? bedtimeOffset(log.sleptAt) : null, minutes });
   }
   return result;
 }
 
-// avgSleptAt and avgWokeAt are minutes from midnight
+// avgSleptAt: minutes from midnight. It and the regularity come only from the timedNights, the ones with hours
 export function sleepSummary(
   logs: SleepLog[],
   today: IsoDate,
@@ -160,19 +166,19 @@ export function sleepSummary(
   avg: number | null;
   metGoal: number;
   nights: number;
+  timedNights: number;
   regularity: number | null;
   avgSleptAt: number | null;
-  avgWokeAt: number | null;
 } {
   const { avg, metGoal, bars } = sleepStats(logs, today, days, goalMin);
   const byDate = new Map<IsoDate, SleepLog>();
   for (const log of logs) if (!byDate.has(log.date)) byDate.set(log.date, log);
-  const sleptTimes = bars.flatMap((b) => (b.minutes !== null && byDate.has(b.date) ? [byDate.get(b.date)!.sleptAt] : []));
+  const sleptTimes = bars.flatMap((b) => (b.minutes === null ? [] : (byDate.get(b.date)?.sleptAt ?? [])));
   const regularity = sleepRegularity(sleptTimes);
   const srOffset = sleptTimes.length === 0 ? null : sleptTimes.map(bedtimeOffset).reduce((a, b) => a + b, 0) / sleptTimes.length;
   const avgSleptAt = srOffset === null ? null : Math.round(srOffset + 720) % 1440;
-  const avgWokeAt = avgSleptAt === null || avg === null ? null : (avgSleptAt + avg) % 1440;
-  return { avg, metGoal, nights: sleptTimes.length, regularity, avgSleptAt, avgWokeAt };
+  const nights = bars.filter((b) => b.minutes !== null).length;
+  return { avg, metGoal, nights, timedNights: sleptTimes.length, regularity, avgSleptAt };
 }
 
 // From 21:00 to 9:00 (minutes from noon), wider to full hours when the plan or a night does not fit

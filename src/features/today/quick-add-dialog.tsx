@@ -224,7 +224,7 @@ export function QuickAddDialog({
     }
     if (p.type === "sleep") {
       const night = sleepLogs.find((l) => l.date === today);
-      const log = { date: today, sleptAt: hhmm(p.startMin!), wokeAt: hhmm(p.endMin!), feeling: night?.feeling ?? null, tags: night?.tags ?? [], note: night?.note ?? null, wakeups: night?.wakeups ?? null };
+      const log = { date: today, sleptAt: hhmm(p.startMin!), wokeAt: hhmm(p.endMin!), minutes: null, feeling: night?.feeling ?? null, tags: night?.tags ?? [], note: night?.note ?? null, wakeups: night?.wakeups ?? null };
       const problem = inputError(sleepInputSchema, log);
       if (!problem) {
         void save<HabitsPageData, ActionResult>({
