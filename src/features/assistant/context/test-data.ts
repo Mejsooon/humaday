@@ -35,7 +35,7 @@ export const todayBlock = (day: string, startMin: number, durationMin: number, s
   habitsDone: 0, habitsTotal: 0, status, reason: null, moves: 0, movedAt: null, decidedAt: null, ...o,
 });
 
-export const night = (date: string, sleptAt: string, wokeAt: string, note: string | null = null): SleepLog => ({ date, sleptAt, wokeAt, note, feeling: 1, tags: ["TAJNY-TAG"], wakeups: 3 });
+export const night = (date: string, sleptAt: string, wokeAt: string, note: string | null = null): SleepLog => ({ date, sleptAt, wokeAt, minutes: null, note, feeling: 1, tags: ["TAJNY-TAG"], wakeups: 3 });
 
 export const habit = (id: string, name: string, schedule: Partial<ScheduleVersion> = {}): Habit => ({
   id, name, remindAt: null, showOnToday: true, createdAt: "", countsReading: false, icon: "book", color: "lupek", links: [],

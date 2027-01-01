@@ -10,7 +10,7 @@ import { dayState, HabitDayToggle } from "./habit-day-toggle";
 import type { HabitQty } from "./load-habits";
 import type { Checks, Habit } from "./model";
 import type { AxisHabit, dayAxis } from "./overview-model";
-import { sleepMinutes, type SleepLog } from "./sleep";
+import { nightMinutes, type SleepLog } from "./sleep";
 import { formatDuration } from "./text";
 import type { DayValue } from "./use-habits-store";
 
@@ -122,13 +122,13 @@ export function HabitsDayAxis({
           </div>
         )}
         <div className="relative" style={{ height }}>
-          {sleep && sleepFrom !== null && sleepTo !== null && (
+          {sleep?.sleptAt && sleepFrom !== null && sleepTo !== null && (
             <span
               className="absolute bottom-2.5 inline-flex items-center gap-1.5 text-xs leading-5 whitespace-nowrap text-[#1d3b8f]"
               style={{ left: `calc(${onAxis(sleepFrom)} + 4px)` }}
             >
               <Moon size={12} aria-hidden="true" />
-              <b className="font-medium">{`Sen ${formatDuration(sleepMinutes(sleep.sleptAt, sleep.wokeAt) ?? 0)} h`}</b>
+              <b className="font-medium">{`Sen ${formatDuration(nightMinutes(sleep) ?? 0)} h`}</b>
               <em className="text-[#5566a5] not-italic">{`${clockTimeText(sleep.sleptAt)}–${clockTimeText(sleep.wokeAt)}`}</em>
             </span>
           )}

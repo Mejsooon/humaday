@@ -22,7 +22,7 @@ const makeHabit = (id: string, remindAt: string | null = null, schedules: Schedu
   schedules,
 });
 
-const makeNight = (date: string, sleptAt: string, wokeAt: string): SleepLog => ({ date, sleptAt, wokeAt, feeling: null, tags: [], note: null, wakeups: null });
+const makeNight = (date: string, sleptAt: string, wokeAt: string): SleepLog => ({ date, sleptAt, wokeAt, minutes: null, feeling: null, tags: [], note: null, wakeups: null });
 
 const daysFrom = (from: string, count: number) => Array.from({ length: count }, (_, i) => addDays(from, i));
 

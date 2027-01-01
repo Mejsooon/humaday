@@ -147,6 +147,7 @@ describe("loadHabitsPage", () => {
         date: "2026-11-18",
         sleptAt: "23:30",
         wokeAt: "07:00",
+        minutes: null,
         feeling: 4,
         tags: ["Stres"],
         note: null,

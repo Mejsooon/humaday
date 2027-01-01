@@ -9,8 +9,7 @@ import { addHabitNote, createHabit, deleteHabit, deleteHabitNote, deleteSleepLog
 import { checkedQty, loadChecks, loadHabitsPage, loadProgress, mapSleepLogs } from "@/features/habits/load-habits";
 import { activeVersion, archivedSince, canCheck, isMinutes, linkOn, scheduleOn, TODAY_LIMIT, type Habit } from "@/features/habits/model";
 import { habitInputSchema, sleepInputSchema } from "@/features/habits/schemas";
-import { SLEEP_TAGS } from "@/features/habits/sleep";
-import { sleepMinutes, type SleepLog } from "@/features/habits/sleep";
+import { nightMinutes, SLEEP_TAGS, type SleepLog } from "@/features/habits/sleep";
 import { describeSchedule } from "@/features/habits/text";
 import { formatNumber, shortDay } from "@/features/sport/week-model";
 import { dayText, Refusal, scheduleText } from "../changes/planned-change";
@@ -272,17 +271,18 @@ async function nightsBetween({ supabase, userId }: Env, from: IsoDate, to: IsoDa
   return mapSleepLogs(data);
 }
 const nightText = (n: SleepLog) =>
-  [`${n.sleptAt}–${n.wokeAt} (${hours(sleepMinutes(n.sleptAt, n.wokeAt) ?? 0)})`, n.feeling !== null && `samopoczucie ${n.feeling}/5`, n.wakeups !== null && `pobudki ${n.wakeups}`, n.tags.length > 0 && n.tags.map((t) => clean(t)).join(", "), n.note && `notatka: ${clean(n.note, 200)}`].filter(Boolean).join(", ");
+  [n.sleptAt === null ? `${hours(n.minutes)} (bez godzin)` : `${n.sleptAt}–${n.wokeAt} (${hours(nightMinutes(n) ?? 0)})`, n.feeling !== null && `samopoczucie ${n.feeling}/5`, n.wakeups !== null && `pobudki ${n.wakeups}`, n.tags.length > 0 && n.tags.map((t) => clean(t)).join(", "), n.note && `notatka: ${clean(n.note, 200)}`].filter(Boolean).join(", ");
 // One night a day, so the day tells it apart
 const nightParts = (on: string): Part[] => [{ table: "sleep_logs", column: "date", values: [on], key: ["user_id", "date"] }];
 const nightName = (on: IsoDate, today: IsoDate) => `Sen, pobudka ${dayText(on, today)}`;
 
 const saveNight = action({
-  signature: `save_night { date?: "RRRR-MM-DD" (dzień pobudki, domyślnie dziś), slept?: "GG:MM" (zaśnięcie), woke?: "GG:MM" (pobudka), feeling?: 1–5, wakeups?: 0–9 (ile razy w nocy), tags?: [${SLEEP_TAGS.join("|")}], note?: tekst } wpisuje noc albo zmienia wpisaną; pominięte pola zostają, tags zastępuje wszystkie tagi`,
+  signature: `save_night { date?: "RRRR-MM-DD" (dzień pobudki, domyślnie dziś), slept?: "GG:MM" (zaśnięcie), woke?: "GG:MM" (pobudka), minutes?: 1–1440 (sama długość snu), feeling?: 1–5, wakeups?: 0–9 (ile razy w nocy), tags?: [${SLEEP_TAGS.join("|")}], note?: tekst } wpisuje noc albo zmienia wpisaną; pominięte pola zostają, tags zastępuje wszystkie tagi. Gdy ta osoba podała tylko długość, na przykład „spałem 7 godzin”, podaj samo minutes (420): nie wymyślaj slept i woke i nie dopytuj o nie`,
   schema: z.object({
     date: date.nullish(),
     slept: hour.nullish(),
     woke: hour.nullish(),
+    minutes: z.number().int().min(1).max(1440).nullish(),
     feeling: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).nullish(),
     wakeups: z.number().int().min(0).max(9).nullish(),
     tags: z.array(z.enum(SLEEP_TAGS)).max(SLEEP_TAGS.length).nullish(),
@@ -293,10 +293,15 @@ const saveNight = action({
     const on = input.date ?? today;
     if (on > today) throw new Refusal(FUTURE);
     const [old] = await nightsBetween(env, on, on);
-    const sleptAt = input.slept ?? old?.sleptAt;
-    const wokeAt = input.woke ?? old?.wokeAt;
-    if (!sleptAt || !wokeAt) throw new Refusal("Tej nocy nie ma jeszcze w aplikacji. Podaj slept i woke.");
-    const values = sleepInputSchema.safeParse({ date: on, sleptAt, wokeAt, feeling: input.feeling ?? old?.feeling ?? null, tags: input.tags ?? old?.tags ?? [], note: input.note ?? old?.note ?? null, wakeups: input.wakeups ?? old?.wakeups ?? null });
+    const hasHour = Boolean(input.slept || input.woke);
+    if (input.minutes && hasHour) throw new Refusal("Podaj albo slept i woke, albo samo minutes. Nie wyliczaj brakującej godziny: zapisz samą długość albo zapytaj o drugą godzinę.");
+    const length = input.minutes ?? (hasHour ? null : old?.minutes);
+    // Saved hours of the same length say more than the length alone, so they stay
+    const isLength = length && !(old?.sleptAt && nightMinutes(old) === length);
+    const time = isLength ? { minutes: length } : { sleptAt: input.slept ?? old?.sleptAt, wokeAt: input.woke ?? old?.wokeAt };
+    if (!isLength && (!time.sleptAt || !time.wokeAt))
+      throw new Refusal(old ? "Ta noc ma zapisaną samą długość. Podaj slept i woke razem albo samo minutes." : "Tej nocy nie ma jeszcze w aplikacji. Podaj slept i woke, a gdy znasz tylko długość, samo minutes.");
+    const values = sleepInputSchema.safeParse({ date: on, ...time, feeling: input.feeling ?? old?.feeling ?? null, tags: input.tags ?? old?.tags ?? [], note: input.note ?? old?.note ?? null, wakeups: input.wakeups ?? old?.wakeups ?? null });
     if (!values.success) throw new Refusal(values.error.issues[0].message);
     const before = old ? nightText(old) : "";
     const after = nightText({ ...values.data, wakeups: values.data.wakeups ?? null });

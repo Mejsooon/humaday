@@ -24,7 +24,7 @@ const makeNight = (date: string, min: number): SleepLog => {
   const end = (23 * 60 + min) % 1440;
   const hh = String(Math.floor(end / 60)).padStart(2, "0");
   const mm = String(end % 60).padStart(2, "0");
-  return { date, sleptAt: "23:00", wokeAt: `${hh}:${mm}`, feeling: null, tags: [], note: null, wakeups: null };
+  return { date, sleptAt: "23:00", wokeAt: `${hh}:${mm}`, minutes: null, feeling: null, tags: [], note: null, wakeups: null };
 };
 
 // checked[i] says whether the habit was checked on the day before night i
@@ -50,6 +50,12 @@ describe("sleepInsight", () => {
     const { habit, checks, logs } = sample([true, true, true, false, false, false, false, false, false, false], 480, 420);
     const insight = sleepInsight([habit], checks, logs, TODAY);
     expect(insight).toMatchObject({ state: "ready", withMin: 480, withoutMin: 420, withN: 3, withoutN: 7, diffMin: 60, nights: 10 });
+  });
+
+  it("nights with only a length give the same insight as nights with hours", () => {
+    const { habit, checks, logs } = sample([true, true, true, false, false, false, false, false, false, false], 480, 420);
+    const mixed = logs.map((l, i): SleepLog => (i % 2 ? { ...l, sleptAt: null, wokeAt: null, minutes: i < 3 ? 480 : 420 } : l));
+    expect(sleepInsight([habit], checks, mixed, TODAY)).toEqual(sleepInsight([habit], checks, logs, TODAY));
   });
 
   it("2 nights in a group are not enough", () => {

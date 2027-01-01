@@ -214,8 +214,12 @@ const chunks = (rows: Row[]) => Array.from({ length: Math.ceil(rows.length / IN_
 // The rows that were added later stay where they are. after: right after the change.
 export function withoutLater(parts: Part[], before: Rows, after: Rows, now: Rows): Rows {
   return parts.map((part, i) => {
-    const known = new Set([...(before[i] ?? []), ...(after[i] ?? [])].map((row) => keyOf(part, row)));
-    return (now[i] ?? []).filter((row) => known.has(keyOf(part, row)));
+    const known = new Map([...(before[i] ?? []), ...(after[i] ?? [])].map((row) => [keyOf(part, row), row]));
+    return (now[i] ?? []).flatMap((row) => {
+      const saved = known.get(keyOf(part, row));
+      // An empty column that the saved row does not know was added to the table later: nobody has edited it
+      return saved ? [Object.fromEntries(Object.entries(row).filter(([column, value]) => value !== null || column in saved))] : [];
+    });
   });
 }
 

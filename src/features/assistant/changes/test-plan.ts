@@ -69,7 +69,7 @@ function account(): Tables {
     habits: [habit("Medytacja"), habit("Czytanie", { goal_qty: 30, goal_unit: "min" })],
     habit_schedules: [version("Medytacja"), version("Czytanie")],
     habit_checks: [{ habit_id: uid("Czytanie"), user_id: USER, date: "2026-11-16", minutes: 45 }],
-    sleep_logs: [TODAY, "2026-11-14", "2026-11-13", "2026-11-12", "2026-11-11"].map((date) => ({ user_id: USER, date, slept_at: "23:00:00", woke_at: "07:00:00", feeling: null, tags: [], note: null, wakeups: null })),
+    sleep_logs: [TODAY, "2026-11-14", "2026-11-13", "2026-11-12", "2026-11-11"].map((date) => ({ user_id: USER, date, slept_at: "23:00:00", woke_at: "07:00:00", minutes: null, feeling: null, tags: [], note: null, wakeups: null })),
     habit_progress: [{ habit_id: uid("Czytanie"), user_id: USER, date: TODAY, qty: 10 }],
     project_settings: [{ user_id: USER }],
     project_areas: [{ id: uid("area"), user_id: USER, name: "Klient", position: 0 }],

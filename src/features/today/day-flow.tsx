@@ -105,7 +105,7 @@ function askMarks(r: FlowRow, doneCount: number, total: number) {
       "data-ask-detail": `${day} ${r.time}`,
       "data-ask-ref": refOf(r.habitId),
     };
-  if (r.kind === "sleep") return { "data-ask": "row", "data-ask-module": "habits", "data-ask-label": r.title, "data-ask-detail": r.time };
+  if (r.kind === "sleep") return { "data-ask": "row", "data-ask-module": "habits", "data-ask-label": r.title, "data-ask-detail": r.time || r.dur };
   return {};
 }
 

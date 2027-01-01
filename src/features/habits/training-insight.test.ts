@@ -7,7 +7,7 @@ const TODAY = "2026-11-17";
 
 const makeNight = (date: string, min: number): SleepLog => {
   const end = (23 * 60 + min) % 1440;
-  return { date, sleptAt: "23:00", wokeAt: `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`, feeling: null, tags: [], note: null, wakeups: null };
+  return { date, sleptAt: "23:00", wokeAt: `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`, minutes: null, feeling: null, tags: [], note: null, wakeups: null };
 };
 type Night = [min: number, ...kinds: Training["kind"][]];
 // Night i has its wake-up i days ago; its trainings were done on the day before
@@ -22,6 +22,12 @@ const insight = (nights: Night[]) => {
 const times = (n: number, night: Night): Night[] => Array.from({ length: n }, () => night);
 
 describe("trainingInsight", () => {
+  it("nights with only a length count like the others", () => {
+    const { logs, trainings } = sample([...times(3, [450, "run"]), ...times(7, [420])]);
+    const lengths = logs.map((l, i): SleepLog => ({ ...l, sleptAt: null, wokeAt: null, minutes: i < 3 ? 450 : 420 }));
+    expect(trainingInsight(trainings, lengths, TODAY).run).toMatchObject({ state: "ready", outcome: "longer", diffMin: 30 });
+  });
+
   it.each([
     [450, "longer", 30],
     [430, "longer", 10],

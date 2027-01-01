@@ -15,7 +15,7 @@ import {
   type Checks,
   type Habit,
 } from "./model";
-import { sleepMinutes, sleepStats, sleepSummary, type HabitRange, type SleepLog } from "./sleep";
+import { nightMinutes, sleepStats, sleepSummary, type HabitRange, type SleepLog } from "./sleep";
 import { formatDuration, goalLabel, shortDate, streakUnit } from "./text";
 
 export type AxisHabit = { habit: Habit; done: boolean; min: number | null; late: boolean; lane: number; end: boolean };
@@ -258,10 +258,10 @@ export function dayAxis(i: {
     });
 
   // falling asleep after noon counts as yesterday (−1440)
-  const duration = sleep ? sleepMinutes(sleep.sleptAt, sleep.wokeAt) : null;
+  const duration = sleep ? nightMinutes(sleep) : null;
   let sleepFrom: number | null = null;
   let sleepTo: number | null = null;
-  if (sleep && duration !== null) {
+  if (sleep?.sleptAt && duration !== null) {
     const sleptMin = toMin(sleep.sleptAt)!;
     const start = sleptMin >= 720 ? sleptMin - 1440 : sleptMin;
     sleepFrom = Math.max(start, -120);
