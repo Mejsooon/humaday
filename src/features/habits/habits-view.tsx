@@ -13,16 +13,17 @@ import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import { useDeferredDelete } from "@/features/calendar/use-deferred-delete";
 import { HealthClosed, useHealthConsent } from "@/features/health/health-gate";
-import { useUndoToast } from "@/features/sport/sport-dialog";
 import { useSportClock } from "@/features/sport/use-sport-clock";
 import { shortDay } from "@/features/sport/week-model";
 import { formatClockTime } from "@/lib/time/timezones";
+import { afterSaves, savedToast } from "@/lib/saves";
 import { cn } from "@/lib/utils";
-import { deleteHabit, setHabitArchived, setHabitPinned, setHabitReminder, undoHabitArchive } from "./actions";
+import { deleteHabit } from "./actions";
 import { dayState } from "./habit-day-toggle";
 import { HabitDialog } from "./habit-dialog";
 import { HabitHeatmap } from "./habit-heatmap";
 import { formatQty } from "./habit-qty-popover";
+import { archiveHabit, pinHabit, saveReminder } from "./habit-saves";
 import { HabitsDayAxis } from "./habits-day-axis";
 import { HabitsEmpty } from "./habits-empty";
 import { type HabitPreset, READING } from "./presets";
@@ -38,11 +39,10 @@ import { SleepPanel } from "./sleep-panel";
 import { archivedChoices } from "./text";
 import { useHabitsStore, type DayValue } from "./use-habits-store";
 
-const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 
 export function HabitsView({
-  data,
+  data: server,
   initialTab,
   openOnLoad,
 }: {
@@ -52,20 +52,19 @@ export function HabitsView({
   // From the address: a new habit, the ready reading preset (from Learn) or a sleep entry
   openOnLoad: "nawyk" | "czytanie" | "sen" | null;
 }) {
+  const { data, checks, progress, save } = useHabitsStore(server);
   const { today, weekStart, clock } = data;
   const health = useHealthConsent();
   const bedtime = data.sleepBedtime ?? "23:00";
   // After midnight the clock refreshes the page data, so today always comes from the server
   const { nowMin } = useSportClock({ today, nowMin: data.nowMin, timezone: data.timezone });
-  const { checks, progress, save } = useHabitsStore(data);
   const [range, setRange] = useState<HabitRange>(14);
   // The day changed by the user ("habit|date"); its checkbox and square bounce once
   const [bounceId, setBounceId] = useState<string | null>(null);
-  const undoToast = useUndoToast();
   const table = useRef<HTMLDivElement>(null);
 
   // A habit being deleted leaves the whole screen at once; the server gets the delete after 5 s or on leaving
-  const deferred = useDeferredDelete<{ id: string }>({ commit: (j) => deleteHabit(j.id) });
+  const deferred = useDeferredDelete<{ id: string }>({ commit: (j) => afterSaves(j.id, deleteHabit) });
   const habits = data.habits.filter((h) => !deferred.hidden.some((j) => j.id === h.id));
   // Archived habits leave the lists, but their history stays in the heatmap
   const active = habits.filter((h) => archivedSince(h, today) === null);
@@ -147,34 +146,17 @@ export function HabitsView({
     );
   }
 
-  async function archive(h: Habit) {
-    const result = await setHabitArchived(h.id, true).catch(() => null);
-    if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
-    // The row is about to disappear together with the menu button that has the focus
-    if (table.current?.contains(document.activeElement)) table.current.focus({ preventScroll: true });
-    const { undo } = result;
-    undoToast(`Zarchiwizowano „${h.name}”`, undo && (() => undoHabitArchive(h.id, undo)));
-  }
-
-  async function togglePin(h: Habit) {
-    const result = await setHabitPinned(h.id, !h.pinned).catch(() => null);
-    if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
-    undoToast(`${h.pinned ? "Odpięto" : "Przypięto"} „${h.name}”`, () => setHabitPinned(h.id, h.pinned ?? false));
-  }
-
   const remindAt = eveningReminder(bedtime);
-  async function remind(h: Habit) {
-    const result = await setHabitReminder(h.id, remindAt).catch(() => null);
-    if (!result?.ok) return void toast.error(result?.message ?? SAVE_ERROR);
+  function remind(h: Habit) {
     const time = formatClockTime(Number(remindAt.slice(0, 2)), Number(remindAt.slice(3)), clock);
-    const undo = () => setHabitReminder(h.id, h.remindAt);
-    if (data.habitPushOn) undoToast(`Przypomnienie o ${time}: „${h.name}”`, undo);
-    // Without the habit name: next to two buttons a long one does not fit in the toast
-    else
-      undoToast(`Zapisano na ${time}, ale powiadomienia o nawykach są wyłączone.`, undo, {
-        label: "Ustawienia",
-        onClick: () => push("/ustawienia/powiadomienia"),
+    saveReminder(h, remindAt, (undo) => {
+      if (data.habitPushOn) return savedToast(`Przypomnienie o ${time}: „${h.name}”`, undo);
+      // Without the habit name: next to two buttons a long one does not fit in the toast
+      toast(`Zapisano na ${time}, ale powiadomienia o nawykach są wyłączone.`, {
+        action: { label: "Ustawienia", onClick: () => push("/ustawienia/powiadomienia") },
+        cancel: { label: "Cofnij", onClick: undo },
       });
+    });
   }
 
   const lastNight = nightLog(data.sleepLogs, today);
@@ -240,7 +222,7 @@ export function HabitsView({
                 remindAt={remindAt}
                 clock={clock}
                 pending={insight.state === "ready" && dueToday(insight.habit, checks, today, weekStart) && !checks.get(insight.habit.id)?.has(today)}
-                onRemind={(h) => void remind(h)}
+                onRemind={remind}
               />
             )}
           </PageHeading>
@@ -283,13 +265,16 @@ export function HabitsView({
                   }}
                   onNew={() => onNewHabit()}
                   onEdit={(habit) => setDialog({ kind: "habit", habit })}
-                  onArchive={(h) => void archive(h)}
-                  onDelete={(h) => {
-                    deferred.schedule({ id: h.id }, `Usunięto „${h.name}”`);
+                  onArchive={(h) => {
+                    archiveHabit(h.id, today, `Zarchiwizowano „${h.name}”`);
                     // The menu button disappears together with the row
                     table.current?.focus({ preventScroll: true });
                   }}
-                  onPin={(h) => void togglePin(h)}
+                  onDelete={(h) => {
+                    deferred.schedule({ id: h.id }, `Usunięto „${h.name}”`);
+                    table.current?.focus({ preventScroll: true });
+                  }}
+                  onPin={(h) => pinHabit(h, `${h.pinned ? "Odpięto" : "Przypięto"} „${h.name}”`, true)}
                 />
               </div>
               <div className={cn("[animation-delay:160ms]", ENTRANCE)}>

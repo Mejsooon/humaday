@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), push: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: { changeEntries: vi.fn(), undoEntries: vi.fn(), setShopping: vi.fn(), undoShopping: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -14,9 +14,11 @@ vi.mock("@/components/shell/module-header", () => ({ ModuleHeader: ({ webAction 
 
 import type { EntryOp, FoodData } from "./model";
 import { PlanView } from "./plan-view";
+import { clearSaves } from "@/lib/saves";
 import { entry, foodData } from "./test-data";
 
 beforeEach(() => {
+  clearSaves();
   vi.resetAllMocks();
   actions.changeEntries.mockResolvedValue({ ok: true, undo: { upsert: [], remove: ["x"] } });
   actions.undoEntries.mockResolvedValue({ ok: true });

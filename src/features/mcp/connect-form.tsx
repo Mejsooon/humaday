@@ -7,20 +7,16 @@ import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { useAuthScene } from "@/components/auth/auth-frame";
-import { BTN_L, BTN_WHITE, FieldError, Head, HeadIcon, LINK } from "@/components/auth/parts";
+import { BTN_L, BTN_WHITE, FieldError, Head, HeadIcon } from "@/components/auth/parts";
 import { connectScene, notConnectedScene } from "@/components/auth/scenes";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ConsentBox } from "@/features/assistant/consent-box";
 import type { ReadModule } from "@/features/assistant/sources";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { approveConnection, denyConnection, type ConnectResult } from "./connect-actions";
 import type { App } from "./connect-path";
 import type { ConnectModule } from "./consent";
-
-const ROW = "grid grid-cols-[minmax(0,1fr)_72px_72px] items-center border-t border-black/[.07] pt-1 pb-[5px] pl-3.5";
-const NOTE = "m-0 text-[12.5px] leading-[17px] text-[#52525b] [&_b]:font-medium [&_b]:text-foreground";
+import { addsHealth, ConsentFooter, DataInfo, HealthConsent, ModuleTable, pickedHealth, type Choice } from "./module-access";
 
 type Props = { id: string; app: App; email: string; modules: ConnectModule[]; isFree: boolean };
 
@@ -37,31 +33,15 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
   const pending = sending || leaving;
   useAuthScene(connectScene(app.name, read.length));
 
-  const open = modules.filter(({ closed }) => !closed).map(({ key }) => key);
-  const isAll = open.every((key) => read.includes(key));
-  const isHealth = (key: ReadModule) => modules.some((m) => m.key === key && m.health);
-  const health = modules.filter((m) => m.health && read.includes(m.key));
+  const health = pickedHealth(modules, read);
 
-  // The consent names the modules, so one more needs it again
-  function choose(next: ReadModule[]) {
-    if (next.some((key) => isHealth(key) && !read.includes(key))) {
+  function choose(next: Choice) {
+    if (addsHealth(modules, read, next.read)) {
       setAgreed(false);
       setAsked(false);
     }
-    setRead(next);
-  }
-
-  function toggleRead(key: ReadModule, on: boolean) {
-    choose(on ? [...read, key] : read.filter((k) => k !== key));
-    if (!on) setChange((list) => list.filter((k) => k !== key));
-  }
-  function toggleChange(key: ReadModule, on: boolean) {
-    setChange((list) => (on ? [...list, key] : list.filter((k) => k !== key)));
-    if (on && !read.includes(key)) choose([...read, key]);
-  }
-  function toggleAll() {
-    choose(isAll ? [] : open);
-    if (isAll) setChange([]);
+    setRead(next.read);
+    setChange(next.change);
   }
 
   function run(send: () => Promise<ConnectResult>) {
@@ -83,7 +63,7 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
   return (
     <form
       data-wide=""
-      className="flex flex-col gap-3.5"
+      className="flex flex-col gap-6"
       onSubmit={(e) => {
         e.preventDefault();
         if (read.length === 0) return;
@@ -91,79 +71,50 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
         run(() => approveConnection({ id, read, change, health: agreed }));
       }}
     >
-      <div className="-mb-1">
+      <div className="flex flex-col gap-4">
         <Head name="połączenie" meta={app.name} title={`Połącz ${app.name} z ${APP_NAME}`}>
-          Zaznacz, co {app.name} może czytać, a co też zmieniać.
+          Ty wybierasz, które dane {app.name} zobaczy, a które będzie mógł też zmieniać.
         </Head>
-      </div>
-      <dl className="m-0 grid grid-cols-[auto_auto_minmax(0,1fr)] rounded-lg border border-black/[.07]">
-        {[
-          ["Prosi", app.name],
-          ["Wrócisz do", app.host],
-          ["Twoje konto", email],
-        ].map(([label, value], i) => (
-          <div key={label} className={cn("flex min-w-0 flex-col gap-0.5 px-3.5 py-2", i > 0 && "border-l border-black/[.07]")}>
-            <dt className="kk-12">{label}</dt>
-            <dd className="m-0 text-[13.5px] leading-[18px] font-medium [overflow-wrap:anywhere]">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div role="group" aria-label="Moduły" className="rounded-lg border border-black/[.07]">
-        <div className={cn(ROW, "border-t-0 py-2")}>
-          <button type="button" className={cn(LINK, "justify-self-start leading-5")} onClick={toggleAll}>
-            {isAll ? "Odznacz wszystko" : "Zaznacz całe czytanie"}
-          </button>
-          <span aria-hidden="true" className="kk-12 text-center">
-            Czyta
-          </span>
-          <span aria-hidden="true" className="kk-12 text-center">
-            Zmienia
-          </span>
-        </div>
-        {modules.map(({ key, label, text, health, closed }) => (
-          <div key={key} className={ROW}>
-            <div>
-              <span className={cn("flex items-center gap-2 text-[13.5px] leading-[18px] font-medium", closed && "text-[#52525b]")}>
-                {label}
-                {health && <span className="kk-12 inline-flex h-4 items-center rounded-[4px] border border-black/10 px-[5px] text-[10px] text-[#52525b]">zdrowie</span>}
-              </span>
-              <p id={`connect-${key}`} className="m-0 text-[12.5px] leading-[17px] text-[#52525b]">
-                {text}
-              </p>
+        <dl className="m-0 grid grid-cols-[auto_auto_minmax(0,1fr)] rounded-lg border border-black/[.07]">
+          {[
+            ["Prosi", app.name],
+            ["Wrócisz do", app.host],
+            ["Twoje konto", email],
+          ].map(([label, value], i) => (
+            <div key={label} className={cn("flex min-w-0 flex-col gap-1 py-3 pr-5 pl-4", i > 0 && "border-l border-black/[.07]")}>
+              <dt className="kk-12">{label}</dt>
+              <dd className="m-0 text-sm leading-5 font-medium [overflow-wrap:anywhere]">{value}</dd>
             </div>
-            {closed ? (
-              <span className="col-span-2 justify-self-center text-[12.5px] text-[#52525b]">Zamknięte</span>
-            ) : (
-              <>
-                <Checkbox className="justify-self-center" aria-label={`${label}: czyta`} aria-describedby={`connect-${key}`} checked={read.includes(key)} onCheckedChange={(v) => toggleRead(key, v === true)} />
-                <Checkbox className="justify-self-center" aria-label={`${label}: zmienia`} aria-describedby={`connect-${key}`} checked={change.includes(key)} onCheckedChange={(v) => toggleChange(key, v === true)} />
-              </>
-            )}
-          </div>
-        ))}
+          ))}
+        </dl>
       </div>
-      {health.length > 0 && (
-        <ConsentBox
-          label={`Zgadzam się, żeby ${APP_NAME} przekazywał firmie ${app.company} moje dane o zdrowiu z modułów: ${health.map(({ label }) => label).join(", ")}.`}
-          className="text-[13px] leading-[18px]"
-          checked={agreed}
-          onChange={setAgreed}
-          error={isAsked && !agreed && "Zaznacz zgodę albo odznacz moduły ze znakiem „zdrowie”."}
-        />
-      )}
-      <p className={NOTE}>
-        Zaznaczone dane trafią do firmy <b>{app.company}</b> i będą podlegać jej zasadom. Dostanie też Twój e-mail oraz imię i zdjęcie z konta. Haseł i Stron nie zobaczy. Usunięcie potwierdzasz w rozmowie, a zmiany cofniesz przez 30 dni.
-        {isFree && " Plan Free ma 25 zmian w miesiącu."} Zgodę cofniesz, rozłączając {app.name} w Ustawieniach.
-      </p>
-      {error && <FieldError>{error}</FieldError>}
-      <div className="grid grid-cols-[minmax(0,1fr)_140px] gap-2.5">
-        <Button type="submit" className={BTN_L} disabled={pending || read.length === 0}>
-          Połącz
-        </Button>
-        <Button type="button" variant="outline" className={BTN_WHITE} disabled={pending} onClick={() => run(() => denyConnection(id))}>
-          Anuluj
-        </Button>
-      </div>
+      <ModuleTable modules={modules} read={read} change={change} onChange={choose} />
+      <ConsentFooter className="[@media(max-height:640px)]:static [@media(max-height:640px)]:before:hidden">
+        <DataInfo
+          className="ml-1.5"
+          text={
+            <>
+              Zaznaczone dane oraz Twój e-mail, imię i zdjęcie trafią do firmy <b className="font-medium">{app.company}</b>.
+            </>
+          }
+        >
+          <li>Dane będą podlegać zasadom firmy {app.company}.</li>
+          <li>{app.name} nie zobaczy Haseł i Stron.</li>
+          <li>Usunięcie potwierdzasz w rozmowie, a zmiany cofniesz przez 30 dni.</li>
+          {isFree && <li>Plan Free ma 25 zmian w miesiącu.</li>}
+          <li>Zgodę cofniesz, rozłączając {app.name} w Ustawieniach.</li>
+        </DataInfo>
+        <HealthConsent label={`Zgadzam się, żeby ${APP_NAME} przekazywał firmie ${app.company} moje dane o zdrowiu z zaznaczonych modułów.`} health={health} agreed={agreed} onChange={setAgreed} isAsked={isAsked} />
+        {error && <FieldError>{error}</FieldError>}
+        <div className="grid grid-cols-[minmax(0,1fr)_140px] gap-2.5">
+          <Button type="submit" className={BTN_L} disabled={pending || read.length === 0}>
+            Połącz
+          </Button>
+          <Button type="button" variant="outline" className={BTN_WHITE} disabled={pending} onClick={() => run(() => denyConnection(id))}>
+            Anuluj
+          </Button>
+        </div>
+      </ConsentFooter>
     </form>
   );
 }

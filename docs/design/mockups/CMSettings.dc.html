@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
 <style>
 
 html,body{margin:0;min-height:100%;background:#fafafa}
@@ -51,8 +51,8 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;color:#18181b;text-decoration:none;font-weight:500;cursor:pointer;white-space:nowrap}
 .btn:hover{background:#f4f4f5;color:#18181b}
-.btn.p{background:#f1e2db;border-color:#dcbfb2;color:#2a1a14}
-.btn.p:hover{background:#ead6cc;color:#2a1a14}
+.btn.p{background:#4d5056;border-color:#3b3e44;color:#fff}
+.btn.p:hover{background:#3b3e44;color:#fff}
 .btn.g{border-color:transparent;background:transparent}
 .btn.g:hover{background:#f4f4f5}
 .btn.ic{width:34px;padding:0;justify-content:center}
@@ -359,7 +359,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .tp-col{display:flex;flex-direction:column;gap:2px;max-height:196px;overflow-y:auto;padding:2px}
 .tp-o{height:30px;border:0;border-radius:7px;background:transparent;font:inherit;font-size:13px;color:#18181b;cursor:pointer}
 .tp-o:hover{background:#f4f4f5}
-.tp-o[aria-selected="true"]{background:#f1e2db;color:#2a1a14;font-weight:600}
+.tp-o[aria-selected="true"]{background:#4d5056;color:#fff;font-weight:600}
 .tp-f{margin-top:6px;padding:8px 8px 6px;border-top:1px solid #f0f0f2}
 .sel-h{display:block;padding:6px 8px 4px;font-size:11px;font-weight:500;color:#6b6b73}
 .sel-o{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border:0;border-radius:8px;background:transparent;font:inherit;text-align:left;color:#18181b;cursor:pointer}
@@ -383,7 +383,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .mcd.out{color:#6b6b73;cursor:default}
 .mcd.pst{color:#6b6b73}
 .mcd.td{box-shadow:inset 0 0 0 1px #3f7350;color:#2f5239;font-weight:600}
-.mcd[aria-pressed="true"]{background:#f1e2db;color:#2a1a14;font-weight:600}
+.mcd[aria-pressed="true"]{background:#4d5056;color:#fff;font-weight:600}
 .mc-f{display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #f0f0f2}
 .sel-t.pk{width:auto;min-height:38px;gap:8px;padding:0 10px}
 .sel-t.pk b{font-size:13px;font-weight:600}
@@ -479,7 +479,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 /* Button */
 .btn{height:36px;padding:0 16px;border:1px solid var(--inp);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.05);font-size:14px}
 .btn:hover{background:#f6f6f6}
-.btn.p{box-shadow:none}.btn.p:hover{background:#ead6cc}
+.btn.p{box-shadow:none}.btn.p:hover{background:#3b3e44;color:#fff}
 .btn.g{box-shadow:none;border-color:transparent}.btn.g:hover{background:var(--mut)}
 .btn.s{height:32px;padding:0 12px;font-size:13.5px}
 .btn.ic{width:36px;padding:0}
@@ -494,7 +494,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .pill{border-radius:4px}.pill i{border-radius:2px}
 .card,.cal{border-color:var(--bd);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .ch h2{font-family:var(--mono);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:#18181b}
-.tb h1,.hd h1{font-size:30px;line-height:36px;letter-spacing:-.035em}
+.tb h1,.hd h1{font-size:30px;line-height:36px;letter-spacing:-.03em}
 /* siatka tygodnia: nagłówki dni i godziny w mono, „teraz” pomarańczowe jak na Dziś */
 .dh{border-bottom-color:var(--bd);border-left-color:var(--bd);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6b6b73}
 .dh .dn{font-family:var(--mono);font-size:14px;letter-spacing:0;border-radius:6px}
@@ -561,7 +561,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .sx-kk{font-family:var(--mono);font-size:11px;line-height:14px;letter-spacing:.07em;text-transform:uppercase;color:#6b6b73;white-space:nowrap}
 .sx-kk b{font-weight:500;color:#18181b}
 .sx-mh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
-.sx-mh h1{margin:6px 0 0;font-size:44px;line-height:46px;font-weight:500;letter-spacing:-.04em}
+.sx-mh h1{margin:6px 0 0;font-size:38px;line-height:46px;font-weight:500;letter-spacing:-.03em}
 .sx-mh h1 span{color:#8a8a86;font-weight:500}
 .sx-lead{margin:6px 0 0;font-size:14px;color:#52525b}
 .sx-pn{position:relative;background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
@@ -846,8 +846,8 @@ button.sx-roc:focus-visible{outline:0}
 .mk-w{margin:0;padding:10px 24px;border-top:1px solid var(--bd);background:#fdf8e4;font-size:13px;line-height:18px;color:#5c4608}
 .mk-n{margin:0;padding:10px 24px;border-top:1px solid var(--bd);font-size:12.5px;line-height:17px;color:#6b6b73}
 
-/* branding: nagłówki DM Sans 500 */
-:where(h1,h2,h3,h4){font-family:'DM Sans',Inter,system-ui,sans-serif;font-weight:500;font-optical-sizing:auto}
+/* branding: nagłówki Public Sans 500 */
+:where(h1,h2,h3,h4){font-family:'Public Sans',Inter,system-ui,sans-serif;font-weight:500}
 
 /* czytelność wg WCAG AA (15.12): ramka pustego pola wyboru 3:1, obszar kliknięcia większy niż samo pole */
 .sb-pc[data-on="false"],.ck:not(td)[aria-pressed="false"],.cbx[aria-checked="false"],.cbx[aria-pressed="false"],.hck[aria-checked="false"],.hck[aria-pressed="false"],[aria-checked="false"]>.cbx2,[aria-checked="false"]>.rd,.nd-ck[aria-checked="false"],.nd-ck[aria-pressed="false"],.nr-ck[aria-checked="false"],.nr-ck[aria-pressed="false"],.sb-pc[aria-checked="false"],[aria-checked="false"]>.tck,[aria-checked="false"]>.rgd,[aria-checked="false"] .rgd{border-color:#8a8a86}
@@ -926,7 +926,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   <!-- Sidebar: shadcn Sidebar (sidebar-07) -->
   <nav class="sb" aria-label="Główna nawigacja">
     <div style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px">
-      <img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none">
+      <img src="/_blob/d4edf53d624cd7aabe1eafe211f14b75" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none">
 
     </div>
     <a href="#" class="sb-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Szukaj<span class="kbd">Ctrl K</span></a>
@@ -1156,7 +1156,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
         <sc-if value="{{sConnPaused}}" hint-placeholder-val="{{false}}">
           <section class="st-ss"><div class="st-sh"><h2>Połączone aplikacje</h2><p>Plan Pro się skończył, a połączenia działają tylko w nim. Po powrocie do Pro ruszą same, z tym samym dostępem.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 02 · <b>Połączone aplikacje</b></span><span class="pill warn"><i></i>wstrzymane</span></div>
           <sc-if value="{{CN.none}}" hint-placeholder-val="{{false}}"><div class="srw"><div class="srw-l"><b class="srw-t">Nic nie jest połączone</b><span class="srw-d">Nową aplikację połączysz w planie Pro.</span></div></div></sc-if>
-          <sc-for list="{{CN.apps}}" as="k" hint-placeholder-count="2"><div class="srw cn-ap"><span class="sp-ic" style="{{k.icS}}" aria-hidden="true">{{k.ini}}</span><div class="srw-l"><b class="srw-t">{{k.t}}</b><span class="srw-d warn">Nie czyta i nie zmienia teraz Twoich danych.</span><span class="srw-d"><b>Po powrocie do Pro czyta:</b> {{k.rd}}</span><span class="srw-d"><b>Zmienia:</b> {{k.ch}}</span></div><div class="srw-c"><button type="button" class="btn s" aria-label="{{k.l}}" onClick="{{k.go}}">Rozłącz</button></div></div></sc-for>
+          <sc-for list="{{CN.apps}}" as="k" hint-placeholder-count="2"><div class="srw cn-ap"><span class="sp-ic" style="{{k.icS}}" aria-hidden="true">{{k.ini}}</span><div class="srw-l"><b class="srw-t">{{k.t}}</b><span class="srw-d warn">Nie czyta i nie zmienia teraz Twoich danych.</span><span class="srw-d"><b>Odczyt po powrocie do Pro:</b> {{k.rd}}</span><span class="srw-d"><b>Modyfikacja:</b> {{k.ch}}</span></div><div class="srw-c"><button type="button" class="btn s" aria-label="{{k.l}}" onClick="{{k.go}}">Rozłącz</button></div></div></sc-for>
           <div class="st-buy"><button type="button" class="btn p" style="margin-left: auto" onClick="{{goPro}}">Wróć do Pro · {{prc}}</button></div>
           </div></section>
         </sc-if>
@@ -1166,9 +1166,9 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           </div></section>
         </sc-if>
         <sc-if value="{{sConn}}" hint-placeholder-val="{{false}}">
-          <section class="st-ss"><div class="st-sh"><h2>Połączone aplikacje</h2><p>Czytają i zmieniają tylko to, na co pozwolisz przy łączeniu. Dane trafiają do firmy, która prowadzi aplikację, i obowiązują tam jej zasady.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 02 · <b>Połączone aplikacje</b></span><sc-if value="{{CN.full}}" hint-placeholder-val="{{false}}"><span class="pill warn"><i></i>tylko czytanie do 1 grudnia</span></sc-if><sc-if value="{{CN.notFull}}" hint-placeholder-val="{{true}}"><span class="sx-kk">{{CN.k}}</span></sc-if></div>
+          <section class="st-ss"><div class="st-sh"><h2>Połączone aplikacje</h2><p>Czytają i zmieniają tylko to, na co pozwolisz przy łączeniu. Dane trafiają do firmy, która prowadzi aplikację, i obowiązują tam jej zasady.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 02 · <b>Połączone aplikacje</b></span><sc-if value="{{CN.full}}" hint-placeholder-val="{{false}}"><span class="pill warn"><i></i>tylko czytanie do 1 grudnia</span></sc-if><sc-if value="{{CN.wait}}" hint-placeholder-val="{{false}}"><span class="pill warn"><i></i>{{CN.wait}}</span></sc-if><sc-if value="{{CN.notFull}}" hint-placeholder-val="{{true}}"><span class="sx-kk">{{CN.k}}</span></sc-if></div>
           <sc-if value="{{CN.none}}" hint-placeholder-val="{{false}}"><div class="srw"><div class="srw-l"><b class="srw-t">Nic nie jest połączone</b><span class="srw-d">{{CN.noneD}}</span></div></div></sc-if>
-          <sc-for list="{{CN.apps}}" as="k" hint-placeholder-count="2"><div class="srw cn-ap"><span class="sp-ic" style="{{k.icS}}" aria-hidden="true">{{k.ini}}</span><div class="srw-l"><b class="srw-t">{{k.t}}</b><span class="srw-d"><b>Czyta:</b> {{k.rd}}</span><span class="srw-d"><b>Zmienia:</b> {{k.ch}}</span><sc-if value="{{k.hl}}" hint-placeholder-val="{{false}}"><span class="srw-d warn">{{k.hl}}</span></sc-if><span class="srw-d">{{k.d}}</span></div><div class="srw-c"><button type="button" class="btn s" aria-label="{{k.l}}" onClick="{{k.go}}">Rozłącz</button></div></div></sc-for>
+          <sc-for list="{{CN.apps}}" as="k" hint-placeholder-count="2"><div class="srw cn-ap"><span class="sp-ic" style="{{k.icS}}" aria-hidden="true">{{k.ini}}</span><div class="srw-l"><b class="srw-t">{{k.t}}</b><sc-if value="{{k.old}}" hint-placeholder-val="{{false}}"><span class="srw-d warn">Nie ma teraz dostępu do Twoich danych.</span><span class="srw-d">{{k.oldD}}</span></sc-if><sc-if value="{{k.ok}}" hint-placeholder-val="{{true}}"><span class="srw-d"><b>Odczyt:</b> {{k.rd}}</span><span class="srw-d"><b>Modyfikacja:</b> {{k.ch}}</span></sc-if><sc-if value="{{k.hl}}" hint-placeholder-val="{{false}}"><span class="srw-d warn">{{k.hl}}</span></sc-if><span class="srw-d">{{k.d}}</span></div><div class="srw-c"><sc-if value="{{k.web}}" hint-placeholder-val="{{false}}"><a class="btn p s" href="https://claude.ai/customize/connectors" target="_blank" rel="noreferrer">Połącz ponownie<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></sc-if><button type="button" class="btn s" aria-label="{{k.l}}" onClick="{{k.go}}">Rozłącz</button></div></div></sc-for>
           <sc-if value="{{CN.some}}" hint-placeholder-val="{{true}}"><div class="st-ft"><span class="sx-kk">Żeby wybrać inne moduły, rozłącz aplikację i połącz ją jeszcze raz</span></div></sc-if>
           </div></section>
           <section class="st-ss"><div class="st-sh"><h2>Połącz aplikację</h2><p>Zrobisz to raz, w przeglądarce, na swoim koncie Claude albo ChatGPT.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 03 · <b>Połącz aplikację</b></span><div class="seg" role="radiogroup" aria-label="Aplikacja"><sc-for list="{{CN.seg}}" as="o" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{o.p}}" onClick="{{o.pick}}">{{o.t}}</button></sc-for></div></div>
@@ -1279,7 +1279,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"sec":{"editor":"select","options":["general","account","plan","notif","cal","vault","ai","conn"],"default":"general"},"pro":{"editor":"boolean","default":false},"free":{"editor":"boolean","default":false},"mac":{"editor":"boolean","default":false},"nohealth":{"editor":"boolean","default":false},"desktop":{"editor":"boolean","default":false},"noconsent":{"editor":"boolean","default":false},"askhealth":{"editor":"boolean","default":false},"solo":{"editor":"boolean","default":true},"goal":{"editor":"boolean","default":false},"conn":{"editor":"select","options":["two","empty","paused","full"],"default":"two"},"connask":{"editor":"boolean","default":false},"cancelask":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1980}}'>
+<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"sec":{"editor":"select","options":["general","account","plan","notif","cal","vault","ai","conn"],"default":"general"},"pro":{"editor":"boolean","default":false},"free":{"editor":"boolean","default":false},"mac":{"editor":"boolean","default":false},"nohealth":{"editor":"boolean","default":false},"desktop":{"editor":"boolean","default":false},"noconsent":{"editor":"boolean","default":false},"askhealth":{"editor":"boolean","default":false},"solo":{"editor":"boolean","default":true},"goal":{"editor":"boolean","default":false},"conn":{"editor":"select","options":["two","empty","paused","full","renew"],"default":"two"},"connask":{"editor":"boolean","default":false},"cancelask":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1980}}'>
 const AI0 = { web: true, dt: { cal: true, prj: true, sport: true, hab: true, money: true, learn: true, trav: false, food: true }, tk: { back: true, rev: true, mem: true }, ch: { cal: true, sport: true, hab: true, prj: true, food: true }, un: {}, fg: {}, mt: {} };
 class Component extends DCLogic {
   _cuRun() {
@@ -1487,20 +1487,24 @@ class Component extends DCLogic {
     const dk = this.props.desktop === true || this.props.desktop === 'true'; // w aplikacji na komputer
     const hlY = st.hl != null ? st.hl : !(this.props.nohealth === true || this.props.nohealth === 'true');
     // ---- Połączenia ----
-    const cnP = P.conn || 'two', cn = st.cn || { apps: cnP === 'empty' ? [] : ['claude', 'gpt'], app: 'claude', un: {} }, upC = (o) => set({ cn: Object.assign({}, cn, o) });
+    const cnP = P.conn || 'two', cn = st.cn || { apps: cnP === 'empty' ? [] : cnP === 'renew' ? ['claude', 'prog', 'gpt'] : ['claude', 'gpt'], app: 'claude', un: {} }, upC = (o) => set({ cn: Object.assign({}, cn, o) });
     const CNA = { claude: { t: 'Claude', ini: 'CL', icS: 'background:#f6ece4;color:#8a4b22', rd: ['Kalendarz i Dziś', 'Sport', 'Nawyki i sen', 'Projekty', 'Nauka'], ch: ['Kalendarz i Dziś', 'Nawyki i sen', 'Projekty'], d: 'claude.ai · połączono 12.11.2026' },
-      gpt: { t: 'ChatGPT', ini: 'GP', icS: 'background:#e7f3ee;color:#10694f', rd: ['Kalendarz i Dziś'], ch: [], d: 'chatgpt.com · połączono wczoraj' } };
+      gpt: { t: 'ChatGPT', ini: 'GP', icS: 'background:#e7f3ee;color:#10694f', rd: ['Kalendarz i Dziś'], ch: [], d: 'chatgpt.com · połączono ' + (cnP === 'renew' ? 'dziś' : 'wczoraj') },
+      prog: { t: 'Program', ini: 'PR', icS: 'background:#f4f4f5;color:#3f3f46', rd: ['Kalendarz i Dziś', 'Nawyki i sen'], ch: ['Kalendarz i Dziś'], d: 'rozmowa z AI w programie Humaday · połączono 14.11.2026' } };
+    // zgoda na starszy tekst nie daje dostępu: wiersz zostaje i mówi, jak połączyć jeszcze raz
+    const cnOld = (k) => cnP === 'renew' && k !== 'gpt';
     const cnOn = Object.keys(CNA).filter((k) => cn.apps.includes(k)), cnMac = mac && !v.pro, cnFull = cnMac && cnP === 'full', cnUsed = cnP === 'empty' ? 0 : cnFull ? 250 : 41, cnPaused = !v.pro && !mac && cnP === 'paused';
-    if (ad && ad.startsWith('cn-')) { const k = ad.slice(3), firm = k === 'gpt' ? 'OpenAI' : 'Anthropic'; A = { k: ':: Połączenia · ' + CNA[k].t, t: 'Rozłączyć ' + CNA[k].t + '?', d: CNA[k].t + ' od razu straci dostęp do Humaday. To, co już przeczytał, zostaje w firmie ' + firm + '. Zrobione zmiany zostają i nadal możesz je cofnąć.', typed: false, ok: 'Rozłącz', no: 'Anuluj', dis: 'false', okC: 'btn dngp', yes: () => set({ ad: null, cn: Object.assign({}, cn, { apps: cn.apps.filter((x) => x !== k) }), toast: CNA[k].t + ' rozłączony' }) }; }
+    if (ad && ad.startsWith('cn-')) { const k = ad.slice(3), firm = k === 'prog' ? 'w firmie, której AI odpowiadało' : k === 'gpt' ? 'w firmie OpenAI' : 'w firmie Anthropic'; A = { k: ':: Połączenia · ' + CNA[k].t, t: 'Rozłączyć ' + CNA[k].t + '?', d: CNA[k].t + (cnOld(k) ? ' nie ma już dostępu do Twoich danych. Po rozłączeniu zniknie też z tej listy.' : ' od razu straci dostęp do Humaday.') + ' To, co już przeczytał, zostaje ' + firm + '. Zrobione zmiany zostają i nadal możesz je cofnąć.', typed: false, ok: 'Rozłącz', no: 'Anuluj', dis: 'false', okC: 'btn dngp', yes: () => set({ ad: null, cn: Object.assign({}, cn, { apps: cn.apps.filter((x) => x !== k) }), toast: CNA[k].t + ' rozłączony' }) }; }
     const CNS = { claude: ['Otwórz konektory w Claude i wybierz „Add”, a potem „Add custom connector”.', 'Wklej adres i zatwierdź. Logowanie Claude wykryje sam.', 'Kliknij „Connect”. Na stronie Humaday wybierz, co Claude czyta i zmienia.'],
       gpt: ['Otwórz wtyczki w ChatGPT, kliknij plus i wybierz „Add custom MCP server”.', 'Wpisz nazwę Humaday, wklej adres i potwierdź ostrzeżenie.', 'Połącz konto. Na stronie Humaday wybierz, co ChatGPT czyta i zmienia.'] };
     const CNL = cnP === 'empty' ? [] : [['a', 'Blok dodany · Raport: jutro 16:00–17:00', 'dziś, 15:10 · przez Claude'], ['b', 'Nawyk odhaczony · Czytanie: 20 min', 'dziś, 9:42 · przez Claude'], ['c', 'Termin zmieniony · Testy: śr. 18.11 → czw. 19.11', 'pon. 16.11 · przez Claude'], ['d', 'Zadanie usunięte · Stara lista gości', 'pon. 16.11 · przez Claude']];
-    const CN = { k: cnOn.length === 0 ? 'brak połączeń' : cnOn.length === 1 ? '1 połączona' : cnOn.length + ' połączone', noneD: 'Adres i kroki są niżej.' + (solo ? ' Potem zapytasz Claude o wszystko, na co pozwolisz.' : ' Własny asystent w Humaday nie musi być włączony.'), none: !cnOn.length, some: !!cnOn.length,
-      apps: cnOn.map((k) => { const a = CNA[k], sick = !hlY && k === 'claude'; return { t: a.t, ini: a.ini, icS: a.icS, d: a.d, l: 'Rozłącz ' + a.t, rd: a.rd.filter((x) => hlY || x !== 'Sport').map((x) => (!hlY && x === 'Nawyki i sen' ? 'Nawyki' : x)).join(', '), ch: a.ch.map((x) => (!hlY && x === 'Nawyki i sen' ? 'Nawyki' : x)).join(', ') || 'nic', hl: sick ? 'Bez dostępu do danych o zdrowiu: Sport, sen. Włącz zgodę w zakładce Konto, a potem rozłącz ' + a.t + ' i połącz jeszcze raz.' : '', go: () => set({ ad: 'cn-' + k, adV: '' }) }; }),
+    const cnWait = cnOn.filter(cnOld).length;
+    const CN = { wait: cnWait ? cnWait + (cnWait === 1 ? ' czeka' : ' czekają') + ' na ponowne połączenie' : '', k: cnOn.length === 0 ? 'brak połączeń' : cnOn.length === 1 ? '1 połączona' : cnOn.length + ' połączone', noneD: 'Adres i kroki są niżej.' + (solo ? ' Potem zapytasz Claude o wszystko, na co pozwolisz.' : ' Własny asystent w Humaday nie musi być włączony.'), none: !cnOn.length, some: !!cnOn.length,
+      apps: cnOn.map((k) => { const a = CNA[k], sick = !hlY && k === 'claude'; return { old: cnOld(k), ok: !cnOld(k), web: cnOld(k) && k === 'claude', oldD: k === 'prog' ? 'Zmieniliśmy treść zgody. Przeczytaj nową i połącz AI jeszcze raz w programie Humaday.' : 'Zmieniliśmy treść zgody. Przeczytaj nową i połącz ' + a.t + ' jeszcze raz: po otwarciu ' + a.t + (k === 'gpt' ? ' wybierz Humaday i połącz konto.' : ' kliknij „Reconnect” przy Humaday.'), t: a.t, ini: a.ini, icS: a.icS, d: a.d, l: 'Rozłącz ' + a.t, rd: a.rd.filter((x) => hlY || x !== 'Sport').map((x) => (!hlY && x === 'Nawyki i sen' ? 'Nawyki' : x)).join(', '), ch: a.ch.map((x) => (!hlY && x === 'Nawyki i sen' ? 'Nawyki' : x)).join(', ') || 'nic', hl: sick ? 'Bez dostępu do danych o zdrowiu: Sport, sen. Włącz zgodę w zakładce Konto, a potem rozłącz ' + a.t + ' i połącz jeszcze raz.' : '', go: () => set({ ad: 'cn-' + k, adV: '' }) }; }),
       seg: [['claude', 'Claude'], ['gpt', 'ChatGPT']].map(([k, t]) => ({ t, p: cn.app === k ? 'true' : 'false', pick: () => upC({ app: k }) })), steps: CNS[cn.app].map((t, i) => ({ n: String(i + 1), t })),
       copyT: 'Kopiuj', copy: () => { if (navigator.clipboard) navigator.clipboard.writeText('https://humaday.app/api/mcp').catch(() => {}); set({ toast: 'Skopiowano adres' }); },
       hint: cn.app === 'gpt' ? 'Nie każdy plan ChatGPT pozwala dodać własny serwer' : 'Darmowy Claude pozwala na jeden własny konektor', href: cn.app === 'gpt' ? 'https://chatgpt.com/plugins' : 'https://claude.ai/customize/connectors', open: cn.app === 'gpt' ? 'Otwórz ChatGPT' : 'Otwórz Claude',
-      used: String(cnUsed), usedT: cnMac ? '/ 250 zmian w tym miesiącu' : cnUsed ? 'zmian' : 'zmian, nic nie jest jeszcze połączone', mac: cnMac, paid: !cnMac, full: cnFull, notFull: !cnFull, from: cnMac ? 'od nowa 1 grudnia' : 'bez limitu miesięcznego', usedS: 'width:' + cnUsed / 2.5 + '%' + (cnFull ? ';background:#b45309' : ''), logN: v.pro || cnMac ? '05' : dvPc ? '03' : '04',
+      used: String(cnUsed), usedT: cnMac ? '/ 250 zmian w tym miesiącu' : cnUsed ? 'zmian' : 'zmian, nic nie jest jeszcze połączone', mac: cnMac, paid: !cnMac, full: cnFull, notFull: !cnFull && !cnWait, from: cnMac ? 'od nowa 1 grudnia' : 'bez limitu miesięcznego', usedS: 'width:' + cnUsed / 2.5 + '%' + (cnFull ? ';background:#b45309' : ''), logN: v.pro || cnMac ? '05' : dvPc ? '03' : '04',
       logK: CNL.length ? '4 zmiany' : '0 zmian', noLog: !CNL.length, log: CNL.map(([k, t, d]) => ({ t, d: cn.un[k] ? 'cofnięte · wróciło jak było' : d, b: cn.un[k] ? 'Przywróć' : 'Cofnij', l: (cn.un[k] ? 'Przywróć: ' : 'Cofnij: ') + t, go: () => upC({ un: Object.assign({}, cn.un, { [k]: !cn.un[k] }) }) })) };
     if (!hlY) [DT, CH].forEach((l) => l.splice(l.findIndex((x) => x[0] === 'food'), 1));
     const chOn = (k) => !!(ai.dt[k] && ai.ch[k] && (hlY || k !== 'sport'));

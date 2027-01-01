@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -53,7 +53,7 @@ async function insertPage(parent: { pageId: string; rowId: string | null } | nul
 
 export async function createBlankPage(): Promise<{ ok: true; id: string } | Failure> {
   const result = await insertPage(null);
-  if (result.ok) revalidatePath("/", "layout");
+  if (result.ok) refreshApp();
   return result;
 }
 
@@ -102,7 +102,7 @@ export async function duplicatePage(pageId: string): Promise<{ ok: true; id: str
   if (!page) return { ok: false, message: PAGE_GONE, code: "stale" };
   const { data, error } = await supabase.rpc("duplicate_page", { p_page_id: pageId, p_title: `${(page.title || "Nowa strona").slice(0, 190)} (kopia)` });
   if (error || !data) return limitResult(error) ?? NOT_SAVED;
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true, id: data };
 }
 
@@ -212,7 +212,7 @@ export async function restoreDatabase(id: string): Promise<{ ok: true } | Failur
   const { error } = await supabase.from("page_blocks").update({ deleted_at: null }).eq("id", id).eq("user_id", user.id);
   if (error?.message === "parent_in_trash") return { ok: false, message: `Najpierw przywróć wiersz „${error.details || "Bez nazwy"}”.` };
   if (error) return limitResult(error) ?? NOT_SAVED;
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }
 
@@ -221,6 +221,6 @@ export async function deleteDatabaseForever(id: string): Promise<{ ok: true } | 
   if (!idSchema.safeParse(id).success) return NOT_SAVED;
   const { error } = await supabase.from("page_blocks").delete().eq("id", id).eq("user_id", user.id).not("deleted_at", "is", null);
   if (error) return NOT_SAVED;
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }

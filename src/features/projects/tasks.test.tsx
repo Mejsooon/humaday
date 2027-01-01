@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { router, toast, projectActions, taskActions, board } = vi.hoisted(() => ({
   board: { onStatus: null as ((t: Task, to: "done") => void) | null },
   router: { refresh: vi.fn(), replace: vi.fn(), push: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   projectActions: { changeProject: vi.fn(), undoProject: vi.fn(), planAttention: vi.fn(), loadProjectBusy: vi.fn() },
   taskActions: { addTask: vi.fn(), saveTask: vi.fn(), setTaskStatus: vi.fn(), deleteTask: vi.fn() },
 }));
@@ -27,6 +27,8 @@ vi.mock("./tasks-board", async (original) => {
   };
 });
 
+import { clearSaves } from "@/lib/saves";
+import { clearVersions } from "./project-saves";
 import type { Project, Task } from "./model";
 import { ProjectView } from "./project-view";
 import { PROJECTS, projectsData, makeProject, makeTasks, makeTask } from "./test-data";
@@ -35,6 +37,8 @@ const UNDO = { id: "u" };
 const V3 = PROJECTS[0];
 beforeEach(() => {
   vi.resetAllMocks();
+  clearSaves();
+  clearVersions();
   let v = 0;
   for (const a of Object.values(taskActions)) a.mockImplementation(async () => ({ ok: true, undo: UNDO, updatedAt: `2026-11-17T15:00:0${++v}+00:00` }));
   projectActions.changeProject.mockResolvedValue({ ok: true, undo: UNDO, updatedAt: "2026-11-17T15:00:00+00:00" });
@@ -113,7 +117,7 @@ describe("Status change", () => {
     await waitFor(() => expect(taskActions.setTaskStatus.mock.calls).toEqual([["t15", "doing"], ["t23", "done"]]));
 
     await act(async () => second.resolve({ ok: false, message: "Nie znaleziono zadania." }));
-    expect(toast.error).toHaveBeenCalledWith("Nie znaleziono zadania.");
+    expect(toast.error).toHaveBeenCalledWith("Nie znaleziono zadania.", expect.anything());
     await act(async () => {
       first.resolve(OK);
       rerender(view({ ...V3, tasks: V3.tasks.map((t) => (t.id === "t15" ? { ...t, status: "doing" as const } : t)) }));
@@ -149,7 +153,7 @@ describe("The last task", () => {
     expect(projectActions.changeProject).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog", { name: "Zakończyć „Sieci”?" })).toBeInTheDocument();
     await user.click(dialog().getByRole("button", { name: "Anuluj" }));
-    await act(() => cancel.onClick());
+    await act(async () => cancel.onClick());
     expect(projectActions.undoProject).toHaveBeenCalledExactlyOnceWith(UNDO);
   });
 
@@ -159,7 +163,7 @@ describe("The last task", () => {
     await user.click(taskCheck("Raport"));
     await waitFor(() => expect(toast).toHaveBeenCalled());
     rerender(view({ ...almostDone, tasks: [...almostDone.tasks, makeTask({ id: "n", title: "Nowe" })] }));
-    act(() => toast.mock.lastCall![1].action.onClick());
+    await act(async () => toast.mock.lastCall![1].action.onClick());
     expect(projectActions.changeProject).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog", { name: "Zakończyć „Sieci”?" })).toBeInTheDocument();
   });
@@ -174,7 +178,7 @@ describe("\"Zakończ projekt\" from the toast after leaving the page", () => {
     await user.click(taskCheck("Raport"));
     await waitFor(() => expect(toast).toHaveBeenCalled());
     unmount();
-    act(() => toast.mock.lastCall![1].action.onClick());
+    await act(async () => toast.mock.lastCall![1].action.onClick());
     expect(router.push).toHaveBeenCalledExactlyOnceWith("/projekty/g");
     expect(projectActions.changeProject).not.toHaveBeenCalled();
   }
@@ -329,14 +333,14 @@ describe("Quick add", () => {
     expect(inColumn("W toku", "Pomoc")).toBeInTheDocument();
     expect(field).toHaveValue("");
     expect(field).toHaveFocus();
-    expect(taskActions.addTask).toHaveBeenCalledExactlyOnceWith("v3", { title: "Pomoc", milestoneId: "m1", status: "doing", priority: "mid", due: null, note: "", block: null });
+    expect(taskActions.addTask).toHaveBeenCalledExactlyOnceWith("v3", { title: "Pomoc", milestoneId: "m1", status: "doing", priority: "mid", due: null, note: "", block: null }, expect.any(String));
     // A task without an id from the server does not accept changes yet
     expect(taskCheck("Pomoc")).toBeDisabled();
     await act(async () => saving.resolve(OK));
     expect(toastTexts()).toEqual(["Dodano „Pomoc” · Makiety · 25 zadań"]);
   });
 
-  it("adds to the milestone from the filter, and an error removes the card and returns the text", async () => {
+  it('adds to the milestone from the filter; an error removes the card, and "Ponów" sends the same id', async () => {
     const user = userEvent.setup();
     taskActions.addTask.mockResolvedValueOnce({ ok: false, message: "Nie udało się zapisać." });
     render(view(V3));
@@ -344,10 +348,14 @@ describe("Quick add", () => {
     await user.click(addButton("Do zrobienia"));
     const field = screen.getByRole("textbox", { name: /Nowe zadanie/ });
     await user.type(field, "Splash{Enter}");
-    expect(taskActions.addTask).toHaveBeenCalledWith("v3", expect.objectContaining({ milestoneId: "m3" }));
-    await waitFor(() => expect(field).toHaveValue("Splash"));
-    await waitFor(() => expect(inColumn("Do zrobienia", "Splash")).not.toBeInTheDocument());
-    expect(toast.error).toHaveBeenCalledWith("Nie dodano „Splash”. Nie udało się zapisać.");
+    expect(taskActions.addTask).toHaveBeenCalledWith("v3", expect.objectContaining({ milestoneId: "m3" }), expect.any(String));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nie udało się zapisać.", expect.anything()));
+    expect(inColumn("Do zrobienia", "Splash")).not.toBeInTheDocument();
+
+    await act(async () => toast.error.mock.lastCall![1].action.onClick());
+    expect(inColumn("Do zrobienia", "Splash")).toBeInTheDocument();
+    expect(taskActions.addTask).toHaveBeenCalledTimes(2);
+    expect(taskActions.addTask.mock.calls[1]).toEqual(taskActions.addTask.mock.calls[0]);
     await user.keyboard("{Escape}");
     expect(field).not.toBeInTheDocument();
   });
@@ -357,7 +365,7 @@ describe("Task dialog", () => {
   const open = async (user: ReturnType<typeof userEvent.setup>, title = "Projekty") => user.click(button(title));
   const BLOCK = { date: "2026-11-18", startMin: 540, endMin: 660 };
 
-  it("switching the block off sends null and the block from the opening, although the data under the dialog changed; entered values stay", async () => {
+  it("switching the block off sends null and the block from the opening, although the data under the dialog changed; a refusal does not lose what was typed", async () => {
     const user = userEvent.setup();
     taskActions.saveTask.mockResolvedValueOnce({ ok: false, message: "Blok zmienił się w Kalendarzu. Odśwież stronę." });
     const { rerender } = render(view(V3));
@@ -370,8 +378,11 @@ describe("Task dialog", () => {
     await user.click(button("Zapisz"));
     const input = { title: "Projekty 2", milestoneId: "m1", status: "doing", priority: "hi", due: "2026-11-18", note: V3.tasks[6].note, block: null };
     expect(taskActions.saveTask).toHaveBeenCalledExactlyOnceWith("t7", input, { updatedAt: V3.tasks[6].updatedAt, block: BLOCK });
-    expect(await dialog().findByRole("alert")).toHaveTextContent("Blok zmienił się w Kalendarzu. Odśwież stronę.");
-    expect(dialog().getByRole("textbox", { name: "Nazwa zadania" })).toHaveValue("Projekty 2");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith("Blok zmienił się w Kalendarzu. Odśwież stronę.", expect.anything());
+    // What was typed is still in "Ponów"
+    await act(async () => toast.error.mock.lastCall![1].action.onClick());
+    expect(taskActions.saveTask).toHaveBeenLastCalledWith("t7", input, expect.anything());
   });
 
   it("an untouched block returns the same, and the change of status and block are in the toast", async () => {
@@ -441,6 +452,9 @@ describe("Task dialog", () => {
       save.click();
       save.click();
     });
+    // Before the server answers
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(inColumn("Do zrobienia", "Pomoc")).toBeInTheDocument();
     await act(async () => saving.resolve(OK));
     expect(taskActions.addTask).toHaveBeenCalledExactlyOnceWith("v3", {
       title: "Pomoc",
@@ -450,9 +464,8 @@ describe("Task dialog", () => {
       due: null,
       note: "",
       block: { date: "2026-11-19", startMin: 1080, endMin: 1200 },
-    });
+    }, expect.any(String));
     expect(toastTexts()).toEqual(["Dodano „Pomoc” · 25 zadań · blok czw. 19.11 · 18:00–20:00"]);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
 
@@ -471,9 +484,9 @@ describe("Deleting", () => {
     expect(taskActions.deleteTask).toHaveBeenCalledExactlyOnceWith("t15");
     await act(async () => saving.resolve(OK));
     expect(toastTexts()).toEqual(["Usunięto zadanie „Wykresy”"]);
-    await act(() => toast.mock.lastCall![1].action.onClick());
+    await act(async () => toast.mock.lastCall![1].action.onClick());
     expect(projectActions.undoProject).toHaveBeenCalledExactlyOnceWith(UNDO);
-    expect(toast.error).toHaveBeenCalledWith("Dane są nowsze. Odśwież stronę.");
+    expect(toast.error).toHaveBeenCalledWith("Dane są nowsze. Odśwież stronę.", expect.anything());
   });
 });
 
@@ -500,6 +513,7 @@ describe("the `?zadanie=` parameter", () => {
     const name = () => dialog().getByRole("textbox", { name: "Nazwa zadania" });
     await user.type(name(), " 2");
     await user.click(button("Zapisz"));
+    router.replace.mockClear();
     rerender(view(V3, "t23"));
     expect(name()).toHaveValue("Testy e2e");
     await act(async () => first.resolve(OK));

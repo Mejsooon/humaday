@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import type { Database, Json } from "@/types/database";
@@ -14,7 +14,7 @@ import type { Busy } from "@/features/today/slots-model";
 import { SPORT_COLOR, sportStatus } from "@/features/sport/model";
 import { loadCalendar, loadCalendarProfile, minutesNow } from "./load-calendar";
 import { addDays } from "./view-range";
-import { loadOccurrence } from "./load-occurrence";
+import { loadCurrentOccurrence, loadOccurrence } from "./load-occurrence";
 import { planScopeChange, type BlockPatch, type Scope } from "./scope";
 import { changeOccurrenceSchema, createBlockSchema, isoDateSchema } from "./schemas";
 import { normalizeSeriesStart } from "./series-start";
@@ -32,6 +32,7 @@ function timeFromMinutes(minutes: number): string {
 }
 
 export async function createBlock(input: {
+  id?: string;
   title: string;
   categoryId: string | null;
   date: IsoDate;
@@ -58,36 +59,18 @@ export async function createBlock(input: {
   }
   const fields = parsed.data;
 
-  // RLS hides other people's categories, so no row also means "not yours"
-  if (fields.categoryId !== null) {
-    const { data: category } = await supabase
-      .from("categories")
-      .select("id, is_system")
-      .eq("id", fields.categoryId)
-      .maybeSingle();
-    if (!category || category.is_system) {
-      return { ok: false, message: "Wybierz inną kategorię." };
-    }
-  }
-
-  // Only the user's own project (RLS hides others), in progress or planned
-  if (fields.project) {
-    const { data: project, error } = await supabase
-      .from("projects")
-      .select("id")
-      .eq("id", fields.project.id)
-      .is("deleted_at", null)
-      .in("status", ["wip", "plan"])
-      .maybeSingle();
-    if (error) return { ok: false, message: SAVE_ERROR };
-    if (!project) return { ok: false, message: INVALID_PROJECT };
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("timezone")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [category, project, { data: profile }] = await Promise.all([
+    // RLS hides other people's categories, so no row also means "not yours"
+    fields.categoryId === null ? null : supabase.from("categories").select("id, is_system").eq("id", fields.categoryId).maybeSingle(),
+    // Only the user's own project (RLS hides others), in progress or planned
+    fields.project
+      ? supabase.from("projects").select("id").eq("id", fields.project.id).is("deleted_at", null).in("status", ["wip", "plan"]).maybeSingle()
+      : null,
+    supabase.from("profiles").select("timezone").eq("user_id", user.id).maybeSingle(),
+  ]);
+  if (category?.error || project?.error) return { ok: false, message: SAVE_ERROR };
+  if (category && (!category.data || category.data.is_system)) return { ok: false, message: "Wybierz inną kategorię." };
+  if (project && !project.data) return { ok: false, message: INVALID_PROJECT };
   const timeZone = safeTimezone(profile?.timezone);
 
   // A series cannot start on a day that does not belong to it
@@ -96,6 +79,7 @@ export async function createBlock(input: {
   const { data: block, error } = await supabase
     .from("blocks")
     .insert({
+      ...(fields.id && { id: fields.id }),
       user_id: user.id,
       title: fields.title,
       category_id: fields.categoryId,
@@ -108,6 +92,11 @@ export async function createBlock(input: {
     })
     .select("id")
     .single();
+  if (fields.id && error?.code === "23505") {
+    // The first try did save it and only its answer was lost. RLS hides a block of another account with this id.
+    const { data: earlier } = await supabase.from("blocks").select("id").eq("id", fields.id).maybeSingle();
+    return earlier ? { ok: true, id: earlier.id } : { ok: false, message: SAVE_ERROR };
+  }
   if (error || !block) return { ok: false, message: SAVE_ERROR };
 
   if (fields.project) {
@@ -141,13 +130,7 @@ export async function createBlock(input: {
     }
   }
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, id: block.id };
 }
 
@@ -161,6 +144,8 @@ export async function changeOccurrence(input: {
   delete?: boolean;
   discard?: boolean;
   undo?: boolean;
+  currentDay?: boolean;
+  startDay?: IsoDate;
 }): Promise<ActionResult & { date?: IsoDate }> {
   const supabase = await createClient();
   const {
@@ -178,18 +163,44 @@ export async function changeOccurrence(input: {
   const fields = parsed.data;
   const patch: BlockPatch = fields.patch ?? {};
 
-  const loaded = await loadOccurrence(supabase, fields.blockId, fields.date);
+  let alreadyShifted = false;
+  if (fields.startDay && patch.date && fields.scope !== "this") {
+    const { data: row } = await supabase.from("blocks").select("start_local, recurrence").eq("id", fields.blockId).maybeSingle();
+    if (row?.recurrence && row.start_local.slice(0, 10) === fields.startDay) {
+      alreadyShifted = true;
+      fields.date = patch.date;
+      delete patch.date;
+    }
+  }
+
+  const loaded = await (fields.currentDay
+    ? loadCurrentOccurrence(supabase, fields.blockId, fields.date).catch(() => "failed" as const)
+    : loadOccurrence(supabase, fields.blockId, fields.date));
+  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
   if (!loaded) {
+    if (fields.delete && fields.currentDay) {
+      // Deleted already, and only the answer was lost? The day can also be missing because the series was moved.
+      const [{ data: row, error: rowError }, { data: exception, error: exceptionError }] = await Promise.all([
+        supabase.from("blocks").select("recurrence").eq("id", fields.blockId).maybeSingle(),
+        supabase.from("block_exceptions").select("kind").eq("block_id", fields.blockId).eq("occurrence_date", fields.date).maybeSingle(),
+      ]);
+      if (rowError || exceptionError) return { ok: false, message: SAVE_ERROR };
+      const until = (row?.recurrence as Recurrence | null | undefined)?.until;
+      const isDeleted = !row || (fields.scope === "this" && exception?.kind === "cancelled") || (fields.scope === "following" && until !== undefined && until < fields.date);
+      if (isDeleted) return { ok: true };
+    }
     return { ok: false, message: "Nie znaleziono tego wystąpienia." };
   }
+  fields.date = loaded.occurrence.key.slice(-10);
   const { block, occurrence } = loaded;
 
   if (patch.categoryId) {
-    const { data: category } = await supabase
+    const { data: category, error } = await supabase
       .from("categories")
       .select("id, is_system")
       .eq("id", patch.categoryId)
       .maybeSingle();
+    if (error) return { ok: false, message: SAVE_ERROR };
     if (!category || category.is_system) {
       return { ok: false, message: "Wybierz inną kategorię." };
     }
@@ -281,7 +292,7 @@ export async function changeOccurrence(input: {
     } else {
       const { error } = await supabase.rpc("trash_block", { p_id: block.id });
       if (error) return { ok: false, message: SAVE_ERROR };
-      revalidatePath("/ustawienia/kosz");
+      refreshApp();
     }
   }
 
@@ -378,7 +389,8 @@ export async function changeOccurrence(input: {
     if (
       p.date !== undefined ||
       p.startMin !== undefined ||
-      p.recurrence !== undefined
+      p.recurrence !== undefined ||
+      alreadyShifted
     ) {
       // A series cannot start on a day that does not belong to it
       startDate = normalizeSeriesStart(p.date ?? blockDate, rec);
@@ -533,14 +545,8 @@ export async function changeOccurrence(input: {
     }
   }
 
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
-  revalidatePath("/nawyki");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
-  return { ok: true, ...(newId && { id: newId }), ...(newDate !== fields.date && { date: newDate }) };
+  refreshApp();
+  return { ok: true, ...(newId && { id: newId }), ...(newDate !== input.date && { date: newDate }) };
 }
 
 type Taken = Busy & { key: string; title: string; color: string };

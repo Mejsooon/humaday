@@ -7,7 +7,7 @@ import { run } from "./sport-test-data";
 
 const item = run("r1", "2026-11-17", { title: "Bieg 10 km", planned: true });
 
-function renderDialog(onLeave = vi.fn(async () => {})) {
+function renderDialog(onLeave = vi.fn()) {
   const onMove = vi.fn();
   render(<MissedDialog item={item} status="live" onLeave={onLeave} onMove={onMove} onClose={vi.fn()} onCloseAutoFocus={vi.fn()} />);
   return { onLeave, onMove };
@@ -31,12 +31,5 @@ describe("MissedDialog", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Pogoda" }));
     await userEvent.click(saveButton);
     expect(onLeave).toHaveBeenLastCalledWith(null);
-  });
-
-  it("a double click saves once", async () => {
-    const { onLeave } = renderDialog(vi.fn(() => new Promise<void>(() => {})));
-    await userEvent.click(screen.getByRole("radio", { name: /Zostaw jako niezrobiony/ }));
-    await userEvent.dblClick(screen.getByRole("button", { name: "Zostaw jako niezrobiony" }));
-    expect(onLeave).toHaveBeenCalledTimes(1);
   });
 });

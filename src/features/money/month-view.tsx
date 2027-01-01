@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Plus, Search, X } from "lucide-react";
-import { toast } from "sonner";
 
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
@@ -19,14 +18,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { foldText } from "@/features/pages/table-model";
-import { restoreTransaction, trashTransaction } from "@/features/settings/trash-actions";
 import { plPlural } from "@/features/sport/model";
-import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
 import { SEG } from "@/features/sport/sport-filters";
 import { cn } from "@/lib/utils";
 import { CategoryDialog } from "./category-dialog";
-import { addExpense, discardExpense } from "./expense-actions";
 import { ExpenseDialog } from "./expense-dialog";
+import { deleteExpense, saveNewExpense, useMoneySaves } from "./expense-saves";
 import {
   categoryColor,
   dayMonth,
@@ -62,7 +59,8 @@ const TD = "h-[60px] truncate border-t border-black/[.07] px-2.5 py-0 align-midd
 const MENU_ITEM = "rounded-lg text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
 const BADGE = "inline-flex h-5 flex-none items-center rounded-[4px] px-1.5 font-mono text-xs tracking-[.04em]";
 
-export function MonthView({ data }: { data: MonthData }) {
+export function MonthView({ data: server }: { data: MonthData }) {
+  const data = useMoneySaves(server);
   const s = monthStats(data);
   const monthName = monthTitle(data.month);
   const currentMonth = data.today.slice(0, 7);
@@ -137,7 +135,7 @@ export function MonthView({ data }: { data: MonthData }) {
         {data.expenses.length === 0 ? (
           <section aria-labelledby="empty-month" className={cn("flex flex-col items-center gap-2.5 rounded-[12px] border border-black/[.07] bg-white px-7 py-16 text-center shadow-xs [animation-delay:80ms]", ENTRANCE)}>
             <span className="kk-13">:: pusty miesiąc</span>
-            <h2 id="empty-month" className="m-0 mt-1.5 font-[family-name:var(--font-dm-sans)] text-2xl leading-[30px] font-medium tracking-[-.02em]">
+            <h2 id="empty-month" className="m-0 mt-1.5 font-[family-name:var(--font-heading)] text-2xl leading-[30px] font-medium tracking-[-.02em]">
               {s.past ? "W tym miesiącu nie ma wydatków" : "Tu zobaczysz, ile i na co poszło"}
             </h2>
             <p className="m-0 mb-1.5 max-w-[520px] text-sm leading-5 text-[#52525b]">
@@ -313,37 +311,16 @@ function Expenses({
   onHighlight: (id: string | null) => void;
   onEdit: (e: Expense) => void;
 }) {
-  const undoToast = useUndoToast();
   const money = (cents: number) => formatMoney(cents, data.currency);
   const category = data.categories.find((c) => c.id === filter.categoryId);
   const query = foldText(filter.query.trim());
   const matching = data.expenses.filter((e) => (!category || e.categoryId === category.id) && (query === "" || foldText(e.description).includes(query)));
 
-  // Rows being saved: a second click in a closing menu does not save twice, and other rows keep working
-  const inFlight = useRef(new Set<string>());
-  async function once<T extends { ok: boolean; message?: string }>(id: string, action: () => Promise<T>): Promise<T | null> {
-    if (inFlight.current.has(id)) return null;
-    inFlight.current.add(id);
-    const result = await action().catch(() => null);
-    inFlight.current.delete(id);
-    if (result?.ok) return result;
-    toast.error(result?.message ?? SAVE_ERROR);
-    return null;
-  }
+  const duplicate = (e: Expense) =>
+    onHighlight(saveNewExpense({ amount: e.amount, date: data.today, description: e.description, categoryId: e.categoryId ?? "" }, `Zduplikowano „${e.description}” na dziś`));
 
-  async function duplicate(e: Expense) {
-    const result = await once(e.id, () => addExpense({ amount: e.amount, date: data.today, description: e.description, categoryId: e.categoryId ?? "" }));
-    if (!result) return;
-    const id = "id" in result ? result.id : undefined;
-    onHighlight(id ?? null);
-    undoToast(`Zduplikowano „${e.description}” na dziś`, id === undefined ? undefined : () => discardExpense(id));
-  }
-
-  async function remove(e: Expense) {
-    if (!(await once(e.id, () => trashTransaction(e.id)))) return;
-    // A renewal is not on the list of the trash: erased from there, it would be saved again
-    undoToast(e.source === "renewal" ? `Usunięto „${e.description}” (${money(e.amount)})` : `„${e.description}” (${money(e.amount)}) w Koszu`, () => restoreTransaction(e.id));
-  }
+  // A renewal is not on the list of the trash: erased from there, it would be saved again
+  const remove = (e: Expense) => deleteExpense(e, e.source === "renewal" ? `Usunięto „${e.description}” (${money(e.amount)})` : `„${e.description}” (${money(e.amount)}) w Koszu`);
 
   return (
     <SectionCard
@@ -430,7 +407,7 @@ function Expenses({
                             Edytuj
                           </DropdownMenuItem>
                           {own && isPickable(own) && (
-                            <DropdownMenuItem className={MENU_ITEM} onSelect={() => void duplicate(e)}>
+                            <DropdownMenuItem className={MENU_ITEM} onSelect={() => duplicate(e)}>
                               Duplikuj na dziś
                             </DropdownMenuItem>
                           )}
@@ -445,7 +422,7 @@ function Expenses({
                         </DropdownMenuItem>
                       )}
                       {e.source !== "trip" && (
-                        <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => void remove(e)}>
+                        <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => remove(e)}>
                           Usuń
                         </DropdownMenuItem>
                       )}

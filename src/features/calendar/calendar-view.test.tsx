@@ -79,6 +79,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(toastShow, { error: toastError, 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace, refresh }) }));
 
 
+import { clearSaves } from "@/lib/saves";
 import { CalendarView } from "./calendar-view";
 import type { Habit } from "@/features/habits/model";
 import type { CalendarData, PageDate, RenewalsData, TermItem } from "./load-calendar";
@@ -147,7 +148,7 @@ it("after \"Usuń z Kalendarza\" the focus returns to the trip bar, and a refusa
   within(await screen.findByRole("dialog")).getByRole("button", { name: "Usuń z Kalendarza" }).focus();
   await userEvent.keyboard("{Enter}");
   await waitFor(() => expect(screen.getByRole("button", { name: /^Wyjazd Lizbona/ })).toHaveFocus());
-  await waitFor(() => expect(toastError).toHaveBeenCalledWith("Tego punktu już nie ma."));
+  await waitFor(() => expect(toastError).toHaveBeenCalledWith("Tego punktu już nie ma.", expect.anything()));
 });
 
 function renderUi(data = calendarData()) {
@@ -163,6 +164,7 @@ function renderUi(data = calendarData()) {
 }
 
 beforeEach(() => {
+  clearSaves();
   vi.clearAllMocks();
 });
 
@@ -212,7 +214,6 @@ describe("CalendarView: habits in blocks", () => {
     expect(setHabitCheck).toHaveBeenCalledExactlyOnceWith("h1", "2026-11-16", true);
     expect(toggleTask).not.toHaveBeenCalled();
     expect(dayRow("2026-11-16")).toHaveTextContent("1/1");
-    await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
   it("two quick clicks run in order and the state after the last one stays, also when the data of the first has already arrived", async () => {
@@ -459,7 +460,7 @@ describe("CalendarView", () => {
     const options = toastShow.mock.calls.find((c) => String(c[0]).startsWith("Dodano"))![1];
     options.action.onClick();
     expect(changeOccurrence).toHaveBeenCalledWith(
-      expect.objectContaining({ blockId: "b9", scope: "all", delete: true }),
+      expect.objectContaining({ blockId: createBlock.mock.calls[0][0].id, scope: "all", delete: true }),
     );
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
@@ -528,6 +529,7 @@ describe("CalendarView", () => {
       date: "2026-11-18",
       scope: "all",
       delete: true,
+      currentDay: true,
     });
   });
 
@@ -638,6 +640,7 @@ describe("CalendarView — dragging", () => {
       date: "2026-11-18",
       scope: "all",
       patch: { startMin: 540 },
+      currentDay: true,
     });
     expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("576px");
     // The click after releasing does not open a popover
@@ -658,6 +661,7 @@ describe("CalendarView — dragging", () => {
       date: "2026-11-18",
       scope: "all",
       patch: { date: "2026-11-19", startMin: 540 },
+      currentDay: true,
     });
     await waitFor(() =>
       expect(toastShow).toHaveBeenCalledWith(
@@ -672,6 +676,7 @@ describe("CalendarView — dragging", () => {
       date: "2026-11-19",
       scope: "all",
       patch: { date: "2026-11-18", startMin: 480 },
+      currentDay: true,
       undo: true,
     });
     expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("512px");
@@ -699,6 +704,7 @@ describe("CalendarView — dragging", () => {
       date: "2026-11-19",
       scope: "all",
       patch: { date: "2026-11-18", startMin: 480 },
+      currentDay: true,
       undo: true,
     });
   });
@@ -735,6 +741,7 @@ describe("CalendarView — dragging", () => {
       date: "2026-11-18",
       scope: "all",
       patch: { date: "2026-11-19" },
+      currentDay: true,
     });
   });
 
@@ -746,7 +753,7 @@ describe("CalendarView — dragging", () => {
       { x: WEDNESDAY_X, y: 522 },
       { x: WEDNESDAY_X, y: 522 + 64 },
     );
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Blok już nie istnieje."));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Blok już nie istnieje.", expect.objectContaining({ action: expect.objectContaining({ label: "Ponów" }) })));
     expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("512px");
   });
 
@@ -763,6 +770,7 @@ describe("CalendarView — dragging", () => {
       date: "2026-11-18",
       scope: "all",
       patch: { durationMin: 120 },
+      currentDay: true,
     });
   });
 
@@ -787,6 +795,7 @@ describe("CalendarView — dragging", () => {
       date: "2026-11-18",
       scope: "all",
       patch: { durationMin: 60 },
+      currentDay: true,
       undo: true,
     });
   });
@@ -826,6 +835,7 @@ describe("CalendarView — dragging", () => {
       date: "2026-11-18",
       scope: "this",
       patch: { startMin: 540 },
+      currentDay: true,
     });
   });
 
@@ -1121,7 +1131,7 @@ describe("CalendarView — dragging", () => {
     );
     await waitFor(() => expect(changeOccurrence).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("576px");
+    expect(screen.getByRole("button", { name: /^Algebra/ }).closest<HTMLElement>("[data-testid^=block-]")!.style.top).toBe("576px");
     rerender(
       <CalendarView
         view="tydzien"
@@ -1166,6 +1176,7 @@ describe("CalendarView — dragging", () => {
       date: "2026-11-18",
       scope: "this",
       patch: { startMin: 600 },
+      currentDay: true,
     });
   });
 });
@@ -1830,7 +1841,7 @@ describe("CalendarView — status in the block popover", () => {
     await waitFor(() => expect(toastShow).toHaveBeenCalledWith("Skopiowano „Algebra” na śr. 18.11, 08:00", expect.anything()));
     expect(screen.queryByRole("dialog", { name: "Duplikuj „Algebra”" })).toBeNull();
     await act(async () => undoOf("Skopiowano")());
-    expect(changeOccurrence).toHaveBeenCalledWith({ blockId: "new", date: "2026-11-18", scope: "all", delete: true, discard: true });
+    expect(changeOccurrence).toHaveBeenCalledWith({ blockId: createBlock.mock.calls[0][0].id, date: "2026-11-18", scope: "all", delete: true, discard: true, currentDay: true });
   });
 
   it("\"Przenieś\" changes the day and the time; a taken slot only warns", async () => {
@@ -1873,12 +1884,11 @@ describe("CalendarView — status in the block popover", () => {
     const popover = screen.getByRole("dialog", { name: "Szczegóły bloku" });
     expect(within(popover).getByText("Do potwierdzenia")).toBeInTheDocument();
     await userEvent.click(within(popover).getByRole("button", { name: "Zrobione" }));
-    expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", status: "done", reason: null });
+    expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", status: "done", reason: null, currentDay: true });
     expect(within(popover).queryByRole("button", { name: "Niezrobione" })).not.toBeInTheDocument();
     await waitFor(() => expect(toastShow).toHaveBeenCalledWith("„Algebra” — zrobione", expect.anything()));
-    expect(refresh).toHaveBeenCalled();
     await act(async () => undoOf("zrobione")());
-    expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "b1", date: "2026-11-17", status: null, reason: null });
+    expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "b1", date: "2026-11-17", status: null, reason: null, currentDay: true });
     expect(within(popover).getByRole("button", { name: "Niezrobione" })).toBeInTheDocument();
   });
 
@@ -1891,7 +1901,7 @@ describe("CalendarView — status in the block popover", () => {
     await userEvent.click(within(dialog).getByRole("radio", { name: /Zostaw jako niezrobiony/ }));
     await userEvent.click(within(dialog).getByRole("radio", { name: "Zmęczenie" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Zostaw jako niezrobiony" }));
-    expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", status: "missed", reason: "tired" });
+    expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", status: "missed", reason: "tired", currentDay: true });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Algebra — niezrobione?" })).not.toBeInTheDocument());
     expect(toastShow).toHaveBeenCalledWith("„Algebra” niezrobione · zmęczenie", expect.anything());
   });

@@ -8,7 +8,7 @@ const m = vi.hoisted(() => ({
   saveActivity: vi.fn(),
   undoSession: vi.fn(),
   loadMoveBusy: vi.fn(),
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
@@ -17,6 +17,7 @@ vi.mock("./actions", () => ({ saveRun: m.saveRun, planGymSession: m.planGymSessi
 vi.mock("./activity-actions", () => ({ saveActivity: m.saveActivity }));
 vi.mock("./session-actions", () => ({ undoSession: m.undoSession }));
 
+import { clearSaves } from "@/lib/saves";
 import { hhmm, type SportItem } from "./model";
 import { PlanDialog } from "./plan-dialog";
 import { run, sportData, TEMPLATE_PUSH } from "./sport-test-data";
@@ -42,6 +43,7 @@ const longRun = (changes: Partial<SportItem> = {}) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   m.loadMoveBusy.mockResolvedValue({ ok: true, busy: [] });
   m.saveRun.mockResolvedValue({ ok: true, id: "r1" });
   m.saveActivity.mockResolvedValue({ ok: true, id: "a1" });
@@ -79,7 +81,7 @@ describe("Edit a workout", () => {
     );
     await waitFor(() => expect(m.toast).toHaveBeenCalled());
     await undo();
-    expect(m.saveActivity).toHaveBeenLastCalledWith(expect.objectContaining({ id: "b1", kind: "Tenis", start: "09:00", durationS: 4800 }));
+    expect(m.saveActivity).toHaveBeenLastCalledWith(expect.objectContaining({ id: "b1", kind: "Tenis", start: "09:00" }));
     expect(m.undoSession).toHaveBeenCalledWith("b1", BEFORE);
   });
 
@@ -116,9 +118,10 @@ describe("Edit a workout", () => {
     await click("Zapisz zmiany");
     expect(m.planGymSession).toHaveBeenCalledWith(
       expect.objectContaining({ templateId: TEMPLATE_PUSH, newTemplateId: null, originalDate: "2026-11-19", date: "2026-11-18", start: "15:00" }),
+      expect.any(String),
     );
     await waitFor(() => expect(m.toast).toHaveBeenCalled());
-    expect(m.toast.mock.calls[0][1]).toBeUndefined();
+    expect(m.toast.mock.calls[0][1]?.action).toBeUndefined();
   });
 
   it("\"Usuń trening\" closes the dialog and hands the workout over for deletion with \"Cofnij\"", async () => {
@@ -166,6 +169,6 @@ describe("Edit a workout", () => {
 
     renderDialog({ kind: "gym", date: "2026-11-20", start: "18:00", end: "19:15", templateId: TEMPLATE_PUSH, item: push });
     await click("Zapisz zmiany");
-    expect(m.planGymSession).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-20", start: "18:00", end: "19:15" }));
+    expect(m.planGymSession).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-20", start: "18:00", end: "19:15" }), expect.any(String));
   });
 });

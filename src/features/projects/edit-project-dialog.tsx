@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
@@ -10,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays, viewRange } from "@/features/calendar/view-range";
 import { plPlural } from "@/features/sport/model";
-import { DateField, FERR, FLD, INPUT, SEG, SportDialog, SwitchRow, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { DateField, FERR, FLD, INPUT, SEG, SportDialog, SwitchRow, useSave } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
 import { DESCRIPTION, OptionalDate } from "./add-project-dialog";
 import { AreaField, focusUnsavedArea, NEW_AREA_ID, LABEL } from "./area-field";
@@ -18,13 +19,14 @@ import { NO_ROOM, duration } from "./blocks-model";
 import { LeaveDialog } from "./leave-dialog";
 import { condition, dm, PROJECT_STATUS, type Project, type ProjectsData, type ProjectStatus } from "./model";
 import { describeChange } from "./portfolio-view";
-import { changeProject, undoProject } from "./project-actions";
-import { leaveQuestion, type LeaveChoice, type ProjectInput } from "./project-change";
+import type { SaveResult } from "./project-actions";
+import { leaveQuestion, projectChange, projectError, type LeaveChoice, type ProjectInput } from "./project-change";
+import { saveProject, saveProjectNow } from "./project-saves";
 import { HoursStepper, SeriesForm, useSeries } from "./series-form";
 
 const GRID = "grid grid-cols-[28px_minmax(0,1fr)_138px_138px_60px_40px] items-center gap-2 border-t border-black/[.07] pr-2 pl-3.5 first:border-t-0";
 
-export function EditProjectDialog({ project, data, onClose, onSaved }: { project: Project; data: ProjectsData; onClose: () => void; onSaved: (p: ProjectInput) => void }) {
+export function EditProjectDialog({ project, data, onClose }: { project: Project; data: ProjectsData; onClose: () => void }) {
   // The version from when the dialog opened: the fields come from it, so a newer change made elsewhere has to reject
   // the save
   const [p] = useState(project);
@@ -52,7 +54,7 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
   const { pending, save: send } = useSave();
-  const undoToast = useUndoToast();
+  const router = useRouter();
 
   const title = name.trim();
   const badMilestone = milestones.flatMap((m, i) => {
@@ -102,21 +104,27 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
       description: description.trim(),
       planHours: series.hours,
       series: state === "done" ? null : series.value,
-      milestones: milestones.map((m) => ({ id: m.id, name: m.name.trim(), from: m.from, to: m.to })),
+      milestones: milestones.map((m) => ({ id: m.id, ...(m.id === null && { newId: m.key }), name: m.name.trim(), from: m.from, to: m.to })),
     };
-    const result = await send(() => changeProject(p.id, { kind: "edit", values, ...(leave && { leave }) }, p.updatedAt, acceptLost));
-    if (!result) return;
-    if ("confirmLost" in result && result.confirmLost) return setLostCount(result.confirmLost);
-    if (!result.ok) return setError(result.message);
+    const problem = projectError(values, p, data.today) ?? (data.areas.some((a) => a.id === area) ? null : "Wybierz obszar z listy.");
+    if (problem) return setError(problem);
 
-    const { undo, notice } = "undo" in result ? result : {};
+    const ch = { kind: "edit" as const, values, ...(leave && { leave }) };
     const c = condition({ ...project, status: state, start, due, resumedOn: state === "wip" && p.status !== "wip" ? data.today : p.resumedOn }, data.today);
-    const text =
+    const describe = (result: SaveResult) =>
       state !== p.status && state !== "wip"
         ? describeChange({ ...project, title }, { kind: "status", to: state, leave }, data, result, false)
-        : `Zapisano projekt · ${c.key === "none" ? PROJECT_STATUS[state] : c.label}${c.forecast && due ? ` · prognoza ${dm(c.forecast)} · termin ${dm(due)}` : ""}${notice ? NO_ROOM : ""}`;
-    undoToast(text, undo === undefined ? undefined : () => undoProject(undo));
-    onSaved(values);
+        : `Zapisano projekt · ${c.key === "none" ? PROJECT_STATUS[state] : c.label}${c.forecast && due ? ` · prognoza ${dm(c.forecast)} · termin ${dm(due)}` : ""}${result.notice ? NO_ROOM : ""}`;
+
+    // A change of the live series may delete tasks from outside the project: only the server can count them, and then it
+    // asks
+    const mayAsk = p.status === "wip" && state === "wip" && p.series !== null && !p.series.ended && projectChange(p, ch, data).change.blocks?.length;
+    if (mayAsk) {
+      const result = await send(() => saveProjectNow(data, p, ch, describe, acceptLost));
+      if (!result) return;
+      if ("confirmLost" in result && result.confirmLost) return setLostCount(result.confirmLost);
+      if (!result.ok) return setError(result.message);
+    } else saveProject(data, p, ch, describe, router.refresh);
     onClose();
   }
 
@@ -168,7 +176,9 @@ export function EditProjectDialog({ project, data, onClose, onSaved }: { project
         role="presentation"
         className="flex flex-none flex-col gap-2.5"
         onKeyDown={(e) => {
-          if (e.key === "Enter" && e.target instanceof HTMLInputElement) save();
+          if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+          e.preventDefault();
+          save();
         }}
       >
         <div className={FLD}>

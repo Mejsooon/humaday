@@ -16,6 +16,8 @@ export const setBlockStatusSchema = z
     status: z.enum(["done", "partial", "missed"]).nullable(),
     reason: reasonSchema,
     at: z.iso.datetime().optional(),
+    // As in changeOccurrenceSchema
+    currentDay: z.boolean().optional(),
   })
   .refine((s) => !s.reason || s.status === "missed", { message: SAVE_ERROR });
 
@@ -25,6 +27,7 @@ export const moveOccurrenceSchema = z.object({
   to: slotSchema,
   scope: z.enum(["all", "rest"]),
   newId: idSchema.optional(),
+  currentDay: z.boolean().optional(),
 });
 
 export const saveDaySummarySchema = z.object({

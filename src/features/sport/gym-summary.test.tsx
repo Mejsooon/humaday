@@ -28,6 +28,7 @@ vi.mock("./gym-actions", () => gym);
 vi.mock("./session-actions", () => sessions);
 vi.mock("@/features/calendar/actions", () => ({ loadSlotBusy: vi.fn(async () => ({ ok: true, busy: [] })) }));
 
+import { clearSaves } from "@/lib/saves";
 import { workoutData, workoutSet, SESSION, TEMPLATE_PULL } from "./gym-test-data";
 import { GymSummary } from "./gym-summary";
 import { GymView } from "./gym-view";
@@ -58,7 +59,8 @@ const pickInMenu = async (item: RegExp) => {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  for (const a of [...Object.values(actions), ...Object.values(gym), ...Object.values(sessions)]) a.mockResolvedValue({ ok: true, id: NEW });
+  clearSaves();
+  for (const a of [...Object.values(actions), ...Object.values(gym), ...Object.values(sessions)]) a.mockResolvedValue({ ok: true, id: NEW, before: null });
 });
 
 describe("workout summary", () => {
@@ -79,7 +81,7 @@ describe("workout summary", () => {
     await userEvent.clear(time);
     await userEvent.type(time, "18:30");
     await userEvent.click(dialog.getByRole("button", { name: /^Duplikuj na .*18:30$/ }));
-    expect(sessions.duplicateSession).toHaveBeenCalledWith({ sessionId: SESSION }, expect.any(String), "18:30");
+    expect(sessions.duplicateSession).toHaveBeenCalledWith({ sessionId: SESSION }, expect.any(String), "18:30", expect.any(String));
     expect(router.push).not.toHaveBeenCalled();
     expect(toast.mock.calls.at(-1)![0]).toContain("Skopiowano „Push” na");
     await act(async () => toast.mock.calls.at(-1)![1].action.onClick());

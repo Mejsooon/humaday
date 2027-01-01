@@ -21,7 +21,7 @@ export function Head({ name, meta, title, children }: { name: string; meta?: str
         :: <b>{name}</b>
         {meta && ` · ${meta}`}
       </span>
-      <h1 className="m-0 font-[family-name:var(--font-dm-sans)] text-[34px] leading-[38px] font-medium tracking-[-.035em]">{title}</h1>
+      <h1 className="m-0 font-[family-name:var(--font-heading)] text-[34px] leading-[38px] font-medium tracking-[-.03em] text-balance">{title}</h1>
       <p className="m-0 text-sm leading-5 text-[#52525b] [&_b]:font-medium [&_b]:text-foreground">{children}</p>
     </div>
   );

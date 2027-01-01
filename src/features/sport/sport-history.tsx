@@ -38,7 +38,6 @@ export function SportHistory({
   onMode,
   selectedKey,
   onSelect,
-  busy,
   onAdd,
   ...actions
 }: HistoryActions & {
@@ -53,7 +52,6 @@ export function SportHistory({
   onMode: (m: "list" | "calendar") => void;
   selectedKey: string | null;
   onSelect: Dispatch<SetStateAction<string | null>>;
-  busy: boolean;
   onAdd: (kind: SportItem["kind"], date: IsoDate) => void;
 }) {
   // Own sport (without running and gym in the settings): a tab for each tracked sport, the first by default, and
@@ -195,7 +193,6 @@ export function SportHistory({
               clock={clock}
               recordKeys={records}
               selected={selected}
-              busy={busy}
               note={everywhere ? "w całej historii" : `w historii · ${monthName}`}
               nav={everywhere ? null : nav}
               onSelect={setSelected}
@@ -218,7 +215,6 @@ export function SportHistory({
                 recordKeys={records}
                 selectedKey={selectedKey}
                 onSelect={onSelect}
-                busy={busy}
                 onAdd={onAdd}
                 {...actions}
               />

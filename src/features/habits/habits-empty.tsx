@@ -38,7 +38,7 @@ export function HabitsEmpty({
             <Check size={26} />
           </span>
         </div>
-        <h2 id="pusto-t" className="m-0 mt-[18px] mb-1.5 font-[family-name:var(--font-dm-sans)] text-[22px] leading-7 font-medium">
+        <h2 id="pusto-t" className="m-0 mt-[18px] mb-1.5 font-[family-name:var(--font-heading)] text-[22px] leading-7 font-medium">
           {health ? "Dodaj pierwszy nawyk albo wpis snu" : "Dodaj pierwszy nawyk"}
         </h2>
         <p className="m-0 max-w-[460px] text-[13px] leading-[18px] text-[#52525b]">

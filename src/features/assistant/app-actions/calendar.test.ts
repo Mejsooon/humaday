@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
@@ -150,6 +150,22 @@ describe("the day and its tasks for the agent", () => {
     await there("move_block_tasks", { tasks: [ref("Grzebień")], to: ref("Nauka"), date: "2026-11-25" }, () => expect(db.all("tasks").find((t) => t.title === "Grzebień")).toMatchObject({ block_id: uid("Nauka"), occurrence_date: "2026-11-25", due_date: "2026-11-26" }));
     const planned = await there("delete_block_tasks", { tasks: [ref("Grzebień"), ref("Słówka")] }, () => expect([...titles("Fryzjer", FRI), ...titles("Angielski", MON)]).toEqual([]));
     expect(planned.needsClick).toBe(true);
+  });
+
+  it("keeps the order in which the tasks were given, after the ones that are already there", async () => {
+    const order = (block: string, date: string) =>
+      db.all("tasks").filter((t) => t.block_id === uid(block) && t.occurrence_date === date).sort((a, b) => (a.position as number) - (b.position as number)).map((t) => t.title);
+    const before = order("Nauka", THU);
+    await carryOut(db, "add_block_tasks", { id: ref("Nauka"), date: THU, titles: ["C", "A", "B"] });
+    expect(order("Nauka", THU)).toEqual([...before, "C", "A", "B"]);
+    await carryOut(db, "move_block_tasks", { tasks: [ref("Słówka"), ref("Grzebień")], to: ref("Nauka"), date: THU });
+    expect(order("Nauka", THU)).toEqual([...before, "C", "A", "B", "Słówka", "Grzebień"]);
+
+    const { undo } = await carryOut(db, "order_block_tasks", { id: ref("Nauka"), date: THU, tasks: [ref("Grzebień"), ref("Słówka")] });
+    expect(order("Nauka", THU)).toEqual(["Grzebień", "Słówka", ...before, "C", "A", "B"]);
+    await undo();
+    expect(order("Nauka", THU)).toEqual([...before, "C", "A", "B", "Słówka", "Grzebień"]);
+    await expect(plan(db, "order_block_tasks", { id: ref("Fryzjer"), tasks: [ref("Grzebień")] })).rejects.toThrow("nie ma w tym bloku");
   });
 
   it("a tick that the database carries over to the project goes back on both sides", async () => {

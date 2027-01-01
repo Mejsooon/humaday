@@ -79,6 +79,8 @@ export type Project = {
   // empty in the portfolio
   log: { day: IsoDate; text: string }[];
   logCount: number;
+  // only in the browser: a change of the project is on its way
+  saving?: true;
 };
 export type ProjectsData = {
   today: IsoDate;

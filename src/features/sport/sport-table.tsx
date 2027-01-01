@@ -34,7 +34,6 @@ export function SportTable({
   clock,
   recordKeys,
   selected,
-  busy,
   note,
   nav,
   onSelect,
@@ -49,7 +48,6 @@ export function SportTable({
   clock: SportClock;
   recordKeys: Set<string>;
   selected: Set<string>;
-  busy: boolean;
   // Range in the footer: "w historii · listopad 2026" or "w całej historii"
   note: string;
   nav: ReactNode;
@@ -94,7 +92,6 @@ export function SportTable({
             size="sm"
             variant="outline"
             className="border-black/10 text-[#b42318] hover:text-[#b42318]"
-            disabled={busy}
             onClick={() => {
               onDelete(selectedItems);
               onSelect(new Set());
@@ -246,7 +243,7 @@ export function SportTable({
                           <SquareArrowOutUpRight aria-hidden="true" className="size-3.5" />
                         </Button>
                       )}
-                      <Button variant="ghost" className={ICON} title="Usuń" aria-label={`Usuń: ${rowLabel}`} disabled={busy} onClick={() => onDelete([i])}>
+                      <Button variant="ghost" className={ICON} title="Usuń" aria-label={`Usuń: ${rowLabel}`} onClick={() => onDelete([i])}>
                         <Trash2 aria-hidden="true" className="size-3.5" />
                       </Button>
                     </span>

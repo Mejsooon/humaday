@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import { limitResult } from "@/features/plan/limits";
@@ -28,7 +28,6 @@ export async function setModule(key: AccountModule, on: boolean): Promise<Action
     .eq("user_id", user.id);
   if (updateError) return limitResult(updateError) ?? { ok: false, message: SAVE_ERROR };
 
-  // The module appears or disappears on many screens at once
-  revalidatePath("/", "layout");
+  refreshApp();
   return { ok: true };
 }

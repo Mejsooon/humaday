@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
@@ -19,9 +19,9 @@ import { showLimit } from "@/features/plan/limits";
 import { APP_NAME } from "@/lib/brand";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
-import { setExerciseBodyweight } from "./actions";
 import { ExerciseChart } from "./exercise-chart";
 import { ExerciseDialog } from "./exercise-dialog";
+import { addExercise, changeBodyweight, changeExercise, useExerciseSaves } from "./exercise-saves";
 import { calcKind, exerciseKpis, exerciseRecords, exerciseSessions, inRange, metrics, nextGoal, type ExerciseSession, type Range } from "./exercise-stats";
 import { openGymLog } from "./gym-actions";
 import { ExerciseIcon } from "./gym-dialogs";
@@ -38,7 +38,6 @@ import {
   kindOf,
   plPlural,
   setLabels,
-  type ExerciseKind,
 } from "./model";
 import { SAVE_ERROR, BTN } from "./sport-dialog";
 
@@ -57,8 +56,9 @@ const BADGE = "inline-flex h-[18px] items-center rounded-[4px] bg-[#fbeed6] px-1
 // "72,5 × 5" → "72,5×5", "12 powt." → "12"
 const compact = (t: string | null) => (t ?? "—").replace(" × ", "×").replace(/ powt\.$/, "");
 
-export function ExerciseDetail({ data }: { data: ExerciseData }) {
+export function ExerciseDetail({ data: server }: { data: ExerciseData }) {
   const router = useRouter();
+  const data = useExerciseSaves(server);
   const { exercise, today, profile } = data;
   const [range, setRange] = useState<Range>("3m");
   const [metricKey, setMetricKey] = useState("");
@@ -69,18 +69,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
   // A left screen stays in <Activity> with its state, so close the dialog here
   useLayoutEffect(() => () => setDialog(false), []);
 
-  // The bodyweight switch is optimistic: it changes at once and an error reverts it. New server data (another value of
-  // the flag) becomes the new state, as in use-gym-store.
-  const serverKind = kindOf(exercise);
-  const flag = isBodyweightKind(serverKind);
-  const [withBodyweight, setWithBodyweight] = useState(flag);
-  const savingBodyweight = useRef(false);
-  const [serverFlag, setServerFlag] = useState(flag);
-  if (serverFlag !== flag) {
-    setServerFlag(flag);
-    setWithBodyweight(flag);
-  }
-  const kind: ExerciseKind = withBodyweight === flag ? serverKind : withBodyweight ? "wbw" : "wr";
+  const kind = kindOf(exercise);
   // Without a weight in the profile bodyweight has no kilograms: the numbers use reps
   const calculatedKind = calcKind(kind, profile.weightKg);
   const withWeight = calculatedKind === "wr" || calculatedKind === "wbw";
@@ -163,21 +152,6 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
     if (!showLimit(result)) toast.error(result && !result.ok ? result.message : SAVE_ERROR);
   }
 
-  async function toggleBodyweight(enabled: boolean) {
-    // Further clicks while saving are ignored, so that a revert after an error does not hit a wrong state
-    if (savingBodyweight.current) return;
-    savingBodyweight.current = true;
-    setWithBodyweight(enabled);
-    const result = await setExerciseBodyweight(exercise.id, enabled).catch(() => null);
-    savingBodyweight.current = false;
-    if (result?.ok) {
-      router.refresh();
-      return;
-    }
-    setWithBodyweight(!enabled);
-    toast.error(SAVE_ERROR);
-  }
-
   return (
     <div data-testid="exercise" className="flex min-w-0 flex-col">
       <header data-ask-keep="" className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border bg-white px-8 py-2">
@@ -202,7 +176,7 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
           <NotificationBell />
           {(kind === "wr" || kind === "wbw") && (
             <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-black/10 bg-white px-3 text-sm font-medium shadow-xs hover:bg-[#f6f6f6]">
-              <Switch checked={withBodyweight} onCheckedChange={(v) => void toggleBodyweight(v)} aria-label="Z masą ciała" />
+              <Switch checked={kind === "wbw"} onCheckedChange={(v) => changeBodyweight(exercise, v)} aria-label="Z masą ciała" />
               Z masą ciała
             </label>
           )}
@@ -499,10 +473,10 @@ export function ExerciseDetail({ data }: { data: ExerciseData }) {
           item={meta}
           used={data.history.some((h) => h.sets.some((s) => s.done))}
           catalog={catalog}
-          onSaved={(saved) => {
+          onSubmit={(item, previous) => {
             setDialog(false);
-            toast(`Zapisano „${saved.name}”`);
-            router.refresh();
+            if (previous) changeExercise(item, previous, `Zapisano „${item.name}”`, { undoable: false });
+            else addExercise(item, `Zapisano „${item.name}”`);
           }}
           onClose={() => setDialog(false)}
         />

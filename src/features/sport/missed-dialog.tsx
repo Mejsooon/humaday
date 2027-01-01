@@ -1,8 +1,8 @@
 "use client";
 
-// The component only shows and calls callbacks; the parent saves and closes the dialog after a successful save. Moving
-// goes on in "Wybierz termin".
-import { useRef, useState } from "react";
+// The component only shows and calls callbacks; the parent saves and closes the dialog. Moving goes on in "Wybierz
+// termin".
+import { useState } from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,7 @@ export function MissedDialog({
 }: {
   item: SportItem;
   status: SportStatus;
-  onLeave: (reason: SkipReason | null) => Promise<void>;
+  onLeave: (reason: SkipReason | null) => void;
   onMove: () => void;
   onClose: () => void;
   // The parent gives focus back (the dialog has no button of its own that opens it)
@@ -44,18 +44,6 @@ export function MissedDialog({
 }) {
   const [option, setOption] = useState<"leave" | "move">("move");
   const [reason, setReason] = useState<SkipReason | null>(null);
-  // The ref blocks a second click in the same frame, the state draws `disabled`
-  const inProgress = useRef(false);
-  const [saving, setSaving] = useState(false);
-
-  async function save() {
-    if (inProgress.current) return;
-    inProgress.current = true;
-    setSaving(true);
-    await onLeave(reason);
-    inProgress.current = false;
-    setSaving(false);
-  }
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -122,7 +110,7 @@ export function MissedDialog({
             Anuluj
           </Button>
           {option === "leave" ? (
-            <Button disabled={saving} onClick={() => void save()}>
+            <Button onClick={() => onLeave(reason)}>
               Zostaw jako niezrobiony
             </Button>
           ) : (

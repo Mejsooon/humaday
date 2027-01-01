@@ -9,13 +9,15 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { addDays } from "@/features/calendar/view-range";
 import { cn } from "@/lib/utils";
-import { saveRun } from "./actions";
+import type { RunInput } from "./actions";
 import { runKcal } from "./kcal";
 import type { SportProfile } from "./load-sport";
 import { DISTANCE_ERROR, formatDuration, formatPace, hhmm, isRunKm, parseDuration, parseHour, parseKm, type IsoDate, type RunKind, type SportItem } from "./model";
 import { KINDS, PaceBadge } from "./run-dialog";
-import { deleteItems } from "./session-actions";
-import { FERR, FLD, LBL, INPUT, useSave, useUndoToast } from "./sport-dialog";
+import { runInputSchema } from "./schemas";
+import { FERR, FLD, LBL, INPUT } from "./sport-dialog";
+import { inputError } from "@/lib/input-error";
+import { addRun } from "./sport-saves";
 import type { PlanPrefill } from "./sport-week";
 import { DayPicker, HowFields, TILE_ROW, INPUT_UNIT, WeekAfter, MUTED_BUTTON } from "./steps";
 import { shortDay, formatNumber } from "./week-model";
@@ -30,7 +32,6 @@ export function RunSteps({
   avgPaceS,
   flush,
   onPlan,
-  onSaved,
   onClose,
 }: {
   // Day and time from the button or the address, today at the latest
@@ -44,11 +45,9 @@ export function RunSteps({
   week: { from: IsoDate; km: number; goal: number | null };
   // Average pace (s/km) of recent runs for the badge at the pace
   avgPaceS: number | null;
-  // Deferred deletions go before the save; false = they failed (the message was already shown)
+  // Deferred deletions go before the save
   flush?: () => Promise<boolean>;
   onPlan: (prefill: PlanPrefill) => void;
-  // After a successful save (before onClose)
-  onSaved?: () => void;
   onClose: () => void;
 }) {
   const [step, setStep] = useState(1);
@@ -61,8 +60,6 @@ export function RunSteps({
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
-  const { pending, save: send } = useSave(flush);
-  const undoToast = useUndoToast();
 
   const km = parseKm(distance);
   const seconds = parseDuration(duration);
@@ -73,29 +70,24 @@ export function RunSteps({
   const startMin = parseHour(time);
   const inWeek = day >= week.from && day <= addDays(week.from, 6);
 
-  async function save() {
+  function save() {
     setTried(true);
     if (!runResult || startMin === null || difficulty === null) return;
-    setError("");
-    const result = await send(() =>
-      saveRun({
-        kind,
-        date: day,
-        start: hhmm(startMin),
-        distanceKm: runResult.km,
-        durationS: runResult.s,
-        difficulty,
-        note,
-        showInCalendar: true,
-        plannedMin: null,
-        feeling: null,
-      }),
-    );
-    if (!result) return;
-    if (!result.ok) return setError(result.message);
-    const { id } = result;
-    undoToast(`Zapisano bieg ${formatNumber(runResult.km)} km · ${formatPace(runResult.pace)} /km`, id ? () => deleteItems({ sessionIds: [id], occurrences: [] }) : undefined);
-    onSaved?.();
+    const input: RunInput = {
+      kind,
+      date: day,
+      start: hhmm(startMin),
+      distanceKm: runResult.km,
+      durationS: runResult.s,
+      difficulty,
+      note,
+      showInCalendar: true,
+      plannedMin: null,
+      feeling: null,
+    };
+    const problem = inputError(runInputSchema, input);
+    if (problem) return setError(problem);
+    addRun(input, profile.weightKg, { text: `Zapisano bieg ${formatNumber(runResult.km)} km · ${formatPace(runResult.pace)} /km`, flush });
     onClose();
   }
 
@@ -111,7 +103,7 @@ export function RunSteps({
         `${shortDay(day)}, ${time}`,
       ].slice(0, step - 1)}
       error={error}
-      pending={pending}
+      pending={false}
       onStep={(n) => {
         setStep(n);
         setError("");
@@ -123,7 +115,7 @@ export function RunSteps({
             Dalej
           </Button>
         ) : (
-          <Button className={cn("px-4", MUTED_BUTTON)} aria-disabled={difficulty === null} disabled={pending} onClick={() => void save()}>
+          <Button className={cn("px-4", MUTED_BUTTON)} aria-disabled={difficulty === null} onClick={save}>
             Zapisz bieg
           </Button>
         )

@@ -1,6 +1,6 @@
 // The calendar and Today for the agent: what `change` does not cover. That tool moves, shortens, adds and deletes
 // blocks; here are the other fields, repeating, tasks in blocks, the status of a day and categories.
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { z } from "zod";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
@@ -21,6 +21,7 @@ import { sportStatus } from "@/features/sport/model";
 import { shortDay } from "@/features/sport/week-model";
 import { addTask, deleteTask, renameTask, toggleTask } from "@/features/tasks/actions";
 import type { TaskRow } from "@/features/tasks/model";
+import { moveToEnd } from "@/features/tasks/order";
 import { awayClock } from "@/features/today/away-clock";
 import { moveOccurrence, setBlockStatus } from "@/features/today/status-actions";
 import { MISS_REASONS, type MissReason } from "@/features/today/status-model";
@@ -110,7 +111,7 @@ async function refuseUnlinked(env: Env, tasks: Pick<TaskRow, "block_id" | "proje
 }
 
 async function tasksIn(env: Env, blockId: string, date?: IsoDate): Promise<TaskRow[]> {
-  const query = env.supabase.from("tasks").select("*").eq("block_id", blockId).eq("user_id", env.userId);
+  const query = env.supabase.from("tasks").select("*").eq("block_id", blockId).eq("user_id", env.userId).order("position", { ascending: true }).order("created_at", { ascending: true });
   const { data, error } = await (date ? query.eq("occurrence_date", date) : query);
   check(error, "tasks");
   return data ?? [];
@@ -172,7 +173,7 @@ const datesToRestore = (exceptions: ExceptionRow[], today: IsoDate) => exception
 const REPEAT_GUIDE = 'repeat?: "none"|"daily"|"weekdays"|"weekly" albo lista dni [1–7] (1 = poniedziałek), until?: "RRRR-MM-DD" (ostatni dzień powtarzania)';
 
 const newBlock = action({
-  signature: `new_block { title: tekst, date: "RRRR-MM-DD", start: "GG:MM", minutes?: 15–1440 (bez tego ${DEFAULT_MINUTES}), ${REPEAT_GUIDE}, category?: nazwa, project?: nazwa, note?: tekst, remind?: true|false, tasks?: [tytuły] (w serii tylko na pierwszy dzień), evenIfBusy?: true } dodaje blok, też powtarzalny albo od razu z zadaniami`,
+  signature: `new_block { title: tekst, date: "RRRR-MM-DD", start: "GG:MM", minutes?: 15–1440 (bez tego ${DEFAULT_MINUTES}), ${REPEAT_GUIDE}, category?: nazwa, project?: nazwa, note?: tekst, remind?: true|false, tasks?: [tytuły] (w podanej kolejności; w serii tylko na pierwszy dzień), evenIfBusy?: true } dodaje blok, też powtarzalny albo od razu z zadaniami`,
   schema: z.object({
     title: blockTitle,
     date: isoDateSchema,
@@ -425,7 +426,7 @@ const moveRest = action({
 const taskDay = (t: TaskRow) => t.due_date ?? t.occurrence_date;
 
 const addTasks = action({
-  signature: 'add_block_tasks { id: "#…" (blok), date?: "RRRR-MM-DD" (dzień serii), titles: [tytuły] } dodaje zadania do bloku w tym dniu',
+  signature: 'add_block_tasks { id: "#…" (blok), date?: "RRRR-MM-DD" (dzień serii), titles: [tytuły] } dodaje zadania na koniec listy w bloku w tym dniu, w podanej kolejności',
   schema: z.object({ id: refSchema, date: isoDateSchema.nullish(), titles: z.array(taskTitleSchema).min(1).max(30) }),
   async plan(input, env) {
     const { block, occurrence, date } = await findBlock(env, input.id, input.date);
@@ -530,8 +531,40 @@ const moveTasks = action({
   async run({ ids, blockId, date, due }, { supabase, userId }) {
     const { data, error } = await supabase.from("tasks").update({ block_id: blockId, occurrence_date: date, due_date: due }).in("id", ids).eq("user_id", userId).select("id");
     if (error || data.length < ids.length) return { ok: false };
-    for (const path of ["/kalendarz", "/dzis", "/nawyki", "/projekty"]) revalidatePath(path);
-    revalidatePath("/projekty/[id]", "page");
+    await moveToEnd(supabase, blockId, date, ids);
+    refreshApp();
+    return { ok: true };
+  },
+});
+
+const orderTasks = action({
+  signature: 'order_block_tasks { id: "#…" (blok), date?: "RRRR-MM-DD" (dzień serii), tasks: ["#…"] (zadania od pierwszego) } układa zadania w bloku w podanej kolejności; niewymienione zostają za nimi',
+  schema: z.object({ id: refSchema, date: isoDateSchema.nullish(), tasks: z.array(refSchema).min(1).max(50) }),
+  async plan(input, env) {
+    const [first, { block, occurrence, date }] = await Promise.all([findTasks(env, input.tasks), findBlock(env, input.id, input.date)]);
+    const current = await tasksIn(env, block.id, date);
+    const stranger = first.find((t) => !current.some((c) => c.id === t.id));
+    if (stranger) throw new Refusal(`Zadania ${quoted(stranger.title)} nie ma w tym bloku w tym dniu.`);
+    const next = [...first, ...current.filter((c) => !first.some((t) => t.id === c.id))];
+    if (next.every((t, i) => t.id === current[i].id)) throw new Refusal("Zadania są już w tej kolejności.");
+    const text = (tasks: TaskRow[]) => tasks.map((t) => clean(t.title)).join(", ");
+    return {
+      input: { blockId: block.id, date, ids: next.map((t) => t.id) },
+      name: clean(occurrence.title),
+      before: text(current),
+      after: text(next),
+      title: "Kolejność zadań zmieniona",
+      openTitle: "Zmienić kolejność zadań?",
+      link: link(occurrence.date),
+    };
+  },
+  scope: ({ blockId, date }) => [tasksOn(blockId, date)],
+  async run({ ids }, { supabase, userId }) {
+    for (const [position, id] of ids.entries()) {
+      const { data, error } = await supabase.from("tasks").update({ position }).eq("id", id).eq("user_id", userId).select("id");
+      if (error || data.length === 0) return { ok: false };
+    }
+    refreshApp();
     return { ok: true };
   },
 });
@@ -674,6 +707,7 @@ export const calendar: AppModule = {
     add_block_tasks: addTasks,
     edit_block_tasks: editTasks,
     move_block_tasks: moveTasks,
+    order_block_tasks: orderTasks,
     delete_block_tasks: deleteTasks,
     save_block_category: saveCategory,
     delete_block_category: removeCategory,

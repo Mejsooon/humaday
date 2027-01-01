@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#fafafa}
 .o-ov{position:relative;min-height:100vh;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:20px;color:#18181b;-webkit-font-smoothing:antialiased}
@@ -21,8 +21,8 @@ body{margin:0;background:#fafafa}
 .o-xs{font-size:12px;line-height:16px}
 .o-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;color:#18181b;text-decoration:none;font-weight:500;cursor:pointer;white-space:nowrap}
 .o-btn:hover{background:#f4f4f5}
-.o-btn.o-p{background:#f1e2db;border-color:#dcbfb2;color:#2a1a14}
-.o-btn.o-p:hover{background:#ead6cc}
+.o-btn.o-p{background:#4d5056;border-color:#3b3e44;color:#fff}
+.o-btn.o-p:hover{background:#3b3e44;color:#fff}
 .o-btn.o-g{border-color:transparent;background:transparent}
 .o-btn.o-g:hover{background:#f4f4f5}
 .o-btn.o-s{height:30px;padding:0 10px;font-size:13px}
@@ -78,7 +78,7 @@ body{margin:0;background:#fafafa}
 .o-panel{border:1px solid var(--bd);border-radius:10px;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)}
 .o-btn{height:36px;padding:0 16px;border:1px solid var(--inp);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.05);font-size:14px}
 .o-btn:hover{background:#f6f6f6}
-.o-btn.o-p{box-shadow:none}.o-btn.o-p:hover{background:#ead6cc}
+.o-btn.o-p{box-shadow:none}.o-btn.o-p:hover{background:#3b3e44;color:#fff}
 .o-btn.o-g{box-shadow:none}.o-btn.o-g:hover{background:var(--mut)}
 .o-btn.o-s{height:32px;padding:0 12px;font-size:13.5px}
 .o-btn.o-ic{width:32px;padding:0}
@@ -117,8 +117,8 @@ textarea{border-color:var(--inp);border-radius:6px;box-shadow:0 1px 2px rgba(0,0
 .o-toast2{border-radius:8px}
 .o-dh h2{letter-spacing:-.01em}
 
-/* branding: nagłówki DM Sans 500 */
-:where(h1,h2,h3,h4){font-family:'DM Sans',Inter,system-ui,sans-serif;font-weight:500;font-optical-sizing:auto}
+/* branding: nagłówki Public Sans 500 */
+:where(h1,h2,h3,h4){font-family:'Public Sans',Inter,system-ui,sans-serif;font-weight:500}
 
 /* czytelność wg WCAG AA (15.12): ramka pustego pola wyboru 3:1, obszar kliknięcia większy niż samo pole */
 .sb-pc[data-on="false"],.ck:not(td)[aria-pressed="false"],.cbx[aria-checked="false"],.cbx[aria-pressed="false"],.hck[aria-checked="false"],.hck[aria-pressed="false"],[aria-checked="false"]>.cbx2,[aria-checked="false"]>.rd,.nd-ck[aria-checked="false"],.nd-ck[aria-pressed="false"],.nr-ck[aria-checked="false"],.nr-ck[aria-pressed="false"],.sb-pc[aria-checked="false"],[aria-checked="false"]>.tck,[aria-checked="false"]>.rgd,[aria-checked="false"] .rgd{border-color:#8a8a86}
@@ -131,6 +131,13 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 .o-toast2{padding:12px 12px 12px 20px}.o-toast2 button{height:36px;padding:0 14px}
 .o-tabs button,.o-seg button{height:40px}
 .o-nt{top:58px;width:432px}.o-nt-h{padding:18px 20px 12px}.o-tabs{margin:0 20px}.o-nt-b{padding:8px 12px 12px;max-height:min(600px,calc(100vh - 290px))}.o-grp{padding:14px 8px 6px}.o-nt-i{gap:14px;padding:14px 12px 14px 8px}.o-nic{width:36px;height:36px}.o-nt-t span{margin-top:3px}.o-nt-f{padding:12px 12px 12px 20px}.o-lnk{padding:10px 0;margin:-10px 0}
+/* 1.01: „Usuń wszystkie” obok zakładek, z pytaniem */
+.o-tr{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 20px}.o-tr .o-tabs{margin:0}.o-tr .o-tabs button{flex:none;padding:0 14px}.o-tr .o-lnk{flex:none}
+.o-cf{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,0,0,.32);backdrop-filter:blur(4px)}
+.o-cf>div{width:min(480px,calc(100% - 32px));border:1px solid var(--bd);border-radius:12px;background:#fff;box-shadow:0 20px 50px rgba(9,9,11,.18)}
+.o-cf h2{margin:0;padding:28px 28px 0;font-size:18px;line-height:1.3;font-weight:600}.o-cf p{margin:4px 0 0;padding:0 28px 20px;color:#52525b}
+.o-cf-f{display:flex;justify-content:flex-end;gap:8px;padding:18px 28px;border-top:1px solid var(--bd);border-radius:0 0 11px 11px;background:rgba(0,0,0,.025)}
+.o-btn.o-d{border-color:#dc2626;background:#dc2626;color:#fff}.o-btn.o-d:hover{background:#b91c1c}
 </style>
 </helmet>
 <div class="o-ov o-pn">
@@ -143,10 +150,10 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
         <h2 id="nt-t">Powiadomienia</h2>
         <sc-if value="{{hasUnread}}" hint-placeholder-val="{{true}}"><button type="button" class="o-lnk" onClick="{{readAll}}">Oznacz wszystkie jako przeczytane</button></sc-if>
       </div>
-      <div class="o-tabs" role="tablist" aria-label="Filtr powiadomień">
+      <div class="o-tr"><div class="o-tabs" role="tablist" aria-label="Filtr powiadomień">
         <button type="button" role="tab" aria-selected="{{tabAll}}" onClick="{{pickAll}}">Wszystkie</button>
         <button type="button" role="tab" aria-selected="{{tabUnread}}" onClick="{{pickUnread}}">Nieprzeczytane<sc-if value="{{hasUnread}}" hint-placeholder-val="{{true}}"><span class="o-cnt o-num">{{unreadN}}</span></sc-if></button>
-      </div>
+      </div><sc-if value="{{hasAny}}" hint-placeholder-val="{{true}}"><button type="button" class="o-lnk" onClick="{{askDel}}">Usuń wszystkie</button></sc-if></div>
       <div class="o-nt-b">
         <sc-for list="{{groups}}" as="g" hint-placeholder-count="2"><div>
           <div class="o-grp">{{g.name}}</div>
@@ -180,6 +187,14 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
       <div class="o-nt-f"><span class="o-xs o-mut">Starsze niż 30 dni znikają same.</span><a href="CMSettingsNotifications.dc.html" class="o-btn o-s o-g">Ustawienia powiadomień</a></div>
     </section>
   </sc-if>
+  <sc-if value="{{asking}}" hint-placeholder-val="{{false}}">
+    <!-- ConfirmDialog z aplikacji -->
+    <div class="o-cf"><div role="alertdialog" aria-modal="true" aria-labelledby="nd-t">
+      <h2 id="nd-t">Usunąć wszystkie powiadomienia?</h2>
+      <p>Znikną z listy także nieprzeczytane. Tego nie da się cofnąć.</p>
+      <div class="o-cf-f"><button type="button" class="o-btn o-g" onClick="{{delNo}}">Anuluj</button><button type="button" class="o-btn o-d" onClick="{{delYes}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>Usuń wszystkie</button></div>
+    </div></div>
+  </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"none":{"editor":"boolean","default":false},"solo":{"editor":"boolean","default":true},"onClose":{"editor":null,"default":null},"read":{"editor":null,"default":null},"onRead":{"editor":null,"default":null},"$preview":{"width":1440,"height":760}}'>
@@ -212,7 +227,7 @@ class Component extends DCLogic {
     ].map((it) => SOLO && it[0] === 'z' ? ['z', 'Dziś', 'sport', it[3], 'Sport · zmień porę albo skróć trening', '15:00', 'CMSport'] : it).sort((a, b) => SOLO ? (b[0] === 'z') - (a[0] === 'z') : 0).map(([k, g, type, title, sub, when, h]) => ({ k, g, type, title, sub, when, h: h + '.dc.html' }));
     const BLUE = 'background:#eef2fd;color:#2643a8', ORG = 'background:#fff1e8;color:#9a3412', GRN = 'background:#ecf5ee;color:#2f5239', YEL = 'background:#fdf4d7;color:#7a5a06';
     const IC = { nudge: 'background:#18181b;color:#fff', block: BLUE, renew: 'background:#f3effe;color:#5b21b6', sport: ORG, habit: GRN, record: YEL, today: YEL, moon: BLUE, bed: GRN, limit: YEL, risk: ORG, meal: ORG };
-    const ALL = none ? [] : ALL0;
+    const ALL = none || st.deleted ? [] : ALL0;
     const initUnread = { z: true, a: true, b: true, c: true };
     const isUnread = (it) => !!initUnread[it.k] && !read[it.k];
     const vis = ALL.filter((it) => tab === 'all' || isUnread(it));
@@ -229,9 +244,10 @@ class Component extends DCLogic {
       })
     })).filter((g) => g.items.length);
     const unreadN = ALL.filter(isUnread).length;
-    const open = st.open !== false;
+    const asking = st.ask ?? (this.props.ask === true || this.props.ask === 'true'), open = st.open !== false && !asking;
     return {
-      none, open, closed: !open,
+      none, open, closed: !open, asking, hasAny: ALL.length > 0,
+      askDel: () => this.setState({ ask: true }), delNo: () => this.setState({ ask: false }), delYes: () => this.setState({ ask: false, deleted: true }),
       close: () => (typeof this.props.onClose === 'function' && this.props.onClose()), reopen: () => {},
       esc: (e) => { if (e.key === 'Escape') (typeof this.props.onClose === 'function' && this.props.onClose()); },
       groups, empty: groups.length === 0,

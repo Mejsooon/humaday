@@ -45,7 +45,6 @@ export function SportWeek({
   model,
   today,
   details,
-  busy,
   onExtend,
   items,
   queue,
@@ -54,7 +53,6 @@ export function SportWeek({
 }: WeekActions & Pick<NowProps, "items" | "queue" | "details" | "clock"> & {
   model: ReturnType<typeof weekModel>;
   today: IsoDate;
-  busy: boolean;
   onExtend: (item: ExtendableRun, toKm: number) => void;
 }) {
   const { gap, goals } = model;
@@ -100,14 +98,14 @@ export function SportWeek({
     >
       <div className="px-7 pt-6 pb-1">
         {model.title && (
-          <h2 className="m-0 mb-1 font-[family-name:var(--font-dm-sans)] text-[22px] leading-7 font-medium tracking-[-.02em]">
+          <h2 className="m-0 mb-1 font-[family-name:var(--font-heading)] text-[22px] leading-7 font-medium tracking-[-.02em]">
             {model.title}
           </h2>
         )}
         <p className="m-0 text-[13.5px] leading-5 text-[#52525b]">{model.next}</p>
       </div>
 
-      <SportNow items={items} queue={queue} details={details} clock={clock} busy={busy} onResult={actions.onResult} onMissed={actions.onMissed} />
+      <SportNow items={items} queue={queue} details={details} clock={clock} onResult={actions.onResult} onMissed={actions.onMissed} />
 
       <div
         role="list"
@@ -142,7 +140,7 @@ export function SportWeek({
               </b>
             </div>
             {d.items.map(({ item, status }, j) => (
-              <Tile key={item.key} item={item} status={status} caption={captionOf(item)} delay={120 + i * 50 + j * 40} today={today} busy={busy} {...actions} />
+              <Tile key={item.key} item={item} status={status} caption={captionOf(item)} delay={120 + i * 50 + j * 40} today={today} {...actions} />
             ))}
             {d.items.length === 0 && (
               <span className="my-auto text-center font-mono text-xs tracking-[.06em] text-muted-foreground uppercase">
@@ -165,7 +163,6 @@ export function SportWeek({
           {gapAction && (
             <Button
               size="sm"
-              disabled={busy}
               onClick={() => (gapAction.kind === "extend" ? onExtend(gapAction.item, gapAction.toKm) : actions.onPlan({ kind: gapAction.what }))}
             >
               {gapAction.kind === "extend" ? `Wydłuż do ${formatNumber(gapAction.toKm)} km` : gapAction.label}
@@ -183,7 +180,6 @@ function Tile({
   caption,
   delay,
   today,
-  busy,
   onMissed,
   onMove,
   onDuplicate,
@@ -192,7 +188,7 @@ function Tile({
   onResult,
   onOpen,
   onPlan,
-}: WeekActions & { item: SportItem; status: SportStatus; caption: string; delay: number; today: IsoDate; busy: boolean }) {
+}: WeekActions & { item: SportItem; status: SportStatus; caption: string; delay: number; today: IsoDate }) {
   const [isOpen, setIsOpen] = useState(false);
   const whenText = shortDay(item.date);
   const { c } = sportColor(item.kind, item.color);
@@ -261,7 +257,6 @@ function Tile({
               size="sm"
               variant={i === 0 ? "default" : text === "Pomiń" ? "ghost" : "outline"}
               className="border-black/10"
-              disabled={busy}
               onClick={() => {
                 setIsOpen(false);
                 action();

@@ -4,13 +4,14 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: { addSubscription: vi.fn(), undoAddSubscription: vi.fn(), updateSubscription: vi.fn(), undoSubscription: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("./subscription-actions", () => actions);
 
+import { clearSaves } from "@/lib/saves";
 import { SubscriptionDialog } from "./subscription-dialog";
 import type { Subscription } from "./subscriptions";
 import { moneyData } from "./test-data";
@@ -18,6 +19,7 @@ import { moneyData } from "./test-data";
 const undo = { rowId: "s1", at: "2026-11-17T12:00:00+00:00", values: { n: "Netflix" }, remind: true, accountId: null };
 const onClose = vi.fn();
 beforeEach(() => {
+  clearSaves();
   vi.resetAllMocks();
   actions.addSubscription.mockResolvedValue({ ok: true, id: "new" });
   actions.updateSubscription.mockResolvedValue({ ok: true, undo });
@@ -107,9 +109,12 @@ it("editing a paused one does not add it to the total", () => {
   expect(cost()).toBe("Miesięcznie37,99 złRocznie456 złWszystkie miesięcznie517,79 zł");
 });
 
-it("a server error stays in the dialog", async () => {
-  actions.updateSubscription.mockResolvedValue({ ok: false, message: "Nie znaleziono subskrypcji." });
-  const user = openDialog("Netflix");
+it("a new one waits for the server, so its error stays in the dialog", async () => {
+  actions.addSubscription.mockResolvedValue({ ok: false, message: "Nie znaleziono subskrypcji." });
+  const user = openDialog();
+  await user.type(screen.getByLabelText("Nazwa"), "HBO");
+  await user.type(screen.getByLabelText("Cena"), "30{Enter}");
+  await user.click(screen.getByRole("button", { name: "Dalej" }));
   await save(user);
   expect(screen.getByRole("alert")).toHaveTextContent("Nie znaleziono subskrypcji.");
   expect(onClose).not.toHaveBeenCalled();

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { sendNotification, setVapidDetails, revalidatePath, db } = vi.hoisted(
+const { sendNotification, setVapidDetails, refresh, db } = vi.hoisted(
   () => ({
     sendNotification: vi.fn(),
     setVapidDetails: vi.fn(),
-    revalidatePath: vi.fn(),
+    refresh: vi.fn(),
     db: {
       user: { id: "u-1" } as { id: string } | null,
       read: { data: [] as unknown[] | null, error: null as unknown },
@@ -25,7 +25,7 @@ const { sendNotification, setVapidDetails, revalidatePath, db } = vi.hoisted(
 );
 
 vi.mock("web-push", () => ({ sendNotification, setVapidDetails }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: db.user } }) },
@@ -223,7 +223,7 @@ describe("sendTestPush", () => {
     });
     expect(await sendTestPush()).toEqual({ ok: true, sent: 1 });
     expect(db.in).toHaveBeenCalledWith("endpoint", [PHONE.endpoint]);
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/powiadomienia");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("all devices expired: message and deletion", async () => {
@@ -268,7 +268,7 @@ describe("saveNotificationSettings", () => {
       { user_id: "u-1", renewals_enabled: false },
       { onConflict: "user_id" },
     );
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/powiadomienia");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it.each([5, null])("accepts before_block_min = %s", async (v) => {
@@ -367,8 +367,7 @@ describe("setHabitReminder", () => {
     expect(await setHabitReminder(ID, "20:30")).toEqual({ ok: true });
     expect(db.habitUpdate).toHaveBeenCalledWith({ remind_at: "20:30" });
     expect(db.habitEq).toHaveBeenCalledWith("id", ID);
-    expect(revalidatePath).toHaveBeenCalledWith("/nawyki");
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/powiadomienia");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("null turns the reminder off", async () => {

@@ -4,11 +4,11 @@ import { fakeTable } from "@/test-utils/fake-supabase";
 import { FIELDS, TIME_ZONE, row } from "./test-data";
 import type { SubscriptionRow } from "./subscriptions";
 
-const { getUser, from, rpc, revalidatePath, loadSubscriptions, syncRenewals } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, loadSubscriptions, syncRenewals } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   loadSubscriptions: vi.fn(),
   syncRenewals: vi.fn(),
 }));
@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("./subscriptions", async (original) => ({ ...(await original<object>()), loadSubscriptions }));
 vi.mock("./renewals-sync", () => ({ syncRenewals }));
 
@@ -77,7 +77,7 @@ describe("editing a subscription", () => {
     expect(rpc).toHaveBeenCalledWith("save_money_subscription", {
       p_row: SUB, p_block: null, p_values: { n: "Netflix", p: { amount: 49, cycle: "month" }, k: "Rozrywka" }, p_remind: true, p_account: null,
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(refresh).toHaveBeenCalled();
     expect(tables.page_rows.select).toHaveBeenCalledWith("updated_at");
     expect(tables.page_rows.eq).toHaveBeenCalledWith("user_id", "u1");
   });
@@ -143,6 +143,16 @@ describe("switches and deleting", () => {
     expect(await deleteSubscription(SUB)).toEqual({ ok: false, message: ERROR });
     expect(tables.page_rows.update).not.toHaveBeenCalled();
   });
+
+  it("a repeated delete is done, and a failed read is an error, not \"not found\"", async () => {
+    tables.page_rows = fakeTable({ single: { id: ACCOUNT } });
+    expect(await deleteSubscription(ACCOUNT)).toEqual({ ok: true });
+    expect(tables.page_rows.eq).toHaveBeenCalledWith("user_id", "u1");
+    tables.page_rows = fakeTable();
+    expect(await deleteSubscription(ACCOUNT)).toEqual({ ok: false, message: "Nie znaleziono subskrypcji." });
+    tables.page_rows = fakeTable({ error: { message: "" } });
+    expect(await deleteSubscription(ACCOUNT)).toEqual({ ok: false, message: ERROR });
+  });
 });
 
 describe("adding", () => {
@@ -165,7 +175,8 @@ describe("adding", () => {
   });
 
   it("undo deletes for good only the module's row", async () => {
-    expect((await undoAddSubscription(ACCOUNT)).ok).toBe(false);
+    // Not there = a repeated undo: done, and nothing else is deleted
+    expect(await undoAddSubscription(ACCOUNT)).toEqual({ ok: true });
     expect(tables.money_transactions.delete).not.toHaveBeenCalled();
     expect(tables.page_rows.delete).not.toHaveBeenCalled();
     expect(await undoAddSubscription(SUB)).toEqual({ ok: true });

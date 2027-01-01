@@ -1,10 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, recipes, products, entryRows } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), replace: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   recipes: { saveRecipe: vi.fn(), undoSaveRecipe: vi.fn(), toggleFavorite: vi.fn(), deleteRecipe: vi.fn(), undoDeleteRecipe: vi.fn() },
   products: { saveProduct: vi.fn(), undoSaveProduct: vi.fn(), deleteProduct: vi.fn(), restoreProduct: vi.fn() },
   entryRows: { changeEntries: vi.fn(), undoEntries: vi.fn(), setShopping: vi.fn(), undoShopping: vi.fn() },
@@ -17,7 +17,9 @@ vi.mock("./entry-actions", () => entryRows);
 // The module header needs the sidebar and notifications
 vi.mock("@/components/shell/module-header", () => ({ ModuleHeader: ({ webAction }: { webAction: React.ReactNode }) => <header>{webAction}</header> }));
 
+import { clearSaves } from "@/lib/saves";
 import type { FoodData } from "./model";
+import { createRecipe, saveProductChange } from "./food-saves";
 import { RecipesView } from "./recipes-view";
 import { foodData } from "./test-data";
 
@@ -25,6 +27,7 @@ import { foodData } from "./test-data";
 vi.setConfig({ testTimeout: 20_000 });
 
 beforeEach(() => {
+  clearSaves();
   vi.resetAllMocks();
   recipes.saveRecipe.mockResolvedValue({ ok: true, id: "n1", undo: { id: "n1", before: null } });
   recipes.deleteRecipe.mockResolvedValue({ ok: true, undo: { id: "kur", entries: [] }, removed: 5 });
@@ -86,10 +89,46 @@ describe("Products", () => {
     await user.clear(d.getByLabelText("Kcal na 100"));
     await user.type(d.getByLabelText("Kcal na 100"), "170");
     await user.click(d.getByRole("button", { name: "Zapisz produkt" }));
-    expect(products.saveProduct).toHaveBeenCalledWith(null, { name: "Ser testowy", unit: "g", kcal: 170, p: 10, f: 10, c: 10, measure: "plaster", weight: 20.5 });
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(products.saveProduct).toHaveBeenCalledWith(null, { name: "Ser testowy", unit: "g", kcal: 170, p: 10, f: 10, c: 10, measure: "plaster", weight: 20.5 }, expect.any(String));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(toast).toHaveBeenCalled());
     await undo();
     expect(products.undoSaveProduct).toHaveBeenCalledWith({ id: "np", before: null });
+  });
+
+  it("a new product shows before the answer, goes away after an error, and \"Ponów\" sends the same id", async () => {
+    let answer: (result: null) => void = () => {};
+    products.saveProduct.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { user } = show();
+    await user.click(button("Nowy produkt"));
+    const d = dialog("Co to za produkt?");
+    await user.type(d.getByLabelText("Nazwa produktu"), "Ser testowy{Enter}");
+    if (!d.queryByLabelText("Kcal na 100")) await user.click(d.getByRole("button", { name: "Dalej" }));
+    for (const field of ["Białko na 100", "Tłuszcz na 100", "Węglowodany na 100"]) await user.type(d.getByLabelText(field), "10");
+    await user.type(d.getByLabelText("Kcal na 100"), "170");
+    await user.click(d.getByRole("button", { name: "Zapisz produkt" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Szukaj produktu" }), "ser test");
+    expect(await screen.findByRole("button", { name: "Edytuj: Ser testowy" })).toBeInTheDocument();
+
+    await act(async () => answer(null));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Edytuj: Ser testowy" })).not.toBeInTheDocument());
+    await act(async () => toast.error.mock.lastCall![1].action.onClick());
+    expect(await screen.findByRole("button", { name: "Edytuj: Ser testowy" })).toBeInTheDocument();
+    const [first, second] = products.saveProduct.mock.calls;
+    expect(second).toEqual(first);
+    expect(first[2]).toEqual(expect.any(String));
+  });
+
+  it("a new recipe waits until its new product is saved", async () => {
+    let answer: (result: object) => void = () => {};
+    products.saveProduct.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    saveProductChange(null, { name: "Ser testowy", unit: "g", kcal: 170, p: 10, f: 10, c: 10, measure: null, weight: null });
+    const recipe = createRecipe({ name: "Omlet", meal: "br", timeMin: 5, servings: 1, steps: [], items: [] });
+    await act(async () => {});
+    expect(recipes.saveRecipe).not.toHaveBeenCalled();
+    await act(async () => answer({ ok: true, id: "np", undo: { id: "np", before: null } }));
+    expect(await recipe).toMatchObject({ ok: true, id: "n1" });
   });
 
   it("warns only when kcal differ by more than 15%", async () => {
@@ -201,11 +240,29 @@ describe("Recipe", () => {
     const { user } = show({}, { openRecipe: "kur" });
     await user.click(button("Więcej akcji przepisu"));
     await user.click(screen.getByRole("menuitem", { name: "Usuń" }));
+    expect(screen.queryByRole("button", { name: "Kurczak teriyaki z ryżem" })).not.toBeInTheDocument();
     expect(recipes.deleteRecipe).toHaveBeenCalledWith("kur");
     await waitFor(() => expect(toast.mock.lastCall![0]).toBe("Usunięto przepis: Kurczak teriyaki z ryżem · z planu zniknęło 5 pozycji"));
     expect(router.replace).toHaveBeenCalledWith("/odzywianie/przepisy", { scroll: false });
     await undo();
     expect(recipes.undoDeleteRecipe).toHaveBeenCalledWith({ id: "kur", entries: [] });
+    expect(await screen.findByRole("button", { name: "Kurczak teriyaki z ryżem" })).toBeInTheDocument();
+  });
+
+  it("an edit closes the dialog and shows before the answer, and an error takes it back", async () => {
+    let answer: (result: object) => void = () => {};
+    recipes.saveRecipe.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { user } = show({}, { openRecipe: "jaj" });
+    await user.click(button("Więcej akcji przepisu"));
+    await user.click(screen.getByRole("menuitem", { name: "Edytuj" }));
+    const d = dialog("Edytuj przepis");
+    await user.clear(d.getByLabelText("Nazwa przepisu"));
+    await user.type(d.getByLabelText("Nazwa przepisu"), "Jajka");
+    await user.click(d.getByRole("button", { name: "Zapisz przepis" }));
+    expect(screen.getByRole("dialog", { name: "Jajka" })).toBeInTheDocument();
+    await act(async () => answer({ ok: false, message: "Błąd" }));
+    expect(screen.getByRole("dialog", { name: "Jajecznica na maśle z awokado" })).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith("Błąd", expect.anything());
   });
 
   it("\"Do planu\" saves the chosen day, meal and servings", async () => {

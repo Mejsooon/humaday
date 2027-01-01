@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { MONTHS } from "@/components/controls/calendar-math";
 import { KpiRow } from "@/components/kpi-row";
@@ -15,12 +14,13 @@ import { minutesNow } from "@/features/calendar/load-calendar";
 import { cn } from "@/lib/utils";
 import type { SportData } from "./load-sport";
 import { formatDuration, formatKm, formatPace, hhmm, plPlural, sportStatus, type SportItem } from "./model";
-import { useExtendRun } from "./extend-run";
+import { extendText } from "./extend-run";
 import { runContext } from "./overview-model";
 import { PlanSteps } from "./plan-steps";
 import { RunDialog } from "./run-dialog";
 import { RunResultDialog } from "./run-result-dialog";
 import { RunSteps } from "./run-steps";
+import { extendWorkout, useSportSaves } from "./sport-saves";
 import type { PlanPrefill } from "./sport-week";
 import { runStats } from "./run-stats-model";
 import { useSportClock } from "./use-sport-clock";
@@ -57,16 +57,14 @@ function paceAxis(paces: number[]) {
   return { ...os, ticks: Array.from({ length: (os.hi - os.lo) / os.step + 1 }, (_, k) => os.lo + k * os.step) };
 }
 
-export function RunStats({ data }: { data: SportData }) {
-  const router = useRouter();
+export function RunStats({ data: server }: { data: SportData }) {
+  const data = useSportSaves(server);
   const { profile, items, today } = data;
   const clock = useSportClock({ today, nowMin: data.nowMin, timezone: profile.timezone });
   const [easyOnly, setEasyOnly] = useState(false);
   // After each switch the chart mounts again, which replays the transition
   const [toggles, setToggles] = useState(0);
   const [dialog, setDialog] = useState<{ kind: "new" } | { kind: "plan"; prefill: PlanPrefill } | { kind: "edit"; item: SportItem } | null>(null);
-  const [extending, setExtending] = useState(false);
-  const extendRunTo = useExtendRun();
 
   const stat = useMemo(() => runStats(items, profile, clock, easyOnly), [items, profile, clock, easyOnly]);
   const status = (i: SportItem) => sportStatus(i, clock);
@@ -80,14 +78,7 @@ export function RunStats({ data }: { data: SportData }) {
 
   const newRun = () => setDialog({ kind: "new" });
   const close = () => setDialog(null);
-  const refresh = () => router.refresh();
-
-  async function extend(i: ExtendableRun, km: number) {
-    if (extending) return;
-    setExtending(true);
-    await extendRunTo(i, km, weekModel(items, profile, clock).goals);
-    setExtending(false);
-  }
+  const extend = (i: ExtendableRun, km: number) => extendWorkout(i, km, extendText(i, km, weekModel(items, profile, clock).goals));
 
   // "Now" in the profile time zone, rounded down to 15 min
   const currentTime = () => {
@@ -137,7 +128,7 @@ export function RunStats({ data }: { data: SportData }) {
               <span className="text-sm leading-5 text-[#52525b]">{nextText}</span>
               <div className="flex items-center gap-2">
                 {extension ? (
-                  <Button className={BTN_S} disabled={extending} onClick={() => void extend(extension.item, extension.toKm)}>
+                  <Button className={BTN_S} onClick={() => extend(extension.item, extension.toKm)}>
                     {`Wydłuż do ${formatNumber(extension.toKm)} km`}
                   </Button>
                 ) : (
@@ -485,15 +476,14 @@ export function RunStats({ data }: { data: SportData }) {
           items={items}
           {...runContext(items, profile, today)}
           onPlan={(prefill) => setDialog({ kind: "plan", prefill })}
-          onSaved={refresh}
           onClose={close}
         />
       )}
-      {dialog?.kind === "plan" && <PlanSteps prefill={dialog.prefill} data={{ ...data, nowMin: clock.nowMin }} onSaved={refresh} onClose={close} />}
+      {dialog?.kind === "plan" && <PlanSteps prefill={dialog.prefill} data={{ ...data, nowMin: clock.nowMin }} onClose={close} />}
       {/* A plan whose time has come (live, to confirm, missed) gets the result dialog; the rest get the editor */}
       {dialog?.kind === "edit" &&
         (dialog.item.planned && status(dialog.item) !== "planned" ? (
-          <RunResultDialog item={dialog.item} mode="save" data={data} onSaved={refresh} onClose={close} />
+          <RunResultDialog item={dialog.item} mode="save" data={data} onClose={close} />
         ) : (
           <RunDialog
             item={dialog.item}
@@ -502,8 +492,7 @@ export function RunStats({ data }: { data: SportData }) {
             today={today}
             profile={profile}
             {...runContext(items, profile, today, dialog.item.key)}
-            onSaved={refresh}
-            onClose={close}
+              onClose={close}
           />
         ))}
     </div>

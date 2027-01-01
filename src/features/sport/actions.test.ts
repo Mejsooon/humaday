@@ -3,11 +3,11 @@ import { fakeTable } from "@/test-utils/fake-supabase";
 import { runKcal } from "./kcal";
 import type { SportItem } from "./model";
 
-const { getUser, from, rpc, revalidatePath, loadSportAll } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, loadSportAll } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   loadSportAll: vi.fn(),
 }));
 
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
 vi.mock("./load-sport", async (original) => ({ ...(await original<typeof import("./load-sport")>()), loadSportAll }));
 
@@ -160,8 +160,7 @@ describe("saveRun", () => {
         weight_kg_snapshot: null,
       }),
     );
-    expect(revalidatePath).toHaveBeenCalledWith("/sport");
-    expect(revalidatePath).toHaveBeenCalledWith("/kalendarz");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("with a duration counts kcal from the profile weight and saves weight_kg_snapshot", async () => {
@@ -251,6 +250,54 @@ describe("saveRun: end, feeling and a failed save", () => {
     tables.runs = [fakeTable({ single: null }), fakeTable({ error: { message: "x" } })];
     expect(await saveRun({ ...run, id: SESSION, durationS: 3000 })).toMatchObject({ ok: false });
     expect((tables.sport_sessions as Fake).update).toHaveBeenLastCalledWith(oldSession);
+  });
+});
+
+describe("a repeated save with an id from the browser (23505)", () => {
+  const NEW = "b1000000-0000-4000-8000-0000000000aa";
+  const repeated = (single: object | null, error: object | null = null) => {
+    const table = fakeTable({ single, error });
+    table.insert = vi.fn(() => fakeTable({ error: { code: "23505" } }));
+    return table;
+  };
+  const template = { name: "Push", weekdays: [], startTime: "15:00", items: [{ exerciseName: "Przysiad", setsCount: 3, repsText: "5", restS: 90 }] };
+  const plan = { date: "2026-11-19", start: "18:00", end: "19:00", endDate: "2026-11-19", showInCalendar: true };
+
+  it("saveRun: the user's own run is a success without saving it again; an unknown state is a save error", async () => {
+    tables.sport_sessions = repeated({ id: NEW });
+    tables.runs = fakeTable({ single: { session_id: NEW } });
+    expect(await saveRun(run, NEW)).toEqual({ ok: true, id: NEW });
+    expect((tables.sport_sessions as Fake).insert).toHaveBeenCalledWith(expect.objectContaining({ id: NEW }));
+    expect((tables.sport_sessions as Fake).eq).toHaveBeenCalledWith("user_id", "u1");
+    expect((tables.runs as Fake).upsert).not.toHaveBeenCalled();
+    tables.sport_sessions = repeated(null);
+    expect(await saveRun(run, NEW)).toEqual({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." });
+  });
+
+  it("planGymSession: the user's own plan is a success", async () => {
+    tables.sport_sessions = repeated({ id: NEW });
+    expect(await planGymSession(plan, NEW)).toEqual({ ok: true, id: NEW, before: null });
+    expect((tables.sport_sessions as Fake).insert).toHaveBeenCalledTimes(1);
+  });
+
+  it("planGymSession: a plan that lost its exercises halfway gets them now", async () => {
+    tables.sport_sessions = repeated({ id: NEW });
+    tables.workout_templates = fakeTable({ single: { name: "Push" } });
+    tables.gym_sets = fakeTable({ data: [] });
+    tables.workout_template_items = fakeTable({ data: [], error: { message: "x" } });
+    expect(await planGymSession({ ...plan, templateId: NEW }, NEW)).toMatchObject({ ok: false });
+    expect((tables.workout_template_items as Fake).select).toHaveBeenCalled();
+  });
+
+  it("saveTemplate: the user's own template is a success, also when the plan limit answers first", async () => {
+    tables.workout_templates = repeated({ id: NEW, workout_template_items: [{ id: "i1" }] });
+    expect(await saveTemplate(template, NEW)).toEqual({ ok: true, id: NEW });
+    expect((tables.workout_template_items as Fake).insert).not.toHaveBeenCalled();
+  });
+
+  it("a bad id saves nothing", async () => {
+    for (const result of [await saveRun(run, "x"), await planGymSession(plan, "x"), await saveTemplate(template, "x")]) expect(result.ok).toBe(false);
+    expect(from).not.toHaveBeenCalled();
   });
 });
 
@@ -423,7 +470,7 @@ describe("deleteSets", () => {
     const t = tables.gym_sets as Fake;
     expect(t.in).toHaveBeenCalledWith("id", [SET, SET2]);
     expect(t.eq.mock.calls).toEqual([["user_id", "u1"]]);
-    expect(revalidatePath).toHaveBeenCalledWith("/sport/trening/[id]", "page");
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("an empty list, a bad id and a database error return an error", async () => {
@@ -826,11 +873,7 @@ describe("setExerciseBodyweight", () => {
     });
     expect((tables.exercises as Fake).eq).toHaveBeenCalledWith("id", SQUAT);
     expect((tables.exercises as Fake).eq).toHaveBeenCalledWith("user_id", "u1");
-    expect(revalidatePath).toHaveBeenCalledWith("/sport");
-    expect(revalidatePath).toHaveBeenCalledWith(
-      "/sport/cwiczenia/[id]",
-      "page",
-    );
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("someone else's or missing exercise → error", async () => {

@@ -115,7 +115,7 @@ export function StepHabit({ draft, onChange }: { draft: OnboardingDraft; onChang
       <p
         aria-live="polite"
         className={cn(
-          "m-0 rounded-[10px] px-5 py-[18px] font-[family-name:var(--font-dm-sans)] text-[21px] leading-[30px] font-medium tracking-[-.015em] break-words",
+          "m-0 rounded-[10px] px-5 py-[18px] font-[family-name:var(--font-heading)] text-[21px] leading-[30px] font-medium tracking-[-.015em] break-words",
           habit && when ? "bg-[#eef4ef] text-[#1d3527]" : "bg-[#f6f6f4] text-[#52525b]",
         )}
       >

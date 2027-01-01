@@ -41,7 +41,9 @@ export function useUndoToast() {
       label: "Cofnij",
       onClick: async () => {
         const result = await undo().catch(() => null);
-        if (!result?.ok && !showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
+        if (result?.ok) return;
+        if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
+        // A saved change refreshes the screens by itself; here the answer may have been lost
         router.refresh();
       },
     };
@@ -104,7 +106,7 @@ export function SportDialog({
   cancelLabel?: string | null;
   // While saving, Esc, ×, a click on the backdrop and "Anuluj" do not close the dialog, so that an error has a place to
   // show
-  pending: boolean;
+  pending?: boolean;
   // Footer: left side, and the buttons after "Anuluj"
   info?: ReactNode;
   actions: ReactNode;
@@ -132,7 +134,7 @@ export function SportDialog({
       >
         <div className="flex-none px-7 pt-7 pb-1.5">
           {kk && <span className={"kk-12 mt-1 block"}>{kk}</span>}
-          <DialogTitle className="m-0 mb-0.5 pr-9 font-[family-name:var(--font-dm-sans)] text-lg leading-6 font-medium tracking-[-.01em]">{title}</DialogTitle>
+          <DialogTitle className="m-0 mb-0.5 pr-9 font-[family-name:var(--font-heading)] text-lg leading-6 font-medium tracking-[-.01em]">{title}</DialogTitle>
           {description && (
             <DialogPrimitive.Description className={cn("m-0 text-[13px] leading-5 text-[#52525b]", mono && "font-mono tabular-nums")}>
               {description}

@@ -1,7 +1,8 @@
 "use server";
 
+import { refreshApp } from "@/lib/refresh-app";
 import type { ActionResult } from "@/lib/action-result";
-import { SAVE_ERROR, refresh, authenticate, type Saved } from "./food-db";
+import { SAVE_ERROR, authenticate, rowState, type Saved } from "./food-db";
 import { FOOD_LIBRARY, guessAisle } from "./library";
 import { toProduct } from "./load-food";
 import { idSchema, productInputSchema, type ProductInput } from "./schemas";
@@ -28,6 +29,11 @@ export async function saveProduct(selected: string | null, input: ProductInput, 
     // library key
     const { data, error } = await supabase.from("food_products").select("id").eq("user_id", userId).eq("library_key", previousEntries.key).is("deleted_at", null).maybeSingle();
     if (error) return { ok: false, message: SAVE_ERROR };
+    // Under this id = a repeated save whose first answer was lost
+    if (data && data.id === newId) {
+      refreshApp();
+      return { ok: true, id: data.id, recipes: 0, undo: { id: data.id, before: null } };
+    }
     if (data) id = data.id;
   }
 
@@ -40,9 +46,18 @@ export async function saveProduct(selected: string | null, input: ProductInput, 
       .insert({ ...(newId && { id: newId }), library_key: previousEntries?.key ?? null, aisle: previousEntries?.aisle ?? guessAisle(p.name), ...row })
       .select("id")
       .single();
-    if (error?.message.includes("row_limit")) return { ok: false, message: "Możesz mieć najwyżej 2000 własnych produktów." };
-    if (error) return { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
-    refresh();
+    if (error) {
+      // Any error, not only 23505: the row limit is checked before the duplicate id
+      const saved = newId === undefined ? "none" : await rowState(supabase, userId, "food_products", newId);
+      if (newId !== undefined && saved === "live") {
+        refreshApp();
+        return { ok: true, id: newId, recipes: 0, undo: { id: newId, before: null } };
+      }
+      if (saved === "error") return { ok: false, message: SAVE_ERROR };
+      if (error.message.includes("row_limit")) return { ok: false, message: "Możesz mieć najwyżej 2000 własnych produktów." };
+      return { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
+    }
+    refreshApp();
     return { ok: true, id: data.id, recipes: 0, undo: { id: data.id, before: null } };
   }
 
@@ -62,7 +77,7 @@ export async function saveProduct(selected: string | null, input: ProductInput, 
     .eq("id", id)
     .eq("user_id", userId);
   if (error) return { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
-  refresh();
+  refreshApp();
   const previous = toProduct(previousRes.data);
   return {
     ok: true,
@@ -78,28 +93,35 @@ export async function undoSaveProduct(u: ProductSaveUndo): Promise<ActionResult>
     return result.ok ? { ok: true } : result;
   }
   const result = await deleteProduct(u.id);
-  return result.ok ? deleteProductForever(u.id) : result;
+  // Not found = a repeated undo
+  return result.ok || result.message === PRODUCT_NOT_FOUND ? deleteProductForever(u.id) : result;
 }
 
 export async function deleteProduct(id: string): Promise<ActionResult> {
-  const { supabase } = await authenticate();
+  const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(id).success) return { ok: false, message: PRODUCT_NOT_FOUND };
   const { error } = await supabase.rpc("delete_food_product", { p_id: id });
   if (error) {
     if (error.code === "23503") return { ok: false, message: "Produkt jest w przepisie albo w planie. Najpierw usuń go stamtąd (także z przepisów w Koszu)." };
-    return { ok: false, message: error.code === "P0002" ? PRODUCT_NOT_FOUND : SAVE_ERROR };
+    if (error.code !== "P0002") return { ok: false, message: SAVE_ERROR };
+    const state = await rowState(supabase, userId, "food_products", id);
+    if (state === "trashed") {
+      refreshApp();
+      return { ok: true };
+    }
+    return { ok: false, message: state === "none" ? PRODUCT_NOT_FOUND : SAVE_ERROR };
   }
-  refresh(true);
+  refreshApp();
   return { ok: true };
 }
 
 export async function restoreProduct(id: string): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(id).success) return { ok: false, message: PRODUCT_NOT_FOUND };
-  const { data, error } = await supabase.from("food_products").update({ deleted_at: null }).eq("id", id).eq("user_id", userId).not("deleted_at", "is", null).select("id");
+  const { data, error } = await supabase.from("food_products").update({ deleted_at: null }).eq("id", id).eq("user_id", userId).select("id");
   if (error) return { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
   if (!data.length) return { ok: false, message: PRODUCT_NOT_FOUND };
-  refresh(true);
+  refreshApp();
   return { ok: true };
 }
 
@@ -108,6 +130,6 @@ export async function deleteProductForever(id: string): Promise<ActionResult> {
   if (!idSchema.safeParse(id).success) return { ok: false, message: PRODUCT_NOT_FOUND };
   const { error } = await supabase.from("food_products").delete().eq("id", id).eq("user_id", userId).not("deleted_at", "is", null);
   if (error) return { ok: false, message: SAVE_ERROR };
-  refresh(true);
+  refreshApp();
   return { ok: true };
 }

@@ -66,7 +66,7 @@ export function AddButton({
         className="p-2"
         ariaLabel="Więcej sposobów dodawania"
         trigger={
-          <Button ref={menuButton} aria-label="Więcej sposobów dodawania" className={`${BTN_P} w-10 rounded-l-none border-l border-l-white/20 px-0 has-[>svg]:px-0`}>
+          <Button ref={menuButton} aria-label="Więcej sposobów dodawania" className={`${BTN_P} w-10 rounded-l-none px-0 has-[>svg]:px-0`}>
             <ChevronDown size={16} aria-hidden="true" />
           </Button>
         }
@@ -123,10 +123,7 @@ export function AddDialogs({
     kmGoalOn: profile.kmGoalOn,
     weeklyKmGoal: profile.weeklyKmGoal,
   };
-  const close = () => {
-    setDialog(null);
-    router.refresh();
-  };
+  const close = () => setDialog(null);
   return (
     <>
       {dialog === "bieg" && (
@@ -169,23 +166,14 @@ export function AddDialogs({
           clock={profile.clock}
           weekStart={profile.weekStart}
           today={today}
-          onSaved={() => {
-            setNewBlock(null);
-            // Block actions refresh only /kalendarz, so Today loads the data itself
-            router.refresh();
-          }}
+          onSaved={() => setNewBlock(null)}
           onCancel={() => setNewBlock(null)}
-          // "Cofnij" in the toast deleted the block: Today loads the data itself
-          onUndone={() => router.refresh()}
         />
       )}
       {newHabit && (
         <HabitDialog
           open
-          onOpenChange={() => {
-            setNewHabit(false);
-            router.refresh();
-          }}
+          onOpenChange={() => setNewHabit(false)}
           weekStart={profile.weekStart}
           clock={profile.clock}
           today={today}

@@ -2,7 +2,7 @@
 
 // Confirming and moving block occurrences on Today. `date` is always the ORIGINAL date of the occurrence (the key in
 // block_statuses, tasks and block_exceptions).
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import type { ActionResult } from "@/lib/action-result";
@@ -11,14 +11,14 @@ import { pastMoment } from "@/lib/time/past-moment";
 import { safeTimezone } from "@/lib/time/timezones";
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
 import { changeOccurrence } from "@/features/calendar/actions";
-import { loadOccurrence } from "@/features/calendar/load-occurrence";
+import { loadCurrentOccurrence, loadOccurrence } from "@/features/calendar/load-occurrence";
 import { minutesNow } from "@/features/calendar/load-calendar";
+import { moveToEnd } from "@/features/tasks/order";
 import { awayClock } from "./away-clock";
 import type { MissReason } from "./status-model";
 import {
   finishBlockSchema,
   moveOccurrenceSchema,
-  occurrenceKeySchema,
   restoreSchema,
   SAVE_ERROR,
   saveDaySummarySchema,
@@ -39,6 +39,7 @@ export async function setBlockStatus(input: {
   status: "done" | "partial" | "missed" | null;
   reason?: MissReason | null;
   at?: string;
+  currentDay?: boolean;
 }): Promise<ActionResult & { fallback?: true }> {
   const supabase = await createClient();
   const {
@@ -52,20 +53,17 @@ export async function setBlockStatus(input: {
   }
   const data = parsed.data;
 
-  // The phone drops a change after any other message than SAVE_ERROR, so a failed query must not look like a refusal
-  const loaded = await loadOccurrence(supabase, data.blockId, data.date, { strict: true }).catch(() => "failed" as const);
-  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
+  const [loaded, { data: profile, error: profileError }, away] = await Promise.all([
+    // A failed query must not look like a refusal: only SAVE_ERROR is sent again
+    (data.currentDay ? loadCurrentOccurrence(supabase, data.blockId, data.date) : loadOccurrence(supabase, data.blockId, data.date, { strict: true })).catch(() => "failed" as const),
+    supabase.from("profiles").select("timezone").eq("user_id", user.id).maybeSingle(),
+    awayClock(supabase, user.id),
+  ]);
+  if (loaded === "failed" || profileError) return { ok: false, message: SAVE_ERROR };
   if (!loaded) return { ok: false, message: "Nie znaleziono tego wystąpienia." };
   const { occurrence } = loaded;
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("timezone")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (profileError) return { ok: false, message: SAVE_ERROR };
+  data.date = occurrence.key.slice(-10);
   const timezone = safeTimezone(profile?.timezone);
-  const away = await awayClock(supabase, user.id);
   // The day and start of the occurrence after a possible move; during a trip the destination time also decides
   const notStarted = (clock: { today: IsoDate; nowMin: number }) => occurrence.date > clock.today || (occurrence.date === clock.today && clock.nowMin < occurrence.startMin);
   // "Pomiń dzisiaj" and its undo: a block of today can be given up before it starts
@@ -88,12 +86,7 @@ export async function setBlockStatus(input: {
   if (fallback) ({ error } = await supabase.from("block_statuses").upsert({ ...row, status: "done" }, ON_OCCURRENCE));
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return fallback ? { ok: true, fallback: true } : { ok: true };
 }
 
@@ -106,6 +99,7 @@ export async function moveOccurrence(input: {
   scope: "all" | "rest";
   // Id for the new block of the open tasks: sending the same move again then makes no second one
   newId?: string;
+  currentDay?: boolean;
 }): Promise<ActionResult> {
   const supabase = await createClient();
   const {
@@ -119,7 +113,8 @@ export async function moveOccurrence(input: {
   }
   const data = parsed.data;
 
-  const loaded = await loadOccurrence(supabase, data.blockId, data.date);
+  const loaded = await (data.currentDay ? loadCurrentOccurrence(supabase, data.blockId, data.date).catch(() => "failed" as const) : loadOccurrence(supabase, data.blockId, data.date));
+  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
   if (!loaded) {
     // A moved one-off block has a key with the new date: a second click is not an error
     const alreadyThere = await loadOccurrence(supabase, data.blockId, data.to.date);
@@ -129,6 +124,7 @@ export async function moveOccurrence(input: {
     return { ok: false, message: "Nie znaleziono tego wystąpienia." };
   }
   const { block, occurrence } = loaded;
+  data.date = occurrence.key.slice(-10);
 
   // The occurrence is already in this slot (such as a second click): nothing to do
   if (occurrence.date === data.to.date && occurrence.startMin === data.to.startMin) {
@@ -184,12 +180,7 @@ export async function moveOccurrence(input: {
       ON_OCCURRENCE,
     );
 
-    revalidatePath("/dzis");
-    revalidatePath("/kalendarz");
-    revalidatePath("/nauka");
-    revalidatePath("/nauka/kursy");
-    revalidatePath("/projekty");
-    revalidatePath("/projekty/[id]", "page");
+    refreshApp();
     return { ok: true };
   }
 
@@ -280,12 +271,7 @@ export async function moveOccurrence(input: {
     ON_OCCURRENCE,
   );
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, id: newBlock.id };
 }
 
@@ -342,12 +328,7 @@ export async function saveDaySummary(input: {
     savedCount++;
   }
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -398,7 +379,8 @@ export async function finishBlock(input: {
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   const data = parsed.data;
 
-  const loaded = await loadOccurrence(supabase, data.blockId, data.date);
+  const loaded = await loadOccurrence(supabase, data.blockId, data.date, { strict: true }).catch(() => "failed" as const);
+  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
   if (!loaded) return { ok: false, message: "Nie znaleziono tego wystąpienia." };
 
   // The target must be another occurrence of the user's own (RLS hides other people's blocks)
@@ -406,7 +388,8 @@ export async function finishBlock(input: {
   if (data.rest?.kind === "move") {
     const { to } = data.rest;
     if (to.blockId === data.blockId && to.date === data.date) return { ok: false, message: SAVE_ERROR };
-    const targetOccurrence = await loadOccurrence(supabase, to.blockId, to.date);
+    const targetOccurrence = await loadOccurrence(supabase, to.blockId, to.date, { strict: true }).catch(() => "failed" as const);
+    if (targetOccurrence === "failed") return { ok: false, message: SAVE_ERROR };
     if (!targetOccurrence) return { ok: false, message: "Nie znaleziono bloku, do którego mają trafić zadania." };
     target = { blockId: to.blockId, date: to.date, day: targetOccurrence.occurrence.date };
   }
@@ -415,7 +398,9 @@ export async function finishBlock(input: {
     .from("tasks")
     .select("id, title, done, done_at, position, due_date, project_task_id")
     .eq("block_id", data.blockId)
-    .eq("occurrence_date", data.date);
+    .eq("occurrence_date", data.date)
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true });
   if (tasksError || !tasks) return { ok: false, message: SAVE_ERROR };
   const openTasks = tasks.filter((t) => !t.done);
   const openIds = openTasks.map((t) => t.id);
@@ -460,16 +445,13 @@ export async function finishBlock(input: {
       );
       return { ok: false, message: SAVE_ERROR };
     }
-    if (target) undo.movedIds = openIds;
-    else undo.deleted = openTasks;
+    if (target) {
+      await moveToEnd(supabase, target.blockId, target.date, openIds);
+      undo.movedIds = openIds;
+    } else undo.deleted = openTasks;
   }
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, ...(saved.fallback ? { fallback: true as const } : {}), undo, moved: undo.movedIds.length };
 }
 
@@ -531,45 +513,8 @@ export async function undoFinishBlock(input: { blockId: string; date: IsoDate; u
     if (unpinError) return { ok: false, message: SAVE_ERROR };
   }
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
-}
-
-// Moves the end of this occurrence by 15 min (the series does not change). `undo` → restoreOccurrence({ to: undo }).
-export async function extendOccurrence(input: {
-  blockId: string;
-  date: IsoDate;
-}): Promise<{ ok: true; undo: { date: IsoDate; startMin: number; durationMin: number } } | { ok: false; message: string }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/logowanie");
-
-  const parsed = occurrenceKeySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-
-  const loaded = await loadOccurrence(supabase, parsed.data.blockId, parsed.data.date);
-  if (!loaded) return { ok: false, message: "Nie znaleziono tego wystąpienia." };
-  const { occurrence } = loaded;
-
-  const result = await changeOccurrence({
-    ...parsed.data,
-    scope: "this",
-    patch: { durationMin: occurrence.durationMin + 15 },
-  });
-  if (!result.ok) return result;
-
-  revalidatePath("/dzis");
-  return {
-    ok: true,
-    undo: { date: occurrence.date, startMin: occurrence.startMin, durationMin: occurrence.durationMin },
-  };
 }
 
 // Undo of a move, an extension or "Na dziś": the occurrence's slot (also in the past) and optionally the previous
@@ -590,7 +535,8 @@ export async function restoreOccurrence(input: {
   if (!parsed.success) return { ok: false, message: SAVE_ERROR };
   const data = parsed.data;
 
-  let loaded = await loadOccurrence(supabase, data.blockId, data.date);
+  let loaded = await loadOccurrence(supabase, data.blockId, data.date, { strict: true }).catch(() => "failed" as const);
+  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
   if (!loaded) {
     // A one-off block that is back already (the answer to the first try was lost) has the old date in its key again
     const back = await loadOccurrence(supabase, data.blockId, data.to.date);
@@ -638,12 +584,7 @@ export async function restoreOccurrence(input: {
     }
   }
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -714,11 +655,6 @@ export async function insertFromTemplate(input: {
     }
   }
 
-  revalidatePath("/dzis");
-  revalidatePath("/kalendarz");
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  revalidatePath("/projekty");
-  revalidatePath("/projekty/[id]", "page");
+  refreshApp();
   return { ok: true, ids: data.map((b) => b.id) };
 }

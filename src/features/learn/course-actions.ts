@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
@@ -12,9 +12,10 @@ import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Database, Json } from "@/types/database";
-import { courseChange, firstPlanDay, type BusySlot, type CourseChange } from "./course-model";
+import { courseChange, firstPlanDay, sameList, type BusySlot, type CourseChange } from "./course-model";
 import { courseFromRow, doneStudyBlocks, loadBusy, loadCoursePlans } from "./load-learn";
 import { studyWeek, type BlockPlan, type Course, type Platform, type Term } from "./model";
+import { ownRow } from "./own-row";
 import {
   BLOCK_MINUTES,
   courseChangeSchema,
@@ -66,11 +67,6 @@ async function loadNow(supabase: Client, userId: string): Promise<Now | null> {
   return { timezone, today: todayIso(timezone), nowMin: minutesNow(timezone) };
 }
 
-function refresh() {
-  for (const path of ["/nauka", "/nauka/kursy", "/kalendarz", "/dzis", "/projekty", "/ustawienia/kosz"]) revalidatePath(path);
-  revalidatePath("/projekty/[id]", "page");
-}
-
 const courseError = (error: { message: string }) =>
   error.message === "course_changed" ? COURSE_CHANGED : error.message === "course_not_found" ? COURSE_NOT_FOUND : SAVE_ERROR;
 
@@ -102,7 +98,7 @@ export async function addCourse(i: CourseInput): Promise<CourseResult & { id?: s
     p_blocks: course.status === "active" && course.plan ? { op: "start", ...blocksStart(course.plan, course.title, now) } : null,
   });
   if (error) return limitResult(error) ?? { ok: false, message: courseError(error) };
-  refresh();
+  refreshApp();
   const saved = data as { id: string; saved_at: string };
   return { ok: true, id: saved.id, undo: data, updatedAt: saved.saved_at };
 }
@@ -147,6 +143,14 @@ async function growth(
   }
 }
 
+// A repeated save whose first answer was lost: the course is already the way this change would leave it
+function isApplied(stored: Course, ch: CourseChange, today: IsoDate): boolean {
+  const { course, log, blocks } = courseChange(stored, ch, today);
+  // Removing the block times always asks to end the blocks, also when there are none
+  if (log || (blocks && !(ch.kind === "plan" && ch.plan === null && stored.nextBlock === null))) return false;
+  return Object.entries(course).every(([key, value]) => JSON.stringify(value) === JSON.stringify(stored[key as keyof Course]));
+}
+
 // When the course changed between the read and the save, one retry. `seen` is the version from the screen: values
 // counted on an older one must not overwrite a newer course.
 async function persistCourse(id: string, patch: (stored: Course) => CourseChange, seen?: string): Promise<CourseResult> {
@@ -157,15 +161,27 @@ async function persistCourse(id: string, patch: (stored: Course) => CourseChange
     if (loaded === "error") return { ok: false, message: SAVE_ERROR };
     if (!loaded) return { ok: false, message: COURSE_NOT_FOUND };
     const { stored, now } = loaded;
-    if (seen !== undefined && seen !== stored.updatedAt) return { ok: false, message: COURSE_CHANGED };
     const ch = patch(stored);
+    const removed = ch.kind === "removeLesson" ? ch : null;
+    if (
+      (seen !== undefined && seen !== stored.updatedAt && !isApplied(stored, ch, now.today)) ||
+      // The number points at another lesson than on the screen
+      (removed?.left && !sameList(stored.lessons, removed.left) && !sameList(stored.lessons.filter((_, i) => i !== removed.index), removed.left))
+    ) {
+      // The screen shows a stale course
+      refreshApp();
+      return { ok: false, message: COURSE_CHANGED };
+    }
     if (ch.kind === "details" && ch.due !== null && ch.due < now.today && ch.due !== stored.due) return { ok: false, message: DATE_FROM_TODAY };
     if (ch.kind === "plan" && ch.plan && !BLOCK_MINUTES.includes(ch.plan.durationMin) && ch.plan.durationMin !== stored.plan?.durationMin)
       return { ok: false, message: BAD_LENGTH };
 
     const { course, log, blocks } = courseChange(stored, ch, now.today);
     // For example "Ukończ lekcję" on a finished course
-    if (Object.keys(course).length === 0 && !log && !blocks) return { ok: true, updatedAt: stored.updatedAt };
+    if ((Object.keys(course).length === 0 && !log && !blocks) || (seen !== undefined && seen !== stored.updatedAt)) {
+      refreshApp();
+      return { ok: true, updatedAt: stored.updatedAt };
+    }
     const plan = course.plan ?? stored.plan;
     const { data, error } = await supabase.rpc("save_learn_course", {
       p_id: id,
@@ -192,7 +208,7 @@ async function persistCourse(id: string, patch: (stored: Course) => CourseChange
     });
     if (error?.message === "course_changed" && attempt === 1) continue;
     if (error) return limitResult(error) ?? { ok: false, message: courseError(error) };
-    refresh();
+    refreshApp();
 
     const undo = data as { saved_at: string; log: { date: string; minutes: number }[]; log_ids: string[] };
     const result: CourseResult = { ok: true, undo: data, updatedAt: undo.saved_at };
@@ -207,22 +223,36 @@ async function persistCourse(id: string, patch: (stored: Course) => CourseChange
 export async function changeCourse(id: string, ch: CourseChange, seenUpdatedAt?: string): Promise<CourseResult> {
   const parsed = courseChangeSchema.safeParse(ch);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
-  return persistCourse(id, () => parsed.data, seenUpdatedAt);
+  const result = await persistCourse(id, () => parsed.data, seenUpdatedAt);
+  if (result.ok || result.message !== COURSE_NOT_FOUND) return result;
+  const { supabase, userId } = await authenticate();
+  const row = idSchema.safeParse(id).success ? await ownRow(supabase, "learn_courses", userId, id) : null;
+  if (row === "error") return { ok: false, message: SAVE_ERROR };
+  refreshApp();
+  return parsed.data.kind === "delete" && row?.deleted ? { ok: true } : result;
 }
 
-// Progress + 1 counted from the database, so every click is one lesson
-export async function completeNext(id: string): Promise<CourseResult> {
-  return persistCourse(id, (stored) => ({ kind: "progress", to: stored.done + 1 }));
+// Progress + 1 counted from the database, so every click is one lesson. `to`: the progress on the screen after the click;
+// a repeated save that finds it there does not count one more.
+export async function completeNext(id: string, to?: number): Promise<CourseResult> {
+  return persistCourse(id, (stored) => ({ kind: "progress", to: to !== undefined && stored.done >= to ? stored.done : stored.done + 1 }));
 }
 
 // updatedAt: the restored version; missing when undoing removed a new course
 export async function undoCourse(undo: Json): Promise<ActionResult & { updatedAt?: string }> {
-  const { supabase } = await authenticate();
+  const { supabase, userId } = await authenticate();
   const parsed = courseUndoSchema.safeParse(undo);
   if (!parsed.success) return { ok: false, message: SAVE_ERROR };
   const { error } = await supabase.rpc("undo_learn_course", { p_undo: undo });
-  if (error) return limitResult(error) ?? { ok: false, message: courseError(error) };
-  refresh();
+  if (error) {
+    const message = courseError(error);
+    if (message === SAVE_ERROR) return limitResult(error) ?? { ok: false, message };
+    // Refused also when the first try undid it and only its answer was lost
+    const { data: row, error: readError } = await supabase.from("learn_courses").select("updated_at").eq("id", parsed.data.id).eq("user_id", userId).maybeSingle();
+    if (readError) return { ok: false, message: SAVE_ERROR };
+    refreshApp();
+    if (row?.updated_at !== parsed.data.before?.updated_at) return { ok: false, message };
+  } else refreshApp();
   return { ok: true, updatedAt: parsed.data.before?.updated_at };
 }
 
@@ -236,7 +266,7 @@ export async function dropLessonTime(ids: string[]): Promise<ActionResult> {
     const { error } = await supabase.from("learn_lesson_log").delete().eq("user_id", userId).in("id", parsed.data.slice(from, from + 100));
     if (error) return { ok: false, message: SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -247,7 +277,7 @@ export async function restoreCourse(id: string): Promise<ActionResult> {
   const { data, error } = await supabase.from("learn_courses").update({ deleted_at: null }).eq("id", id).eq("user_id", userId).select("id").maybeSingle();
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: COURSE_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -265,7 +295,7 @@ export async function deleteCourseForever(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: COURSE_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -275,7 +305,7 @@ export async function setLearnGoal(hours: number): Promise<ActionResult> {
   if (!goal.success) return { ok: false, message: goal.error.issues[0]?.message ?? SAVE_ERROR };
   const { data, error } = await supabase.from("profiles").update({ learn_goal_hours: goal.data }).eq("user_id", userId).select("user_id").maybeSingle();
   if (error || !data) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -294,15 +324,14 @@ export async function loadStudyBusy(excludeCourseId?: string): Promise<{ ok: tru
 }
 
 
-// "Cofnij" of a change = undoTerm with `before`, of a new term = deleteTerm
-export async function saveTerm(i: {
-  id: string | null;
-  courseId: string;
-  name: string;
-  date: IsoDate;
-  startMin: number | null;
-}): Promise<ActionResult & { id?: string; before?: Term }> {
+// "Cofnij" of a change = undoTerm with `before`, of a new term = deleteTerm. `newId` comes from the screen, which shows the
+// term before the save; a repeated try has the same one.
+export async function saveTerm(
+  i: { id: string | null; courseId: string; name: string; date: IsoDate; startMin: number | null },
+  newId?: string,
+): Promise<ActionResult & { id?: string; before?: Term }> {
   const { supabase, userId } = await authenticate();
+  if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
   const parsed = termInputSchema.safeParse(i);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   const t = parsed.data;
@@ -334,11 +363,17 @@ export async function saveTerm(i: {
   }
   const { data, error } = await supabase
     .from("learn_terms")
-    .insert({ user_id: userId, course_id: t.courseId, name: t.name, date: t.date, start_min: t.startMin })
+    .insert({ ...(newId && { id: newId }), user_id: userId, course_id: t.courseId, name: t.name, date: t.date, start_min: t.startMin })
     .select("id")
     .single();
+  if (error?.code === "23505" && newId) {
+    const earlier = await ownRow(supabase, "learn_terms", userId, newId);
+    if (!earlier || earlier === "error") return { ok: false, message: SAVE_ERROR };
+    refreshApp();
+    return { ok: true, id: newId };
+  }
   if (error || !data) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true, id: data.id };
 }
 
@@ -355,8 +390,13 @@ async function updateTerm(
     .select("id")
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
-  if (!data) return { ok: false, message: TERM_NOT_FOUND };
-  refresh();
+  if (!data) {
+    // Deleting or restoring again is fine: the answer of the first try may have been lost
+    const row = columns.deleted_at === undefined ? null : await ownRow(supabase, "learn_terms", userId, id);
+    if (row === "error") return { ok: false, message: SAVE_ERROR };
+    if (row?.deleted !== (columns.deleted_at !== null)) return { ok: false, message: TERM_NOT_FOUND };
+  }
+  refreshApp();
   return { ok: true };
 }
 

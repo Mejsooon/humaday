@@ -14,6 +14,7 @@ vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("@/features/notifications/inbox", () => ({ NotificationBell: () => null }));
 vi.mock("./exercise-actions", () => ({ saveExercise: m.saveExercise, setExerciseHidden: m.setExerciseHidden, deleteExercise: m.deleteExercise }));
 
+import { clearSaves } from "@/lib/saves";
 import { ExercisesView } from "./exercises-view";
 import type { ExercisesData } from "./load-sport";
 import type { ExerciseRow } from "./model";
@@ -31,6 +32,7 @@ const undo = () => act(async () => m.toast.mock.calls.at(-1)![1].action.onClick(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   m.saveExercise.mockResolvedValue({ ok: true, id: "n1" });
   m.setExerciseHidden.mockResolvedValue({ ok: true, id: BENCH_PRESS });
   m.deleteExercise.mockResolvedValue({ ok: true });
@@ -97,20 +99,39 @@ describe("ExercisesView", () => {
     expect(screen.getByRole("tab", { name: /^Moje/ })).toHaveAttribute("aria-selected", "true");
     await undo();
     expect(m.deleteExercise).toHaveBeenCalledWith("n1");
+    expect(screen.queryByRole("row", { name: "Wioślarz" })).toBeNull();
   });
 
-  it("a name taken on the server leads back to the first step", async () => {
-    m.saveExercise.mockResolvedValue({ ok: false, field: "name", message: "Takie ćwiczenie już jest." });
+
+  it("a new exercise is listed before the server answers, disappears after an error, and \"Ponów\" sends the same id", async () => {
+    let finish: (r: unknown) => void = () => {};
+    m.saveExercise.mockReturnValueOnce(new Promise((r) => (finish = r)));
     render(<ExercisesView data={data()} />);
     await userEvent.type(screen.getByRole("searchbox", { name: "Szukaj ćwiczenia" }), "Wioślarz");
     await userEvent.click(screen.getByRole("button", { name: /^Utwórz „Wioślarz”/ }));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("radio", { name: "Plecy" }));
     await userEvent.click(screen.getByRole("button", { name: "Dalej" }));
     await userEvent.click(screen.getByRole("button", { name: "Dodaj ćwiczenie" }));
-    expect(await screen.findByRole("textbox", { name: "Nazwa" })).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("alert")).toHaveTextContent("Takie ćwiczenie już jest.");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(within(row("Wioślarz")).queryByRole("link")).toBeNull();
+    await act(async () => finish({ ok: false, message: "Nie udało się zapisać." }));
+    expect(screen.queryByRole("row", { name: "Wioślarz" })).toBeNull();
+    await act(async () => m.toast.error.mock.lastCall![1].action.onClick());
+    expect(m.saveExercise.mock.calls[1]).toEqual(m.saveExercise.mock.calls[0]);
+    expect(row("Wioślarz")).toBeInTheDocument();
   });
 
+  it("hiding a built-in one without a row and \"Cofnij\": the first save goes by name, the next by its new id", async () => {
+    m.setExerciseHidden.mockResolvedValue({ ok: true, id: "n9" });
+    render(<ExercisesView data={data()} />);
+    await openOptions("Deska");
+    await userEvent.click(screen.getByRole("menuitem", { name: /^Ukryj z wyboru/ }));
+    expect(screen.queryByRole("row", { name: "Deska" })).toBeNull();
+    expect(m.setExerciseHidden).toHaveBeenCalledWith({ name: "Deska" }, true);
+    await undo();
+    expect(m.setExerciseHidden).toHaveBeenLastCalledWith({ id: "n9" }, false);
+    expect(row("Deska")).toBeInTheDocument();
+  });
   it("\"Cofnij\" after an edit saves the state from before the change", async () => {
     m.saveExercise.mockResolvedValue({ ok: true, id: "m1" });
     render(<ExercisesView data={data()} />);
@@ -137,7 +158,7 @@ describe("ExercisesView", () => {
     const dialog = within(screen.getByRole("dialog", { name: "Jakie to ćwiczenie?" }));
     await userEvent.type(dialog.getByRole("textbox", { name: "Nazwa" }), "Mostek{Enter}");
     await userEvent.click(screen.getByRole("button", { name: "Dodaj ćwiczenie" }));
-    expect(m.saveExercise).toHaveBeenCalledWith(expect.objectContaining({ name: "Mostek", group: "Nogi", note: "" }));
+    expect(m.saveExercise).toHaveBeenCalledWith(expect.objectContaining({ name: "Mostek", group: "Nogi", note: "" }), expect.any(String));
   });
 
   it("undoing a change of measurement sends the former set targets back to the server", async () => {

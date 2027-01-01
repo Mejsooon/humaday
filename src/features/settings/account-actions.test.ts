@@ -8,7 +8,7 @@ const {
   rpc,
   hasPassword,
   verification,
-  revalidatePath,
+  refresh,
   isPasswordPwned,
 } = vi.hoisted(() => ({
   getUser: vi.fn(),
@@ -18,7 +18,7 @@ const {
   rpc: vi.fn(),
   hasPassword: vi.fn(),
   verification: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   isPasswordPwned: vi.fn(),
 }));
 
@@ -35,7 +35,7 @@ vi.mock("@/lib/auth/hibp", () => ({ isPasswordPwned }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ host: "localhost:3000" }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
@@ -118,12 +118,12 @@ describe("requestEmailChange", () => {
     });
   });
 
-  it("success: updateUser with the trimmed lower case address and revalidatePath", async () => {
+  it("success: updateUser with the trimmed lower case address and refresh", async () => {
     expect(await requestEmailChange("  Nowy@Example.com ")).toEqual({
       ok: true,
     });
     expect(updateUser).toHaveBeenCalledWith({ email: "nowy@example.com" });
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/ogolne");
+    expect(refresh).toHaveBeenCalled();
   });
 });
 
@@ -276,7 +276,7 @@ describe("changePassword", () => {
     expect(signOut).not.toHaveBeenCalled();
   });
 
-  it("success: updateUser with the change date, others signed out and revalidatePath", async () => {
+  it("success: updateUser with the change date, others signed out and refresh", async () => {
     expect(await changePassword(GOOD)).toEqual({ ok: true });
     expect(updateUser).toHaveBeenCalledWith({
       password: "Nowe-Haslo-456",
@@ -286,7 +286,7 @@ describe("changePassword", () => {
     const data = updateUser.mock.calls[0][0].data.password_changed_at;
     expect(Number.isNaN(Date.parse(data))).toBe(false);
     expect(signOut).toHaveBeenCalledWith({ scope: "others" });
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/konto");
+    expect(refresh).toHaveBeenCalled();
   });
 });
 

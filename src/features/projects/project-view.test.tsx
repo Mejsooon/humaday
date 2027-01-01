@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: { changeProject: vi.fn(), undoProject: vi.fn(), planAttention: vi.fn(), loadProjectBusy: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -12,6 +12,8 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("./project-actions", () => actions);
 vi.mock("./area-actions", () => ({}));
 
+import { clearSaves } from "@/lib/saves";
+import { clearVersions } from "./project-saves";
 import type { Project } from "./model";
 import { ProjectView } from "./project-view";
 import { PROJECTS, projectsData, makeProject, makeTasks, makeTask } from "./test-data";
@@ -19,6 +21,8 @@ import { PROJECTS, projectsData, makeProject, makeTasks, makeTask } from "./test
 const UNDO = { id: "u" };
 beforeEach(() => {
   vi.resetAllMocks();
+  clearSaves();
+  clearVersions();
   actions.changeProject.mockResolvedValue({ ok: true, undo: UNDO, updatedAt: "2026-11-17T15:00:00+00:00" });
   actions.undoProject.mockResolvedValue({ ok: true });
   actions.loadProjectBusy.mockResolvedValue({ ok: true, busy: [] });
@@ -96,7 +100,7 @@ describe("Finish project", () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Zakończono „Sieci” · 2/2", expect.anything()));
     expect(actions.changeProject).toHaveBeenCalledExactlyOnceWith("g", { kind: "status", to: "done", leave: { closeOpen: false, removeCalendar: false } }, ready.updatedAt);
 
-    await act(() => toast.mock.lastCall![1].action.onClick());
+    await act(async () => toast.mock.lastCall![1].action.onClick());
     expect(actions.undoProject).toHaveBeenCalledExactlyOnceWith(UNDO);
   });
 

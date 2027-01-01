@@ -74,7 +74,6 @@ export function ItemPopover({
   data: details,
   clock,
   record,
-  busy,
   side = "right",
   align = "start",
   onClose,
@@ -84,7 +83,6 @@ export function ItemPopover({
   data: SportDetails;
   clock: SportClock;
   record: boolean;
-  busy: boolean;
   side?: "left" | "right";
   align?: "start" | "end";
   onClose: () => void;
@@ -222,7 +220,6 @@ export function ItemPopover({
             size="sm"
             variant={variant}
             className={cn("border-black/10", text === "Usuń" && "text-[#b42318] hover:text-[#b42318]")}
-            disabled={busy}
             onClick={() => {
               onClose();
               action();

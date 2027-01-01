@@ -9,8 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
 import { CHIP } from "@/features/today/move-dialog";
 import { cn } from "@/lib/utils";
-import type { ActionResult } from "@/lib/action-result";
-import { saveRun } from "./actions";
+import type { RunInput } from "./actions";
 import { runKcal } from "./kcal";
 import type { SportData } from "./load-sport";
 import {
@@ -29,55 +28,28 @@ import {
   type SportItem,
 } from "./model";
 import { weekStartOf } from "./overview-model";
-import { undoSession } from "./session-actions";
-import { DateField, FERR, FLD, LBL, INPUT, useSave, useUndoToast } from "./sport-dialog";
+import { runInputSchema } from "./schemas";
+import { DateField, FERR, FLD, LBL, INPUT } from "./sport-dialog";
+import { inputError } from "@/lib/input-error";
+import { changeRun } from "./sport-saves";
 import { HowFields, INPUT_UNIT, WeekAfter, MUTED_BUTTON } from "./steps";
 import { shortDay, formatNumber } from "./week-model";
 
 const ROW = "grid grid-cols-[90px_110px_1fr] items-center gap-3 border-t border-[#f4f4f5] px-4 py-3 first:border-t-0";
 const toText = (n: number) => String(n).replace(".", ",");
 
-// The run goes back to the plan `item`, and then gets the exact schedule and skip from before the result
-export async function undoRunResult(item: SportItem): Promise<ActionResult> {
-  const id = item.sessionId ?? "";
-  const result = await saveRun({
-    id,
-    kind: item.runKind ?? "easy",
-    date: item.date,
-    start: hhmm(item.startMin),
-    distanceKm: item.distanceKm,
-    durationS: null,
-    difficulty: item.difficulty,
-    note: item.note ?? "",
-    showInCalendar: item.showInCalendar,
-    plannedMin: item.endLocal !== null ? item.durationMin : null,
-    feeling: item.feeling,
-  });
-  if (!result.ok) return result;
-  return undoSession(id, {
-    startLocal: item.startLocal ?? `${item.date}T${hhmm(item.startMin)}:00`,
-    endLocal: item.endLocal,
-    showInCalendar: item.showInCalendar,
-    skippedAt: item.skippedAt ?? null,
-    skipReason: item.skipReason,
-  });
-}
-
 export function RunResultDialog({
   item,
   mode,
   data,
   flush,
-  onSaved,
   onClose,
 }: {
   item: SportItem;
   mode: "save" | "done";
   data: SportData;
-  // Deferred deletions go before the save; false = they failed (the message was already shown)
+  // Deferred deletions go before the save
   flush?: () => Promise<boolean>;
-  // After a successful save (before onClose)
-  onSaved?: () => void;
   onClose: () => void;
 }) {
   const { profile } = data;
@@ -100,8 +72,6 @@ export function RunResultDialog({
   const [note, setNote] = useState(item.note ?? "");
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
-  const { pending, save: send } = useSave(flush);
-  const undoToast = useUndoToast();
 
   const km = parseKm(distance);
   const seconds = parseDuration(duration);
@@ -127,33 +97,28 @@ export function RunResultDialog({
 
   const canContinue = runResult !== null && startMin !== null;
 
-  async function save() {
+  function save() {
     setTried(true);
-    const id = item.sessionId;
-    if (!runResult || startMin === null || !id || difficulty === null) return;
-    setError("");
-    const result = await send(() =>
-      saveRun({
-        id,
-        kind: item.runKind ?? "easy",
-        date: day,
-        start: hhmm(startMin),
-        distanceKm: runResult.km,
-        durationS: runResult.s,
-        difficulty,
-        note,
-        showInCalendar: item.showInCalendar,
-        plannedMin: null,
-        feeling,
-      }),
-    );
-    if (!result) return;
-    if (!result.ok) return setError(result.message);
-    undoToast(
-      `${mode === "done" ? `Zrobione: ${item.title}` : "Zapisano bieg"} · ${formatNumber(runResult.km)} km · ${formatPace(runResult.pace)} /km`,
-      () => undoRunResult(item),
-    );
-    onSaved?.();
+    if (!runResult || startMin === null || difficulty === null) return;
+    const input: RunInput = {
+      kind: item.runKind ?? "easy",
+      date: day,
+      start: hhmm(startMin),
+      distanceKm: runResult.km,
+      durationS: runResult.s,
+      difficulty,
+      note,
+      showInCalendar: item.showInCalendar,
+      plannedMin: null,
+      feeling,
+    };
+    const problem = inputError(runInputSchema, input);
+    if (problem) return setError(problem);
+    changeRun(item, input, profile.weightKg, {
+      text: `${mode === "done" ? `Zrobione: ${item.title}` : "Zapisano bieg"} · ${formatNumber(runResult.km)} km · ${formatPace(runResult.pace)} /km`,
+      undoable: true,
+      flush,
+    });
     onClose();
   }
 
@@ -166,7 +131,7 @@ export function RunResultDialog({
       sub={step === 1 ? `${item.title} · plan: ${shortDay(item.date)}, ${hhmm(item.startMin)}${planPace !== null ? `, tempo ${formatPace(planPace)}` : ""}` : undefined}
       crumbs={step === 2 && runResult ? [`${formatNumber(runResult.km)} km · ${formatDuration(runResult.s)}`] : []}
       error={error}
-      pending={pending}
+      pending={false}
       onStep={(n) => {
         setStep(n);
         setError("");
@@ -178,7 +143,7 @@ export function RunResultDialog({
             Dalej
           </Button>
         ) : (
-          <Button className={cn("px-4", MUTED_BUTTON)} aria-disabled={difficulty === null} disabled={pending} onClick={() => void save()}>
+          <Button className={cn("px-4", MUTED_BUTTON)} aria-disabled={difficulty === null} onClick={save}>
             {mode === "done" ? "Oznacz jako zrobiony" : "Zapisz wynik"}
           </Button>
         )

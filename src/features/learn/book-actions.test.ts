@@ -2,14 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, revalidatePath } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), revalidatePath: vi.fn() }));
+const { getUser, from, refresh } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from }) }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 
 import {
   addBook,
@@ -68,8 +68,26 @@ describe("books: adding", () => {
       user_id: "u1", title: "Dune", author: "Autor nieznany", status: "now", pages: 600, page: 120, progress_pct: null,
       genre_id: GENRE, rating: 0, finished_on: null, note: "",
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/nauka");
-    expect(revalidatePath).toHaveBeenCalledWith("/nauka/kursy");
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("the id from the screen: a repeated save finds its own book, someone else's row and a bad id are errors", async () => {
+    const answer = (row: object) => {
+      tables.learn_books = fakeTable();
+      tables.learn_books.single.mockResolvedValue({ data: null, error: { code: "23505" } });
+      tables.learn_books.maybeSingle.mockResolvedValue({ data: null, error: null, ...row });
+    };
+    answer({ data: { id: BOOK, deleted_at: null } });
+    expect(await addBook(newBook, BOOK)).toEqual({ ok: true, id: BOOK });
+    expect(tables.learn_books.insert).toHaveBeenCalledWith(expect.objectContaining({ id: BOOK }));
+    expect(tables.learn_books.eq.mock.calls).toEqual([["id", BOOK], ["user_id", "u1"]]);
+    answer({});
+    expect(await addBook(newBook, BOOK)).toEqual({ ok: false, message: ERROR });
+    answer({ error: { code: "XX000" } });
+    expect(await addBook(newBook, BOOK)).toEqual({ ok: false, message: ERROR });
+    answer({});
+    expect(await addBook(newBook, "x")).toEqual({ ok: false, message: ERROR });
+    expect(tables.learn_books.insert).not.toHaveBeenCalled();
   });
 
   it("a bad title, number of pages, page, rating or date saves nothing", async () => {
@@ -272,7 +290,7 @@ describe("books: trash and goal", () => {
     tables.learn_books = fakeTable({ single: { id: BOOK } });
     expect((await deleteBook(BOOK)).ok).toBe(true);
     expect(tables.learn_books.update).toHaveBeenLastCalledWith({ deleted_at: expect.any(String) });
-    expect(revalidatePath).toHaveBeenCalledWith("/ustawienia/kosz");
+    expect(refresh).toHaveBeenCalled();
     expect((await restoreBook(BOOK)).ok).toBe(true);
     expect(tables.learn_books.update).toHaveBeenLastCalledWith({ deleted_at: null });
     expect((await deleteBookForever(BOOK)).ok).toBe(true);
@@ -291,6 +309,21 @@ describe("books: trash and goal", () => {
     expect(tables.learn_genres.is).toHaveBeenCalledWith("deleted_at", null);
     expect((await restoreGenre(GENRE)).ok).toBe(false);
     expect(tables.learn_genres.not).toHaveBeenCalledWith("deleted_at", "is", null);
+  });
+
+  it("a repeated delete or restore whose first answer was lost is not an error, a failed check is a save error", async () => {
+    for (const [table, remove, restore] of [["learn_books", deleteBook, restoreBook], ["learn_genres", deleteGenre, restoreGenre]] as const) {
+      const answers = (...rows: object[]) => {
+        tables[table] = fakeTable();
+        for (const row of rows) tables[table].maybeSingle.mockResolvedValueOnce({ data: null, error: null, ...row });
+      };
+      answers({}, { data: { id: BOOK, deleted_at: "2026-12-13T12:00:00Z" } });
+      expect(await remove(BOOK)).toEqual({ ok: true });
+      answers({}, { data: { id: BOOK, deleted_at: null } });
+      expect(await restore(BOOK)).toEqual({ ok: true });
+      answers({}, { error: { code: "XX000" } });
+      expect(await remove(BOOK)).toEqual({ ok: false, message: ERROR });
+    }
   });
 
   it("an unknown book gives an error", async () => {
@@ -338,6 +371,19 @@ describe("genres", () => {
     tables.learn_genres = fakeTable({ single: { id: GENRE, position: 1 } });
     expect(await saveGenre({ id: null, name: " Bez Gatunku ", color: "#6b9a78" })).toEqual({ ok: false, message: "Taki gatunek już jest." });
     expect(tables.learn_genres.insert).not.toHaveBeenCalled();
+  });
+
+  it("a repeated save with the same id finds its own genre, and a taken name stays an error", async () => {
+    const answer = (own: object | null) => {
+      tables.learn_genres = fakeTable({ single: { position: 1 } });
+      tables.learn_genres.single.mockResolvedValue({ data: null, error: { code: "23505" } });
+      tables.learn_genres.maybeSingle.mockResolvedValueOnce({ data: { position: 1 }, error: null }).mockResolvedValueOnce({ data: own, error: null });
+    };
+    const genre = { id: null, name: "Kryminał", color: "#6b9a78" };
+    answer({ id: GENRE, deleted_at: null });
+    expect(await saveGenre(genre, GENRE)).toEqual({ ok: true, id: GENRE });
+    answer(null);
+    expect(await saveGenre(genre, GENRE)).toEqual({ ok: false, message: "Taki gatunek już jest." });
   });
 
   it("a bad name or color saves nothing", async () => {

@@ -22,6 +22,7 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("./actions", () => actions);
 
 import { HealthProvider } from "@/features/health/health-gate";
+import { clearSaves } from "@/lib/saves";
 import { HabitsView } from "./habits-view";
 import type { HabitsPageData } from "./load-habits";
 import type { Habit } from "./model";
@@ -73,6 +74,7 @@ const clickUndo = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true });
 });
 afterEach(() => vi.useRealTimers());
@@ -263,6 +265,25 @@ describe("row menu and dialogs", () => {
     expect(actions.setHabitPinned).toHaveBeenLastCalledWith("h1", false);
   });
 
+  it("a new habit is in the table before the server answers; after an error it goes away and \"Ponów\" sends the same one", async () => {
+    let respond!: (result: { ok: boolean; message?: string }) => void;
+    actions.createHabit.mockImplementation(() => new Promise((r) => (respond = r)));
+    show(pageData(), "czytanie");
+    await userEvent.click(screen.getByRole("button", { name: "Dalej" }));
+    await userEvent.click(screen.getByRole("button", { name: "Dodaj nawyk" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(row("Czytanie 20 min")).toBeInTheDocument();
+    // A check waits until the habit exists
+    await userEvent.click(day("Czytanie 20 min", "wt. 17.11"));
+    expect(actions.setHabitProgress).not.toHaveBeenCalled();
+    await act(async () => respond({ ok: false, message: "Nie wyszło." }));
+    expect(screen.queryByRole("row", { name: /Czytanie 20 min/ })).not.toBeInTheDocument();
+    act(() => toast.error.mock.lastCall![1].action.onClick());
+    expect(row("Czytanie 20 min")).toBeInTheDocument();
+    const [first, second] = actions.createHabit.mock.calls;
+    expect(second).toEqual(first);
+  });
+
   it("the undo after archiving returns the remembered state", async () => {
     const undo = { remembered: true };
     actions.setHabitArchived.mockResolvedValue({ ok: true, undo });
@@ -301,6 +322,7 @@ describe("row menu and dialogs", () => {
     await userEvent.click(screen.getByRole("button", { name: "Dodaj nawyk" }));
     expect(actions.createHabit).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Czytanie 20 min", icon: "book", goal: { qty: 20, unit: "min" }, countsReading: true, remindAt: "21:30" }),
+      { id: expect.any(String) },
     );
     expect(router.replace).toHaveBeenCalledWith("/nawyki");
   });

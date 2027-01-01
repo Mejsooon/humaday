@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;min-height:100%;background:#fafafa}
 a{color:#2f5239}
@@ -42,8 +42,8 @@ a:hover{color:#1f3a28}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;color:#18181b;text-decoration:none;font-weight:500;cursor:pointer;white-space:nowrap}
 .btn:hover{background:#f4f4f5;color:#18181b}
-.btn.p{background:#f1e2db;border-color:#dcbfb2;color:#2a1a14}
-.btn.p:hover{background:#ead6cc;color:#2a1a14}
+.btn.p{background:#4d5056;border-color:#3b3e44;color:#fff}
+.btn.p:hover{background:#3b3e44;color:#fff}
 .btn.g{border-color:transparent;background:transparent}
 .btn.g:hover{background:#f4f4f5}
 .btn.s{height:30px;padding:0 10px;font-size:13px}
@@ -90,7 +90,7 @@ a:hover{color:#1f3a28}
 .btn{height:36px;padding:0 16px;border:1px solid var(--inp);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.05);font-size:14px}
 .btn:hover{background:#f6f6f6}
 .btn.p{box-shadow:none}
-.btn.p:hover{background:#ead6cc}
+.btn.p:hover{background:#3b3e44;color:#fff}
 .btn.g{box-shadow:none;border-color:transparent}
 .btn.g:hover{background:var(--mut)}
 .btn.s{height:32px;padding:0 12px;font-size:13.5px}
@@ -101,7 +101,7 @@ a:hover{color:#1f3a28}
 .pill{border-radius:4px}
 .pill i{border-radius:2px}
 .cal{border-color:var(--bd);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
-.tb h1,.hd h1{font-size:30px;line-height:36px;letter-spacing:-.035em}
+.tb h1,.hd h1{font-size:30px;line-height:36px;letter-spacing:-.03em}
 .scrim{background:rgba(0,0,0,.5)}
 .dlg{border:1px solid var(--bd);border-radius:10px;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)}
 .dlg-f{border-top-color:var(--bd)}
@@ -125,7 +125,7 @@ a:hover{color:#1f3a28}
 .sx-kk{font-family:var(--mono);font-size:11px;line-height:14px;letter-spacing:.07em;text-transform:uppercase;color:#6b6b73;white-space:nowrap}
 .sx-kk b{font-weight:500;color:#18181b}
 .sx-mh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
-.sx-mh h1{margin:6px 0 0;font-size:44px;line-height:46px;font-weight:500;letter-spacing:-.04em}
+.sx-mh h1{margin:6px 0 0;font-size:38px;line-height:46px;font-weight:500;letter-spacing:-.03em}
 .sx-mh h1 span{color:#8a8a86;font-weight:500}
 .sx-lead{margin:6px 0 0;font-size:14px;color:#52525b}
 .sx-pn{position:relative;background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
@@ -180,7 +180,7 @@ a:hover{color:#1f3a28}
 .dlg .dlg-b{gap:14px}
 .dlg .seg{align-self:flex-start}
 .stb-b{font-style:normal}
-:where(h1,h2,h3,h4){font-family:'DM Sans',Inter,system-ui,sans-serif;font-weight:500;font-optical-sizing:auto}
+:where(h1,h2,h3,h4){font-family:'Public Sans',Inter,system-ui,sans-serif;font-weight:500}
 .sb-pc[data-on="false"],.sb-pc[aria-checked="false"]{border-color:#8a8a86}
 ::placeholder{color:#6b6b73}
 dt.sx-kk{letter-spacing:.01em}
@@ -202,7 +202,7 @@ dt.sx-kk{letter-spacing:.01em}
 .sx-mh>div>.sx-kk{font-size:13px;line-height:18px}
 .stb-b,.saved{font-size:12px !important}
 .as-ai{min-height:68px}.ai-i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;font:600 12px/1 'Geist Mono',monospace;font-style:normal}
-.as-r{display:grid;grid-template-columns:minmax(0,1fr) 88px 88px;align-items:center;height:44px;padding:0 24px;border-top:1px solid var(--bd)}.cm .as-r.hd{gap:0;height:36px;border-top:0;background:#fafafa}.as-r>.sx-kk{justify-self:center}
+.as-r{display:grid;grid-template-columns:minmax(0,1fr) 88px 108px;align-items:center;height:44px;padding:0 24px;border-top:1px solid var(--bd)}.cm .as-r.hd{gap:0;height:36px;border-top:0;background:#fafafa}.as-r>.sx-kk{justify-self:center}
 .as-n{display:flex;align-items:center;gap:8px;font-weight:500}.as-tag{height:18px;padding:0 6px;border:1px solid var(--inp);border-radius:4px;font-family:var(--mono);font-size:11px;line-height:16px;font-weight:400;color:#52525b}
 .cm .as-c{position:relative;justify-self:center;display:grid;place-items:center;width:16px;height:16px;padding:0;border:1px solid #a1a1aa;border-radius:3px;background:#fff;color:#fff;cursor:pointer}.as-c::before{content:"";position:absolute;inset:-12px}.cm .as-c[aria-checked="true"]{border-color:#3f7350;background:#3f7350}.as-c:focus-visible{outline:2px solid #3f7350;outline-offset:2px}
 </style>
@@ -212,7 +212,7 @@ dt.sx-kk{letter-spacing:.01em}
   <!-- Sidebar: shadcn Sidebar (sidebar-07) -->
   <nav class="sb" aria-label="Główna nawigacja">
     <div style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px">
-      <img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none">
+      <img src="/_blob/d4edf53d624cd7aabe1eafe211f14b75" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none">
 
     </div>
     <a href="#" class="sb-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Szukaj<span class="kbd">Ctrl K</span></a>
@@ -253,7 +253,7 @@ dt.sx-kk{letter-spacing:.01em}
           <sc-if value="{{two}}" hint-placeholder-val="{{true}}"><div class="srw"><div class="srw-l"><b class="srw-t">Kto odpowiada w nowych rozmowach</b><span class="srw-d">Rozpoczęte rozmowy zostają przy swoim AI</span></div><div class="srw-c"><div class="seg" role="radiogroup" aria-label="Kto odpowiada w nowych rozmowach"><sc-for list="{{defs}}" as="o" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{o.p}}" onClick="{{o.go}}">{{o.n}}</button></sc-for></div></div></div></sc-if>
         </div></section>
         <sc-if value="{{any}}" hint-placeholder-val="{{true}}"><section class="st-ss"><div class="st-sh"><h2>Dostęp do danych</h2><p>Jeden wybór dla każdego AI w programie. Przeczytane dane trafiają do firmy, której AI odpowiada, i obowiązują tam jej zasady: {{firms}}.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 03 · <b>Dostęp do danych</b></span></div>
-          <div role="group" aria-label="Moduły"><div class="as-r hd"><span></span><span class="sx-kk">Czyta</span><span class="sx-kk">Zmienia</span></div><sc-for list="{{mods}}" as="m" hint-placeholder-count="8"><div class="as-r"><span class="as-n">{{m.n}}<sc-if value="{{m.h}}" hint-placeholder-val="{{false}}"><span class="as-tag">zdrowie</span></sc-if></span><button type="button" class="as-c" role="checkbox" aria-checked="{{m.r}}" aria-label="{{m.rL}}" onClick="{{m.rT}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button><button type="button" class="as-c" role="checkbox" aria-checked="{{m.w}}" aria-label="{{m.wL}}" onClick="{{m.wT}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div></sc-for></div>
+          <div role="group" aria-label="Moduły"><div class="as-r hd"><span></span><span class="sx-kk">Odczyt</span><span class="sx-kk">Modyfikacja</span></div><sc-for list="{{mods}}" as="m" hint-placeholder-count="8"><div class="as-r"><span class="as-n">{{m.n}}<sc-if value="{{m.h}}" hint-placeholder-val="{{false}}"><span class="as-tag">zdrowie</span></sc-if></span><button type="button" class="as-c" role="checkbox" aria-checked="{{m.r}}" aria-label="{{m.rL}}" onClick="{{m.rT}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button><button type="button" class="as-c" role="checkbox" aria-checked="{{m.w}}" aria-label="{{m.wL}}" onClick="{{m.wT}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div></sc-for></div>
           <div class="st-ft"><span class="sx-kk">Haseł z sejfu i Stron nie widzi żadne AI</span></div>
         </div></section></sc-if>
         <section class="st-ss"><div class="st-sh"><h2>Humaday w innych aplikacjach</h2><p>Gdy pytasz o swój plan na stronie Claude albo ChatGPT, nie w programie.</p></div><div class="sx-pn"><div class="srw" style="border-top: 0; padding: 12px 24px"><div class="srw-l"><b class="srw-t">Połączone aplikacje</b><span class="srw-d">Mają osobny dostęp i osobne rozłączanie</span></div><div class="srw-c"><a class="btn s" href="CMSettingsConnections.dc.html">Zobacz</a></div></div></div></section>
@@ -296,7 +296,7 @@ class Component extends DCLogic {
       savedT: S.saved ? 'Zapisano' : 'Autozapis włączony', cntT: on.length ? on.length + ' połączone' : 'nic nie połączone', any: on.length > 0, two: on.length > 1, firms: on.map((n) => AI[n].firm).join(', '),
       ais: Object.keys(AI).map((n) => { const y = on.includes(n); return { n, s: AI[n].s, st: AI[n].st, d: y ? AI[n].on : 'Niepołączony. ' + AI[n].no, on: y, no: !y, href: (n !== 'ChatGPT' && (on.includes('Claude') || on.includes('Gemini')) ? 'CMDesktopAILinkMissing' : AI[n].to) + '.dc.html#' + ['settings', n].concat(on).join('-'), off: () => { set({ d: { off: n } }); this.focus('#as-no'); } }; }),
       defs: on.map((n) => ({ n, p: String(n === def), go: () => set(n === def ? {} : Object.assign({ def: n, saved: true }, say('W nowych rozmowach odpowiada ' + n))) })),
-      mods: MODS.map((m) => { const k = m[0], r = A.R.includes(k), w = A.C.includes(k); return { n: m[1], h: !!m[2], r: String(r), w: String(w), rL: m[1] + ': czyta', wL: m[1] + ': zmienia', rT: () => pick(flip(A.R, k), r ? A.C.filter((x) => x !== k) : A.C, m), wT: () => pick(w || r ? A.R : A.R.concat([k]), flip(A.C, k), m) }; }),
+      mods: MODS.map((m) => { const k = m[0], r = A.R.includes(k), w = A.C.includes(k); return { n: m[1], h: !!m[2], r: String(r), w: String(w), rL: m[1] + ': odczyt', wL: m[1] + ': modyfikacja', rT: () => pick(flip(A.R, k), r ? A.C.filter((x) => x !== k) : A.C, m), wT: () => pick(w || r ? A.R : A.R.concat([k]), flip(A.C, k), m) }; }),
       dOn: !!d, dT: off ? 'Rozłączyć ' + off + '?' : d ? 'Udostępnić dane o zdrowiu?' : '', dY: off ? 'Rozłącz' : 'Udostępnij', dC: off ? 'btn dngp' : 'btn p',
       dD: off ? 'Humaday przestanie z niego korzystać. Rozmowy zostają na Twoim koncie, zrobione zmiany też, a Twoje ' + AI[off].acc + ' się nie zmienia. To, co już przeczytał, zostaje w firmie ' + AI[off].firm + '.' + (rest.length ? ' ' + rest.join(' i ') + (rest.length > 1 ? ' zostają połączone.' : ' zostaje połączony.') : ' Przy następnym łączeniu wybierzesz dane od nowa.') : d ? 'Moduł „' + d.hl + '” zawiera dane o zdrowiu. AI będzie je czytać, gdy o nie zapytasz. Trafią do firmy, której AI połączysz w programie: OpenAI, Anthropic albo Google. Zgodę cofniesz tutaj, odznaczając moduł.' : '',
       dNo: close, dKey: (e) => { if (e.key === 'Escape') close(); }, dYes: () => off ? set(Object.assign({ d: null, on: rest }, rest.length ? {} : { acc: { R: [], C: [] } }, say(off + ' rozłączony'))) : save(d.R, d.C, say('Zgoda zapisana')),

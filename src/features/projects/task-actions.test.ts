@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, revalidatePath, loadProjects } = vi.hoisted(() => ({
+const { getUser, from, rpc, refresh, loadProjects } = vi.hoisted(() => ({
   getUser: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
-  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
   loadProjects: vi.fn(),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("./load-projects", () => ({ loadProjects }));
 
 import type { Project, ProjectsData, Task, TaskBlock, TaskStatus } from "./model";
@@ -83,7 +83,7 @@ describe("new task", () => {
         log: ["dodano: Projekty", "blok: Projekty czw. 19.11 · 18:00–20:00"],
       },
     });
-    for (const a of ["/projekty", "/kalendarz", "/dzis", "/ustawienia/kosz"]) expect(revalidatePath).toHaveBeenCalledWith(a);
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("rejected inputs save nothing", async () => {
@@ -102,6 +102,39 @@ describe("new task", () => {
       if (text) expect(outcome).toEqual({ ok: false, message: text });
     }
     for (const id of [FOREIGN, "x"]) expect(await addTask(id, newTask)).toEqual({ ok: false, message: "Nie znaleziono projektu." });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("a repeated save, because the first answer got lost", () => {
+  const saved = { ok: true, id: TASK, updatedAt: V2 };
+
+  it("a new task with the same id is added once", async () => {
+    tables.project_tasks = fakeTable({ single: null });
+    expect(await addTask(P, newTask, TASK)).toMatchObject(saved);
+    expect(lastChange().tasks[0].id).toBe(TASK);
+    tables.project_tasks = fakeTable({ single: { updated_at: V2 } });
+    expect(await addTask(P, newTask, TASK)).toEqual(saved);
+    expect(rpc).toHaveBeenCalledOnce();
+    expect((await addTask(P, newTask, "x")).ok).toBe(false);
+  });
+
+  it("an id taken at the same moment (23505) is a success only when the task is the user's own", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "23505", message: "duplicate key" } });
+    tables.project_tasks = fakeTable({ single: null });
+    const { maybeSingle } = tables.project_tasks;
+    maybeSingle.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: { updated_at: V2 }, error: null });
+    expect(await addTask(P, newTask, TASK)).toEqual(saved);
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+    expect(await addTask(P, newTask, TASK)).toEqual({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." });
+  });
+
+  it("a dialog save and a delete that are already in the database are a success", async () => {
+    setCurrent({ note: "x", updatedAt: V2, block: block(true) });
+    expect(await saveTask(TASK, input(), { updatedAt: V, block: null })).toEqual(saved);
+    const { maybeSingle } = tables.project_tasks;
+    maybeSingle.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: { updated_at: V2 }, error: null });
+    expect(await deleteTask(TASK)).toEqual(saved);
     expect(rpc).not.toHaveBeenCalled();
   });
 });

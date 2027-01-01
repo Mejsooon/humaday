@@ -97,7 +97,7 @@ export function EntryDetails({
                 {initials(entry.service)}
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="m-0 flex items-center gap-2 font-[family-name:var(--font-dm-sans)] text-lg leading-6 font-medium tracking-[-.02em]">
+                <h3 className="m-0 flex items-center gap-2 font-[family-name:var(--font-heading)] text-lg leading-6 font-medium tracking-[-.02em]">
                   <span className="truncate">{name}</span>
                   <span className="inline-flex h-5 flex-none items-center gap-1 rounded-[4px] bg-[#f4f4f5] px-1.5 font-mono text-xs tracking-[.06em] text-[#52525b] uppercase">
                     <Lock aria-hidden="true" className="size-2.5" />

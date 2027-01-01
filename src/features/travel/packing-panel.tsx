@@ -17,7 +17,7 @@ const SHORT_LABELS: Record<PackGroup, string> = { Dokumenty: "Dok.", Ubrania: "U
 
 export type NewItem = { title: string; group: PackGroup };
 
-// The typed item lives above the block, which unmounts when it closes, also before the server answers
+// The typed item lives above the block, which unmounts when it closes
 type Props = Pick<TripSideProps, "page" | "save" | "onEdit"> & { newItem: NewItem; setNewItem: Dispatch<SetStateAction<NewItem>> };
 
 export function PackingPanel({ page, save, onEdit, newItem, setNewItem }: Props) {
@@ -30,13 +30,12 @@ export function PackingPanel({ page, save, onEdit, newItem, setNewItem }: Props)
   const groupOptions = PACK_GROUPS.filter((g) => g !== "Sprzęt" || groups.some((x) => x.grp === g));
   const selected = groupOptions.includes(newItem.group) ? newItem.group : "Ubrania";
 
-  async function add() {
+  function add() {
     const title = newItem.title.trim();
     if (!title) return document.getElementById("pk-n")?.focus();
     if (items.some((i) => i.title.trim().toLowerCase() === title.toLowerCase())) return void toast(`„${title}” jest już na liście`);
     setTitle("");
-    // A failed entry returns to the field, unless it already holds the next one
-    if (!(await save.addItem(selected, title))) setNewItem((n) => (n.title ? n : { ...n, title }));
+    save.addItem(selected, title);
   }
 
   return (
@@ -73,7 +72,7 @@ export function PackingPanel({ page, save, onEdit, newItem, setNewItem }: Props)
                 <label key={i.id} className="flex min-h-10 cursor-pointer items-center gap-3 border-t border-black/[.07] text-[13.5px]">
                   <Checkbox
                     checked={i.done}
-                    onCheckedChange={(v) => void save.toggleItem(i.id, v === true)}
+                    onCheckedChange={(v) => save.toggleItem(i.id, v === true)}
                     className="size-5 rounded-[3px] data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350]"
                   />
                   <span className={cn("min-w-0 flex-1 py-1 leading-5 break-words", i.done && "text-muted-foreground line-through")}>{i.title}</span>
@@ -89,7 +88,7 @@ export function PackingPanel({ page, save, onEdit, newItem, setNewItem }: Props)
           className={cn("mt-3 grid gap-2", groupOptions.length > 3 ? "grid-cols-[minmax(0,1fr)_auto] *:data-[slot=input]:col-span-2" : "grid-cols-[minmax(0,1fr)_auto_auto]")}
           onSubmit={(e) => {
             e.preventDefault();
-            void add();
+            add();
           }}
         >
           <Input

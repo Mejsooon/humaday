@@ -1,8 +1,6 @@
 "use client";
 
-// Changes are visible at once, and saves of one project (and of one task on the project page) go one after another,
-// each with the version from the previous one
-import { startTransition, useOptimistic, useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -19,9 +17,10 @@ import { viewRange, weekdayOf } from "@/features/calendar/view-range";
 import { weekLabel } from "@/features/learn/model";
 import { showLimit } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
-import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
+import { SAVE_ERROR } from "@/features/sport/sport-dialog";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
 import { formatClockTime } from "@/lib/time/timezones";
+import { afterSaves, savedToast } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { foldText } from "@/features/pages/table-model";
 import { AddProjectDialog } from "./add-project-dialog";
@@ -31,8 +30,9 @@ import { LeaveDialog } from "./leave-dialog";
 import { condition, DAYS, dm, filterAreas, type Project, type ProjectsData, type ProjectStatus } from "./model";
 import { portfolioKpis } from "./kpis";
 import { AttentionPanel, DeadlinesPanel, type Slot } from "./portfolio-side";
-import { changeProject, planAttention, undoProject, type SaveResult } from "./project-actions";
+import { planAttention, type SaveResult } from "./project-actions";
 import { leaveQuestion, projectChange, type LeaveChoice } from "./project-change";
+import { saveProject, undoPlan, useProjectsData } from "./project-saves";
 import { COLUMNS, ProjectsBoard } from "./projects-board";
 import { MENU, MENU_ITEM, ProjectsTable, type ProjectSort, type QuickChange } from "./projects-table";
 import { Timeline } from "./timeline";
@@ -49,22 +49,6 @@ const ORDER = { late: 0, risk: 1, ok: 2, all: 2, new: 3, none: 4, done: 5 };
 const KEEP_ALL: LeaveChoice = { closeOpen: false, removeCalendar: false };
 
 const blocksText = (n: number) => plPlural(n, "blok", "bloki", "bloków");
-
-// The project after a change, the way the server will compute it; null = deleted
-function afterChange(p: Project, ch: QuickChange, d: ProjectsData): Project | null {
-  if (ch.kind === "delete") return null;
-  const changed = projectChange(p, ch, d).change.project;
-  // The new data already has this change
-  if (!changed) return p;
-  return {
-    ...p,
-    status: ch.to,
-    start: changed.start_on ?? p.start,
-    finishedOn: changed.finished_on ?? null,
-    resumedOn: changed.resumed_on ?? p.resumedOn,
-    ...(ch.to === "done" && ch.leave?.closeOpen && { tasks: p.tasks.map((t) => (t.status === "done" ? t : { ...t, status: "done" as const, doneOn: d.today })) }),
-  };
-}
 
 export function describeChange(p: Project, ch: QuickChange, d: ProjectsData, result: Pick<SaveResult, "notice">, dragged: boolean): string {
   const name = `„${p.title}”`;
@@ -96,82 +80,22 @@ export function describeChange(p: Project, ch: QuickChange, d: ProjectsData, res
   return `${to === "hold" && p.status === "wip" ? `Wstrzymano ${name}` : `${name} → ${COLUMNS[to].label}`}${outcome}`;
 }
 
-// `projects`: projects with the changes still being saved applied on top. `question`: the question about open tasks and
-// calendar blocks; a screen renders it in its own place.
-export function useProjectSave(data: ProjectsData) {
+// `data`: with the changes still being saved applied on top. `question`: the question about open tasks and calendar
+// blocks; a screen renders it in its own place.
+export function useProjectSave(serverData: ProjectsData) {
   const router = useRouter();
-  const undoToast = useUndoToast();
-  const [pending, startSaving] = useTransition();
-  const [projects, applyOptimistic] = useOptimistic(data.projects, (list, update: { projectId: string; change: (p: Project) => Project | null }) =>
-    list.flatMap((p) => (p.id === update.projectId ? (update.change(p) ?? []) : p)),
-  );
+  const data = useProjectsData(serverData);
+  const { projects } = data;
   const [question, setQuestion] = useState<{ id: string; ch: QuickChange; target: "done" | "hold" | "plan" | "delete"; dragged: boolean } | null>(null);
   const askedProject = question && projects.find((p) => p.id === question.id);
-  // The last save of a project or task: the key while it is running, and the version after it
-  const saves = useRef(new Map<string, { key: string; version: Promise<string> }>());
+  const [planning, setPlanning] = useState(false);
+  const inFlight = useRef(false);
 
-  // `r`: a project or a task. `describe`: the toast and its extra button. false = not saved.
-  function save(
-    r: { id: string; updatedAt: string },
-    key: string,
-    action: (version: string) => Promise<SaveResult>,
-    describe: (result: SaveResult) => [text: string, extra?: { label: string; onClick: () => void }],
-    optimistic?: Parameters<typeof applyOptimistic>[0],
-    onError: (message: string) => void = (message) => toast.error(message),
-  ): Promise<boolean> {
-    const previous = saves.current.get(r.id);
-    // A second click on the same thing, e.g. in a closing menu
-    if (previous?.key === key) return Promise.resolve(false);
-    let finish!: (outcome: { ok: boolean; version: string }) => void;
-    const saving = new Promise<{ ok: boolean; version: string }>((resolve) => (finish = resolve));
-    const entry = { key, version: saving.then((outcome) => outcome.version) };
-    saves.current.set(r.id, entry);
-
-    // The action starts inside a transition, so new data from the server arrives together with removing the optimistic
-    // change. After `await` Next itself wraps the action in startTransition. Saving a task does not change the project
-    // version, so it does not count as `pending`.
-    (data.projects.some((p) => p.id === r.id) ? startSaving : startTransition)(async () => {
-      if (optimistic) applyOptimistic(optimistic);
-      const latest = (await previous?.version) ?? r.updatedAt;
-      // The newer of the two: the screen may not have the data after the previous save yet. The timestamps are in UTC,
-      // so they compare as text.
-      const version = latest > r.updatedAt ? latest : r.updatedAt;
-      const result = await action(version).catch(() => null);
-      entry.key = "";
-      finish({ ok: result?.ok === true, version: result?.ok ? (result.updatedAt ?? version) : version });
-      if (!result?.ok) {
-        // A change of the status alone does not touch foreign tasks, so the question about them belongs to the edit
-        // dialog
-        if (!showLimit(result)) onError(result?.confirmLost ? `${result.message} Zmień to w „Edytuj”.` : (result?.message ?? SAVE_ERROR));
-        // The server refused, so the screen may be showing an outdated project
-        if (result) router.refresh();
-        return;
-      }
-      const { undo } = result;
-      if (undo === undefined) return router.refresh();
-      const [text, extra] = describe(result);
-      undoToast(
-        text,
-        async () => {
-          const u = await undoProject(undo);
-          // Undo brings back an older version
-          if (u.ok) saves.current.delete(r.id);
-          return u;
-        },
-        extra,
-      );
-    });
-    return saving.then((outcome) => outcome.ok);
-  }
-
-  function change(p: Project, ch: QuickChange, dragged: boolean) {
-    void save(p, JSON.stringify(ch), (version) => changeProject(p.id, ch, version), (result) => [describeChange(p, ch, data, result, dragged)], { projectId: p.id, change: (x) => afterChange(x, ch, data) });
-  }
+  const change = (p: Project, ch: QuickChange, dragged: boolean) => saveProject(data, p, ch, (result) => describeChange(p, ch, data, result, dragged), router.refresh);
 
   return {
-    projects,
-    pending,
-    save,
+    data,
+    pending: planning || projects.some((p) => p.saving),
     question: question && askedProject && (
       <LeaveDialog
         project={askedProject}
@@ -190,22 +114,34 @@ export function useProjectSave(data: ProjectsData) {
       if (target !== "wip" && leaveQuestion(p, target)) setQuestion({ id: p.id, ch, target, dragged });
       else change(p, { ...ch, leave: KEEP_ALL }, dragged);
     },
-    plan: (p: Project, slots: Slot[]) =>
-      save(
-        p,
-        JSON.stringify(slots),
-        () => planAttention(p.id, slots),
-        () => {
-          const slotsText = slots.map((s) => `${DAYS[weekdayOf(s.date)]} ${dm(s.date)} ${formatClockTime(Math.floor(s.startMin / 60), s.startMin % 60, data.clock)}`);
-          return [`Dodano ${blocksText(slots.length)} „${p.title}”: ${slotsText.slice(0, 3).join(", ")}${slotsText.length > 3 ? ` i ${slotsText.length - 3} więcej` : ""}`];
-        },
-      ),
+    // Not in the background: the server picks the tasks, so sending it again could plan further ones
+    plan: async (p: Project, slots: Slot[]): Promise<boolean> => {
+      if (inFlight.current) return false;
+      inFlight.current = true;
+      setPlanning(true);
+      const result: SaveResult | null = await afterSaves(p.id, () => planAttention(p.id, slots)).catch(() => null);
+      inFlight.current = false;
+      setPlanning(false);
+      if (!result?.ok) {
+        if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
+        // The server refused, so the screen may be showing an outdated project
+        if (result) router.refresh();
+        return false;
+      }
+      const { undo } = result;
+      const slotsText = slots.map((s) => `${DAYS[weekdayOf(s.date)]} ${dm(s.date)} ${formatClockTime(Math.floor(s.startMin / 60), s.startMin % 60, data.clock)}`);
+      savedToast(
+        `Dodano ${blocksText(slots.length)} „${p.title}”: ${slotsText.slice(0, 3).join(", ")}${slotsText.length > 3 ? ` i ${slotsText.length - 3} więcej` : ""}`,
+        undo === undefined ? undefined : () => undoPlan(p.id, undo),
+      );
+      return true;
+    },
   };
 }
 
 export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
-  const { projects, pending, question, change, plan } = useProjectSave(serverData);
-  const data: ProjectsData = { ...serverData, projects };
+  const { data, pending, question, change, plan } = useProjectSave(serverData);
+  const { projects } = data;
   const [dialog, setDialog] = useState<"add" | "areas" | null>(null);
 
   const [selected, setSelected] = useState<string | null>(null);

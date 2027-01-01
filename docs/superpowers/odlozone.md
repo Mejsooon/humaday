@@ -10,7 +10,6 @@ Lista skrócona 17.12: wpisy sprzed 11.12 dotyczyły głównie telefonu i ekran�
 - **Rozmowy i pamięć asystenta** nie mają od 28.12 w webie ekranu do usuwania (zakładka „Asystent” jest wyłączona). Znikają z kontem. Potrzebna decyzja: jeden wiersz w Ustawieniach → Konto albo jednorazowe usunięcie.
 - Kliknięcie powiadomienia push nie oznacza go jako przeczytane, więc po dwóch takich „nie wyszło trzeci raz” o tym samym milczy do 60 dni (`mark_nudge_read`).
 
-- **„Połączenia” nie mówią, że zgoda się zmieniła** i trzeba połączyć aplikację jeszcze raz (Mejson, 28.12: nie teraz). Zrobić przed wpuszczeniem innych osób albo przy następnej zmianie `MCP_CONSENT_VERSION`.
 
 ## Ze starszych wpisów, nadal aktualne
 
@@ -396,5 +395,15 @@ Reszta:
 - AI może samo zapisać w projekcie adres repozytorium, także przez MCP. Ukryte polecenie w danych mogłoby wstawić tam obcy adres z danymi w środku, ale wychodzi on dopiero po kliknięciu linku. Poprawka: nowy albo zmieniony adres czeka na kliknięcie.
 - Notatka całej serii bloków i opis projektu zmieniają się bez pytania. Da się to cofnąć.
 - `save_trip` wysyła nazwy miejsc do wyszukiwarki map, tak samo jak aplikacja. Dopisać to do polityki prywatności.
-- Tabela modułów i zasady zaznaczania są osobno w `access-form.tsx` (program) i `connect-form.tsx` (MCP). Połączyć w części 2.
 - Gdy Claude skończy bez tekstu i bez zmiany, widać samą nazwę, bez „Spróbuj ponownie”. Rzadkie.
+
+## Zapis w tle (31.12)
+
+- „To i następne” zapisane bez odpowiedzi serwera: „Ponów” mówi „Nie znaleziono tego wystąpienia”, a prawdziwy stan widać po odświeżeniu. Duplikat nie powstaje. Pełna poprawka wymaga migracji `split_block_series`.
+- „Ponów” podsumowania dnia wysyła wybory z chwili zapisu, także gdy ktoś w ciągu 6 s zmienił jeden blok inaczej.
+- Usunięcie konta i wygaśnięcie sesji nie czyszczą kolejki zapisów (`clearBlockSaves` woła tylko wylogowanie).
+- Seria przesunięta „wszystkie” z wystąpienia, które miało własny dzień: po zgubionej odpowiedzi „Ponów” mówi „Nie znaleziono”, choć zmiana jest zapisana. Seria nie przesuwa się drugi raz, dobry stan widać po odświeżeniu.
+- Po zgubionej odpowiedzi i „Ponów” edycja wydatku, książki, gatunku i terminu ma „Cofnij”, które nic nie zmienia: serwer oddaje już zmieniony stan. W Podróżach i przy usunięciu przepisu „Cofnij” wtedy nie ma.
+- Lekcja kliknięta w starym oknie, gdy inne okno policzyło ich więcej, zapisuje się bez zmiany liczby. To cena tego, że „Ponów” nie liczy lekcji dwa razy.
+- Nieudane odhaczenie w Nawykach i nowszy wybór na Dziś: „Ponów” starego komunikatu nadpisze nowszy.
+- Przeniesienie i kopia treningu w Kalendarzu nadal czekają na serwer. Kopia nie wysyła numeru, więc po zgubionej odpowiedzi druga próba może dodać drugi trening.

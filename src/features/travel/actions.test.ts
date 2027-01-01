@@ -12,10 +12,10 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("./geo", () => ({ findCity, findAddress, findRoute, searchPlaces }));
 
-import { addItem, addTripExpense, createTrip, deleteBooking, deleteItem, deletePoint, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, payPoint, refundBooking, restoreBooking, restorePoint, restoreSkipped, saveBooking, savePoint, setTripCalendar, undoTrip, updateTrip } from "./actions";
+import { addItem, addTripExpense, createTrip, deleteBooking, deleteItem, deletePoint, deleteTrip, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, payPoint, refundBooking, restoreBooking, restorePoint, restoreSkipped, restoreTrip, saveBooking, savePoint, setTripCalendar, undoTrip, updateTrip } from "./actions";
 import type { BookingInput, EditTripInput, NewTripInput, PointInput } from "./schemas";
 
 const uuid = (n: number) => `d1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -343,6 +343,44 @@ describe("bookings and money", () => {
 it("a repeated packing item has its own message", async () => {
   tables.trip_items = fakeTable({ error: { code: "23505", message: "duplicate" } });
   expect(await addItem(TRIP, { id: NEW_ID, grp: "Ubrania", title: "Sweter" })).toEqual({ ok: false, message: "„Sweter” jest już na liście." });
+});
+
+describe("a save repeated after a lost answer", () => {
+  it("an item that is already on the list is not refused", async () => {
+    Object.assign(state, { items: [{ id: NEW_ID, grp: "Ubrania", title: "Sweter", done: false, from_template: false, position: 1 }] });
+    expect((await addItem(TRIP, { id: NEW_ID, grp: "Ubrania", title: "Sweter" })).ok).toBe(true);
+    expect(tables.trip_items.insert).not.toHaveBeenCalled();
+  });
+
+  it("a point, a booking and an expense already in the trash are not refused, and such a point is not written again", async () => {
+    const trashed = { deleted_at: "2026-11-17T11:00:00Z" };
+    Object.assign(state.points[0], trashed);
+    Object.assign(state.bookings[0], trashed);
+    Object.assign(state.payments[0], trashed);
+    const results = [await deletePoint(TRIP, POINT, false), await deleteBooking(TRIP, STAY, true), await deleteTripExpense(TRIP, PAYMENT)];
+    expect(results.map((r) => r.ok)).toEqual([true, true, true]);
+    expect(rpc.mock.calls.every(([n]) => n === "trip_snapshot")).toBe(true);
+    expect(await savePoint(TRIP, { ...point, id: POINT })).toEqual({ ok: false, message: "Nie ma już takiego punktu planu." });
+  });
+
+  it("an edited destination keeps its new route", async () => {
+    findCity.mockResolvedValue({ lat: 41.15, lon: -8.62, country: "Portugalia", tz: "Europe/Lisbon" });
+    Object.assign(state.trip, { title: "Porto", route: "WAW → OPO" });
+    await updateTrip(TRIP, { ...edit, title: "Porto" }, { title: "Lizbona", route: "WAW → LIS" });
+    expect(argsOf("update_trip").p.route).toBe("WAW → OPO");
+  });
+
+  it("a deleted or restored trip is fine only when it is where it should be, and a failed check is not a refusal", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "trip_not_found" } });
+    tables.trips = fakeTable({ data: { deleted_at: "2026-11-17T11:00:00Z" } });
+    expect([(await deleteTrip(TRIP)).ok, (await restoreTrip(TRIP)).ok]).toEqual([true, false]);
+    tables.trips = fakeTable({ data: { deleted_at: null } });
+    expect([(await deleteTrip(TRIP)).ok, (await restoreTrip(TRIP)).ok]).toEqual([false, true]);
+    tables.trips = fakeTable({ data: null });
+    expect(await deleteTrip(TRIP)).toEqual({ ok: false, message: "Nie ma już takiego wyjazdu." });
+    tables.trips = fakeTable({ error: { message: "timeout" } });
+    expect(await deleteTrip(TRIP)).toEqual({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." });
+  });
 });
 
 it("deletes only an item that is still on the list of this trip", async () => {

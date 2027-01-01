@@ -1,8 +1,7 @@
 "use client";
 
-import { memo, useRef, useState } from "react";
+import { memo, useState } from "react";
 import { ArrowUpDown, Ellipsis, Plus, Search } from "lucide-react";
-import { toast } from "sonner";
 
 import { formatDatePl } from "@/components/controls/calendar-math";
 import { Button } from "@/components/ui/button";
@@ -18,14 +17,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { showLimit } from "@/features/plan/limits";
-import { SAVE_ERROR, useUndoToast } from "@/features/sport/sport-dialog";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
-import type { ActionResult } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
 import { foldText } from "@/features/pages/table-model";
-import { deleteBook, patchBook, restoreBook, undoBook, type BookUndo } from "./book-actions";
 import { BookCover } from "./book-cover";
+import { moveBook, saveBookRating, trashBook } from "./learn-saves";
 import { NO_AUTHOR, BOOK_STATUS, bookPct, thousands, type Book, type BookStatus, type LearnData } from "./model";
 import { Stars } from "./stars";
 
@@ -67,17 +63,14 @@ export function StatusPill({ status, className }: { status: BookStatus; classNam
   );
 }
 
-type Result = ActionResult & { undo?: BookUndo };
 type BookActions = {
-  change: (b: Book, action: () => Promise<Result>, text: string, undo: (result: Result) => (() => Promise<ActionResult>) | undefined) => Promise<void>;
   onEdit: (b: Book) => void;
   onFinish: (b: Book) => void;
-  onRate: (b: Book, n: number) => void;
   onHighlighted?: () => void;
 };
 type ItemProps = { b: Book; added: boolean; actions: BookActions };
-// Hundreds of books: only the changed one renders. `actions` is left out on purpose: they work on refs, state and the
-// given book, so the version from an older render does the same.
+// Hundreds of books: only the changed one renders. `actions` is left out on purpose: they work on state and the given
+// book, so the version from an older render does the same.
 const unchanged = (a: ItemProps, b: ItemProps) => a.b === b.b && a.added === b.added;
 
 function BookMenu({ b, actions, className }: { b: Book; actions: BookActions; className: string }) {
@@ -95,16 +88,7 @@ function BookMenu({ b, actions, className }: { b: Book; actions: BookActions; cl
           <DropdownMenuItem
             key={s}
             className={MENU_ITEM}
-            onSelect={() =>
-              s === "read"
-                ? actions.onFinish(b)
-                : void actions.change(
-                    b,
-                    () => patchBook(b.id, { status: s }),
-                    `„${b.title}” → ${BOOK_STATUS[s].label}`,
-                    ({ undo }) => undo && (() => undoBook(undo)),
-                  )
-            }
+            onSelect={() => (s === "read" ? actions.onFinish(b) : moveBook(b, s))}
           >
             <i aria-hidden="true" className="size-2 flex-none rounded-[2px]" style={{ background: BOOK_STATUS[s].dot }} />
             {BOOK_STATUS[s].label}
@@ -116,7 +100,7 @@ function BookMenu({ b, actions, className }: { b: Book; actions: BookActions; cl
         </DropdownMenuItem>
         <DropdownMenuItem
           className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")}
-          onSelect={() => void actions.change(b, () => deleteBook(b.id), `Usunięto „${b.title}”`, () => () => restoreBook(b.id))}
+          onSelect={() => trashBook(b)}
         >
           Usuń
         </DropdownMenuItem>
@@ -157,7 +141,7 @@ const BookCard = memo(function BookCard({ b, added, actions }: ItemProps) {
       <span className="truncate text-xs leading-4 text-[#52525b]">{b.author || NO_AUTHOR}</span>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <StatusPill status={b.status} className="px-1.5 tracking-[-.03em]" />
-        {b.status === "read" && <Stars size="md" value={b.rating} onChange={(n) => actions.onRate(b, n)} label={`Ocena: ${b.title}`} />}
+        {b.status === "read" && <Stars size="md" value={b.rating} onChange={(n) => void saveBookRating(b, n)} label={`Ocena: ${b.title}`} />}
       </div>
     </article>
   );
@@ -196,7 +180,7 @@ const TableRow = memo(function TableRow({ b, added, actions }: ItemProps) {
       </td>
       <td className={TD}>
         {b.status === "read" ? (
-          <Stars size="sm" value={b.rating} onChange={(n) => actions.onRate(b, n)} label={`Ocena: ${b.title}`} />
+          <Stars size="sm" value={b.rating} onChange={(n) => void saveBookRating(b, n)} label={`Ocena: ${b.title}`} />
         ) : (
           <span className="text-[#52525b]">—</span>
         )}
@@ -218,7 +202,6 @@ export function Library({
   onAdd,
   onEdit,
   onFinish,
-  onRate,
 }: {
   data: LearnData;
   // A book added just now: it shows under "Wszystkie" and flashes
@@ -227,13 +210,11 @@ export function Library({
   onAdd: () => void;
   onEdit: (b: Book) => void;
   onFinish: (b: Book) => void;
-  onRate: (b: Book, n: number) => void;
 }) {
   const [view, setView] = useState<"shelf" | "table">("shelf");
   const [tab, setTab] = useState<BookStatus | "all">("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<keyof typeof SORTS>("recent");
-  const undoToast = useUndoToast();
 
   const [previous, setPrevious] = useState(addedId);
   if (addedId !== previous) {
@@ -250,18 +231,7 @@ export function Library({
     .filter((b) => (tab === "all" || b.status === tab) && foldText(`${b.title} ${b.author}`).includes(query))
     .sort(SORTS[sort].f);
 
-  // Books being saved: a second click in a closing menu does not save again
-  const inFlight = useRef(new Set<string>());
-  async function change(b: Book, action: () => Promise<Result>, text: string, undo: (result: Result) => (() => Promise<ActionResult>) | undefined) {
-    if (inFlight.current.has(b.id)) return;
-    inFlight.current.add(b.id);
-    const result = await action().catch(() => null);
-    inFlight.current.delete(b.id);
-    if (!result?.ok) return void (showLimit(result) || toast.error(result?.message ?? SAVE_ERROR));
-    undoToast(text, undo(result));
-  }
-
-  const actions: BookActions = { change, onEdit, onFinish, onRate, onHighlighted };
+  const actions: BookActions = { onEdit, onFinish, onHighlighted };
 
   return (
     <section aria-labelledby="lib-t" className="@container/library min-w-0 rounded-[12px] border border-black/[.07] bg-white shadow-xs">

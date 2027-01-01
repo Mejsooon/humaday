@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;min-height:100%;background:#fafafa}
 a{color:#2f5239}a:hover{color:#1f3a28}
@@ -52,8 +52,8 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;color:#18181b;text-decoration:none;font-weight:500;cursor:pointer;white-space:nowrap}
 .btn:hover{background:#f4f4f5;color:#18181b}
-.btn.p{background:#f1e2db;border-color:#dcbfb2;color:#2a1a14}
-.btn.p:hover{background:#ead6cc;color:#2a1a14}
+.btn.p{background:#4d5056;border-color:#3b3e44;color:#fff}
+.btn.p:hover{background:#3b3e44;color:#fff}
 .btn.g{border-color:transparent;background:transparent}
 .btn.g:hover{background:#f4f4f5}
 .btn.ic{width:34px;padding:0;justify-content:center}
@@ -87,7 +87,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .up{color:#2f5239}.dn{color:#b42318}.ac{color:#b54708}
 /* masthead */
 .mh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
-.mh h1{margin:6px 0 0;font-size:44px;line-height:46px;font-weight:500;letter-spacing:-.04em}
+.mh h1{margin:6px 0 0;font-size:38px;line-height:46px;font-weight:500;letter-spacing:-.03em}
 .mh h1 span{color:#8a8a86;font-weight:500}
 /* odczyt */
 .ro{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -437,7 +437,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .lg-menu .dg{color:#b42318}
 .lg-sep{height:1px;margin:4px -4px;background:var(--bd)}
 /* „Dodaj blok” ze strzałką i menu, nad przyciskami nagłówka (.mh) */
-.ad-sp{position:relative;display:flex}.ad-sp .btn.p{border-radius:6px 0 0 6px}.ad-sp .btn.ad-v{width:32px;padding:0;justify-content:center;border-radius:0 6px 6px 0;border-left-color:rgba(255,255,255,.2)}
+.ad-sp{position:relative;display:flex}.ad-sp .btn.p{border-radius:6px 0 0 6px}.ad-sp .btn.ad-v{width:32px;padding:0;justify-content:center;border-radius:0 6px 6px 0;border-left-color:#3b3e44}
 .ad-m{position:absolute;top:calc(100% + 6px);right:0;z-index:38;width:240px;box-sizing:border-box;padding:4px;border:1px solid var(--bd);border-radius:8px;background:#fff;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)}
 .ad-sp .lg-scrim{z-index:37}.ad-m .kbd{display:inline-flex;align-items:center;height:20px;box-sizing:border-box;border-radius:5px;font-family:inherit;font-size:12px;font-weight:500}
 .ad-m a,.ad-m button{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:32px;padding:0 8px;border:0;border-radius:4px;background:none;font:inherit;font-size:14px;color:#18181b;text-align:left;text-decoration:none;cursor:pointer}
@@ -505,8 +505,6 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .ban-i i{width:8px;height:8px;border-radius:3px}
 .ban-i b{font-weight:500}
 .ban-i span{font-size:12px;color:#6b6b73}
-.ban-i.on span{color:#2f5239}
-.ban-i .btn[aria-pressed="true"]{background:rgba(63,115,80,.08);border-color:rgba(63,115,80,.35);color:#2f5239}
 .lg-ask{display:none;align-items:center;gap:8px;margin:0 0 14px;padding:8px 8px 8px 12px;border:1px solid rgba(208,138,42,.35);border-radius:8px;background:rgba(208,138,42,.07);font-size:13px;color:#7a5a06}
 .lg-ask span{flex:1}
 .lg-r.ask .lg-ask{display:flex}
@@ -598,7 +596,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 /* Button: rounded-md; default h-9 px-4; sm h-8 px-3; outline = border + shadow-xs; ghost = hover:bg-accent */
 .btn{height:36px;padding:0 16px;border-radius:6px;border:1px solid var(--inp);background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);font-size:14px;font-weight:500;gap:8px}
 .btn:hover{background:#f6f6f6}
-.btn.p{background:#f1e2db;border-color:#dcbfb2;color:#2a1a14;box-shadow:none}.btn.p:hover{background:#ead6cc}
+.btn.p{background:#4d5056;border-color:#3b3e44;color:#fff;box-shadow:none}.btn.p:hover{background:#3b3e44;color:#fff}
 .btn.s{height:32px;padding:0 12px;gap:6px}
 .q .ok,.q .no{width:32px;height:32px;border-radius:6px;border:1px solid var(--inp);box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .bp-c{width:32px;height:32px;border-radius:6px}.bp-c:hover{background:var(--mut)}
@@ -627,8 +625,8 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .sl-c span.lo{background:#e3c79c}.sl-c span.t{background:var(--ok)}
 .sl-c::after{bottom:85px;border-top-color:var(--mfg)}
 
-/* branding: nagłówki DM Sans 500 */
-:where(h1,h2,h3,h4){font-family:'DM Sans',Inter,system-ui,sans-serif;font-weight:500;font-optical-sizing:auto}
+/* branding: nagłówki Public Sans 500 */
+:where(h1,h2,h3,h4){font-family:'Public Sans',Inter,system-ui,sans-serif;font-weight:500}
 .lg-r.trp .lg-mv{display:none !important}.lg-r.trp .lg-n b{font-weight:500}.lg-r.trp .lst{border-color:#0e7490}.lg-r.s.trp:not(.plan) .lst{background:#0e7490;border-color:#0e7490}
 /* karta wyjazdu */
 .tc-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -692,7 +690,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 /* podpowiedź z poprzedniego treningu nie może wyglądać jak wpisana wartość */
 .inp.sn::placeholder{color:#737373;font-style:italic;font-weight:400}
 ::placeholder{color:#6b6b73}
-.btn.p .kk{color:#6b5a52 !important}
+.btn.p .kk{color:#d4d6da !important}
 dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 /* zwijanie sekcji paska bocznego (15.12): klik w „Moduły” albo „Strony” */
 .sb-g .sb-t{display:flex;align-items:center;gap:4px;width:auto;height:22px;margin-left:-6px;padding:0 6px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
@@ -842,7 +840,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   <!-- Sidebar: shadcn Sidebar (sidebar-07, collapsible="icon") -->
   <nav class="sb" aria-label="Główna nawigacja">
     <div style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px">
-      <img src="/_blob/d6bceafd5b72652d3f7a0969e3c78f68" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none">
+      <img src="/_blob/d4edf53d624cd7aabe1eafe211f14b75" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none">
 
     </div>
     <a href="#" class="sb-search" onClick="{{openCmd}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Szukaj<span class="kbd">Ctrl K</span></a>
@@ -955,7 +953,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           <sc-if value="{{banOn}}" hint-placeholder-val="{{false}}"><div class="{{banC}}"><sc-if value="{{banSky}}" hint-placeholder-val="{{false}}"><div class="{{banSky}}" aria-hidden="true"></div></sc-if>
             <div class="ban-h"><div class="ban-t"><span class="kk">{{banK}}</span><b>{{banH}}</b><p>{{banP}}</p></div>
               <div class="ban-a"><sc-if value="{{banSum}}" hint-placeholder-val="{{true}}"><button type="button" class="btn p" onClick="{{toastSum}}">Podsumuj dzień</button></sc-if><sc-if value="{{banFree}}" hint-placeholder-val="{{false}}"><a href="CMBlockDialog.dc.html" class="btn p">Dodaj blok</a><button type="button" class="btn" onClick="{{tpl}}">Z szablonu dnia</button></sc-if></div></div>
-            <sc-if value="{{banFree}}" hint-placeholder-val="{{false}}"><span class="kk ban-k">Podpowiedzi na dziś</span><ul class="ban-l"><sc-for list="{{freeS}}" as="f" hint-placeholder-count="3"><li class="{{f.c}}"><i style="{{f.dot}}"></i><b>{{f.t}}</b><span class="mono">{{f.m}}</span><button type="button" class="btn s" aria-pressed="{{f.p}}" onClick="{{f.go}}">{{f.bt}}</button></li></sc-for></ul></sc-if>
+            <sc-if value="{{banFree}}" hint-placeholder-val="{{false}}"><span class="kk ban-k">Podpowiedzi na dziś</span><ul class="ban-l"><sc-for list="{{freeS}}" as="f" hint-placeholder-count="3"><li class="ban-i"><i style="{{f.dot}}"></i><b>{{f.t}}</b><span class="mono">{{f.m}}</span><button type="button" class="btn s" onClick="{{f.go}}">Na dziś</button></li></sc-for></ul></sc-if>
           </div></sc-if>
           <sc-if value="{{popAny}}" hint-placeholder-val="{{false}}"><span class="lg-scrim" aria-hidden="true" onClick="{{closePops}}"></span></sc-if>
           <ol class="lg" aria-label="Plan dnia w kolejności godzin">
@@ -1077,7 +1075,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     <div class="dlg-b"><button type="button" class="btn g sm-all" onClick="{{S.allOk}}">Resztę oznacz jako zrobione</button><span style="flex: 1"></span><button type="button" class="btn" onClick="{{S.later}}">Później</button><button type="button" class="btn p" onClick="{{S.save}}">{{S.saveT}}</button></div>
   </div></sc-if>
   <!-- nakładki: komponenty CMPanel* (Popover / DropdownMenu / Dialog / Command) -->
-  <sc-if value="{{ovNotif}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelNotif" solo="{{solo}}" none="{{notifNone}}" read="{{nRead}}" on-read="{{readN}}" on-close="{{closeOv}}" hint-size="100%,100%"></dc-import></div></sc-if>
+  <sc-if value="{{ovNotif}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelNotif" solo="{{solo}}" none="{{notifNone}}" ask="{{notifAsk}}" read="{{nRead}}" on-read="{{readN}}" on-close="{{closeOv}}" hint-size="100%,100%"></dc-import></div></sc-if>
   <sc-if value="{{ovHelp}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelHelp" on-close="{{closeOv}}" hint-size="100%,100%"></dc-import></div></sc-if>
   <sc-if value="{{ovQuick}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelQuick" nohealth="{{nhOn}}" on-close="{{closeOv}}" on-done="{{ovDone}}" hint-size="100%,100%"></dc-import></div></sc-if>
   <sc-if value="{{ovCmd}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelCmd" nohealth="{{nhOn}}" on-close="{{closeOv}}" on-done="{{ovDone}}" hint-size="100%,100%"></dc-import></div></sc-if>
@@ -1085,7 +1083,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 <dc-import name="CMAsk" solo="{{solo}}" stage="{{akStage}}" mac="{{akMac}}" on="{{akOn}}" limit="{{akLim}}" demo="{{akDemo}}" act="{{akAct}}" on-act="{{akDo}}" on-toggle="{{akTog}}" hint-size="0,0"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["day","ended","evening","free"],"default":"day"},"open":{"editor":"enum","options":["","summary","move","add","template"],"default":""},"pole":{"editor":"boolean","default":false},"trip":{"editor":"enum","options":["","soon","fly","on"],"default":""},"ov":{"editor":"enum","options":["","notif","help","quick","cmd"],"default":""},"notifNone":{"editor":null,"default":false},"quietBell":{"editor":null,"default":false},"nohealth":{"editor":"boolean","default":false},"ask":{"editor":"enum","options":["","on","limit","card","act","sent","link"],"default":""},"solo":{"editor":"boolean","default":true},"askAt":{"editor":"string","default":""},"plan":{"editor":"enum","options":["Pro","Free"],"default":"Pro"},"get":{"editor":"enum","options":["","on","done"],"default":""},"askapp":{"editor":"enum","options":["","on","open"],"default":""},"has":{"editor":"boolean","default":false},"mac":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1650}}'>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["day","ended","evening","free"],"default":"day"},"open":{"editor":"enum","options":["","summary","move","add","template"],"default":""},"pole":{"editor":"boolean","default":false},"trip":{"editor":"enum","options":["","soon","fly","on"],"default":""},"ov":{"editor":"enum","options":["","notif","help","quick","cmd"],"default":""},"notifNone":{"editor":null,"default":false},"notifAsk":{"editor":null,"default":false},"quietBell":{"editor":null,"default":false},"nohealth":{"editor":"boolean","default":false},"ask":{"editor":"enum","options":["","on","limit","card","act","sent","link"],"default":""},"solo":{"editor":"boolean","default":true},"askAt":{"editor":"string","default":""},"plan":{"editor":"enum","options":["Pro","Free"],"default":"Pro"},"get":{"editor":"enum","options":["","on","done"],"default":""},"askapp":{"editor":"enum","options":["","on","open"],"default":""},"has":{"editor":"boolean","default":false},"mac":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1650}}'>
 
 class Component extends DCLogic {
   componentDidMount() { this.start(); }
@@ -1194,7 +1192,7 @@ class Component extends DCLogic {
     // kursor trafia do okna na tej planszy; na kanwie obok stoją plansze z tymi samymi oknami
     const fOv = (ev, s) => { const r = ev && ev.currentTarget && ev.currentTarget.closest ? ev.currentTarget.closest('.cm') : null; setTimeout(() => { const e = (r && r.isConnected ? r : document).querySelector(s); if (e) { e.focus({ preventScroll: true }); if (e.select) e.select(); } }, 60); };
     const ovVals = {
-      ovNotif: ov === 'notif', ovHelp: ov === 'help', ovQuick: ov === 'quick', ovCmd: ov === 'cmd', notifNone: yes(PR.notifNone),
+      ovNotif: ov === 'notif', ovHelp: ov === 'help', ovQuick: ov === 'quick', ovCmd: ov === 'cmd', notifNone: yes(PR.notifNone), notifAsk: yes(PR.notifAsk),
       // przeczytane pamięta ekran, więc kropka przy dzwonku i lista zgadzają się po zamknięciu panelu
       openNotif: (e) => { set({ ov: ov === 'notif' ? null : 'notif' }); fOv(e, '#nt-p'); },
       notifE: ov === 'notif' ? 'true' : 'false', nRead, readN: (r) => set({ nRead: r }),
@@ -1462,8 +1460,8 @@ class Component extends DCLogic {
     // belka na górze przebiegu: wieczór i dzień wolny
     const fBan = MODE === 'free' && !BL.length, eBan = MODE === 'evening';
     const tpOn = st.tpO !== undefined ? st.tpO : PR.open === 'template', tpS = st.tps || [true, true, true, true], tpN = tpS.filter(Boolean).length;
-    const freeS = FREE.map(([t, c, a, b, m], k) => ({ c: 'ban-i' + (fsel[k] ? ' on' : ''), t, dot: 'background:' + C[c], m: fsel[k] ? 'dodane na dziś · ' + fmt(a) + '–' + fmt(b) : m, p: fsel[k] ? 'true' : 'false', bt: fsel[k] ? 'Dodane' : 'Na dziś',
-      go: () => act({ fs: Object.assign({}, fsel, { [k]: !fsel[k] }) }, fsel[k] ? '„' + t + '” usunięte z dziś' : '„' + t + '” na dziś, ' + fmt(a) + '–' + fmt(b)) }));
+    const freeS = FREE.map(([t, c, a, b, m], k) => ({ t, dot: 'background:' + C[c], m,
+      go: () => act({ fs: Object.assign({}, fsel, { [k]: true }) }, '„' + t + '” na dziś, ' + fmt(a) + '–' + fmt(b)) }));
     const modeVals = {
       CLK, M, mvOn: !!mvS && !st.sl, slOn: !!st.sl, closeSl: () => set({ sl: null }),
       slItem: st.sl ? (() => { const x = binfo(st.sl.k); return { t: x.t, d: st.sl.k === 'y' ? 16 : 17, s: x.a, e: x.a + x.dur, now: NOW, at: st.sl.at }; })() : null,

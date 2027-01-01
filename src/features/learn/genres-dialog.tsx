@@ -1,17 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { plPlural } from "@/features/sport/model";
-import { SAVE_ERROR, FERR, FLD, LBL, INPUT, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { FERR, FLD, LBL, INPUT, SportDialog } from "@/features/sport/sport-dialog";
 import { CHIP } from "@/features/today/move-dialog";
 import { cn } from "@/lib/utils";
-import { deleteGenre, patchBook, restoreGenre, saveGenre } from "./book-actions";
+import { removeGenreSave, saveBookGenre, saveGenreChange, saveNewGenre } from "./learn-saves";
 import { NO_AUTHOR, type Genre, type LearnData } from "./model";
 import { GENRE_COLORS } from "./schemas";
 
@@ -37,20 +36,17 @@ export function GenreChip({ genre }: { genre: Genre }) {
 export function GenreForm({
   genres,
   genre,
-  onSaved,
+  onSave,
   onCancel,
 }: {
   genres: Genre[];
   genre: Genre | null;
-  // before: the state before the change, for "Cofnij"
-  onSaved: (g: Genre, before?: Genre) => void;
+  onSave: (g: Pick<Genre, "name" | "color">) => void;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(genre?.name ?? "");
   const [color, setColor] = useState(genre?.color ?? GENRE_COLORS.find((k) => !genres.some((g) => g.color === k)) ?? GENRE_COLORS[0]);
   const [tried, setTried] = useState(false);
-  const [serverError, setServerError] = useState("");
-  const { pending, save: send } = useSave();
 
   const typed = name.trim();
   const lower = typed.toLowerCase();
@@ -60,17 +56,12 @@ export function GenreForm({
       : lower === "bez gatunku" || genres.some((g) => g.id !== genre?.id && g.name.toLowerCase() === lower)
         ? "Taki gatunek już jest."
         : "";
-  const error = (tried && nameError) || serverError;
+  const error = tried ? nameError : "";
 
-  async function save() {
+  function save() {
     setTried(true);
     if (nameError) return document.getElementById("gf-n")?.focus();
-    setServerError("");
-    const result = await send(() => saveGenre({ id: genre?.id ?? null, name: typed, color }));
-    if (!result) return;
-    if (!result.ok) return setServerError(result.message);
-    const id = genre?.id ?? ("id" in result ? result.id : undefined);
-    if (id !== undefined) onSaved({ id, name: typed, color }, "before" in result ? result.before : undefined);
+    onSave({ name: typed, color });
   }
 
   return (
@@ -90,7 +81,10 @@ export function GenreForm({
           aria-describedby={error ? "gf-error" : undefined}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") void save();
+            if (e.key !== "Enter") return;
+            // The form closes at once, and the same press would click the button that gets the focus
+            e.preventDefault();
+            save();
           }}
           className={cn(INPUT, "bg-white font-sans")}
         />
@@ -119,10 +113,10 @@ export function GenreForm({
         })}
       </ToggleGroup>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" className="border-black/10 bg-white px-3.5" disabled={pending} onClick={onCancel}>
+        <Button size="sm" variant="outline" className="border-black/10 bg-white px-3.5" onClick={onCancel}>
           Anuluj
         </Button>
-        <Button size="sm" className="px-3.5" disabled={pending} onClick={() => void save()}>
+        <Button size="sm" className="px-3.5" onClick={save}>
           {genre ? "Zapisz" : "Dodaj"}
         </Button>
       </div>
@@ -134,8 +128,6 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
   const [form, setForm] = useState<string | null>(null);
   // A form closed just now: its button returns to the screen together with the focus
   const [closed, setClosed] = useState<string | null>(null);
-  const undoToast = useUndoToast();
-  const inFlight = useRef(new Set<string>());
 
   function open(f: string) {
     setForm(f);
@@ -147,24 +139,11 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
     setClosed(form);
   }
 
-  function saved(g: Genre, before?: Genre) {
+  function save(g: Pick<Genre, "name" | "color">) {
+    const before = data.genres.find((x) => x.id === form);
+    if (before) saveGenreChange(before, g);
+    else saveNewGenre(g, `Dodano gatunek „${g.name}”`);
     close();
-    undoToast(`${before ? "Zapisano" : "Dodano"} gatunek „${g.name}”`, () => (before ? saveGenre(before) : deleteGenre(g.id)));
-  }
-
-  async function remove(g: Genre, n: number) {
-    if (inFlight.current.has(g.id)) return;
-    inFlight.current.add(g.id);
-    const result = await deleteGenre(g.id).catch(() => null);
-    // After a successful deletion the row is about to disappear, so it stays locked until "Cofnij"
-    if (!result?.ok) {
-      inFlight.current.delete(g.id);
-      return void toast.error(result?.message ?? SAVE_ERROR);
-    }
-    undoToast(`Usunięto gatunek „${g.name}”${n > 0 ? ` · ${books(n)} bez gatunku` : ""}`, () => {
-      inFlight.current.delete(g.id);
-      return restoreGenre(g.id);
-    });
   }
 
   return (
@@ -193,7 +172,7 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
             <li key={g.id} className="border-t border-black/[.07] first:border-t-0">
               {form === g.id ? (
                 <div className="py-2">
-                  <GenreForm genres={data.genres} genre={g} onSaved={saved} onCancel={close} />
+                  <GenreForm genres={data.genres} genre={g} onSave={save} onCancel={close} />
                 </div>
               ) : (
                 <div className="flex min-h-[52px] items-center gap-2.5">
@@ -216,7 +195,7 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Usuń gatunek: ${g.name}`}
-                    onClick={() => void remove(g, n)}
+                    onClick={() => removeGenreSave(data, g)}
                     className="size-9 rounded-md text-muted-foreground hover:bg-[#f4f4f5] hover:text-[#b42318]"
                   >
                     <Trash2 aria-hidden="true" className="size-3.5" />
@@ -227,7 +206,7 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
           );
         })}
       </ul>
-      {form === "new" && <GenreForm genres={data.genres} genre={null} onSaved={saved} onCancel={close} />}
+      {form === "new" && <GenreForm genres={data.genres} genre={null} onSave={save} onCancel={close} />}
       {form === null && (
         <Button
           size="sm"
@@ -249,18 +228,7 @@ export function FillGenresDialog({ data, onClose }: { data: LearnData; onClose: 
   // The list from the moment of opening: a filled book does not vanish from under the cursor
   const [list] = useState(() => data.books.filter((b) => !isKnown(b.genreId)).map((b) => b.id));
   const [count, setCount] = useState(BATCH);
-  // The choice shows at once; a failed save removes it. Next sends server actions one by one, so the last one wins.
-  const [choices, setChoices] = useState<Record<string, string | null>>({});
-  const genre = (id: string) => (id in choices ? choices[id] : (data.books.find((b) => b.id === id)?.genreId ?? null));
-  const left = data.books.filter((b) => !isKnown(genre(b.id))).length;
-
-  async function choose(id: string, genreId: string | null) {
-    setChoices((s) => ({ ...s, [id]: genreId }));
-    const result = await patchBook(id, { genreId }).catch(() => null);
-    if (result?.ok) return;
-    setChoices((s) => (s[id] === genreId ? Object.fromEntries(Object.entries(s).filter(([k]) => k !== id)) : s));
-    toast.error(result?.message ?? SAVE_ERROR);
-  }
+  const left = data.books.filter((b) => !isKnown(b.genreId)).length;
 
   return (
     <SportDialog
@@ -293,8 +261,8 @@ export function FillGenresDialog({ data, onClose }: { data: LearnData; onClose: 
                 <ToggleGroup
                   type="single"
                   aria-label={`Gatunek: ${b.title}`}
-                  value={genre(id) ?? ""}
-                  onValueChange={(v) => void choose(id, v || null)}
+                  value={b.genreId ?? ""}
+                  onValueChange={(v) => saveBookGenre(b, v || null)}
                   spacing={2}
                   className="w-full flex-wrap gap-x-1.5 *:px-2.5"
                 >

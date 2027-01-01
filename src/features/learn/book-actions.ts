@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
@@ -11,7 +11,8 @@ import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Database } from "@/types/database";
-import { NO_AUTHOR, type Book, type Genre } from "./model";
+import { savedBook, type Book, type BookFields, type Genre } from "./model";
+import { ownRow } from "./own-row";
 import {
   bookGoalSchema,
   bookInputSchema,
@@ -29,17 +30,7 @@ const GENRE_NOT_FOUND = "Nie znaleziono gatunku.";
 const GENRE_TAKEN = "Taki gatunek już jest.";
 const BAD_PAGES = "Podaj liczbę stron od 1 do 4999.";
 
-export type BookInput = {
-  title: string;
-  author: string;
-  status: Book["status"];
-  pages: number | null;
-  page: number;
-  genreId: string | null;
-  rating: number;
-  finishedOn: IsoDate | null;
-  note: string;
-};
+export type BookInput = BookFields;
 // Everything a book save changes; "Cofnij" writes these fields back
 export type BookUndo = Pick<Book, "id" | "title" | "author" | "status" | "pages" | "page" | "pct" | "genreId" | "rating" | "finishedOn" | "note">;
 
@@ -58,12 +49,6 @@ async function authenticate() {
 async function todayFor(supabase: SupabaseClient<Database>, userId: string): Promise<IsoDate | null> {
   const { data, error } = await supabase.from("profiles").select("timezone").eq("user_id", userId).maybeSingle();
   return error ? null : todayIso(safeTimezone(data?.timezone));
-}
-
-function refresh(trash = false) {
-  revalidatePath("/nauka");
-  revalidatePath("/nauka/kursy");
-  if (trash) revalidatePath("/ustawienia/kosz");
 }
 
 type BookRow = Database["public"]["Tables"]["learn_books"]["Row"];
@@ -96,7 +81,8 @@ async function checkBook(supabase: SupabaseClient<Database>, userId: string, inp
   const parsed = bookInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   const book = parsed.data;
-  const author = book.author === "" && stored?.author !== "" ? NO_AUTHOR : book.author;
+  const saved = savedBook(book, stored && { author: stored.author, pct: stored.progress_pct });
+  const { author } = saved;
   if (book.title.length > MAX_TITLE && book.title !== stored?.title) return { ok: false as const, message: `Tytuł może mieć maksymalnie ${MAX_TITLE} znaków.` };
   if (author.length > MAX_AUTHOR && author !== stored?.author) return { ok: false as const, message: `Autor może mieć maksymalnie ${MAX_AUTHOR} znaków.` };
   if (book.pages === null ? stored?.pages !== null : book.pages > 4999 && book.pages !== stored?.pages) return { ok: false as const, message: BAD_PAGES };
@@ -117,38 +103,33 @@ async function checkBook(supabase: SupabaseClient<Database>, userId: string, inp
   if (book.finishedOn !== null && book.finishedOn !== stored?.finished_on && (book.finishedOn > today || book.finishedOn < "2000-01-01")) return { ok: false as const, message: BAD_DATE };
   if (genre && !genre.data) return { ok: false as const, message: "Wybierz gatunek z listy." };
 
-  // The percentage (only imported books without a number of pages) becomes a page once someone enters the number of
-  // pages
-  let page = book.page;
-  let pct = stored?.progress_pct ?? null;
-  if (book.pages !== null && pct !== null) {
-    if (page === 0) page = Math.round((pct * book.pages) / 100);
-    pct = null;
-  }
-  if (book.status === "want") {
-    page = 0;
-    pct = null;
-  }
-  if (book.status === "read") {
-    if (book.pages !== null) page = book.pages;
-    pct = null;
-  }
   return {
     ok: true as const,
     columns: {
-      title: book.title, author, status: book.status, pages: book.pages, page, progress_pct: pct, genre_id: book.genreId,
-      rating: book.rating, finished_on: book.finishedOn, note: book.note,
+      title: saved.title, author, status: saved.status, pages: saved.pages, page: saved.page, progress_pct: saved.pct, genre_id: saved.genreId,
+      rating: saved.rating, finished_on: saved.finishedOn, note: saved.note,
     },
   };
 }
 
-export async function addBook(input: BookInput): Promise<ActionResult & { id?: string }> {
+// `newId` comes from the screen, which shows the book before the save; a repeated try has the same one
+export async function addBook(input: BookInput, newId?: string): Promise<ActionResult & { id?: string }> {
   const { supabase, userId } = await authenticate();
+  if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
   const checked = await checkBook(supabase, userId, input, null);
   if (!checked.ok) return checked;
-  const { data, error } = await supabase.from("learn_books").insert({ user_id: userId, ...checked.columns }).select("id").single();
+  const { data, error } = await supabase.from("learn_books").insert({ ...(newId && { id: newId }), user_id: userId, ...checked.columns }).select("id").single();
+  if (error && newId) {
+    // The first try did save it and only its answer was lost. On any error: the plan limit is checked before the id.
+    const earlier = await ownRow(supabase, "learn_books", userId, newId);
+    if (earlier === "error") return { ok: false, message: SAVE_ERROR };
+    if (earlier) {
+      refreshApp();
+      return { ok: true, id: newId };
+    }
+  }
   if (error || !data) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true, id: data.id };
 }
 
@@ -173,7 +154,7 @@ async function persistBook(
     .maybeSingle();
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: BOOK_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true, undo: toUndo(stored.state) };
 }
 
@@ -211,12 +192,12 @@ export async function undoBook(u: BookUndo): Promise<ActionResult> {
     .maybeSingle();
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: BOOK_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
 // Deleting touches only a live row (a repeated one does not renew the 30 days in the trash), restoring only a deleted
-// one
+// one. A row that is already so is fine: the answer of the first try may have been lost.
 async function setDeletion(id: string, deletedAt: string | null): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(id).success) return { ok: false, message: BOOK_NOT_FOUND };
@@ -225,8 +206,12 @@ async function setDeletion(id: string, deletedAt: string | null): Promise<Action
     .select("id")
     .maybeSingle();
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
-  if (!data) return { ok: false, message: BOOK_NOT_FOUND };
-  refresh(true);
+  if (!data) {
+    const row = await ownRow(supabase, "learn_books", userId, id);
+    if (row === "error") return { ok: false, message: SAVE_ERROR };
+    if (row?.deleted !== (deletedAt !== null)) return { ok: false, message: BOOK_NOT_FOUND };
+  }
+  refreshApp();
   return { ok: true };
 }
 
@@ -252,7 +237,7 @@ export async function deleteBookForever(id: string): Promise<ActionResult> {
     .maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: BOOK_NOT_FOUND };
-  refresh(true);
+  refreshApp();
   return { ok: true };
 }
 
@@ -263,18 +248,18 @@ export async function setBookGoal(n: number): Promise<ActionResult> {
   if (!goal.success) return { ok: false, message: goal.error.issues[0]?.message ?? SAVE_ERROR };
   const { data, error } = await supabase.from("learn_settings").update({ book_goal: goal.data }).eq("user_id", userId).select("user_id").maybeSingle();
   if (error || !data) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
 
-// "Cofnij" of a change = saveGenre with `before`, of a new genre = deleteGenre
-export async function saveGenre(i: {
-  id: string | null;
-  name: string;
-  color: string;
-}): Promise<ActionResult & { id?: string; before?: Genre }> {
+// "Cofnij" of a change = saveGenre with `before`, of a new genre = deleteGenre. `newId` as in addBook.
+export async function saveGenre(
+  i: { id: string | null; name: string; color: string },
+  newId?: string,
+): Promise<ActionResult & { id?: string; before?: Genre }> {
   const { supabase, userId } = await authenticate();
+  if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
   const parsed = genreInputSchema.safeParse(i);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   const g = parsed.data;
@@ -286,11 +271,19 @@ export async function saveGenre(i: {
     if (positionError) return { ok: false, message: SAVE_ERROR };
     const { data, error } = await supabase
       .from("learn_genres")
-      .insert({ user_id: userId, name: g.name, color: g.color, position: (last?.position ?? -1) + 1 })
+      .insert({ ...(newId && { id: newId }), user_id: userId, name: g.name, color: g.color, position: (last?.position ?? -1) + 1 })
       .select("id")
       .single();
+    if (error?.code === "23505" && newId) {
+      const earlier = await ownRow(supabase, "learn_genres", userId, newId);
+      if (earlier === "error") return { ok: false, message: SAVE_ERROR };
+      if (earlier) {
+        refreshApp();
+        return { ok: true, id: newId };
+      }
+    }
     if (error || !data) return { ok: false, message: error?.code === "23505" ? GENRE_TAKEN : SAVE_ERROR };
-    refresh();
+    refreshApp();
     return { ok: true, id: data.id };
   }
 
@@ -313,7 +306,7 @@ export async function saveGenre(i: {
     .maybeSingle();
   if (error) return { ok: false, message: error.code === "23505" ? GENRE_TAKEN : SAVE_ERROR };
   if (!saved) return { ok: false, message: GENRE_NOT_FOUND };
-  refresh();
+  refreshApp();
   return { ok: true, id: g.id, before: { id: previous.id, name: previous.name, color: previous.color } };
 }
 
@@ -326,8 +319,12 @@ async function setGenreDeletion(id: string, deletedAt: string | null): Promise<A
     .select("id")
     .maybeSingle();
   if (error) return { ok: false, message: error.code === "23505" ? GENRE_TAKEN : SAVE_ERROR };
-  if (!data) return { ok: false, message: GENRE_NOT_FOUND };
-  refresh();
+  if (!data) {
+    const row = await ownRow(supabase, "learn_genres", userId, id);
+    if (row === "error") return { ok: false, message: SAVE_ERROR };
+    if (row?.deleted !== (deletedAt !== null)) return { ok: false, message: GENRE_NOT_FOUND };
+  }
+  refreshApp();
   return { ok: true };
 }
 

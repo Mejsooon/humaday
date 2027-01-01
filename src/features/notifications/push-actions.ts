@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { headers } from "next/headers";
 import { z } from "zod";
 
@@ -41,7 +41,7 @@ export async function savePushDevice(input: {
   if (error || typeof data !== "string")
     return { ok: false, message: "Nie udało się zapisać urządzenia." };
 
-  revalidatePath("/ustawienia/powiadomienia");
+  refreshApp();
   return { ok: true, id: data };
 }
 
@@ -58,7 +58,7 @@ export async function removePushDevice(
     .eq("endpoint", parsed.data);
   if (error) return { ok: false };
 
-  revalidatePath("/ustawienia/powiadomienia");
+  refreshApp();
   return { ok: true };
 }
 
@@ -84,6 +84,6 @@ export async function setDeviceEnabled(
   if (!data || data.length === 0)
     return { ok: false, message: "To urządzenie zostało już usunięte." };
 
-  revalidatePath("/ustawienia/powiadomienia");
+  refreshApp();
   return { ok: true };
 }

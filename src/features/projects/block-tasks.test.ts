@@ -5,7 +5,7 @@ import { fakeTable } from "@/test-utils/fake-supabase";
 const { loadProjects, loadOccurrence, getUser } = vi.hoisted(() => ({ loadProjects: vi.fn(), loadOccurrence: vi.fn(), getUser: vi.fn() }));
 let tables: Record<string, ReturnType<typeof fakeTable>>;
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from: (t: string) => tables[t] }) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
@@ -78,8 +78,10 @@ describe("setBlockTasks", () => {
     makeProject([makeTask(10), makeTask(12, { future: [taskBlock(30, "2026-11-20")] })]);
     const before = { id: id(30), block_id: BLOCK2, occurrence_date: "2026-11-20", due_date: "2026-11-20", title: "Zadanie 12", position: 0, project_task_id: id(12) };
     // Consecutive reads of the table: block list, open task rows, the row before the move, the save, the insert
-    const reads = [fakeTable({ data: [] }), fakeTable({ data: [before] }), fakeTable({ data: [before] }), fakeTable(), fakeTable({ data: [{ id: id(40) }] })];
-    const queue = [...reads];
+    const reads = [fakeTable({ data: [] }), fakeTable({ data: [before] }), fakeTable({ data: [before] }), fakeTable(), fakeTable({ data: [{ id: id(40), project_task_id: id(10) }] })];
+    // Then the end of the list, and a place for each task, in the order of the project
+    const places = [fakeTable({ single: { position: 4 } }), fakeTable(), fakeTable()];
+    const queue = [...reads, ...places];
     Object.defineProperty(tables, "tasks", { get: () => queue.shift() });
     const result = await setBlockTasks({ blockId: BLOCK, date: DAY, taskIds: [id(10), id(12)], mode: "add" });
     expect(result).toEqual({
@@ -88,6 +90,7 @@ describe("setBlockTasks", () => {
     });
     expect(reads[3].update).toHaveBeenCalledWith({ block_id: BLOCK, occurrence_date: DAY, due_date: DAY });
     expect(reads[3].in).toHaveBeenCalledWith("id", [id(30)]);
+    expect(places.slice(1).map((t) => [t.eq.mock.calls[0][1], t.update.mock.calls[0][0]])).toEqual([[id(40), { position: 5 }], [id(30), { position: 6 }]]);
     expect(reads[4].insert).toHaveBeenCalledWith([expect.objectContaining({ project_task_id: id(10), block_id: BLOCK, occurrence_date: DAY, user_id: "u1" })]);
   });
 
@@ -95,7 +98,7 @@ describe("setBlockTasks", () => {
     makeProject([makeTask(10)]);
     loadOccurrence.mockImplementation(async (_s: unknown, block: string) => ({ block: {}, occurrence: block === BLOCK2 ? { date: "2026-11-17", startMin: 660, durationMin: 120 } : { date: DAY, startMin: 600, durationMin: 60 } }));
     const pending = { id: id(30), block_id: BLOCK2, occurrence_date: "2026-11-17", due_date: "2026-11-17", title: "Zadanie 10", position: 0, project_task_id: id(10) };
-    const reads = [fakeTable({ data: [] }), fakeTable({ data: [pending] }), fakeTable({ data: [pending] }), fakeTable()];
+    const reads = [fakeTable({ data: [] }), fakeTable({ data: [pending] }), fakeTable({ data: [pending] }), fakeTable(), fakeTable(), fakeTable()];
     Object.defineProperty(tables, "tasks", { get: () => reads.shift() });
     expect(await setBlockTasks({ blockId: BLOCK, date: DAY, taskIds: [id(10)], mode: "add" })).toMatchObject({ ok: true, added: 1, moved: 1, undo: { inserted: [] } });
   });

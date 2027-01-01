@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
 
@@ -30,14 +30,11 @@ async function signedIn() {
   return { supabase, userId: user.id };
 }
 
-function refresh() {
-  revalidatePath("/sport", "layout");
-}
-
 // A new, custom (without `id` = new) or built-in exercise. A built-in one changes only its rest and note, and the
-// user's row is created at the first change.
-export async function saveExercise(input: ExerciseInput): Promise<ExerciseResult> {
+// user's row is created at the first change. `newId`: as in saveRun, for a custom one
+export async function saveExercise(input: ExerciseInput, newId?: string): Promise<ExerciseResult> {
   const { supabase, userId } = await signedIn();
+  if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
   const parsed = exerciseInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   const values = parsed.data;
@@ -62,7 +59,7 @@ export async function saveExercise(input: ExerciseInput): Promise<ExerciseResult
       const { error } = await supabase.from("exercises").update(meta).eq("id", id).eq("user_id", userId);
       if (error) return { ok: false, message: SAVE_ERROR };
     }
-    refresh();
+    refreshApp();
     return { ok: true, id };
   }
   if (oldRow?.name.toLowerCase() !== values.name.toLowerCase() && fromLibrary(values.name)) return { ok: false, message: NAME_TAKEN, field: "name" };
@@ -78,11 +75,19 @@ export async function saveExercise(input: ExerciseInput): Promise<ExerciseResult
   if (!values.id || !oldRow) {
     const { data: inserted, error } = await supabase
       .from("exercises")
-      .insert({ ...fields, user_id: userId })
+      .insert({ ...(newId && { id: newId }), ...fields, user_id: userId })
       .select("id")
       .single();
+    if (newId && error?.code === "23505") {
+      const { data: own, error: ownError } = await supabase.from("exercises").select("id").eq("id", newId).eq("user_id", userId).maybeSingle();
+      if (ownError) return { ok: false, message: SAVE_ERROR };
+      if (own) {
+        refreshApp();
+        return { ok: true, id: newId };
+      }
+    }
     if (error || !inserted) return error?.code === "23505" ? { ok: false, message: NAME_TAKEN, field: "name" } : { ok: false, message: SAVE_ERROR };
-    refresh();
+    refreshApp();
     return { ok: true, id: inserted.id };
   }
 
@@ -131,7 +136,7 @@ export async function saveExercise(input: ExerciseInput): Promise<ExerciseResult
     await saveTargets(oldTargets);
     return error.code === "23505" ? { ok: false, message: NAME_TAKEN, field: "name" } : { ok: false, message: SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true, id: values.id, ...(kindChanged && { targets: oldTargets }) };
 }
 
@@ -151,7 +156,7 @@ export async function setExerciseHidden(target: z.input<typeof exerciseTargetSch
   const { data, error } = await supabase.from("exercises").update({ hidden }).eq("id", id).eq("user_id", userId).select("id");
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data?.length) return { ok: false, message: NO_EXERCISE };
-  refresh();
+  refreshApp();
   return { ok: true, id };
 }
 
@@ -166,7 +171,11 @@ export async function deleteExercise(id: string): Promise<ActionResult> {
     supabase.from("workout_template_items").select("id").eq("exercise_id", id).eq("user_id", userId).limit(1),
   ]);
   if (exercise.error || sets.error || items.error) return { ok: false, message: SAVE_ERROR };
-  if (!exercise.data) return { ok: false, message: NO_EXERCISE };
+  // Already gone, for example when the answer of the first try was lost
+  if (!exercise.data) {
+    refreshApp();
+    return { ok: true };
+  }
   if (isLibrary(exercise.data)) return { ok: false, message: "Gotowe ćwiczenie możesz tylko ukryć." };
   if (sets.data?.length || items.data?.length) return { ok: false, message: "To ćwiczenie jest w treningu albo szablonie, więc możesz je tylko ukryć." };
 
@@ -174,6 +183,6 @@ export async function deleteExercise(id: string): Promise<ActionResult> {
   // database function when it happens
   const { error } = await supabase.from("exercises").delete().eq("id", id).eq("user_id", userId);
   if (error) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true };
 }

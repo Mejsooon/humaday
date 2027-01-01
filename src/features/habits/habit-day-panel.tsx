@@ -66,14 +66,12 @@ export function HabitDayPanel({
   // Writing a note keeps the panel on this day
   onPin: () => void;
   onChange: (value: DayValue) => void;
-  // true = saved
-  onAddNote: (date: IsoDate, text: string) => Promise<boolean>;
+  onAddNote: (date: IsoDate, text: string) => void;
   onDeleteNote: (note: HabitNote) => void;
 }) {
-  // A draft per day: neither a click on another day nor a save error clears it
+  // A draft per day: a click on another day does not clear it
   const [drafts, setDrafts] = useState<Record<IsoDate, string>>({});
   const [emptyNoteDate, setEmptyNoteDate] = useState<IsoDate | null>(null);
-  const [savingDate, setSavingDate] = useState<IsoDate | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
 
@@ -96,8 +94,7 @@ export function HabitDayPanel({
         ? "Ten dzień jeszcze przed Tobą. Odhaczysz go w tabeli nawyków albo na ekranie Dziś."
         : `Tego dnia nawyku nie ${date <= today ? "było" : "ma"} w harmonogramie, więc nie wpływa na serię.`;
 
-  async function addNote() {
-    if (savingDate) return;
+  function addNote() {
     const text = draft.trim();
     if (!text) {
       setEmptyNoteDate(date);
@@ -105,10 +102,8 @@ export function HabitDayPanel({
       return;
     }
     restoreFocus.current = true;
-    setSavingDate(date);
-    const ok = await onAddNote(date, text);
-    setSavingDate(null);
-    if (ok) setDrafts((s) => ({ ...s, [date]: "" }));
+    onAddNote(date, text);
+    setDrafts((s) => ({ ...s, [date]: "" }));
   }
 
   return (
@@ -185,7 +180,6 @@ export function HabitDayPanel({
               maxLength={500}
               placeholder="np. po bieganiu idzie łatwiej"
               value={draft}
-              readOnly={savingDate === date}
               aria-invalid={emptyNoteDate === date}
               aria-describedby={emptyNoteDate === date ? "note-error" : undefined}
               onChange={(e) => {
@@ -203,9 +197,8 @@ export function HabitDayPanel({
           )}
           <Button
             variant="outline"
-            aria-disabled={savingDate !== null}
-            onClick={() => void addNote()}
-            className={cn("mt-2 aria-disabled:opacity-50", BUTTON)}
+            onClick={addNote}
+            className={cn("mt-2", BUTTON)}
           >
             Dodaj notatkę
           </Button>

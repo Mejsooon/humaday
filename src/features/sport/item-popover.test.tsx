@@ -28,7 +28,7 @@ function openPopover(key: string, changes: Partial<SportItem> = {}) {
   const onClose = vi.fn();
   const { unmount } = render(
     <Popover open>
-      <ItemPopover item={item} data={data} clock={{ today: data.today, nowMin: 16 * 60 + 20 }} record={false} busy={false} onClose={onClose} {...actions} />
+      <ItemPopover item={item} data={data} clock={{ today: data.today, nowMin: 16 * 60 + 20 }} record={false} onClose={onClose} {...actions} />
     </Popover>,
   );
   const dialog = screen.getByRole("dialog", { name: item.title });

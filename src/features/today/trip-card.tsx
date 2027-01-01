@@ -70,7 +70,7 @@ function useTripCard(trip: TodayTripData, nowMin: number) {
               ? undefined
               : () => {
                   remember(todo);
-                  void save.payBooking(todo.booking.id, `Opłacone: ${bookingName(title)}, ${money(todo.left)}`);
+                  save.payBooking(todo.booking.id, `Opłacone: ${bookingName(title)}, ${money(todo.left)}`);
                 }
           }
         />
@@ -86,7 +86,7 @@ function useTripCard(trip: TodayTripData, nowMin: number) {
           label={`${done ? "Cofnij" : "Odhacz"}: Spakuj: ${title}`}
           onToggle={() => {
             remember(todo);
-            void save.toggleItem(todo.item.id, !done, done ? `Spakuj: ${title} · cofnięte` : `${title} · spakowane`);
+            save.toggleItem(todo.item.id, !done, done ? `Spakuj: ${title} · cofnięte` : `${title} · spakowane`);
           }}
         />
       );
@@ -298,18 +298,18 @@ export function TripDayCard({ trip, nowMin }: { trip: TodayTripData; nowMin: num
             money={money}
             currency={trip.context.currency}
             planned={rows.flatMap((r) => (r.point && r.point.cost > 0 && !pointPaid(r.point.id, data.payments) ? r.point : []))}
-            onPay={(id, planned, amount) => {
+            onPay={(planned, amount) => {
               // At the destination it may already be tomorrow, which cannot be saved
               const { today: profileToday } = localClock(timezone, new Date());
               const date = trip.trip.today < profileToday ? trip.trip.today : profileToday;
-              return save.payPoint(planned, { id, amount, date }, `Zapłacone: ${planned.title}, ${money(amount)}`);
+              save.payPoint(planned, { id: crypto.randomUUID(), amount, date }, `Zapłacone: ${planned.title}, ${money(amount)}`);
             }}
-            onAdd={(id, description, amount) => {
+            onAdd={(description, amount) => {
               // At the destination it may still be yesterday: the expense then goes to the day on the screen. Tomorrow
               // of the profile cannot be saved
               const { today } = trip.trip;
-              return save.addExpense(
-                { id, description, amount, ...(today < localClock(timezone, new Date()).today && { date: today }) },
+              save.addExpense(
+                { id: crypto.randomUUID(), description, amount, ...(today < localClock(timezone, new Date()).today && { date: today }) },
                 `${description} · ${money(amount)} w wydatkach wyjazdu`,
               );
             }}
@@ -320,7 +320,7 @@ export function TripDayCard({ trip, nowMin }: { trip: TodayTripData; nowMin: num
   );
 }
 
-const EMPTY = { id: "", name: "", amount: "", pointId: "" };
+const EMPTY = { name: "", amount: "", pointId: "" };
 
 function Expenses({
   spentToday,
@@ -339,8 +339,8 @@ function Expenses({
   currency: string;
   // Points of today that still wait for payment
   planned: TripPoint[];
-  onPay: (id: string, point: TripPoint, amount: number) => Promise<boolean>;
-  onAdd: (id: string, description: string, amount: number) => Promise<boolean>;
+  onPay: (point: TripPoint, amount: number) => void;
+  onAdd: (description: string, amount: number) => void;
 }) {
   const [fields, setFields] = useState(EMPTY);
   const [tried, setTried] = useState(false);
@@ -350,20 +350,18 @@ function Expenses({
   const overBudget = total > budget;
   const point = planned.find((p) => p.id === fields.pointId);
 
-  async function add(form: HTMLFormElement) {
+  function add(form: HTMLFormElement) {
     const [nameInput, amountInput] = form.querySelectorAll("input");
     if (!name || amount <= 0) {
       setTried(true);
       (name ? amountInput : nameInput).focus();
       return;
     }
-    // A failed entry returns to the fields with its id: a retry after a broken response does not add it twice
-    const entry = { ...fields, id: fields.id || crypto.randomUUID() };
     setTried(false);
     setFields(EMPTY);
     nameInput.focus();
-    // Unless the next one is already there
-    if (!(await (point ? onPay(entry.id, point, amount) : onAdd(entry.id, name, amount)))) setFields((p) => (p.name || p.amount ? p : entry));
+    if (point) onPay(point, amount);
+    else onAdd(name, amount);
   }
 
   return (
@@ -387,7 +385,7 @@ function Expenses({
         className="mt-4 grid grid-cols-[minmax(0,1fr)_72px_auto] gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          void add(e.currentTarget);
+          add(e.currentTarget);
         }}
       >
         <Input
@@ -428,7 +426,7 @@ function Expenses({
               className="inline-flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-md border border-[#e4e4e7] bg-white px-3 text-[#18181b] outline-none hover:bg-[#f6f6f6] focus-visible:shadow-focus aria-pressed:border-[#3f7350] aria-pressed:bg-[#eef5f0]"
               onClick={() => {
                 setTried(false);
-                setFields(p === point ? EMPTY : { id: "", name: p.title, amount: String(p.cost / 100).replace(".", ","), pointId: p.id });
+                setFields(p === point ? EMPTY : { name: p.title, amount: String(p.cost / 100).replace(".", ","), pointId: p.id });
               }}
             >
               <span className="truncate">{p.title}</span> <span className="flex-none font-mono">≈ {money(p.cost)}</span>

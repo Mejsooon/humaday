@@ -8,7 +8,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FERR, FLD, LBL, INPUT, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
 import { CHIP } from "@/features/today/move-dialog";
 import { cn } from "@/lib/utils";
-import { deleteCategory, restoreCategory, saveCategory, undoCategory } from "./expense-actions";
+import { saveCategory, undoCategory } from "./expense-actions";
+import { removeCategory, saveCategoryChange } from "./expense-saves";
 import { CATEGORY_COLORS, categoryColor, expensesText, freeColor, isPickable, type Category, type MonthData } from "./model";
 
 const LABEL = cn(LBL, "leading-5");
@@ -50,26 +51,23 @@ export function CategoryDialog({
   async function save() {
     setTried(true);
     if (trimmed === "" || taken) return document.getElementById("category-name")?.focus();
+    if (category) {
+      saveCategoryChange(category, { ...category, name: trimmed, color }, `Zapisano kategorię „${trimmed}”`);
+      return onClose();
+    }
     setError("");
-    const result = await send(() => saveCategory({ id: category?.id, name: trimmed, color }));
+    // A new one waits for the server: the expense being added needs its id
+    const result = await send(() => saveCategory({ name: trimmed, color }));
     if (!result) return;
     if (!result.ok) return setError(result.message);
     const undo = "undo" in result ? result.undo : undefined;
-    undoToast(`${category ? "Zapisano" : "Dodano"} kategorię „${trimmed}”`, undo === undefined ? undefined : () => undoCategory(undo));
+    undoToast(`Dodano kategorię „${trimmed}”`, undo === undefined ? undefined : () => undoCategory(undo));
     if (result.id !== undefined) onSaved?.({ id: result.id, name: trimmed, color, system });
     onClose();
   }
 
-  async function remove(c: Category) {
-    setError("");
-    const result = await send(() => deleteCategory(c.id, targetId));
-    if (!result) return;
-    if (!result.ok) return setError(result.message);
-    const moved = "moved" in result ? result.moved : undefined;
-    undoToast(
-      n > 0 ? `Usunięto „${c.name}” · ${expensesText(n)} w „${data.categories.find((x) => x.id === targetId)?.name}”` : `Usunięto kategorię „${c.name}”`,
-      moved && (() => restoreCategory(c.id, moved, targetId)),
-    );
+  function remove(c: Category) {
+    removeCategory(c, targetId, n > 0 ? `Usunięto „${c.name}” · ${expensesText(n)} w „${data.categories.find((x) => x.id === targetId)?.name}”` : `Usunięto kategorię „${c.name}”`);
     onClose();
   }
 
@@ -93,7 +91,7 @@ export function CategoryDialog({
           setMoving(false);
         }}
         actions={
-          <Button variant="destructive" className="bg-[#b42318] px-4 hover:bg-[#912018]" disabled={pending} onClick={() => void remove(category)}>
+          <Button variant="destructive" className="bg-[#b42318] px-4 hover:bg-[#912018]" disabled={pending} onClick={() => remove(category)}>
             Przenieś i usuń
           </Button>
         }
@@ -129,7 +127,7 @@ export function CategoryDialog({
             variant="ghost"
             className="mr-auto px-4 text-[#b42318] hover:text-[#b42318]"
             disabled={pending}
-            onClick={() => (n > 0 ? setMoving(true) : void remove(category))}
+            onClick={() => (n > 0 ? setMoving(true) : remove(category))}
           >
             Usuń
           </Button>
@@ -154,7 +152,9 @@ export function CategoryDialog({
           aria-describedby={nameError ? "category-name-error" : system !== null ? "category-name-hint" : undefined}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") void save();
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            void save();
           }}
           className={cn(INPUT, "font-sans disabled:bg-[#fafafa] disabled:text-muted-foreground disabled:opacity-100")}
         />

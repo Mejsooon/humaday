@@ -58,7 +58,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
         data-account=""
         className={cn(
           "grid h-dvh min-h-[760px] w-full flex-none grid-cols-[600px_minmax(0,1fr)] overflow-hidden bg-white text-sm leading-5 text-foreground max-[1100px]:grid-cols-1",
-          mayBeWide && "min-[1101px]:has-[[data-wide]]:grid-cols-[760px_minmax(0,1fr)]",
+          mayBeWide && "has-[[data-wide]]:min-h-[600px] min-[1101px]:has-[[data-wide]]:grid-cols-[760px_minmax(0,1fr)]",
         )}
       >
         <div className="flex min-h-0 min-w-0 flex-col border-r border-black/[.07] px-10 pt-6 pb-5">
@@ -77,10 +77,14 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
             )}
           </header>
           {/* m-auto instead of alignment: a tall form scrolls from the top and keeps its heading */}
-          <main id="tresc" className={cn("flex min-h-0 flex-1 overflow-auto py-4", mayBeWide && "has-[[data-wide]]:py-2")}>
+          <main id="tresc" className={cn(
+              "flex min-h-0 flex-1 overflow-auto py-4",
+              // The wide form keeps its buttons at the bottom: the padding keeps focused fields from hiding under them
+              mayBeWide && "has-[[data-wide]]:scroll-pb-[320px] has-[[data-wide]]:pb-0",
+            )}>
             <div className={cn("m-auto w-full max-w-[400px]", mayBeWide && "has-[[data-wide]]:max-w-[640px]")}>{children}</div>
           </main>
-          <footer className="kk-12 flex flex-none gap-2">
+          <footer className={cn("kk-12 flex flex-none gap-2", mayBeWide && "[main:has([data-wide])+&]:pt-4")}>
             <span>© {YEAR} {COMPANY_NAME}</span>
             <span aria-hidden="true">·</span>
             <Link href="/prywatnosc" className="text-inherit no-underline hover:text-foreground hover:underline">
@@ -102,7 +106,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
         <aside aria-label="Panel obok formularza" className="relative flex min-w-0 flex-col items-start justify-end overflow-hidden bg-[#d6e7ee] max-[1100px]:hidden">
           <LandscapeScene target={scene.landscape} />
           <div data-plate="" className="relative w-[560px] max-w-full bg-white px-10 pt-9 pb-10 has-[[data-note]]:pb-8">
-            <h2 className="m-0 font-[family-name:var(--font-dm-sans)] text-[52px] leading-[53px] font-medium tracking-[-.045em] text-balance text-[#101411]">{scene.title}</h2>
+            <h2 className="m-0 font-[family-name:var(--font-heading)] text-[46px] leading-[50px] font-medium tracking-[-.03em] text-balance text-[#101411]">{scene.title}</h2>
             <p className="m-0 mt-3.5 max-w-[440px] text-[17px] leading-[25px] text-[#4b544d]">{scene.text}</p>
             {scene.note && (
               <p data-note="" className="m-0 mt-[18px] max-w-[440px] text-[13px] leading-5 text-[#5b645d]">

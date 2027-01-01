@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { z } from "zod";
@@ -14,7 +14,8 @@ import { metKcal } from "./kcal";
 import { loadSportAll } from "./load-sport";
 import { FUTURE_ERROR, formatDuration } from "./model";
 import { runRecords } from "./overview-model";
-import { activityColorSchema, activityInputSchema } from "./schemas";
+import { activityColorSchema, activityInputSchema, idSchema } from "./schemas";
+import { ownSession } from "./template-sets";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 
@@ -38,22 +39,21 @@ export async function saveKindColor(kind: string, color: string, hasDistance?: b
     ? await supabase.from("activity_kinds").update({ color: parsed.data.color }).eq("id", row.id).eq("user_id", user.id)
     : await supabase.from("activity_kinds").insert({ user_id: user.id, name, color: parsed.data.color, has_distance: distance });
   if (error) return { ok: false, message: SAVE_ERROR };
-  revalidatePath("/sport");
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true };
 }
 
 export type ActivityInput = z.input<typeof activityInputSchema>;
 
-// `field` points at the dialog field that shows the error
-export async function saveActivity(input: ActivityInput): Promise<ActionResult & { field?: "date" }> {
+// `field` points at the dialog field that shows the error; `newId`: as in saveRun
+export async function saveActivity(input: ActivityInput, newId?: string): Promise<ActionResult & { field?: "date" }> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
+  if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
   const parsed = activityInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   const a = parsed.data;
@@ -127,11 +127,22 @@ export async function saveActivity(input: ActivityInput): Promise<ActionResult &
   } else {
     const { data, error } = await supabase
       .from("sport_sessions")
-      .insert({ ...session, user_id: user.id, type: "other" })
+      .insert({ ...(newId && { id: newId }), ...session, user_id: user.id, type: "other" })
       .select("id")
       .single();
-    if (error || !data) return { ok: false, message: SAVE_ERROR };
-    sessionId = data.id;
+    if (newId && error?.code === "23505") {
+      const [own, details] = await Promise.all([
+        ownSession(supabase, user.id, newId, "other"),
+        supabase.from("activities").select("session_id").eq("session_id", newId).eq("user_id", user.id).maybeSingle(),
+      ]);
+      if (own.error || !own.data || details.error) return { ok: false, message: SAVE_ERROR };
+      if (details.data) {
+        refreshApp();
+        return { ok: true, id: newId };
+      }
+      sessionId = newId;
+    } else if (error || !data) return { ok: false, message: SAVE_ERROR };
+    else sessionId = data.id;
   }
 
   const distance = (known?.hasDistance ?? a.hasDistance) ? a.distanceKm : null;
@@ -197,8 +208,6 @@ export async function saveActivity(input: ActivityInput): Promise<ActionResult &
     });
   }
 
-  revalidatePath("/sport");
-  revalidatePath("/kalendarz");
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true, id: sessionId };
 }

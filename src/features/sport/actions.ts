@@ -2,7 +2,7 @@
 
 import type { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 
@@ -44,7 +44,7 @@ import {
   templateInputSchema,
   templateNameSchema,
 } from "./schemas";
-import { exerciseIdsByName, setsForPlan, setsFromTemplate, sessionsWithValues } from "./template-sets";
+import { exerciseIdsByName, ownSession, setsForPlan, setsFromTemplate, sessionsWithValues } from "./template-sets";
 import { limitResult } from "@/features/plan/limits";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
@@ -75,7 +75,7 @@ export type RunActionResult =
   | { ok: false; message: string; field?: keyof RunInput };
 
 // before: null = the session was created now, otherwise its state before the schedule changed
-export type GymPlanResult = { ok: true; id: string; before: SessionBefore } | { ok: false; message: string };
+export type GymPlanResult = { ok: true; id: string; before?: SessionBefore } | { ok: false; message: string };
 
 export type SetPatch = {
   weight_kg?: number | null;
@@ -116,18 +116,15 @@ async function profileFor(
   };
 }
 
-function revalidateSport() {
-  revalidatePath("/sport");
-  revalidatePath("/kalendarz");
-}
-
-export async function saveRun(input: RunInput): Promise<RunActionResult> {
+// `newId`: id of a new run from the browser, so that repeating a save whose answer was lost does not add a second one
+export async function saveRun(input: RunInput, newId?: string): Promise<RunActionResult> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
+  if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
   const parsed = runInputSchema.safeParse(input);
   if (!parsed.success) {
     const error = parsed.error.issues[0];
@@ -199,11 +196,22 @@ export async function saveRun(input: RunInput): Promise<RunActionResult> {
   } else {
     const { data: inserted, error } = await supabase
       .from("sport_sessions")
-      .insert({ ...session, user_id: user.id, type: "run" })
+      .insert({ ...(newId && { id: newId }), ...session, user_id: user.id, type: "run" })
       .select("id")
       .single();
-    if (error || !inserted) return { ok: false, message: SAVE_ERROR };
-    sessionId = inserted.id;
+    if (newId && error?.code === "23505") {
+      const [own, details] = await Promise.all([
+        ownSession(supabase, user.id, newId, "run"),
+        supabase.from("runs").select("session_id").eq("session_id", newId).eq("user_id", user.id).maybeSingle(),
+      ]);
+      if (own.error || !own.data || details.error) return { ok: false, message: SAVE_ERROR };
+      if (details.data) {
+        refreshApp();
+        return { ok: true, id: newId };
+      }
+      sessionId = newId;
+    } else if (error || !inserted) return { ok: false, message: SAVE_ERROR };
+    else sessionId = inserted.id;
   }
 
   if (completed && weightKg === null) weightKg = profile.weightKg;
@@ -279,8 +287,7 @@ export async function saveRun(input: RunInput): Promise<RunActionResult> {
     });
   }
 
-  revalidateSport();
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true, id: sessionId };
 }
 
@@ -359,13 +366,15 @@ async function changeWorkout(
   return SAVE_ERROR;
 }
 
-export async function planGymSession(input: z.input<typeof gymPlanSchema>): Promise<GymPlanResult> {
+// `newId`: as in saveRun. The answer may have another id, when the plan took over the unfinished log of that day
+export async function planGymSession(input: z.input<typeof gymPlanSchema>, newId?: string): Promise<GymPlanResult> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
+  if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
   const parsed = gymPlanSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   const plan = parsed.data;
@@ -397,6 +406,7 @@ export async function planGymSession(input: z.input<typeof gymPlanSchema>): Prom
     // `originalDate` is the day of the template occurrence being moved
     const planDay = plan.templateId ? (plan.originalDate ?? plan.date) : null;
     const row = {
+      ...(newId && { id: newId }),
       ...schedule,
       user_id: user.id,
       type: "gym",
@@ -405,17 +415,36 @@ export async function planGymSession(input: z.input<typeof gymPlanSchema>): Prom
       template_date: planDay,
     };
     let { data: inserted, error: insertError } = await supabase.from("sport_sessions").insert(row).select("id").single();
+    if (newId && insertError?.code === "23505") {
+      const [own, sets] = await Promise.all([
+        ownSession(supabase, user.id, newId, "gym"),
+        supabase.from("gym_sets").select("session_id").eq("session_id", newId).eq("user_id", user.id).limit(1),
+      ]);
+      if (own.error || sets.error) return { ok: false, message: SAVE_ERROR };
+      if (own.data && (sets.data.length > 0 || !plan.templateId)) {
+        refreshApp();
+        return { ok: true, id: newId, before: null };
+      }
+      // The first try stopped before the exercises, so this one adds them
+      if (own.data) [inserted, insertError] = [own.data, null];
+    }
     if (insertError?.code === "23505" && plan.templateId && planDay) {
       // This template day already has a session. A draft and an occurrence being moved (second tab) take the new
       // schedule; next to a moved or completed workout the new plan is separate, without a plan day.
       const { data: existing, error: readError } = await supabase
         .from("sport_sessions")
-        .select("id, draft")
+        .select("id, draft, completed, start_local, end_local")
         .eq("user_id", user.id)
         .eq("template_id", plan.templateId)
         .eq("template_date", planDay)
         .maybeSingle();
       if (readError || !existing) return { ok: false, message: SAVE_ERROR };
+      // The first try took over the log of that day and only its answer was lost: a second plan must not appear beside it
+      if (newId && !existing.draft && !existing.completed && existing.start_local === row.start_local && existing.end_local === row.end_local) {
+        refreshApp();
+        // Without `before`: undoing would delete the log instead of bringing it back
+        return { ok: true, id: existing.id };
+      }
       if (existing.draft || plan.originalDate) id = existing.id;
       else
         ({ data: inserted, error: insertError } = await supabase
@@ -434,8 +463,7 @@ export async function planGymSession(input: z.input<typeof gymPlanSchema>): Prom
         await supabase.from("sport_sessions").delete().eq("id", inserted.id).eq("user_id", user.id).eq("completed", false);
         return { ok: false, message: error };
       }
-      revalidateSport();
-      revalidatePath("/dzis");
+      refreshApp();
       return { ok: true, id: inserted.id, before: null };
     }
     if (!id) return { ok: false, message: SAVE_ERROR };
@@ -466,8 +494,7 @@ export async function planGymSession(input: z.input<typeof gymPlanSchema>): Prom
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data?.length) return { ok: false, message: "Tego treningu nie można już przenieść." };
 
-  revalidateSport();
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true, id, before: sessionBefore(session) };
 }
 
@@ -539,8 +566,7 @@ export async function addExercise(
     break;
   }
 
-  revalidateSport();
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return { ok: true, id: exerciseId };
 }
 
@@ -586,8 +612,7 @@ export async function updateSet(
   if (!updated || updated.length === 0)
     return { ok: false, message: NO_SET };
 
-  revalidateSport();
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -643,8 +668,7 @@ export async function addSet(
   }
   if (newId === null) return { ok: false, message: SAVE_ERROR };
 
-  revalidateSport();
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return { ok: true, id: newId };
 }
 
@@ -663,8 +687,7 @@ export async function deleteSets(ids: string[]): Promise<ActionResult> {
   const { error } = await supabase.from("gym_sets").delete().in("id", ids).eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidateSport();
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -705,7 +728,7 @@ export async function moveExercise(sessionId: string, exerciseId: string, before
   }
 
   // Also after an error: some positions may have changed
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return failed ? { ok: false, message: SAVE_ERROR } : { ok: true };
 }
 
@@ -735,7 +758,7 @@ export async function updateExercise(
     .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
 
-  revalidatePath("/sport/trening/[id]", "page");
+  refreshApp();
   return { ok: true };
 }
 
@@ -816,8 +839,10 @@ async function saveMissed(
   return !error;
 }
 
+// `newId`: as in saveRun
 export async function saveTemplate(
   input: TemplateInput,
+  newId?: string,
 ): Promise<ActionResult> {
   const supabase = await createClient();
   const {
@@ -825,6 +850,7 @@ export async function saveTemplate(
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
+  if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
   const parsed = templateInputSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -894,11 +920,26 @@ export async function saveTemplate(
   } else {
     const { data: created, error } = await supabase
       .from("workout_templates")
-      .insert({ ...fields, user_id: user.id, plan_since: today })
+      .insert({ ...(newId && { id: newId }), ...fields, user_id: user.id, plan_since: today })
       .select("id")
       .single();
-    if (error || !created) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
-    templateId = created.id;
+    if (error && newId) {
+      // Every error: the plan limit answers before the repeated id
+      const { data: own, error: ownError } = await supabase
+        .from("workout_templates")
+        .select("id, workout_template_items(id)")
+        .eq("id", newId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (ownError) return { ok: false, message: SAVE_ERROR };
+      if (own?.workout_template_items.length) {
+        refreshApp();
+        return { ok: true, id: newId };
+      }
+      if (!own) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+      templateId = newId;
+    } else if (error || !created) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+    else templateId = created.id;
   }
 
   const { error: itemsError } = await supabase
@@ -924,19 +965,14 @@ export async function saveTemplate(
         .insert(savedItems);
       // The template was left without exercises: say it directly, so the user adds them again
       if (restoreError) {
-        revalidateSport();
-        revalidatePath("/sport/szablony");
-        revalidatePath("/sport/szablony/[id]", "page");
+        refreshApp();
         return { ok: false, message: ITEMS_LOST_ERROR };
       }
     }
     return { ok: false, message: SAVE_ERROR };
   }
 
-  revalidateSport();
-  revalidatePath("/sport/szablony");
-  revalidatePath("/sport/szablony/[id]", "page");
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true, id: templateId };
 }
 
@@ -959,24 +995,23 @@ export async function deleteTemplate(id: string): Promise<ActionResult> {
     .eq("user_id", user.id)
     .maybeSingle();
   if (templateError) return { ok: false, message: SAVE_ERROR };
-  if (!template) return { ok: false, message: NO_TEMPLATE };
+  // Already gone, for example when the answer of the first try was lost
+  if (!template) {
+    refreshApp();
+    return { ok: true };
+  }
   if (!(await saveMissed(supabase, user.id, template, todayIso(profile.timezone))))
     return { ok: false, message: SAVE_ERROR };
 
   // Items and skips are deleted by cascade; created sessions stay (template_id → null)
-  const { data: deleted, error } = await supabase
+  const { error } = await supabase
     .from("workout_templates")
     .delete()
     .eq("id", id)
-    .eq("user_id", user.id)
-    .select("id");
+    .eq("user_id", user.id);
   if (error) return { ok: false, message: SAVE_ERROR };
-  if (!deleted || deleted.length === 0)
-    return { ok: false, message: NO_TEMPLATE };
 
-  revalidateSport();
-  revalidatePath("/sport/szablony");
-  revalidatePath("/dzis");
+  refreshApp();
   return { ok: true };
 }
 
@@ -1072,8 +1107,7 @@ export async function saveSessionAsTemplate(
     return { ok: false, message: SAVE_ERROR };
   }
 
-  revalidatePath("/sport");
-  revalidatePath("/sport/szablony");
+  refreshApp();
   return { ok: true, id: created.id };
 }
 
@@ -1101,9 +1135,6 @@ export async function setExerciseBodyweight(
   if (!updated || updated.length === 0)
     return { ok: false, message: NO_EXERCISE };
 
-  revalidatePath("/sport");
-  revalidatePath("/sport/cwiczenia/[id]", "page");
-  revalidatePath("/sport/trening/[id]", "page");
-  revalidatePath("/sport/szablony");
+  refreshApp();
   return { ok: true };
 }

@@ -5,13 +5,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   saveRun: vi.fn(),
   undoSession: vi.fn(),
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("./actions", () => ({ saveRun: m.saveRun }));
 vi.mock("./session-actions", () => ({ undoSession: m.undoSession }));
 
+import { clearSaves } from "@/lib/saves";
 import type { SportItem } from "./model";
 import { RunResultDialog } from "./run-result-dialog";
 import { run, sportData } from "./sport-test-data";
@@ -37,6 +38,7 @@ const distanceField = () => screen.getByRole("textbox", { name: "Dystans w kilom
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   m.saveRun.mockResolvedValue({ ok: true, id: "b1" });
   m.undoSession.mockResolvedValue({ ok: true });
 });

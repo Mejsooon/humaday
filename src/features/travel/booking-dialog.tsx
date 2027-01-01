@@ -27,9 +27,9 @@ const plainAmount = (cents: number) => tripMoney(cents, "").trim();
 const timeValue = (min: number | null) => (min === null ? "" : timeText(min));
 
 export function BookingDialog({ page, save, bookingId, preset, onClose }: BookingDialogProps) {
-  // The trip as of opening: during the save the screen already has this booking, and the preview would count it twice
+  // The trip as of opening: an earlier save that ends now must not move the preview
   const [d] = useState(page.data);
-  // A retried save of a new booking has the same id, so nothing doubles after a lost response
+  // A second click is the same booking
   const [id] = useState(() => bookingId ?? crypto.randomUUID());
   const { trip } = d;
   const { today } = page;
@@ -70,7 +70,6 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
   const [tried, setTried] = useState(false);
   // A new booking is added in steps; editing shows everything at once
   const [step, setStep] = useState(1);
-  const [pending, setPending] = useState(false);
 
   const isFlight = f.kind === "flight";
   const price = f.price.trim() ? parseAmount(f.price) : 0;
@@ -162,8 +161,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
       ? "wyjazd jest poza Kalendarzem, włączysz w oknie Edytuj wyjazd"
       : `${returnDate && typeof returnStart === "number" ? `dwa bloki: ${dm(startDate)} i ${dm(returnDate)}` : `blok ${dm(startDate)} ${timeText(startMin, page.clock)}–${timeText(blockEnd(startMin, endMin), page.clock)}`}${endMin === null ? " · bez „do” trwa godzinę" : ""}`;
 
-  async function submit() {
-    if (pending) return;
+  function submit() {
     const inSteps = !existing && step < 3;
     const wrong = !inSteps ? !input.title || badPrice || !!problem : step === 1 ? !input.title : problem?.field === "when" || problem?.field === "back";
     setTried(wrong);
@@ -174,9 +172,8 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
     }
     const amountNote = gross === 0 ? "" : ` · ${f.mode === "paid" ? `${money(gross)} opłacone` : f.mode === "deposit" ? `zaliczka ${money(depositAmount)}` : `${money(gross)} do opłacenia`}`;
     const message = `${existing ? "Zapisano" : "Dodano rezerwację"} „${input.title}”${amountNote}${f.cal && hasTime && trip.inCalendar ? " · w Kalendarzu" : ""}`;
-    setPending(true);
-    if (await save.saveBooking(input, message)) onClose();
-    else setPending(false);
+    save.saveBooking(input, message);
+    onClose();
   }
 
   const what = (
@@ -290,14 +287,14 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
       className={cn("flex flex-none flex-col", existing ? "gap-3.5" : "gap-[18px]")}
       onSubmit={(e) => {
         e.preventDefault();
-        void submit();
+        submit();
       }}
     >
       {children}
     </form>
   );
   const submitButton = (label: string) => (
-    <Button type="submit" form="nb-form" className="px-4" disabled={pending}>
+    <Button type="submit" form="nb-form" className="px-4">
       {label}
     </Button>
   );
@@ -310,7 +307,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
         of={3}
         title={["Co rezerwujesz?", "Kiedy?", "Ile to kosztuje?"][step - 1]}
         crumbs={[input.title, startDate ? `${dm(startDate)}${typeof startMin === "number" ? `, ${timeText(startMin, page.clock)}` : ""}` : "bez daty"].slice(0, step - 1)}
-        pending={pending}
+        pending={false}
         onStep={(n) => {
           setTried(false);
           setStep(n);
@@ -338,7 +335,6 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
       kk={`:: podróże · ${trip.title} · rezerwacja`}
       title="Edytuj rezerwację"
       description="Zapłacone liczy się jako wydane, reszta jako zaplanowane."
-      pending={pending}
       onClose={onClose}
       actions={submitButton("Zapisz zmiany")}
     >

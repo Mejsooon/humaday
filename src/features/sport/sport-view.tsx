@@ -2,7 +2,7 @@
 
 // The whole state lives here: clock, dialogs, address parameters and saves; every change of a workout is visible at
 // once and has a toast with undo
-import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ClipboardList, Dumbbell, Search } from "lucide-react";
@@ -19,6 +19,7 @@ import { slotText, type Slot } from "@/features/calendar/slot-model";
 import { useDeferredDelete } from "@/features/calendar/use-deferred-delete";
 import { addDays, isoWeekNumber } from "@/features/calendar/view-range";
 import { openSearch } from "@/features/search/open-search";
+import { afterSaves } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { activityKinds } from "./activities";
 import { ActivityDialog } from "./activity-dialog";
@@ -35,28 +36,29 @@ import { PlanSteps } from "./plan-steps";
 import { RunDialog } from "./run-dialog";
 import { RunResultDialog } from "./run-result-dialog";
 import { RunSteps } from "./run-steps";
-import {
-  deleteItems,
-  duplicateSession,
-  extendRun,
-  markMissed,
-  moveSession,
-  restoreToPlan,
-  undoSession,
-  type ChangeResult,
-  type SessionBefore,
-} from "./session-actions";
 import { SportAddMenu } from "./sport-add-menu";
-import { SAVE_ERROR, useUndoToast } from "./sport-dialog";
+import { SAVE_ERROR } from "./sport-dialog";
 import { SportEmpty } from "./sport-empty";
 import { SportHistory } from "./sport-history";
 import { SportOwn } from "./sport-own";
 import { RecordsPanel, UpcomingPanel } from "./sport-panels";
+import {
+  copyWorkout,
+  deleteWorkouts,
+  extendWorkout,
+  missWorkout,
+  moveWorkout,
+  restoreWorkout,
+  sessionKey,
+  useSportSaves,
+  workoutKey,
+  workoutSaved,
+} from "./sport-saves";
 import { SportTime } from "./sport-time";
 import { SportWeek, type PlanPrefill } from "./sport-week";
 import { monthReadouts, ownReadouts, ownSummary, sportKpis } from "./stats-model";
 import { useSportClock } from "./use-sport-clock";
-import { shortDay, isOwn, ownSport, ownSports, planDay, targetOf, weekModel, weekRange, type ExtendableRun } from "./week-model";
+import { shortDay, isOwn, ownSport, ownSports, planDay, weekModel, weekRange, type ExtendableRun } from "./week-model";
 
 const BTN = "border-black/10 bg-white hover:bg-[#f6f6f6] hover:text-foreground has-[>svg]:px-4";
 const BTN_S = "border-black/10 bg-white px-3 hover:bg-[#f6f6f6] hover:text-foreground";
@@ -65,7 +67,7 @@ const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 type Deletion = { id: string; items: SportItem[]; draftId?: string };
 
 export function SportView({
-  data,
+  data: server,
   selectedKey,
   newGym,
   runId = null,
@@ -90,37 +92,30 @@ export function SportView({
   planBack?: { date: IsoDate; start?: string; end?: string; templateId?: string; itemKey: string | null; run?: { runKind: RunKind; distanceText?: string } } | null;
 }) {
   const router = useRouter();
+  const data = useSportSaves(server);
   const { profile, month, today } = data;
   const { timezone } = profile;
 
   const clock = useSportClock({ today, nowMin: data.nowMin, timezone });
 
-  // The change is visible at once; after the server responds (also with an error) the server data stays
-  const [workouts, showChange] = useOptimistic(data.items, (list, c: { key: string; patch: Partial<SportItem> }) =>
-    list.map((i) => (i.key === c.key ? { ...i, ...c.patch } : i)),
-  );
-  const [saving, startSaving] = useTransition();
+  const workouts = data.items;
 
   // The workout disappears at once, the server gets the deletion after 6 s or when the screen is left
   const deferred = useDeferredDelete<Deletion>({
     delayMs: 6000,
     commit: async ({ items, draftId }) => {
-      try {
-        if (draftId) return await cancelGymLog(draftId);
-        return await deleteItems({
-          sessionIds: items.flatMap((i) => i.sessionId ?? []),
-          occurrences: items.flatMap((i) => (i.sessionId ? [] : { templateId: i.templateId ?? "", date: planDay(i) })),
-        });
-      } finally {
-        // Also after an error: some may have been deleted
-        router.refresh();
-      }
+      const result = await (draftId ? cancelGymLog(draftId) : deleteWorkouts(items)).catch(() => null);
+      // Some may have been deleted
+      if (!result?.ok) router.refresh();
+      return result ?? { ok: false, message: "" };
     },
   });
   const { flush } = deferred;
   const hidden = useMemo(
-    () => new Set([...deferred.hidden.flatMap((j) => j.items.map((i) => i.key)), ...(deleteKey ? [deleteKey] : [])]),
-    [deferred.hidden, deleteKey],
+    () => new Set([...deferred.hidden.flatMap((j) => j.items.flatMap((i) => [i.key, sessionKey(i)])), ...(deleteKey ? [deleteKey] : [])]),
+    // `workouts`: with fresh data a changed occurrence comes back under the key of its session
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deferred.hidden, deleteKey, workouts],
   );
   const items = useMemo(() => workouts.filter((i) => !hidden.has(i.key)), [workouts, hidden]);
 
@@ -156,13 +151,13 @@ export function SportView({
 
   // New server data (Next 16 Activity keeps the route in memory, so the state is set during render): `wybrany` in the
   // address opens its popover (also when coming again from the calendar), and another month closes popovers.
-  const [dataFor, setDataFor] = useState(data);
-  if (dataFor !== data) {
-    setDataFor(data);
+  const [dataFor, setDataFor] = useState(server);
+  if (dataFor !== server) {
+    setDataFor(server);
     if (selectedKey) {
       setSelected(selectedKey);
       setMode("calendar");
-    } else if (dataFor.month !== data.month) {
+    } else if (dataFor.month !== month) {
       setSelected(null);
     }
   }
@@ -291,7 +286,7 @@ export function SportView({
 
   // Protects from a second log after a double click
   const opening = useRef(false);
-  async function goToLog(action: () => Promise<{ ok: boolean; id?: string; message?: string }>) {
+  async function goToLog(action: () => Promise<{ ok: boolean; id?: string; message?: string; superseded?: boolean }>) {
     if (opening.current) return;
     opening.current = true;
     // Deferred deletions first: a discarded draft of this workout would come back as this log and disappear when the
@@ -303,7 +298,7 @@ export function SportView({
     const result = await action().catch(() => null);
     opening.current = false;
     if (result?.ok && result.id) router.push(`/sport/trening/${result.id}`);
-    else toast.error(result?.message ?? SAVE_ERROR);
+    else if (!result?.superseded) toast.error(result?.message ?? SAVE_ERROR);
   }
 
   // `?nowy=silownia`: open the log once and replace the address with the workout screen (going back does not open
@@ -380,9 +375,12 @@ export function SportView({
     const skippedWithoutSets = i.skippedAt && templateId && i.templateDate && !data.setsHistory.some((s) => s.sessionId === sessionId);
     if (sessionId === null || skippedWithoutSets) {
       const occurrenceDate = i.templateDate ?? planDay(i);
-      void goToLog(() => openGymLog({ date: i.date, start: hhmm(i.startMin), templateId: templateId ?? undefined, occurrenceDate }));
+      void goToLog(() =>
+        afterSaves(workoutKey(i), () => openGymLog({ date: i.date, start: hhmm(i.startMin), templateId: templateId ?? undefined, occurrenceDate })),
+      );
     } else {
-      router.push(`/sport/trening/${sessionId}`);
+      // A workout planned a moment ago has no screen until it is saved
+      void workoutSaved(i).then((saved) => saved.ok && router.push(`/sport/trening/${saved.id}`));
     }
   }
 
@@ -403,35 +401,6 @@ export function SportView({
     }
     else if (i.kind === "run" && i.sessionId) openRun({ sessionId: i.sessionId });
     else enterResult(i, "save");
-  }
-
-  // One change at a time; true = saved. The ref blocks a second click before `saving` disables the buttons, and lets go
-  // together with it, so when fresh server data is already here.
-  const inProgress = useRef(false);
-  useEffect(() => {
-    if (!saving) inProgress.current = false;
-  }, [saving]);
-  function change(item: SportItem, patch: Partial<SportItem>, action: () => Promise<ChangeResult>, text: string): Promise<boolean> {
-    if (inProgress.current) return Promise.resolve(false);
-    inProgress.current = true;
-    return new Promise((resolve) =>
-      startSaving(async () => {
-        showChange({ key: item.key, patch });
-        if (!(await flush())) {
-          resolve(false);
-          return;
-        }
-        const result = await action().catch(() => null);
-        if (result?.ok) announce(text, result);
-        else toast.error(result?.message ?? SAVE_ERROR);
-        router.refresh();
-        resolve(Boolean(result?.ok));
-      }),
-    );
-  }
-  const undoToast = useUndoToast();
-  function announce(text: string, saved: { id: string; before: SessionBefore }) {
-    undoToast(text, () => undoSession(saved.id, saved.before));
   }
 
   const [missed, setMissed] = useState<SportItem | null>(null);
@@ -461,40 +430,28 @@ export function SportView({
     const focusTargets = [...(dialogCard.current?.querySelectorAll<HTMLElement>("[data-workout]") ?? [])];
     (focusTargets.find((k) => k.dataset.workout === dialogItem.current) ?? dialogCard.current?.querySelector<HTMLElement>("section"))?.focus();
   }
-  const skipped = (skipReason: SkipReason | null) => ({ skippedAt: new Date().toISOString(), skipReason });
-  // An error leaves the dialog open
-  async function leaveMissed(i: SportItem, reason: SkipReason | null) {
-    const text = `„${i.title}” niezrobiony${reason ? ` · ${SKIP_REASONS[reason].toLowerCase()}` : ""}`;
-    if (!(await change(i, skipped(reason), () => markMissed(targetOf(i), reason), text))) return;
+  function leaveMissed(i: SportItem, reason: SkipReason | null) {
+    missWorkout(i, reason, `„${i.title}” niezrobiony${reason ? ` · ${SKIP_REASONS[reason].toLowerCase()}` : ""}`, flush);
     // A template occurrence comes back from the server as a session with a new key, so its tile is about to disappear
     if (!i.sessionId) dialogItem.current = null;
     setMissed(null);
   }
   async function saveSlot({ item: i, duplicate }: { item: SportItem; duplicate: boolean }, to: Slot) {
-    const start = hhmm(to.startMin);
     const when = slotText(to, profile.clock);
-    const ok = await (duplicate
-      ? change(i, {}, () => duplicateSession(targetOf(i), to.date, start), `Skopiowano „${i.title}” na ${when}`)
-      : change(i, { ...to, skippedAt: null, skipReason: null }, () => moveSession(targetOf(i), to.date, start), `„${i.title}” przeniesiony na ${when}`));
-    if (!ok) return;
+    if (duplicate) copyWorkout(i, to, `Skopiowano „${i.title}” na ${when}`, flush);
+    else moveWorkout(i, to, `„${i.title}” przeniesiony na ${when}`, flush);
     if (!duplicate && !i.sessionId) dialogItem.current = null;
     setPicking(null);
   }
-  const skip = (i: SportItem) =>
-    void change(i, skipped(null), () => markMissed(targetOf(i), null), `Pominięto „${i.title}” · ${shortDay(i.date)}`);
-  function restore(i: SportItem) {
-    const id = i.sessionId;
-    if (id) void change(i, { skippedAt: null, skipReason: null }, () => restoreToPlan(id), `Przywrócono „${i.title}”`);
-  }
-  function extend(i: ExtendableRun, km: number) {
-    void change(i, { distanceKm: km }, () => extendRun(i.sessionId, km), extendText(i, km, week.goals));
-  }
+  const skip = (i: SportItem) => missWorkout(i, null, `Pominięto „${i.title}” · ${shortDay(i.date)}`, flush);
+  const restore = (i: SportItem) => restoreWorkout(i, `Przywrócono „${i.title}”`, flush);
+  const extend = (i: ExtendableRun, km: number) => extendWorkout(i, km, extendText(i, km, week.goals), flush);
 
   const runProps = { today, profile, ...runContext(items, profile, today, editedRun?.key), flush };
 
   // New account: nothing saved, no unfinished log and no template (a template alone gives the regular screen)
   const draft = data.draft && !deferred.hidden.some((j) => j.draftId === data.draft?.id) ? data.draft : null;
-  const isNewAccount = data.items.length === 0 && data.templates.length === 0 && data.draft === null;
+  const isNewAccount = workouts.length === 0 && data.templates.length === 0 && data.draft === null;
 
   return (
     <div data-testid="web-sport" className="flex min-w-0 flex-col">
@@ -542,7 +499,7 @@ export function SportView({
             after={weekRange(week.from, week.to)}
             spaceBelow
           >
-            <UpcomingPanel items={visible} data={visibleDetails} clock={clock} busy={saving} onSkip={skip} onReschedule={edit} />
+            <UpcomingPanel items={visible} data={visibleDetails} clock={clock} onSkip={skip} onReschedule={edit} />
             <RecordsPanel items={visible} data={visibleDetails} clock={clock} />
           </PageHeading>
         )}
@@ -587,7 +544,6 @@ export function SportView({
                 queue={items}
                 details={details}
                 clock={clock}
-                busy={saving}
                 onMissed={(item) => askMissed(item)}
                 onMove={(item) => pickSlot(item, false)}
                 onDuplicate={(item) => pickSlot(item, true)}
@@ -622,7 +578,6 @@ export function SportView({
                 }}
                 selectedKey={selected}
                 onSelect={setSelected}
-                busy={saving}
                 onAdd={addOnDay}
                 onOpen={openItem}
                 onDelete={(list) => {

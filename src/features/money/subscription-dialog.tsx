@@ -10,11 +10,13 @@ import { NumberTicker } from "@/components/ui/number-ticker";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
 import { nextRenewal } from "@/features/pages/fields";
-import { DateField, FERR, FLD, LBL, INPUT, SEG, SportDialog, SwitchRow, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { DateField, FERR, FLD, LBL, INPUT, SEG, SportDialog, SwitchRow, useSave } from "@/features/sport/sport-dialog";
 import { CHIP } from "@/features/today/move-dialog";
+import { savedToast } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { dayMonth, formatMoney, parseAmount, type MoneyData } from "./model";
-import { addSubscription, undoAddSubscription, undoSubscription, updateSubscription, type SubInput } from "./subscription-actions";
+import { addSubscription, updateSubscription, type SubInput } from "./subscription-actions";
+import { changeSubscription, undoNewSubscription } from "./subscription-saves";
 import { initials, SUB_KINDS, subscriptionFields, subsTotals, type Subscription } from "./subscriptions";
 
 const LABEL = cn(LBL, "leading-5");
@@ -47,7 +49,6 @@ export function SubscriptionDialog({
   // Adding goes in three steps, editing stays one dialog
   const [step, setStep] = useState(1);
   const { pending, save: send } = useSave();
-  const undoToast = useUndoToast();
 
   const parsed = parseAmount(price);
   const cents = parsed !== null && parsed > 0 ? parsed : null;
@@ -98,17 +99,18 @@ export function SubscriptionDialog({
     setError("");
     const input: SubInput = { name: title, price: cents, cycle, next: dueDate, kindId, remind };
     if (edit) {
-      const result = await send(() => updateSubscription(edit.rowId, input));
-      if (!result) return;
-      if (!result.ok) return setError(result.message);
-      const undo = "undo" in result ? result.undo : undefined;
-      undoToast(`Zapisano „${title}”`, undo && (() => undoSubscription(undo)));
+      const patch: Partial<Subscription> = { name: title, initials: initials(title), kind: { id: kindId, label: kind?.label ?? "Inne" }, price: cents, cycle, remind };
+      // The same date leaves the anchor alone, as on the server
+      if (dueDate !== edit.next || cycle !== edit.cycle)
+        Object.assign(patch, { anchor: dueDate, next: dueDate, days: Math.round((Date.parse(dueDate) - Date.parse(data.today)) / 86_400_000) });
+      changeSubscription(edit, patch, () => updateSubscription(edit.rowId, input), `Zapisano „${title}”`);
     } else {
+      // Waits for the answer: the database gives a new subscription its id
       const result = await send(() => addSubscription(input));
       if (!result) return;
       if (!result.ok) return setError(result.message);
       const { id } = result;
-      undoToast(`Dodano „${title}” · ${money(Math.round(yearly / 12))} / mies.`, id === undefined ? undefined : () => undoAddSubscription(id));
+      savedToast(`Dodano „${title}” · ${money(Math.round(yearly / 12))} / mies.`, id === undefined ? undefined : () => undoNewSubscription(id));
       onAdded?.();
     }
     onClose();
@@ -330,17 +332,9 @@ export function SubscriptionDialog({
     <SportDialog
       title="Edytuj subskrypcję"
       description="Przypomnimy dzień przed płatnością."
-      pending={pending}
       onClose={onClose}
-      info={
-        error && (
-          <p role="alert" className={cn(FERR, "mr-auto max-w-[260px]")}>
-            {error}
-          </p>
-        )
-      }
       actions={
-        <Button className="px-4" disabled={pending} onClick={() => void save()}>
+        <Button className="px-4" onClick={() => void save()}>
           Zapisz zmiany
         </Button>
       }

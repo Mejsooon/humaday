@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ session: vi.fn(), token: vi.fn(), secret: vi.fn(), updateSession: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", async (original) => ({ ...(await original<object>()), revalidatePath: vi.fn() }));
+vi.mock("next/cache", async (original) => ({ ...(await original<object>()), refresh: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ getAll: () => [], set: () => {} }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.session }));
 vi.mock("@/lib/supabase/token-client", () => ({ createTokenClient: mocks.token }));
@@ -96,7 +96,7 @@ beforeEach(() => {
   // The old assistant is off for this account
   Object.assign(profile(), { assistant_enabled: false, display_name: "Adam Nowak", health_consent: true, health_consent_at: null, age_confirmed_at: "2026-01-01", adult_confirmed_at: "2026-01-02", deletion_requested_at: null });
   Object.assign(db.tables, {
-    mcp_connections: [{ id: LINK, user_id: USER, client_id: PROGRAM_CLIENT_ID, client_name: "Program", read_modules: ["calendar", "sport", "habits"], change_modules: ["calendar", "habits"], consent_version: 1, created_at: "2026-11-10T10:00:00Z", ended_at: null }],
+    mcp_connections: [{ id: LINK, user_id: USER, client_id: PROGRAM_CLIENT_ID, client_name: "Program", read_modules: ["calendar", "sport", "habits"], change_modules: ["calendar", "habits"], consent_version: 2, created_at: "2026-11-10T10:00:00Z", ended_at: null }],
     assistant_conversations: [{ id: OLD, user_id: USER, title: "Stara", ai: null, sources: [] }, { id: FOREIGN, user_id: "somebody", title: "Cudza", ai: "claude", sources: [] }],
     assistant_messages: [
       { id: uid("old"), seq: 1, conversation_id: OLD, user_id: USER, role: "assistant", status: "pending", text: "", sources: [], details: {} },
@@ -127,7 +127,7 @@ describe("who gets in", () => {
     ["no age of 18", 403, "not-adult", () => void (profile().adult_confirmed_at = null)],
     ["an account marked for deletion", 403, "not-connected", () => void (profile().deletion_requested_at = "2026-11-17")],
     ["an ended consent", 403, "not-connected", () => void (link().ended_at = "2026-11-17")],
-    ["a consent to an older text", 403, "not-connected", () => void (link().consent_version = 0)],
+    ["a consent to an older text", 403, "not-connected", () => void (link().consent_version = 1)],
     ["only a consent of a connected app", 403, "not-connected", () => void (link().client_id = "c1")],
   ];
   it.each(refusals)("%s: %i %s on every route, and nothing is saved", async (_, status, code, arrange) => {

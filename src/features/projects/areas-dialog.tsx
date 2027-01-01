@@ -1,18 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DIALOG_CHIP } from "@/features/learn/genres-dialog";
 import { plPlural } from "@/features/sport/model";
-import { SAVE_ERROR, FLD, SportDialog, useUndoToast } from "@/features/sport/sport-dialog";
+import { FLD, SportDialog } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
-import { deleteArea, saveArea, undoDeleteArea } from "./area-actions";
 import { AreaForm, LABEL } from "./area-field";
 import type { Area, ProjectsData } from "./model";
+import { removeArea, renameArea, saveNewArea } from "./project-saves";
 
 const ICON = "rounded-md text-muted-foreground hover:bg-[#f4f4f5]";
 const projectsLabel = (n: number) => plPlural(n, "projekt", "projekty", "projektów");
@@ -23,9 +22,6 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
   // The form that was just closed: its button returns to the screen together with the focus
   const [closedForm, setClosedForm] = useState<string | null>(null);
   const [moving, setMoving] = useState<{ area: Area; to: string } | null>(null);
-  const [pending, setPending] = useState(false);
-  const undoToast = useUndoToast();
-  const inFlight = useRef(new Set<string>());
 
   const countIn = (id: string) => data.projects.filter((p) => p.areaId === id).length;
 
@@ -39,34 +35,16 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
     setClosedForm(form);
   }
 
-  function handleSaved(a: Area, before?: Area) {
+  function handleSave(name: string) {
     close();
-    undoToast(`${before ? "Zapisano" : "Dodano"} obszar „${a.name}”`, () => (before ? saveArea(before) : deleteArea(a.id, null)));
+    const area = data.areas.find((a) => a.id === form);
+    if (area) renameArea(area, name, `Zapisano obszar „${name}”`);
+    else saveNewArea(name, `Dodano obszar „${name}”`);
   }
 
-  async function remove(a: Area, to: Area | null) {
-    if (inFlight.current.has(a.id)) return;
-    inFlight.current.add(a.id);
-    const n = countIn(a.id);
-    setPending(true);
-    const result = await deleteArea(a.id, to?.id ?? null).catch(() => null);
-    setPending(false);
-    // After a successful delete the row is about to disappear, so it stays locked until undo
-    if (!result?.ok) {
-      inFlight.current.delete(a.id);
-      return void toast.error(result?.message ?? SAVE_ERROR);
-    }
+  function remove(a: Area, to: Area | null) {
     setMoving(null);
-    const { undo } = result;
-    undoToast(
-      `Usunięto obszar „${a.name}”${to ? ` · ${projectsLabel(n)} w „${to.name}”` : ""}`,
-      undo === undefined
-        ? undefined
-        : () => {
-            inFlight.current.delete(a.id);
-            return undoDeleteArea(undo);
-          },
-    );
+    removeArea(data, a, to, `Usunięto obszar „${a.name}”${to ? ` · ${projectsLabel(countIn(a.id))} w „${to.name}”` : ""}`);
   }
 
   const others = moving ? data.areas.filter((a) => a.id !== moving.area.id) : [];
@@ -77,14 +55,13 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
       className="w-[min(500px,calc(100vw-32px))]"
       title={moving ? `Usunąć „${moving.area.name}”?` : "Obszary"}
       description={moving ? `Ma ${projectsLabel(n)}. Wybierz, dokąd ${n === 1 ? "go" : "je"} przenieść.` : "Każdy projekt ma jeden obszar. Puste nie pokazują się w filtrze."}
-      pending={pending}
+      pending={false}
       cancelLabel={moving ? "Wróć" : null}
       onCancel={() => setMoving(null)}
       onClose={onClose}
       onEscapeKeyDown={(e) => {
         if (form === null && !moving) return;
         e.preventDefault();
-        if (pending) return;
         if (moving) setMoving(null);
         else close();
       }}
@@ -93,8 +70,7 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
           <Button
             variant="destructive"
             className="bg-[#b42318] px-4 text-white hover:bg-[#9b1c13]"
-            disabled={pending}
-            onClick={() => void remove(moving.area, others.find((a) => a.id === moving.to) ?? null)}
+            onClick={() => remove(moving.area, others.find((a) => a.id === moving.to) ?? null)}
           >
             Przenieś i usuń
           </Button>
@@ -132,7 +108,7 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
                 <li key={a.id} className="border-t border-black/[.07] first:border-t-0">
                   {form === a.id ? (
                     <div className="py-2">
-                      <AreaForm areas={data.areas} area={a} onSaved={handleSaved} onCancel={close} />
+                      <AreaForm areas={data.areas} area={a} onSave={handleSave} onCancel={close} />
                     </div>
                   ) : (
                     <div className="flex min-h-13 items-center gap-2.5">
@@ -156,7 +132,7 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
                           size="icon-sm"
                           aria-label={`Usuń obszar: ${a.name}`}
                           onClick={() => {
-                            if (projectCount === 0) return void remove(a, null);
+                            if (projectCount === 0) return remove(a, null);
                             const rest = data.areas.filter((x) => x.id !== a.id);
                             setForm(null);
                             setMoving({ area: a, to: (rest.find((x) => x.name === "Własne") ?? rest[0]).id });
@@ -172,7 +148,7 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
               );
             })}
           </ul>
-          {form === "new" && <AreaForm areas={data.areas} area={null} onSaved={handleSaved} onCancel={close} />}
+          {form === "new" && <AreaForm areas={data.areas} area={null} onSave={handleSave} onCancel={close} />}
           {form === null && (
             <Button
               size="sm"

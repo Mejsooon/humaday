@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const { router, toast, actions, restoreRow, updateField, saveCalendarSettings } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   actions: {
     setSubscriptionActive: vi.fn(),
     setSubscriptionRemind: vi.fn(),
@@ -24,12 +24,14 @@ vi.mock("./subscription-actions", () => actions);
 vi.mock("@/features/pages/actions", () => ({ restoreRow, updateField, importCsvRows: vi.fn() }));
 vi.mock("@/features/calendar/settings-actions", () => ({ saveCalendarSettings }));
 
+import { clearSaves } from "@/lib/saves";
 import { SubsView } from "./subs-view";
 import type { Subscription } from "./subscriptions";
 import { moneyData } from "./test-data";
 
 const undo = { rowId: "s1", at: "2026-11-17T12:00:00+00:00", values: { a: true }, remind: true, accountId: null };
 beforeEach(() => {
+  clearSaves();
   vi.resetAllMocks();
   for (const a of [...Object.values(actions), restoreRow, updateField, saveCalendarSettings]) a.mockResolvedValue({ ok: true });
   actions.setSubscriptionActive.mockResolvedValue({ ok: true, undo });
@@ -133,17 +135,38 @@ it("\"Wstrzymaj\" in the delete dialog does not delete", async () => {
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
-it("\"Usuń\": an error stays in the dialog, and \"Cofnij\" restores the row", async () => {
-  actions.deleteSubscription.mockResolvedValueOnce({ ok: false, message: "Nie znaleziono subskrypcji." });
+it("\"Usuń\" closes the dialog and takes the row away at once, an error brings it back, and \"Cofnij\" restores it", async () => {
+  let answer: (result: null) => void = () => {};
+  actions.deleteSubscription.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
   const user = openView();
   await pickFromMenu(user, "Netflix", "Usuń");
-  const dialog = within(screen.getByRole("alertdialog"));
-  await user.click(dialog.getByRole("button", { name: "Usuń" }));
-  expect(dialog.getByRole("alert")).toHaveTextContent("Nie znaleziono subskrypcji.");
-  await user.click(dialog.getByRole("button", { name: "Usuń" }));
+  await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Usuń" }));
   expect(screen.queryByRole("alertdialog")).toBeNull();
+  const menuButton = { name: "Akcje: Netflix" };
+  expect(screen.queryByRole("button", menuButton)).toBeNull();
+  await act(async () => answer(null));
+  expect(screen.getByRole("button", menuButton)).toBeInTheDocument();
+  await act(async () => toast.error.mock.lastCall![1].action.onClick());
+  expect(actions.deleteSubscription.mock.calls).toEqual([["s1"], ["s1"]]);
+  expect(screen.queryByRole("button", menuButton)).toBeNull();
   await clickUndo();
   expect(restoreRow).toHaveBeenCalledWith("s1");
+  expect(screen.getByRole("button", menuButton)).toBeInTheDocument();
+});
+
+it("an edit shows before the answer, and changes waiting in the queue add up", async () => {
+  actions.updateSubscription.mockReturnValue(new Promise(() => {}));
+  const user = openView();
+  await pickFromMenu(user, "Netflix", "Edytuj");
+  await user.clear(screen.getByLabelText("Cena"));
+  await user.type(screen.getByLabelText("Cena"), "50");
+  await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await pickFromMenu(user, "Netflix", "Wstrzymaj");
+  expect(actions.setSubscriptionActive).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("tab", { name: /^Wstrzymane/ }));
+  expect(names()).toEqual(["Netflix", "Disney+"]);
+  expect(text()).toContain("50,00");
 });
 
 it("without a state to undo the toast has no \"Cofnij\"", async () => {
@@ -151,7 +174,7 @@ it("without a state to undo the toast has no \"Cofnij\"", async () => {
   const user = openView();
   await pickFromMenu(user, "Netflix", "Nie pokazuj w kalendarzu");
   expect(actions.setSubscriptionRemind).toHaveBeenCalledWith("s1", false);
-  expect(toast).toHaveBeenCalledWith("„Netflix”: usunięto z kalendarza", undefined);
+  expect(toast).toHaveBeenCalledWith("„Netflix”: usunięto z kalendarza", { id: undefined, action: undefined });
 });
 
 it("the calendar switch changes at once, and an error reverts it", async () => {
@@ -166,7 +189,7 @@ it("the calendar switch changes at once, and an error reverts it", async () => {
   expect(updateField).not.toHaveBeenCalled();
   await act(async () => respond({ ok: false, message: "Błąd" }));
   await waitFor(() => expect(toggle).toBeChecked());
-  expect(toast.error).toHaveBeenCalledWith("Błąd");
+  expect(toast.error).toHaveBeenCalledWith("Błąd", expect.anything());
 });
 
 it("switching on renewals in the calendar also switches on the field hidden by the old menu", async () => {
@@ -177,7 +200,7 @@ it("switching on renewals in the calendar also switches on the field hidden by t
   const toggle = screen.getByRole("switch", { name: "Odnowienia w kalendarzu" });
   updateField.mockResolvedValueOnce({ ok: false, message: "Błąd pola" });
   await userEvent.click(toggle);
-  expect(toast.error).toHaveBeenCalledWith("Błąd pola");
+  expect(toast.error).toHaveBeenCalledWith("Błąd pola", expect.anything());
   expect(saveCalendarSettings).not.toHaveBeenCalled();
   await waitFor(() => expect(toggle).not.toBeChecked());
 

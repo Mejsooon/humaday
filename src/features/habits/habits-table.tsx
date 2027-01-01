@@ -194,12 +194,16 @@ export function HabitsTable({
                             <HabitIcon icon={h.icon} color={h.color} />
                             <span className="min-w-0">
                               <span className="flex flex-wrap items-center gap-x-2">
-                                <Link
-                                  href={`/nawyki/${h.id}`}
-                                  className={cn("min-w-0 rounded-sm leading-5 font-medium break-words text-[#18181b] no-underline hover:underline", FOCUS)}
-                                >
-                                  {h.name}
-                                </Link>
+                                {h.unsaved ? (
+                                  <span className="min-w-0 leading-5 font-medium break-words text-[#18181b]">{h.name}</span>
+                                ) : (
+                                  <Link
+                                    href={`/nawyki/${h.id}`}
+                                    className={cn("min-w-0 rounded-sm leading-5 font-medium break-words text-[#18181b] no-underline hover:underline", FOCUS)}
+                                  >
+                                    {h.name}
+                                  </Link>
+                                )}
                                 {!dueToday(h, checks, today, weekStart) && (
                                   <span className="inline-flex h-5 items-center rounded-[4px] bg-[#f4f4f5] px-[9px] text-xs font-medium text-[#52525b]">
                                     nie dziś
@@ -280,9 +284,11 @@ export function HabitsTable({
                               sideOffset={6}
                               className="flex w-[230px] flex-col gap-0.5 rounded-lg border-black/[.07] shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
                             >
-                              <DropdownMenuItem asChild className={MENU_ITEM}>
-                                <Link href={`/nawyki/${h.id}`}>Szczegóły i historia</Link>
-                              </DropdownMenuItem>
+                              {!h.unsaved && (
+                                <DropdownMenuItem asChild className={MENU_ITEM}>
+                                  <Link href={`/nawyki/${h.id}`}>Szczegóły i historia</Link>
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuItem className={MENU_ITEM} onSelect={() => onEdit(h)}>
                                 Edytuj
                               </DropdownMenuItem>

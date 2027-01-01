@@ -38,6 +38,7 @@ export const projectInputSchema = z.object({
   milestones: z.array(
     z.object({
       id: idSchema.nullable(),
+      newId: idSchema.optional(),
       name: z.string().trim().max(80, "Nazwa kamienia może mieć maksymalnie 80 znaków."),
       from: isoDateSchema,
       to: isoDateSchema,
@@ -113,6 +114,7 @@ export const projectUndoSchema = z
     titles_before: z.record(idSchema, z.string()),
   })
   .refine((u) => !u.created || u.before === null);
+export type ProjectUndo = z.infer<typeof projectUndoSchema>;
 
 export const areaUndoSchema = z.looseObject({
   area: z.looseObject({ id: idSchema, name: z.string() }),

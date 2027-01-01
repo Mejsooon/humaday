@@ -96,9 +96,8 @@ test.describe("Travel", () => {
     await day2.getByRole("checkbox", { name: "Oznacz jako zapłacone: Spacer po Alfamie" }).click();
     const payment = page.getByRole("dialog", { name: "Oznacz jako zapłacone: Spacer po Alfamie" });
     await payment.getByRole("textbox", { name: "Ile zapłacono" }).fill("20");
-    const paid = waitForSave(page);
     await payment.getByRole("button", { name: "Zapisz" }).click();
-    await paid;
+    await expect(toast(page, "Zapłacone: Spacer po Alfamie")).toBeVisible();
     await expect(left).toContainText(/2\s?900\szł/);
     await page.reload();
     await expect(left).toContainText(/2\s?900\szł/);

@@ -91,7 +91,7 @@ export function LivePreview({ draft, step, today, nowMin, late }: { draft: Onboa
         <div className="relative flex min-w-0 flex-col gap-3 overflow-hidden px-5 py-[18px]">
           <div>
             <span className="kk-12 block">{`:: 01 · Dziś · tydz. ${isoWeekNumber(today)} · nowe konto`}</span>
-            <span className="mt-1 block truncate font-[family-name:var(--font-dm-sans)] text-[30px] leading-[34px] font-medium tracking-[-.04em]">
+            <span className="mt-1 block truncate font-[family-name:var(--font-heading)] text-[30px] leading-[34px] font-medium tracking-[-.03em]">
               {name ? `Cześć, ${name}!` : "Cześć!"}
               <span className="text-[#8a8a86]"> / {hhmm(nowMin)}</span>
             </span>

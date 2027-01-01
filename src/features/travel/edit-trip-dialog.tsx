@@ -27,7 +27,7 @@ const MAX_PEOPLE = 20;
 const nightsText = (n: number) => plPlural(n, "noc", "noce", "nocy");
 
 export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
-  // The trip as of opening: during the save the screen already has the new data
+  // The trip as of opening: an earlier save that ends now must not move the preview
   const [d] = useState(page.data);
   const { trip } = d;
   const money = (cents: number) => tripMoney(cents, page.currency);
@@ -50,7 +50,6 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
   const update = (change: Partial<typeof f>) => setF((s) => ({ ...s, ...change }));
   const fieldProps = (k: "title" | "country" | "route" | "from" | "to" | "budget" | "stay" | "stayAddress") => ({ value: f[k], onChange: (e: ChangeEvent<HTMLInputElement>) => update({ [k]: e.target.value }) });
   const [tried, setTried] = useState(false);
-  const [pending, setPending] = useState(false);
 
   const title = f.title.trim();
   const start = parseDay(f.from);
@@ -89,17 +88,15 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
   const overBudget = after.total - budget;
   const preview = term && skipPreview(page.schedule, { from: term.start, to: term.end, today: page.today, keep: f.keep, bookings: d.bookings, tripId: trip.id, restored: trip.restored });
 
-  async function submit() {
-    if (pending) return;
+  function submit() {
     setTried(true);
     if (!input || !title || badBudget || (lost.length > 0 && !f.dropPoints)) {
       // The first invalid field, once the errors are drawn
       return requestAnimationFrame(() => document.querySelector<HTMLElement>("#ew-form [aria-invalid=true]")?.focus());
     }
-    setPending(true);
     const message = `Zapisano wyjazd „${title}” · ${rangeText(input.start, input.end)} · ${nightsText(nights(input))}${lost.length ? ` · usunięto ${pointsText}` : ""}`;
-    if (await save.updateTrip(input, message)) onClose();
-    else setPending(false);
+    save.updateTrip(input, message);
+    onClose();
   }
 
   return (
@@ -108,10 +105,9 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
       kk=":: podróże · edycja wyjazdu"
       title="Edytuj wyjazd"
       description="Zmiana dat przelicza dni planu, odliczanie i bloki w Kalendarzu."
-      pending={pending}
       onClose={onClose}
       actions={
-        <Button type="submit" form="ew-form" className="px-4" disabled={pending}>
+        <Button type="submit" form="ew-form" className="px-4">
           Zapisz zmiany
         </Button>
       }
@@ -122,7 +118,7 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
         className="flex flex-none flex-col gap-3.5"
         onSubmit={(e) => {
           e.preventDefault();
-          void submit();
+          submit();
         }}
       >
         <div className={THREE_COLUMNS}>

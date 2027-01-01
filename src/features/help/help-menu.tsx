@@ -135,9 +135,9 @@ export function HelpMenu({ email, compact = false }: { email: string; compact?: 
           ) : (
             <button
               type="button"
-              className="flex h-9 flex-none cursor-pointer items-center gap-2.5 rounded-[8px] border-0 bg-transparent px-2 text-left text-sm font-medium text-[#3f3f46] outline-none hover:bg-black/[.04] hover:text-foreground focus-visible:shadow-focus"
+              className="flex h-9 w-full flex-none cursor-pointer items-center gap-2.5 rounded-[6px] border-0 bg-transparent px-2 text-left text-sm font-medium text-[#3f3f46] outline-none hover:bg-black/[.04] hover:text-foreground focus-visible:shadow-focus"
             >
-              <CircleHelp size={16} aria-hidden="true" />
+              <CircleHelp size={16} className="text-muted-foreground" aria-hidden="true" />
               Pomoc i opinie
             </button>
           )}

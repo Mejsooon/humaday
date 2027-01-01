@@ -16,19 +16,13 @@ export async function loadOccurrence(
   date: IsoDate,
   { strict = false } = {},
 ): Promise<{ block: BlockRow; occurrence: Occurrence } | null> {
-  const { data: block, error: blockError } = await supabase
-    .from("blocks")
-    .select("*")
-    .eq("id", blockId)
-    .maybeSingle();
+  const [{ data: block, error: blockError }, { data: exceptions, error: exceptionsError }] = await Promise.all([
+    supabase.from("blocks").select("*").eq("id", blockId).maybeSingle(),
+    supabase.from("block_exceptions").select("*").eq("block_id", blockId).eq("occurrence_date", date),
+  ]);
   if (strict && blockError) throw new Error("blocks not read");
   if (!block) return null;
 
-  const { data: exceptions, error: exceptionsError } = await supabase
-    .from("block_exceptions")
-    .select("*")
-    .eq("block_id", blockId)
-    .eq("occurrence_date", date);
   if (strict && exceptionsError) throw new Error("block_exceptions not read");
   const exceptionRows = exceptions ?? [];
 
@@ -47,4 +41,14 @@ export async function loadOccurrence(
   if (!occurrence) return null; // the date is outside the series or the occurrence is cancelled
 
   return { block, occurrence };
+}
+
+// For the browser's queue of saves: a one-off block is taken on the day it is on now, because an earlier move that the
+// change counted on may have failed, or may have been saved without an answer. Throws when a query fails.
+export async function loadCurrentOccurrence(supabase: SupabaseClient<Database>, blockId: string, date: IsoDate) {
+  const loaded = await loadOccurrence(supabase, blockId, date, { strict: true });
+  if (loaded) return loaded;
+  const { data: row, error } = await supabase.from("blocks").select("start_local, recurrence").eq("id", blockId).maybeSingle();
+  if (error) throw new Error("blocks not read");
+  return row && row.recurrence === null ? loadOccurrence(supabase, blockId, row.start_local.slice(0, 10), { strict: true }) : null;
 }

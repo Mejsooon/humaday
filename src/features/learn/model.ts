@@ -66,6 +66,64 @@ export type Course = {
   updatedAt: string;
 };
 export const COURSE_STATUS: Record<Course["status"], string> = { active: "W trakcie", plan: "Planowane", fin: "Ukończone" };
+// What a save writes, counted the same in the browser and on the server
+export type BookFields = Omit<Book, "id" | "pct" | "createdAt">;
+export function savedBook(b: BookFields, before: Pick<Book, "author" | "pct"> | null): BookFields & Pick<Book, "pct"> {
+  let page = b.page;
+  // The percentage (only imported books without a number of pages) becomes a page once someone enters the number of
+  // pages
+  let pct = before?.pct ?? null;
+  if (b.pages !== null && pct !== null) {
+    if (page === 0) page = Math.round((pct * b.pages) / 100);
+    pct = null;
+  }
+  if (b.status === "want") {
+    page = 0;
+    pct = null;
+  }
+  if (b.status === "read") {
+    if (b.pages !== null) page = b.pages;
+    pct = null;
+  }
+  return {
+    title: b.title, author: b.author === "" && before?.author !== "" ? NO_AUTHOR : b.author, status: b.status, pages: b.pages, page, pct,
+    genreId: b.genreId, rating: b.rating, finishedOn: b.finishedOn, note: b.note,
+  };
+}
+
+// Changes waiting for the server. One may be applied to data that already has it, so each of them sets a state.
+type Change = (d: LearnData) => LearnData;
+export const changeBook = (id: string, fields: Partial<Book>): Change => (d) => ({ ...d, books: d.books.map((b) => (b.id === id ? { ...b, ...fields } : b)) });
+export const removeBook = (id: string): Change => (d) => ({ ...d, books: d.books.filter((b) => b.id !== id) });
+export const putBook = (book: Book): Change => (d) =>
+  d.books.some((b) => b.id === book.id) ? d : { ...d, books: [...d.books, book].toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)) };
+
+export const changeGenre = (genre: Genre): Change => (d) => ({ ...d, genres: d.genres.map((g) => (g.id === genre.id ? genre : g)) });
+export const removeGenre = (id: string): Change => (d) => ({
+  ...d,
+  genres: d.genres.filter((g) => g.id !== id),
+  books: d.books.map((b) => (b.genreId === id ? { ...b, genreId: null } : b)),
+});
+// `bookIds`: a restored genre returns to its books, unless they have another one by now
+export const putGenre = (genre: Genre, index: number, bookIds: string[] = []): Change => (d) =>
+  d.genres.some((g) => g.id === genre.id)
+    ? d
+    : {
+        ...d,
+        genres: d.genres.toSpliced(index, 0, genre),
+        books: d.books.map((b) => (b.genreId === null && bookIds.includes(b.id) ? { ...b, genreId: genre.id } : b)),
+      };
+
+const changeTerms = (courseId: string, change: (terms: Term[]) => Term[]): Change => (d) => ({
+  ...d,
+  courses: d.courses.map((c) =>
+    c.id === courseId ? { ...c, terms: change(c.terms).toSorted((a, b) => a.date.localeCompare(b.date) || (a.startMin ?? 1440) - (b.startMin ?? 1440)) } : c,
+  ),
+});
+export const changeTerm = (t: Pick<Term, "id" | "courseId">, fields: Partial<Term>) => changeTerms(t.courseId, (terms) => terms.map((x) => (x.id === t.id ? { ...x, ...fields } : x)));
+export const removeTerm = (t: Pick<Term, "id" | "courseId">) => changeTerms(t.courseId, (terms) => terms.filter((x) => x.id !== t.id));
+export const putTerm = (t: Term) => changeTerms(t.courseId, (terms) => (terms.some((x) => x.id === t.id) ? terms : [...terms, t]));
+
 export type StudyDay = { date: IsoDate; courses: number; reading: number };
 export type LearnData = {
   today: IsoDate;

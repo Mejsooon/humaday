@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 
 import { skipPreview, type TripData } from "@/features/travel/model";
 import { lisbon, schedule } from "@/features/travel/test-data";
+import { clearSaves } from "@/lib/saves";
 import { CalendarView } from "./calendar-view";
 import type { CalendarData } from "./load-calendar";
 
@@ -52,6 +53,7 @@ const entryButton = (name: RegExp) => screen.getByRole("button", { name });
 const undoLast = () => toast.mock.lastCall?.[1].action.onClick();
 
 beforeEach(() => {
+  clearSaves();
   vi.clearAllMocks();
   for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true, undo: { state: "before" } });
 });

@@ -3,11 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const actions = vi.hoisted(() => ({ saveSleepLog: vi.fn(), deleteSleepLog: vi.fn() }));
-const { toast } = vi.hoisted(() => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
+const { toast } = vi.hoisted(() => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }) }));
 vi.mock("./actions", () => actions);
 vi.mock("sonner", () => ({ toast }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
+import { clearSaves } from "@/lib/saves";
 import type { SleepLog } from "./sleep";
 import { SleepDialog } from "./sleep-dialog";
 
@@ -34,6 +35,7 @@ const clickUndo = () => toast.mock.lastCall?.[1].action.onClick();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true });
 });
 
@@ -141,13 +143,18 @@ describe("SleepDialog", () => {
     expect(screen.getByText(/0:15 h do celu/)).toBeInTheDocument();
   });
 
-  it("a save error stays in the dialog", async () => {
-    actions.saveSleepLog.mockResolvedValue({ ok: false, message: "Brak połączenia" });
+  it("closes before the server answers, and after an error \"Ponów\" sends the same entry", async () => {
+    let respond!: (result: null) => void;
+    actions.saveSleepLog.mockReturnValueOnce(new Promise((r) => (respond = r)));
     const { u, onOpenChange } = renderDialog();
     await next(u);
     await u.click(screen.getByRole("button", { name: "Zapisz sen" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Brak połączenia");
-    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    respond(null);
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(toast).not.toHaveBeenCalled();
+    toast.error.mock.lastCall![1].action.onClick();
+    await vi.waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(actions.saveSleepLog.mock.calls[1]).toEqual(actions.saveSleepLog.mock.calls[0]);
   });
 });

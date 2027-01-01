@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { createClient, findCity, findAddress, searchPlaces } = vi.hoisted(() => ({ createClient: vi.fn(), findCity: vi.fn(), findAddress: vi.fn(), searchPlaces: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/features/travel/geo", () => ({ findCity, findAddress, searchPlaces, findRoute: vi.fn() }));

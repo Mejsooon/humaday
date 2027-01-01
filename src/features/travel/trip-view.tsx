@@ -135,7 +135,7 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
       setDialog({ kind: "deletePoint", pointId: p.id });
       return false;
     }
-    void save.deletePoint(p.id, false, `Usunięto „${p.title}”`);
+    save.deletePoint(p.id, false, `Usunięto „${p.title}”`);
     return true;
   }
 
@@ -197,7 +197,7 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
       go: "Zobacz listę",
       ok: trip.packingSeen || items.some((i) => i.done),
       pick: () => {
-        void save.markPackingSeen();
+        save.markPackingSeen();
         setPanel("pack");
       },
     },
@@ -279,7 +279,7 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
           onDay={showDay}
           onSelect={(key) => select(key)}
           onHover={setHovered}
-          onTravel={(ids, travel, message) => void save.setTravel(ids, travel, message)}
+          onTravel={(ids, travel, message) => save.setTravel(ids, travel, message)}
         />
         <DayPlan
           page={page}
@@ -313,7 +313,7 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
           onDelete={(keep) => {
             const paid = tripMoney(deletingPaid.amount, page.currency);
             setDialog(null);
-            void save.deletePoint(deleting.id, keep, `Usunięto „${deleting.title}” · ${paid} ${keep ? "zostaje w wydatkach" : "też usunięte"}`);
+            save.deletePoint(deleting.id, keep, `Usunięto „${deleting.title}” · ${paid} ${keep ? "zostaje w wydatkach" : "też usunięte"}`);
           }}
           onClose={() => setDialog(null)}
         />

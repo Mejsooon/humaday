@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { toastError, setHabitCheck } = vi.hoisted(() => ({ toastError: vi.fn(), setHabitCheck: vi.fn() }));
 vi.mock("@/features/habits/actions", () => ({ setHabitCheck, setHabitProgress: vi.fn() }));
-vi.mock("sonner", () => ({ toast: { error: toastError } }));
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: toastError, dismiss: vi.fn() }) }));
 
+import type { HabitsPageData } from "@/features/habits/load-habits";
+import { clearSaves, save } from "@/lib/saves";
 import type { TaskRow } from "@/features/tasks/model";
 import type { TodayData } from "./load-today";
 import { useTodayStore, type TodayChange } from "./use-today-store";
@@ -28,6 +30,8 @@ function task(id: string, done: boolean): TaskRow {
 function todayData(tasks: TaskRow[]): TodayData {
   return {
     trip: null,
+    exceptions: [],
+    range: { from: "2026-11-01", to: "2026-12-31" },
     meals: [],
     projects: [],
     blockProjects: new Map(),
@@ -205,5 +209,45 @@ describe("useTodayStore: habits", () => {
     await act(async () => retry());
     expect(setHabitCheck).toHaveBeenCalledTimes(3);
     expect(isChecked(result.current.data)).toBe(false);
+  });
+});
+
+describe("saves of the Habits module on Today", () => {
+  beforeEach(() => clearSaves());
+
+  it("a check and a night saved in the background show at once and leave the other checks alone", async () => {
+    const initial = { ...todayData([]), checks: new Map([["run", new Set(["2026-11-16"])]]) };
+    const { result } = renderHook(() => useTodayStore(initial));
+    const night = { date: "2026-11-17" } as HabitsPageData["sleepLogs"][number];
+    act(() => {
+      void save({
+        scope: "habits",
+        key: "water",
+        change: (d: HabitsPageData) => ({ ...d, checks: [...d.checks, { habitId: "water", date: "2026-11-17" }], sleepLogs: [...d.sleepLogs, night] }),
+        send: () => new Promise<null>(() => {}),
+      });
+    });
+    expect(result.current.data.checks).toEqual(new Map([["run", new Set(["2026-11-16"])], ["water", new Set(["2026-11-17"])]]));
+    expect(result.current.data.sleepLogs).toEqual([night]);
+  });
+
+  it("a click on Today wins over a check still being saved by Habits, and goes after it", async () => {
+    let finish: (r: { ok: true }) => void = () => {};
+    setHabitCheck.mockReset().mockResolvedValue({ ok: true });
+    const initial = todayData([]);
+    const { result } = renderHook(() => useTodayStore(initial));
+    await act(async () => {
+      void save({
+        scope: "habits",
+        key: "water",
+        change: (d: HabitsPageData) => ({ ...d, checks: [...d.checks, { habitId: "water", date: "2026-11-17" }] }),
+        send: () => new Promise<{ ok: true }>((resolve) => (finish = resolve)),
+      });
+      void result.current.saveHabit("water", "2026-11-17", { done: false, qty: null });
+    });
+    expect(result.current.data.checks.get("water")?.has("2026-11-17")).toBe(false);
+    expect(setHabitCheck).not.toHaveBeenCalled();
+    await act(async () => finish({ ok: true }));
+    expect(setHabitCheck).toHaveBeenCalledWith("water", "2026-11-17", false);
   });
 });

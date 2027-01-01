@@ -12,13 +12,15 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ReasonField, saveReason, undoBoth } from "@/features/assistant/memory/reason-field";
 import { LINK } from "@/features/learn/courses-side";
 import { plPlural } from "@/features/sport/model";
-import { DateField, FERR, FLD, INPUT, SEG, SwitchRow, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { DateField, FERR, FLD, INPUT, SEG, SwitchRow, useSave } from "@/features/sport/sport-dialog";
+import { afterSaves, savedToast } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { AreaField, focusUnsavedArea, NEW_AREA_ID, LABEL } from "./area-field";
 import { NO_ROOM, seriesLabel } from "./blocks-model";
 import { axisPct, dm, daysBetween, timelineAxis, timelineMonths, type ProjectsData } from "./model";
 import { addProject, undoProject } from "./project-actions";
 import { milestoneStarts, type ProjectInput } from "./project-change";
+import { undoNewProject } from "./project-saves";
 import { repoOk, BAD_REPO } from "./schemas";
 import { HoursStepper, SeriesForm, useSeries } from "./series-form";
 
@@ -116,7 +118,6 @@ export function AddProjectDialog({
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
   const { pending, save: send } = useSave();
-  const undoToast = useUndoToast();
 
   const title = name.trim();
   const rows = milestones.map((m) => ({
@@ -197,13 +198,15 @@ export function AddProjectDialog({
       series: series.value,
       milestones: milestoneStarts(valid, start).map((m) => ({ id: null, ...m })),
     };
-    const result = await send(() => addProject(values));
+    // Not in the background: the database assigns the id, so sending it again could add a second project. The area may
+    // have been added a moment ago.
+    const result = await send(() => afterSaves(area, () => addProject(values)));
     if (!result) return;
     if (!result.ok) return setError(result.message);
     const { undo, notice, id } = "undo" in result ? result : {};
     const goalId = id ? await saveReason({ text: title, reason, area: "projects", linkKind: "project", linkId: id, targetOn: due }) : null;
     const blocks = notice ? NO_ROOM : values.series ? ` · bloki: ${seriesLabel(values.series)}${state === "plan" ? ", od startu" : ""}` : "";
-    undoToast(`Dodano „${title}”${valid.length > 0 ? ` · ${milestonesLabel(valid.length)}` : ""}${blocks}`, undo === undefined ? undefined : () => undoBoth(() => undoProject(undo), goalId));
+    savedToast(`Dodano „${title}”${valid.length > 0 ? ` · ${milestonesLabel(valid.length)}` : ""}${blocks}`, undo === undefined || !id ? undefined : () => undoNewProject(id, () => undoBoth(() => undoProject(undo), goalId)));
     onSaved(values);
     onClose();
   }

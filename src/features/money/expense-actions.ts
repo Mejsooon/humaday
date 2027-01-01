@@ -2,7 +2,7 @@
 
 // Expenses and their categories. Deleting an expense and bringing it back are in settings/trash-actions; payments of
 // trips are written only in Travel, and renewals only by renewals-sync.
-import { revalidatePath } from "next/cache";
+import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -39,11 +39,6 @@ async function todayFor(supabase: Db, userId: string): Promise<IsoDate | null> {
   return error ? null : todayIso(safeTimezone(data?.timezone));
 }
 
-function refresh() {
-  revalidatePath("/wydatki");
-  revalidatePath("/ustawienia/kosz");
-}
-
 // keptCategory: the one the edited expense already has. Only that one may be "Subskrypcje" or "Podróże", because those
 // two are filled by their own screens.
 async function checkExpense(supabase: Db, userId: string, input: ExpenseInput, keptCategory: string | null) {
@@ -61,19 +56,28 @@ async function checkExpense(supabase: Db, userId: string, input: ExpenseInput, k
   return { ok: true as const, today, columns: { date, description, amount: amount / 100, category_id: categoryId } };
 }
 
-export async function addExpense(input: ExpenseInput): Promise<ActionResult> {
+// `id` from the browser: sending the same expense again does not add it twice
+export async function addExpense(input: ExpenseInput, id?: string): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
+  if (id !== undefined && !idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
   const checked = await checkExpense(supabase, userId, input, null);
   if (!checked.ok) return checked;
   const account = await defaultAccount(supabase, userId, checked.today).catch(() => null);
   if (account === null) return { ok: false, message: SAVE_ERROR };
   const { data, error } = await supabase
     .from("money_transactions")
-    .insert({ user_id: userId, kind: "expense", account_id: account, ...checked.columns })
+    .insert({ ...(id && { id }), user_id: userId, kind: "expense", account_id: account, ...checked.columns })
     .select("id")
     .single();
+  if (id && error?.code === "23505") {
+    // The first try did save it and only its answer was lost
+    const { data: earlier } = await supabase.from("money_transactions").select("id").eq("id", id).eq("user_id", userId).maybeSingle();
+    if (!earlier) return { ok: false, message: SAVE_ERROR };
+    refreshApp();
+    return { ok: true, id };
+  }
   if (error || !data) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true, id: data.id };
 }
 
@@ -97,7 +101,7 @@ export async function updateExpense(id: string, input: ExpenseInput, isUndo = fa
   if (!checked.ok) return checked;
   const { error } = await supabase.from("money_transactions").update(checked.columns).eq("id", id).eq("user_id", userId);
   if (error) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true, before: { amount: toCents(stored.amount), date: stored.date, description: stored.description, categoryId: stored.category_id ?? "" } };
 }
 
@@ -107,7 +111,7 @@ export async function discardExpense(id: string): Promise<ActionResult> {
   if (!idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
   const { error } = await supabase.from("money_transactions").delete().eq("id", id).eq("user_id", userId).is("renewal_date", null).is("trip_id", null);
   if (error) return { ok: false, message: SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -147,7 +151,7 @@ export async function saveCategory(i: { id?: string; name: string; color: string
   }
   const { data, error } = await supabase.rpc("save_money_category", { p_id: input.id ?? null, p_name: input.name, p_color: input.color, p_limit: limit, p_month: month });
   if (error) return { ok: false, message: error.code === "23505" ? CATEGORY_TAKEN : SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true, id: (data as { id: string }).id, undo: data };
 }
 
@@ -159,7 +163,7 @@ export async function undoCategory(undo: Json): Promise<ActionResult> {
     if (error.code === "23503") return { ok: false, message: "Nie można cofnąć: są już z nią wydatki." };
     return { ok: false, message: error.code === "23505" ? CATEGORY_TAKEN : SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true };
 }
 
@@ -172,7 +176,7 @@ export async function deleteCategory(id: string, toId: string): Promise<ActionRe
     if (error.message === "category_not_deletable") return { ok: false, message: "Tej kategorii nie można usunąć." };
     return { ok: false, message: error.message === "category_target" ? "Wybierz inną kategorię dla wydatków." : SAVE_ERROR };
   }
-  refresh();
+  refreshApp();
   return { ok: true, moved: data };
 }
 
@@ -181,6 +185,6 @@ export async function restoreCategory(id: string, moved: string[], fromId: strin
   if (!idSchema.safeParse(id).success || !idSchema.safeParse(fromId).success || !z.array(idSchema).safeParse(moved).success) return { ok: false, message: SAVE_ERROR };
   const { error } = await supabase.rpc("restore_money_category", { p_id: id, p_moved: moved, p_from: fromId });
   if (error) return { ok: false, message: error.code === "23505" ? CATEGORY_TAKEN : SAVE_ERROR };
-  refresh();
+  refreshApp();
   return { ok: true };
 }

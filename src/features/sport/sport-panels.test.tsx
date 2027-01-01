@@ -10,11 +10,11 @@ import { run, sportData, BENCH_PRESS } from "./sport-test-data";
 const RUN_TODAY = "a1000000-0000-4000-8000-000000000017";
 
 // Tuesday 17.11: a 10 km run at 16:00 (60 min) and Push on Thursday
-function renderNow(nowMin: number, change: (i: SportItem[]) => SportItem[] = (i) => i, busy = false) {
+function renderNow(nowMin: number, change: (i: SportItem[]) => SportItem[] = (i) => i) {
   const data = sportData();
   const items = change(data.items);
   const actions = { onResult: vi.fn(), onMissed: vi.fn() };
-  const view = render(<SportNow items={items} queue={items} details={data} clock={{ today: data.today, nowMin }} busy={busy} {...actions} />);
+  const view = render(<SportNow items={items} queue={items} details={data} clock={{ today: data.today, nowMin }} {...actions} />);
   return { ...view, ...actions };
 }
 const bar = () => screen.getByRole("progressbar");
@@ -73,21 +73,16 @@ describe("the row of the current workout", () => {
     expect(screen.getByRole("group", { name: "Dziś zrobione" })).toHaveTextContent("10,0 km · 5:30 /km");
     expect(screen.queryByRole("button")).toBeNull();
   });
-
-  it("while saving, its buttons are disabled", () => {
-    renderNow(16 * 60 + 20, undefined, true);
-    for (const b of screen.getAllByRole("button")) expect(b).toBeDisabled();
-  });
 });
 
-async function openPanels(change: (i: SportItem[]) => SportItem[] = (i) => i, busy = false) {
+async function openPanels(change: (i: SportItem[]) => SportItem[] = (i) => i) {
   const data = sportData();
   const items = change(data.items);
   const clock = { today: data.today, nowMin: 720 };
   const actions = { onSkip: vi.fn(), onReschedule: vi.fn() };
   const panels = (list: SportItem[]) => (
     <>
-      <UpcomingPanel items={list} data={data} clock={clock} busy={busy} {...actions} />
+      <UpcomingPanel items={list} data={data} clock={clock} {...actions} />
       <RecordsPanel items={list} data={list.length ? data : { ...data, setsHistory: [] }} clock={clock} />
     </>
   );

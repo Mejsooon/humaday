@@ -46,6 +46,35 @@ export type MonthData = MoneyData & {
   counts: Record<string, number>;
 };
 
+// Changes that are still being saved, on the screen of any month. before null = a new one, after null = a deleted one.
+export function changeExpense(d: MonthData, before: Expense | null, after: Expense | null): MonthData {
+  const id = (after ?? before)?.id;
+  if (before === null && [...d.expenses, ...d.previous].some((e) => e.id === id)) return d;
+  const place = (list: Expense[], month: string) => {
+    const at = list.findIndex((e) => e.id === id);
+    if (after && at !== -1 && list[at].date === after.date) return list.with(at, after);
+    const rest = list.filter((e) => e.id !== id);
+    if (!after?.date.startsWith(month)) return rest;
+    const next = rest.findIndex((e) => e.date <= after.date);
+    return rest.toSpliced(next === -1 ? rest.length : next, 0, after);
+  };
+  const counts = { ...d.counts };
+  // The data may have come after the save and count this change already
+  const shown = [...d.expenses, ...d.previous].find((e) => e.id === id);
+  const isCounted = before !== null && (shown ? shown.categoryId !== before.categoryId : [d.month, previousMonth(d.month)].includes(before.date.slice(0, 7)));
+  if (!isCounted && before?.categoryId) counts[before.categoryId] = Math.max(0, (counts[before.categoryId] ?? 0) - 1);
+  if (!isCounted && after?.categoryId) counts[after.categoryId] = (counts[after.categoryId] ?? 0) + 1;
+  const month = after?.date.slice(0, 7);
+  return { ...d, firstMonth: month && month < d.firstMonth ? month : d.firstMonth, expenses: place(d.expenses, d.month), previous: place(d.previous, previousMonth(d.month)), counts };
+}
+
+// `moved` = only these expenses, for undo
+export function moveExpenses(d: MonthData, fromId: string, toId: string, moved?: string[]): MonthData {
+  const move = (list: Expense[]) => list.map((e) => (e.categoryId === fromId && (!moved || moved.includes(e.id)) ? { ...e, categoryId: toId } : e));
+  const n = moved?.length ?? d.counts[fromId] ?? 0;
+  return { ...d, expenses: move(d.expenses), previous: move(d.previous), counts: { ...d.counts, [fromId]: (d.counts[fromId] ?? 0) - n, [toId]: (d.counts[toId] ?? 0) + n } };
+}
+
 // The database keeps this category under its former name, "Stałe płatności"
 export const FIXED_NAME = "Subskrypcje";
 
@@ -90,10 +119,14 @@ export function formatMoney(cents: number, currency: string, decimals: 0 | 2 = 2
 }
 
 // null = not an amount with at most 2 decimal places
+// The largest amount the database takes, in cents
+export const MAX_CENTS = 999_999_999;
+
 export function parseAmount(s: string): number | null {
   const m = /^([-−]?)(\d+)(?:[.,](\d{1,2}))?$/.exec(s.replace(/\s/g, ""));
   if (!m) return null;
   const cents = Number(m[2]) * 100 + Number((m[3] ?? "").padEnd(2, "0"));
+  if (cents > MAX_CENTS) return null;
   return m[1] ? 0 - cents : cents;
 }
 

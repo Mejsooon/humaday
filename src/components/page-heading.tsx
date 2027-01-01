@@ -40,7 +40,7 @@ export function PageHeading({
           {icon}
           <span>:: {label}</span>
         </span>
-        <h1 className={cn("m-0 mt-1.5 wrap-anywhere font-[family-name:var(--font-dm-sans)] text-[44px] leading-[46px] font-medium tracking-[-.04em]", spaceBelow && "mb-[26px]")}>
+        <h1 className={cn("m-0 mt-1.5 wrap-anywhere font-[family-name:var(--font-heading)] text-[38px] leading-[46px] font-medium tracking-[-.03em]", spaceBelow && "mb-[26px]")}>
           {title}
           {after !== undefined && <span className="text-[#8a8a86]"> / {after}</span>}
         </h1>

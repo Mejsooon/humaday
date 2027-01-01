@@ -57,7 +57,7 @@ const CALENDAR_BUTTON =
 // Next to "Kolacja: Time Out Market" the place "Time Out Market" says nothing new
 const saysPlace = (title: string, place: string) => title.toLowerCase().includes(place.toLowerCase());
 
-// Changing the day moves the typed fields, and they come back after a failed save
+// Changing the day moves the typed fields
 export type Adding = { day: number; draft: PointDraft };
 
 const rowClass = (clock: "12" | "24", isOnMap: boolean, isLit: boolean) =>
@@ -210,39 +210,26 @@ export function DayPlan({
 
   const focusAfterDelete = useRowFocus();
   const openForm = (day: number) => onAdding((a) => ({ day, draft: a?.draft ?? EMPTY_DRAFT }));
-  // Is any form open when the server answers
-  const formOpen = useRef(false);
-  useEffect(() => {
-    formOpen.current = adding !== null && adding.day <= days.length;
-  });
 
   function close(day: number) {
     onAdding(null);
     // The form can stand in a day hidden by the choice on the map, which disappears with it
     setTimeout(() => (document.getElementById(`add-${day}`) ?? document.getElementById("dp-all"))?.focus({ preventScroll: true }));
   }
-  function addPoint(day: number, draft: PointDraft, p: Extract<PointCheck, { ok: true }>) {
+  function addPoint(day: number, p: Extract<PointCheck, { ok: true }>) {
     const { title, startMin, endMin, cost } = p;
     const id = crypto.randomUUID();
     close(day);
     onSelect(id, day);
-    void save
-      .savePoint(
-        { id, day, startMin, endMin, title, cost, inCalendar: false, place: "", address: "", at: null, kind: "see", atStay: false },
-        `Dodano „${title}” do dnia ${day}${cost ? ` · +${tripMoney(cost, currency)} do budżetu` : ""}`,
-      )
-      .then((ok) => {
-        if (ok) return;
-        if (!formOpen.current) return onAdding({ day, draft });
-        // We do not clear a newer form, so the failed point stays in the message
-        const { start, end, cost } = draft;
-        toast.error(`Nie zapisano punktu: Dzień ${day} · ${[[start, end].filter(Boolean).join("–"), title, cost && `${cost} ${currency}`].filter(Boolean).join(" · ")}`, { duration: 20000 });
-      });
+    save.savePoint(
+      { id, day, startMin, endMin, title, cost, inCalendar: false, place: "", address: "", at: null, kind: "see", atStay: false },
+      `Dodano „${title}” do dnia ${day}${cost ? ` · +${tripMoney(cost, currency)} do budżetu` : ""}`,
+    );
   }
   function removeFromCalendar(r: PlanRow, date: string) {
     if (r.flight) return toast("Ten lot jest w Kalendarzu z rezerwacji. Wyłączysz go tam.");
     const when = `${date.slice(8)}.${date.slice(5, 7)} ${timeText(r.startMin!, clock)}–${timeText(r.endMin!, clock)}`;
-    void save.setPointCalendar(r.point!.id, false, `Usunięto z Kalendarza: ${r.title} · ${when}`);
+    save.setPointCalendar(r.point!.id, false, `Usunięto z Kalendarza: ${r.title} · ${when}`);
   }
 
   return (
@@ -327,7 +314,7 @@ export function DayPlan({
                 const leg = p && legs.find((l) => l.pointId === p.id);
                 return (
                   <Fragment key={r.key}>
-                  {leg && <Leg leg={leg} title={r.title} wide={clock === "12"} onTravel={(travel) => void save.setTravel([p.id], travel, `${TRAVEL_NAME[travel]} do: ${r.title}`)} />}
+                  {leg && <Leg leg={leg} title={r.title} wide={clock === "12"} onTravel={(travel) => save.setTravel([p.id], travel, `${TRAVEL_NAME[travel]} do: ${r.title}`)} />}
                   <div
                     // A click anywhere in the row selects the point; the keyboard uses the button with the name
                     onClick={place === null ? undefined : () => onSelect(place, day)}
@@ -443,7 +430,7 @@ export function DayPlan({
                   </Button>
                 </div>
               )}
-              {isOpen && <AddPoint day={day} draft={adding.draft} onDraft={(draft) => onAdding({ day, draft })} currency={currency} bed={trip.stayAt !== null} onAdd={(p) => addPoint(day, adding.draft, p)} onCancel={() => close(day)} />}
+              {isOpen && <AddPoint day={day} draft={adding.draft} onDraft={(draft) => onAdding({ day, draft })} currency={currency} bed={trip.stayAt !== null} onAdd={(p) => addPoint(day, p)} onCancel={() => close(day)} />}
             </div>
           );
         })}

@@ -5,13 +5,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   saveActivity: vi.fn(),
   undoSession: vi.fn(),
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("./activity-actions", () => ({ saveActivity: m.saveActivity }));
 vi.mock("./session-actions", () => ({ undoSession: m.undoSession }));
 
+import { clearSaves } from "@/lib/saves";
 import { ActivityDialog } from "./activity-dialog";
 import { run, sportData } from "./sport-test-data";
 
@@ -19,30 +20,25 @@ const { profile, today } = sportData();
 const SAVED = run("t1", today, { kind: "other", runKind: null, title: "Tenis", durationS: 3600, difficulty: 5 });
 function renderDialog(changes: Partial<Parameters<typeof ActivityDialog>[0]> = {}) {
   const onClose = vi.fn();
-  const { unmount } = render(<ActivityDialog item={SAVED} date={today} start="16:00" today={today} profile={profile} kinds={[]} onClose={onClose} {...changes} />);
-  return { onClose, unmount };
+  render(<ActivityDialog item={SAVED} date={today} start="16:00" today={today} profile={profile} kinds={[]} onClose={onClose} {...changes} />);
+  return { onClose };
 }
 const click = (name: string, role = "button") => userEvent.click(screen.getByRole(role, { name }));
 const undo = () => act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearSaves();
   m.saveActivity.mockResolvedValue({ ok: true, id: "a1" });
   m.undoSession.mockResolvedValue({ ok: true });
 });
 
 describe("ActivityDialog", () => {
-  it("a future date blocks saving; a date error from the server is visible too", async () => {
-    m.saveActivity.mockResolvedValue({ ok: false, message: "Zrobiony trening nie może być w przyszłości.", field: "date" });
-    const { unmount } = renderDialog({ date: "2026-11-20" });
+  it("a future date blocks saving", async () => {
+    renderDialog({ date: "2026-11-20" });
     await click("Zapisz zmiany");
     expect(screen.getByRole("alert")).toHaveTextContent("Zrobiony trening nie może być w przyszłości.");
     expect(m.saveActivity).not.toHaveBeenCalled();
-    unmount();
-    renderDialog();
-    await click("Zapisz zmiany");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Zrobiony trening nie może być w przyszłości.");
-    expect(screen.getByRole("button", { name: "Data: wt. 17.11" })).toBeInvalid();
   });
 
   it("an edit changes the sport and keeps the calendar choice, without \"Cofnij\"", async () => {
@@ -54,7 +50,7 @@ describe("ActivityDialog", () => {
       expect.objectContaining({ id: "t1", kind: "Rower", done: true, durationS: 3600, distanceKm: 20, difficulty: 5, showInCalendar: false }),
     );
     await waitFor(() => expect(m.toast).toHaveBeenCalled());
-    expect(m.toast.mock.calls[0][1]).toBeUndefined();
+    expect(m.toast.mock.calls[0][1]?.action).toBeUndefined();
   });
 
   it("the result of a plan takes its duration from the block, and \"Cofnij\" gives the plan back", async () => {

@@ -11,11 +11,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/features/calendar/view-range";
 import { CHIP, RGI } from "@/features/today/move-dialog";
-import type { ActionResult } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
-import { planGymSession, saveRun } from "./actions";
+import type { RunInput } from "./actions";
 import { activityKinds, durationLabel } from "./activities";
-import { saveActivity } from "./activity-actions";
+import type { ActivityInput } from "./activity-actions";
 import type { SportData } from "./load-sport";
 import {
   DISTANCE_ERROR,
@@ -29,17 +28,17 @@ import {
   RUN_KIND_LABEL,
   type IsoDate,
   type RunKind,
-  type SessionBefore,
   type SportItem,
 } from "./model";
 import { ClashNote, useDayBusy } from "./plan-busy";
 import { RUN_KINDS } from "./plan-steps";
 import { findClash, minutesTo } from "./plan-times";
-import { undoRunResult } from "./run-result-dialog";
-import { undoSession } from "./session-actions";
-import { DateField, FERR, FLD, LBL, INPUT, SEG, SportDialog, useSave, useUndoToast } from "./sport-dialog";
+import { activityInputSchema, runInputSchema } from "./schemas";
+import { DateField, FERR, FLD, LBL, INPUT, SEG, SportDialog } from "./sport-dialog";
+import { inputError } from "@/lib/input-error";
+import { changeActivity, changeGymPlan, changeRun } from "./sport-saves";
 import type { PlanPrefill } from "./sport-week";
-import { shortDay } from "./week-model";
+import { planDay, shortDay } from "./week-model";
 
 // Pace as "5:45"; bad values -> null
 function runMinutes(km: string, paceText: string): number | null {
@@ -58,7 +57,7 @@ export function PlanDialog({
   // The changed workout and schedule after coming back from the template editor
   prefill: PlanPrefill & { item: SportItem };
   data: SportData;
-  // Deferred deletions go before the save; false = they failed (the message was already shown)
+  // Deferred deletions go before the save
   flush?: () => Promise<boolean>;
   onDelete?: (item: SportItem) => void;
   onClose: () => void;
@@ -108,10 +107,10 @@ export function PlanDialog({
   function recalculatePace(min: number) {
     if (planningRun && isRunKm(km)) setPaceText(formatPace((min * 60) / km));
   }
-  function changeRun(newKm: string, newPace: string) {
+  function changeKmAndPace(newKm: string, newPace: string) {
     setDistance(newKm);
     setPaceText(newPace);
-    setError(null);
+    setError("");
     setDurationChanged(true);
     pickDuration(runMinutes(newKm, newPace));
   }
@@ -120,102 +119,63 @@ export function PlanDialog({
   const dayBusy = useDayBusy(day, item.key);
   const clash = scheduleOk && dayBusy ? findClash(dayBusy, day, start, durationMin) : undefined;
 
-  const [error, setError] = useState<{ run: boolean; message: string } | null>(null);
-  const { pending, save: send } = useSave(flush);
-  const undoToast = useUndoToast();
+  const [error, setError] = useState("");
 
-  async function savePlan(
-    startMin: number,
-    min: number,
-  ): Promise<{ ok: true; id?: string; before: SessionBefore } | { ok: false; message: string; field?: string }> {
-    const endFields = { end: hhmm((startMin + min) % 1440), endDate: addDays(day, Math.floor((startMin + min) / 1440)) };
-    if (kind === "gym")
-      return planGymSession({
-        sessionId: item.sessionId ?? undefined,
-        // When the schedule changes, the session stays with its current template and the new one goes separately
-        templateId: item.templateId ?? undefined,
-        ...(templateId !== item.templateId ? { newTemplateId: templateId } : {}),
-        // Template occurrence without a session: plan day from the key t:{template}:{day}
-        originalDate: !item.sessionId ? item.key.slice(-10) : undefined,
-        date: day,
-        start: hhmm(startMin),
-        ...endFields,
-        showInCalendar: item.showInCalendar,
-      });
-    // Without a picked duration an older plan without an end does not get a made-up one (null = the server keeps the
-    // current one)
-    const planMin = item.endLocal === null && !durationChanged ? null : min;
-    const shared = {
-      ...(item.sessionId && { id: item.sessionId }),
-      date: day,
-      start: hhmm(startMin),
-      difficulty: item.difficulty,
-      note: item.note ?? "",
-      showInCalendar: item.showInCalendar,
-    };
-    if (kind === "run") {
-      const result = await saveRun({ ...shared, kind: runKind, distanceKm: km, durationS: null, plannedMin: planMin, feeling: item.feeling });
-      return result.ok ? { ...result, before: null } : result;
-    }
-    const sameSport = item.title === sport;
-    const k = sportKinds.find((x) => x.name === sport) ?? { name: sport, color: item.color ?? sportKinds[0].color, hasDistance: item.distanceKm !== null };
-    const result = await saveActivity({
-      ...shared,
-      kind: k.name,
-      color: k.color,
-      hasDistance: k.hasDistance,
-      done: false,
-      distanceKm: sameSport ? item.distanceKm : null,
-      durationS: planMin === null ? null : planMin * 60,
-    });
-    return result.ok ? { ...result, before: null } : result;
-  }
-
-  // Undo of an edit: a run and another sport are saved once more with the data from before the change
-  async function restore(i: SportItem): Promise<ActionResult> {
-    if (i.kind === "run") return undoRunResult(i);
-    const result = await saveActivity({
-      id: i.sessionId ?? "",
-      kind: i.title,
-      color: i.color ?? sportKinds[0].color,
-      hasDistance: i.distanceKm !== null || (sportKinds.find((k) => k.name === i.title)?.hasDistance ?? false),
-      done: false,
-      date: i.date,
-      start: hhmm(i.startMin),
-      durationS: i.endLocal !== null ? i.durationMin * 60 : null,
-      distanceKm: i.distanceKm,
-      difficulty: i.difficulty,
-      note: i.note ?? "",
-      showInCalendar: i.showInCalendar,
-    });
-    if (!result.ok || !i.sessionId) return result;
-    return undoSession(i.sessionId, {
-      startLocal: i.startLocal ?? `${i.date}T${hhmm(i.startMin)}:00`,
-      endLocal: i.endLocal,
-      showInCalendar: i.showInCalendar,
-      skippedAt: i.skippedAt ?? null,
-      skipReason: i.skipReason,
-    });
-  }
-
-  async function save() {
+  function save() {
     if (!scheduleOk || runError) return;
-    setError(null);
-    const result = await send(() => savePlan(start, durationMin));
-    if (!result) return;
-    if (!result.ok) return setError({ run: result.field === "distanceKm", message: result.message });
-    const { id, before } = result;
-    const whenText = `${shortDay(day)} · ${hhmm(start)}`;
-    const endText = `–${hhmm((start + durationMin) % 1440)}`;
+    const template = templates.find((t) => t.id === templateId);
     const runTitle = RUN_KINDS.find(([k]) => k === runKind)?.[2] ?? RUN_KIND_LABEL[runKind];
     // A workout without a template has its own title until another template is picked
     const unchanged = kind === "gym" ? templateId === item.templateId : kind === "run" ? runKind === item.runKind : sport === item.title;
-    const name = unchanged ? item.title : kind === "gym" ? (templates.find((t) => t.id === templateId)?.name ?? "Siłownia") : kind === "run" ? runTitle : sport;
-    undoToast(
-      `Zapisano „${name}” · ${whenText}${item.endLocal === null && item.sessionId && !durationChanged ? "" : endText}`,
-      // A change of template cannot be undone safely: it replaced the exercises and the plan day
-      !id || (kind === "gym" && templateId !== item.templateId) ? undefined : kind !== "gym" ? () => restore(item) : () => undoSession(id, before),
-    );
+    const name = unchanged ? item.title : kind === "gym" ? (template?.name ?? "Siłownia") : kind === "run" ? runTitle : sport;
+    const endText = `–${hhmm((start + durationMin) % 1440)}`;
+    const text = `Zapisano „${name}” · ${shortDay(day)} · ${hhmm(start)}${item.endLocal === null && item.sessionId && !durationChanged ? "" : endText}`;
+
+    // Without a picked duration an older plan without an end does not get a made-up one (null = the server keeps the
+    // current one)
+    const planMin = item.endLocal === null && !durationChanged ? null : durationMin;
+    const shared = { date: day, start: hhmm(start), difficulty: item.difficulty, note: item.note ?? "", showInCalendar: item.showInCalendar };
+    if (kind === "gym") {
+      const end = start + durationMin;
+      changeGymPlan(
+        item,
+        {
+          // When the schedule changes, the session stays with its current template and the new one goes separately
+          templateId: item.templateId ?? undefined,
+          ...(templateId !== item.templateId ? { newTemplateId: templateId } : {}),
+          // Template occurrence without a session: plan day from the key t:{template}:{day}
+          originalDate: !item.sessionId ? planDay(item) : undefined,
+          date: day,
+          start: hhmm(start),
+          end: hhmm(end % 1440),
+          endDate: addDays(day, Math.floor(end / 1440)),
+          showInCalendar: item.showInCalendar,
+        },
+        unchanged ? undefined : { id: templateId, name: template?.name ?? "Trening siłowy" },
+        start,
+        durationMin,
+        { text, flush },
+      );
+    } else if (kind === "run") {
+      const input: RunInput = { ...shared, kind: runKind, distanceKm: km, durationS: null, plannedMin: planMin, feeling: item.feeling };
+      const problem = inputError(runInputSchema, input);
+      if (problem) return setError(problem);
+      changeRun(item, input, profile.weightKg, { text, flush, undoable: true });
+    } else {
+      const k = sportKinds.find((x) => x.name === sport) ?? { name: sport, color: item.color ?? sportKinds[0].color, hasDistance: item.distanceKm !== null, met: 5 };
+      const input: ActivityInput = {
+        ...shared,
+        kind: k.name,
+        color: k.color,
+        hasDistance: k.hasDistance,
+        done: false,
+        distanceKm: item.title === sport ? item.distanceKm : null,
+        durationS: planMin === null ? null : planMin * 60,
+      };
+      const problem = inputError(activityInputSchema, input);
+      if (problem) return setError(problem);
+      changeActivity(item, input, k.met, profile.weightKg, { text, flush, undoable: true });
+    }
     onClose();
   }
 
@@ -234,14 +194,12 @@ export function PlanDialog({
       title="Edytuj trening"
       description={`${item.title} · zaplanowany na ${shortDay(item.date)} · ${hhmm(item.startMin)}${item.sessionId && item.endLocal === null ? "" : `–${hhmm((item.startMin + item.durationMin) % 1440)}`}`}
       onClose={onClose}
-      pending={pending}
       info={
         <>
           {onDelete && (
             <Button
               variant="ghost"
               className="mr-auto px-4 text-[#b42318] hover:text-[#b42318]"
-              disabled={pending}
               onClick={() => {
                 onClose();
                 onDelete(item);
@@ -250,15 +208,15 @@ export function PlanDialog({
               Usuń trening
             </Button>
           )}
-          {error && !error.run && (
+          {error && (
             <p role="alert" className={cn(FERR, "mr-auto max-w-[260px]")}>
-              {error.message}
+              {error}
             </p>
           )}
         </>
       }
       actions={
-        <Button className="px-4" disabled={pending || !scheduleOk || runError !== ""} onClick={() => void save()}>
+        <Button className="px-4" disabled={!scheduleOk || runError !== ""} onClick={save}>
           Zapisz zmiany
         </Button>
       }
@@ -289,8 +247,8 @@ export function PlanDialog({
                   inputMode="decimal"
                   autoComplete="off"
                   value={distance}
-                  aria-invalid={(!validKm && !noDistance) || Boolean(error?.run)}
-                  onChange={(e) => changeRun(e.target.value, paceText)}
+                  aria-invalid={!validKm && !noDistance}
+                  onChange={(e) => changeKmAndPace(e.target.value, paceText)}
                 />
                 <i aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-muted-foreground not-italic">
                   km
@@ -306,7 +264,7 @@ export function PlanDialog({
                   autoComplete="off"
                   value={paceText}
                   aria-invalid={badPace}
-                  onChange={(e) => changeRun(distance, e.target.value)}
+                  onChange={(e) => changeKmAndPace(distance, e.target.value)}
                 />
                 <i aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-muted-foreground not-italic">
                   /km
@@ -320,9 +278,9 @@ export function PlanDialog({
               </b>
             </div>
           </div>
-          {(runError || error?.run) && (
+          {runError && (
             <p role="alert" className={FERR}>
-              {runError || error?.message}
+              {runError}
             </p>
           )}
         </>
@@ -351,7 +309,7 @@ export function PlanDialog({
             onValueChange={(v) => {
               const id = v === "pusty" ? null : v;
               setTemplateId(id);
-              setError(null);
+              setError("");
               pickDuration(templateDuration(id));
             }}
             className="flex-none grid-cols-2 gap-2.5"

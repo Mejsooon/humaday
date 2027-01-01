@@ -1,106 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { useState } from "react";
 
-import { formatDatePl, type IsoDate } from "@/components/controls/calendar-math";
+import type { IsoDate } from "@/components/controls/calendar-math";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { hhmm, parseHour } from "@/features/sport/model";
-import { SAVE_ERROR, DateField, FERR, FLD, INPUT, LBL as LABEL, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
-import type { ActionResult } from "@/lib/action-result";
-import { formatClockTime } from "@/lib/time/timezones";
+import { DateField, FERR, FLD, INPUT, LBL as LABEL, SportDialog } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
-import { deleteTerm, restoreTerm, saveTerm, setTermDone, undoTerm } from "./course-actions";
 import { DIALOG_CHIP } from "./genres-dialog";
-import { PLATFORM_ICON, type Course, type LearnData, type Term } from "./model";
-
-type TermFields = Pick<Term, "name" | "date" | "startMin">;
-// null = deleted, a whole term = new or restored
-type TermUpdate = { seq: number; id: string; courseId: string; after: Term | Partial<TermFields & { done: boolean }> | null; saved: boolean };
-
-export type TermActions = ReturnType<typeof useTermActions>;
-
-// Changes show at once, and saves of one term go one by one. A failed one disappears, a saved one waits for new data.
-export function useTermActions(data: LearnData) {
-  const router = useRouter();
-  const undoToast = useUndoToast();
-  const [state, setState] = useState<{ source: LearnData; changes: TermUpdate[] }>({ source: data, changes: [] });
-  let current = state;
-  if (state.source !== data) {
-    current = { source: data, changes: state.changes.filter((change) => !change.saved) };
-    setState(current);
-  }
-  const counter = useRef(0);
-  const queue = useRef(new Map<string, Promise<unknown>>());
-
-  const description = (t: TermFields) =>
-    `„${t.name}” · ${formatDatePl(t.date).slice(0, 5)}${t.startMin === null ? "" : `, ${formatClockTime(Math.floor(t.startMin / 60), t.startMin % 60, data.clock)}`}`;
-
-  async function send<T extends ActionResult>(t: Pick<Term, "id" | "courseId">, after: TermUpdate["after"], action: () => Promise<T>) {
-    const seq = ++counter.current;
-    setState((s) => ({ ...s, changes: [...s.changes, { seq, id: t.id, courseId: t.courseId, after, saved: false }] }));
-    const pendingSave = (queue.current.get(t.id) ?? Promise.resolve()).then(action).catch(() => ({ ok: false as const, message: SAVE_ERROR }));
-    queue.current.set(t.id, pendingSave);
-    const result = await pendingSave;
-    setState((s) => ({ ...s, changes: result.ok ? s.changes.map((change) => (change.seq === seq ? { ...change, saved: true } : change)) : s.changes.filter((change) => change.seq !== seq) }));
-    return result;
-  }
-
-  async function withToast(t: Term, after: TermUpdate["after"], action: () => Promise<ActionResult>, text: string, undo: () => Promise<ActionResult>) {
-    const result = await send(t, after, action);
-    if (result.ok) return undoToast(text, undo);
-    toast.error(result.message);
-    router.refresh();
-  }
-
-  return {
-    apply: (courses: Course[]): Course[] =>
-      courses.map((c) => ({
-        ...c,
-        terms: current.changes
-          .filter((change) => change.courseId === c.id)
-          .reduce((list, { id, after }) => {
-            const previous = list.find((t) => t.id === id);
-            const rest = list.filter((t) => t.id !== id);
-            if (after === null) return rest;
-            return previous ? [...rest, { ...previous, ...after }] : "id" in after ? [...rest, after] : list;
-          }, c.terms)
-          .toSorted((a, b) => a.date.localeCompare(b.date) || (a.startMin ?? 1440) - (b.startMin ?? 1440)),
-      })),
-
-    // The form shows the error (a toast once it is closed). `previous` null = new
-    save: async (courseId: string, previous: Term | null, t: TermFields): Promise<ActionResult> => {
-      if (!previous) {
-        const result = await saveTerm({ id: null, courseId, ...t }).catch(() => ({ ok: false as const, message: SAVE_ERROR }));
-        if (!result.ok) return result;
-        const id = "id" in result ? result.id : undefined;
-        if (id === undefined) return result;
-        const newTerm = { id, courseId, ...t, done: false };
-        setState((s) => ({ ...s, changes: [...s.changes, { seq: ++counter.current, id, courseId, after: newTerm, saved: true }] }));
-        undoToast(`Dodano termin ${description(t)}`, () => send(newTerm, null, () => deleteTerm(id)));
-        return result;
-      }
-      if (previous.name === t.name && previous.date === t.date && previous.startMin === t.startMin) return { ok: true };
-      const result = await send(previous, t, () => saveTerm({ id: previous.id, courseId, ...t }));
-      if (!result.ok) return result;
-      const before = ("before" in result && result.before) || previous;
-      undoToast(`Zapisano termin ${description(t)}`, () =>
-        send(before, { name: before.name, date: before.date, startMin: before.startMin }, () => undoTerm(before)),
-      );
-      return result;
-    },
-
-    setDone: (t: Term, done: boolean) =>
-      void withToast(t, { done }, () => setTermDone(t.id, done), `${done ? "Odhaczono" : "Cofnięto"} „${t.name}”`, () =>
-        send(t, { done: !done }, () => setTermDone(t.id, !done)),
-      ),
-
-    remove: (t: Term) => void withToast(t, null, () => deleteTerm(t.id), `Usunięto termin „${t.name}”`, () => send(t, t, () => restoreTerm(t.id))),
-  };
-}
+import { saveTermFields, type TermFields } from "./learn-saves";
+import { PLATFORM_ICON, type LearnData, type Term } from "./model";
 
 const FORM_ID = "term";
 
@@ -112,7 +23,7 @@ export function TermForm({
 }: {
   value: Term | null;
   data: Pick<LearnData, "today" | "weekStart">;
-  onSave: (t: TermFields) => Promise<ActionResult>;
+  onSave: (t: TermFields) => void;
   // Without it the dialog has the buttons: "Dodaj termin" submits the FORM_ID form
   onCancel?: () => void;
 }) {
@@ -120,16 +31,6 @@ export function TermForm({
   const [date, setDate] = useState<IsoDate | null>(value?.date ?? null);
   const [time, setTime] = useState(value && value.startMin !== null ? hhmm(value.startMin) : "");
   const [tried, setTried] = useState(false);
-  const [serverError, setServerError] = useState("");
-  const { pending, save: send } = useSave();
-  const isOpen = useRef(false);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
-
   const name = typedName.trim();
   const startMin = parseHour(time);
   const badName = name === "";
@@ -137,16 +38,12 @@ export function TermForm({
   const badDate = date === null || (date < data.today && date !== value?.date);
   const badTime = time.trim() !== "" && startMin === null;
 
-  async function save() {
+  function save() {
     setTried(true);
     if (badName) return document.getElementById("tf-name")?.focus();
     if (badDate) return document.getElementById("tf-date")?.querySelector("button")?.focus();
     if (badTime) return document.getElementById("tf-time")?.focus();
-    setServerError("");
-    const result = await send(() => onSave({ name, date, startMin }));
-    if (!result || result.ok) return;
-    if (isOpen.current) setServerError(result.message);
-    else toast.error(result.message);
+    onSave({ name, date, startMin });
   }
 
   return (
@@ -156,7 +53,7 @@ export function TermForm({
       className="flex flex-none flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        void save();
+        save();
       }}
     >
       <div className={FLD}>
@@ -223,17 +120,12 @@ export function TermForm({
         </span>
       )}
       <p className="m-0 text-xs leading-4 text-[#52525b]">W Kalendarzu widać go na górze dnia. Nie zajmuje czasu w planie.</p>
-      {serverError && (
-        <p role="alert" className={FERR}>
-          {serverError}
-        </p>
-      )}
       {onCancel && (
         <div className="flex justify-end gap-2">
           <Button type="button" size="sm" variant="outline" className="border-black/10 bg-white px-3.5" onClick={onCancel}>
             Anuluj
           </Button>
-          <Button type="submit" size="sm" className="px-3.5" disabled={pending}>
+          <Button type="submit" size="sm" className="px-3.5">
             {value ? "Zapisz termin" : "Dodaj termin"}
           </Button>
         </div>
@@ -245,26 +137,23 @@ export function TermForm({
 export function TermDialog({
   data,
   courseId,
-  onSave,
   onClose,
 }: {
   data: LearnData;
   courseId?: string;
-  onSave: TermActions["save"];
   onClose: () => void;
 }) {
   const courses = data.courses.filter((c) => c.status !== "fin");
   const [selected, setSelected] = useState(courseId ?? courses[0]?.id);
-  const [pending, setPending] = useState(false);
   return (
     <SportDialog
       className="w-[min(500px,calc(100vw-32px))]"
       title="Dodaj termin"
       description="Test, egzamin albo oddanie projektu w kursie."
-      pending={pending}
+      pending={false}
       onClose={onClose}
       actions={
-        <Button type="submit" form={FORM_ID} className="px-4" disabled={pending}>
+        <Button type="submit" form={FORM_ID} className="px-4">
           Dodaj termin
         </Button>
       }
@@ -287,12 +176,9 @@ export function TermDialog({
       <TermForm
         value={null}
         data={data}
-        onSave={async (t) => {
-          setPending(true);
-          const result = await onSave(selected, null, t);
-          if (result.ok) onClose();
-          else setPending(false);
-          return result;
+        onSave={(t) => {
+          saveTermFields(data.clock, selected, null, t);
+          onClose();
         }}
       />
     </SportDialog>
