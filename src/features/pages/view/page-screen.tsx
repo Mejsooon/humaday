@@ -12,7 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { showLimit } from "@/features/plan/limits";
 import { cn } from "@/lib/utils";
-import { deletePage, restorePage } from "../actions";
+import { DeletePageDialog } from "../delete-page-dialog";
 import { duplicatePage } from "../doc-actions";
 import { isBlank } from "../doc-model";
 import type { EditorApi } from "../editor/doc-editor";
@@ -62,11 +62,13 @@ function PageContent({ data, open, fresh }: { data: LoadedPage; open: OpenRow[];
   useBlockAnchor(content);
   const [menu, setMenu] = useState(false);
   const [pickingIcon, setPickingIcon] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   // cacheComponents keeps a left screen in <Activity>, so popovers are closed on leaving
   useLayoutEffect(
     () => () => {
       setMenu(false);
       setPickingIcon(false);
+      setDeleting(false);
     },
     [],
   );
@@ -102,30 +104,6 @@ function PageContent({ data, open, fresh }: { data: LoadedPage; open: OpenRow[];
     if (result?.ok) router.push(`/strony/${result.id}`);
     else if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR, { id: "page-error" });
   }
-  async function remove() {
-    await ctx.saveAll();
-    const result = await deletePage(page.id).catch(() => null);
-    if (!result?.ok) {
-      toast.error(result?.message ?? SAVE_ERROR, { id: "page-error" });
-      return;
-    }
-    const { id } = page;
-    router.push(page.parent ? `/strony/${page.parent.id}` : "/dzis");
-    toast(`„${name}” jest w Koszu`, {
-      id: "strona",
-      action: {
-        label: "Cofnij",
-        onClick: () =>
-          void restorePage(id)
-            .catch(() => null)
-            .then((p) => {
-              if (p?.ok) router.push(`/strony/${id}`);
-              else if (!showLimit(p)) toast.error(p?.message ?? SAVE_ERROR, { id: "page-error" });
-            }),
-      },
-    });
-  }
-
   const icon = parseIcon(page.icon, page.color);
   const iconPopover = (button: ReactNode) => (
     <Popover open={pickingIcon} onOpenChange={setPickingIcon}>
@@ -187,7 +165,7 @@ function PageContent({ data, open, fresh }: { data: LoadedPage; open: OpenRow[];
                   </span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onSelect={() => void remove()}>
+                <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}>
                   <Trash2 aria-hidden="true" />
                   Przenieś do Kosza
                 </DropdownMenuItem>
@@ -195,6 +173,13 @@ function PageContent({ data, open, fresh }: { data: LoadedPage; open: OpenRow[];
             </DropdownMenu>
           </>
         }
+      />
+      <DeletePageDialog
+        page={{ id: page.id, title: page.title, rowCount: data.databases.reduce((n, db) => n + db.rows.length, 0) }}
+        open={deleting}
+        onOpenChange={setDeleting}
+        beforeDelete={ctx.saveAll}
+        onDeleted={() => router.push(page.parent ? `/strony/${page.parent.id}` : "/dzis")}
       />
 
       {page.cover !== null && (

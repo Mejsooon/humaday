@@ -253,8 +253,8 @@ describe("films", () => {
     const { fields: f, rows: r } = filmsDatabase();
     const renamed = f.map((x) => ({ ...x, name: `${x.name} 2`, config: { ...x.config, options: x.config.options?.map((o) => ({ ...o, label: `${o.label}…` })) } }));
     expect(r.filter((x) => watching(x, renamed)).map((x) => x.values.name)).toEqual(["The Last of Us", "Severance"]);
-    expect(nextEpisode(r[0], renamed)).toEqual({ values: { odc: 5 }, toast: "The Last of Us · sezon 2, odcinek 5" });
-    expect(endSeason(r[0], f)).toEqual({ values: { sez: 3, odc: 1 }, toast: "The Last of Us · koniec sezonu, teraz sezon 3, odcinek 1" });
+    expect(nextEpisode(r[0], renamed)).toEqual({ odc: 5 });
+    expect(endSeason(r[0], f)).toEqual({ sez: 3, odc: 1 });
     expect(nextEpisode(r[5], f)).toBeNull();
     expect(nextEpisode(r[0], f.filter((x) => x.id !== "odc"))).toBeNull();
   });

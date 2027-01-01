@@ -381,7 +381,7 @@ function Panel({
   const esc = useEffectEvent((e: KeyboardEvent) => {
     if (e.key !== "Escape" || e.defaultPrevented || !row || out) return;
     const target = e.target instanceof Element ? e.target : null;
-    if (!panel.current?.contains(target) && target?.closest("input, textarea, select, [role=dialog], [role=menu], [role=listbox]")) return;
+    if (!panel.current?.contains(target) && target?.closest("input, textarea, select, [role=dialog], [role=alertdialog], [role=menu], [role=listbox]")) return;
     e.preventDefault();
     close();
   });

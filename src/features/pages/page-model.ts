@@ -1129,22 +1129,20 @@ const hasRole = (row: PageRow, field: PageField | undefined, role: OptionRole) =
   !!field?.config.options?.some((o) => o.role === role && o.id === row.values[field.id]);
 export const watching = (row: PageRow, fields: PageField[]): boolean => hasRole(row, fieldWithRole(fields, "kind"), "series") && hasRole(row, fieldWithRole(fields, "status"), "watching");
 
-export type EpisodeChange = { values: Record<string, number>; toast: string };
 // null = no button
-export function nextEpisode(row: PageRow, fields: PageField[]): EpisodeChange | null {
+export function nextEpisode(row: PageRow, fields: PageField[]): Record<string, number> | null {
   const episode = fieldWithRole(fields, "episode");
   if (episode?.type !== "number" || !watching(row, fields)) return null;
   const n = (toNumber(row.values[episode.id]) ?? 0) + 1;
-  const season = fieldWithRole(fields, "season");
-  return { values: { [episode.id]: n }, toast: `${rowTitle(row, fields)} · sezon ${(season && toNumber(row.values[season.id])) || 1}, odcinek ${n}` };
+  return { [episode.id]: n };
 }
 // null = no button
-export function endSeason(row: PageRow, fields: PageField[]): EpisodeChange | null {
+export function endSeason(row: PageRow, fields: PageField[]): Record<string, number> | null {
   const episode = fieldWithRole(fields, "episode");
   const season = fieldWithRole(fields, "season");
   if (episode?.type !== "number" || season?.type !== "number" || !watching(row, fields)) return null;
   const s = (toNumber(row.values[season.id]) || 1) + 1;
-  return { values: { [season.id]: s, [episode.id]: 1 }, toast: `${rowTitle(row, fields)} · koniec sezonu, teraz sezon ${s}, odcinek 1` };
+  return { [season.id]: s, [episode.id]: 1 };
 }
 
 

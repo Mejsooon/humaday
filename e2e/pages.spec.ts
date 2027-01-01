@@ -37,7 +37,8 @@ async function useRowMenu(page: Page, name: string, item: string) {
 }
 const inSidebar = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Główna nawigacja", exact: true }).getByRole("link", { name, exact: true });
-const undo = (page: Page) => page.getByRole("button", { name: "Cofnij", exact: true });
+const confirm = (page: Page, question: string | RegExp, button: string) =>
+  page.getByRole("alertdialog", { name: question }).getByRole("button", { name: button, exact: true }).click();
 async function fillCell(page: Page, column: string, name: string, text: string) {
   await row(page, name).getByRole("button", { name: new RegExp(`^${column}, ${name}: `) }).click();
   const field = page.getByRole("textbox", { name: `${column}, ${name}`, exact: true });
@@ -75,7 +76,6 @@ test.describe("pages", () => {
     await start.getByRole("button", { name: "Filmy i seriale" }).click();
     await expect(start).toHaveCount(0);
     for (const column of ["Tytuł", "Status", "Odcinek"]) await expect(page.getByRole("button", { name: `Edytuj kolumnę: ${column}`, exact: true })).toBeVisible();
-    await expect(page.getByText("Dodano kolumny z szablonu „Filmy i seriale”")).toBeVisible();
     await pageContent(page).getByRole("checkbox").first().click();
     await expectSaved(page);
 
@@ -117,7 +117,8 @@ test.describe("pages", () => {
     const menu = page.getByRole("button", { name: "Menu strony", exact: true });
     await menu.click();
     await page.getByRole("menuitem", { name: "Przenieś do Kosza" }).click();
-    await expect(page.getByText("„Dom” jest w Koszu")).toBeVisible();
+    await confirm(page, "Usunąć stronę „Dom”?", "Usuń");
+    await expect(page).toHaveURL(/\/dzis$/);
     await expect(inSidebar(page, "Dom")).toHaveCount(0);
     await page.goto("/ustawienia/kosz");
     const entry = trashRow(page, "Dom");
@@ -145,7 +146,14 @@ test.describe("pages", () => {
     await page.getByRole("textbox", { name: "Nazwa bazy danych" }).hover();
     await page.getByRole("button", { name: "Menu bloku: Baza danych" }).click();
     await page.getByRole("menuitem", { name: "Usuń" }).click();
-    await expect(page.getByText("Usunięto bazę danych, jest w Koszu")).toBeVisible();
+    const question = page.getByRole("alertdialog", { name: /^Usunąć bazę/ });
+    await expect(question).toContainText("1 wiersz trafi do Kosza na 30 dni, razem z treścią i zdjęciami.");
+    await question.getByRole("button", { name: "Anuluj" }).click();
+    await expect(rowName(page, "Ala")).toBeVisible();
+    await page.getByRole("textbox", { name: "Nazwa bazy danych" }).hover();
+    await page.getByRole("button", { name: "Menu bloku: Baza danych" }).click();
+    await page.getByRole("menuitem", { name: "Usuń" }).click();
+    await confirm(page, /^Usunąć bazę/, "Usuń bazę");
     await expect(rowName(page, "Ala")).toHaveCount(0);
     await expectSaved(page);
 
@@ -201,7 +209,7 @@ test.describe("pages", () => {
     await expect(rowName(page, "Farba")).toBeVisible();
   });
 
-  test("cells: status, rating and date stay after a reload; a deleted row comes back after \"Cofnij\"", async ({ page }, info) => {
+  test("cells: status, rating and date stay after a reload; a row is deleted at once", async ({ page }, info) => {
     const userId = await createPagesAccount(page, info.project.name);
     await seedFromTemplate(page, userId, "plugins", "Pluginy", PLUGINS);
 
@@ -217,16 +225,13 @@ test.describe("pages", () => {
     await expect(row(page, "Context7")).toContainText("02.11.2026");
 
     await waitForPage(page, "Pluginy");
-    // Wait for the deletion, otherwise the next wait catches its response and the reload cuts off the undo
     await save(page, () => useRowMenu(page, "Context7", "Usuń"));
-    await expect(rowName(page, "Context7")).toHaveCount(0);
-    await save(page, () => undo(page).click());
-    await expect(page.getByRole("button", { name: "Status, Context7: Używam" })).toBeVisible();
     await page.reload();
-    await expect(rowName(page, "Context7")).toBeVisible();
+    await expect(rowName(page, "Superpowers")).toBeVisible();
+    await expect(rowName(page, "Context7")).toHaveCount(0);
   });
 
-  test("column: \"Tekst\" → \"Liczba\" says what will be lost, \"Cofnij\" gives the values back; the width stays", async ({ page }, info) => {
+  test("column: \"Tekst\" → \"Liczba\" says what will be lost; the width stays; deleting it asks", async ({ page }, info) => {
     const userId = await createPagesAccount(page, info.project.name);
     await seedFromTemplate(page, userId, "people", "Kontakty", [{ Osoba: "Ala", Firma: "5" }, { Osoba: "Ola", Firma: "Acme" }]);
 
@@ -239,11 +244,6 @@ test.describe("pages", () => {
     await expect(page.getByRole("button", { name: "Firma, Ala: 5. Edytuj" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Firma, Ola: —. Edytuj" })).toBeVisible();
 
-    await save(page, () => undo(page).click());
-    await page.reload();
-    await expect(page.getByRole("button", { name: "Firma, Ola: Acme. Edytuj" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Firma, Ala: 5. Edytuj" })).toBeVisible();
-
     const resizeHandle = page.getByRole("separator", { name: "Szerokość kolumny: Firma" });
     await waitForHydration(resizeHandle);
     const width = Number(await resizeHandle.getAttribute("aria-valuenow"));
@@ -251,6 +251,12 @@ test.describe("pages", () => {
     await save(page, () => resizeHandle.press("ArrowRight"));
     await page.reload();
     await expect(resizeHandle).toHaveAttribute("aria-valuenow", String(width + 16));
+
+    const column = page.getByRole("button", { name: "Edytuj kolumnę: Firma", exact: true });
+    await column.click();
+    await dialog.getByRole("button", { name: "Usuń kolumnę" }).click();
+    await save(page, () => confirm(page, "Usunąć kolumnę „Firma”?", "Usuń kolumnę"));
+    await expect(column).toHaveCount(0);
   });
 
   test("a view remembers its filter, and a new board is a second view of the same rows", async ({ page }, info) => {
@@ -419,7 +425,7 @@ test.describe("pages", () => {
     expect(rest[0]).toContain("Lampa");
   });
 
-  test("selection: three rows → \"Usuń\" → \"Cofnij\" restores all of them", async ({ page }, info) => {
+  test("selection: deleting three rows asks first", async ({ page }, info) => {
     const userId = await createPagesAccount(page, info.project.name);
     await seedFromTemplate(page, userId, "plugins", "Pluginy", PLUGINS);
 
@@ -429,17 +435,15 @@ test.describe("pages", () => {
     }
     const selectionBar = page.getByRole("toolbar", { name: "Zaznaczone wiersze" });
     await expect(selectionBar).toContainText("Zaznaczone: 3");
-    await save(page, () => selectionBar.getByRole("button", { name: "Usuń" }).click());
+    await selectionBar.getByRole("button", { name: "Usuń" }).click();
+    await save(page, () => confirm(page, "Usunąć 3 wiersze?", "Usuń wiersze"));
     await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveCount(1);
     await expect(selectionBar).toHaveCount(0);
-    await expect(page.getByText("Usunięto 3 wiersze, znajdziesz w Koszu")).toBeVisible();
-
-    await save(page, () => undo(page).click());
     await page.reload();
-    await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveCount(4);
+    await expect(page.getByRole("button", { name: /^Zmień nazwę: / })).toHaveText(["Task Master"]);
   });
 
-  test("moving rows: the handle, into another row and a rectangle selection; a move and \"Cofnij\" stay after a reload", async ({ page }, info) => {
+  test("moving rows: the handle, into another row and a rectangle selection; moves stay after a reload", async ({ page }, info) => {
     const userId = await createPagesAccount(page, info.project.name);
     await seedFromTemplate(page, userId, "plugins", "Pluginy", PLUGINS);
     const names = page.getByRole("button", { name: /^Zmień nazwę: / });
@@ -464,7 +468,7 @@ test.describe("pages", () => {
     // Into another row, then back
     await dragRow("Figma MCP", "Superpowers", 0.5);
     await expect(page.getByRole("button", { name: "Zwiń: Superpowers, 1 podwiersz" })).toBeVisible();
-    await save(page, () => undo(page).click());
+    await useRowMenu(page, "Figma MCP", "Zmień w zwykły wiersz");
     await order("Task Master", "Superpowers", "Context7", "Figma MCP");
     await page.reload();
     await waitForPage(page, "Pluginy");
@@ -481,13 +485,12 @@ test.describe("pages", () => {
     await expect(page.locator("[data-row] input")).toHaveCount(0);
     await dragRow("Context7", "Figma MCP", 0.9);
     await order("Task Master", "Figma MCP", "Superpowers", "Context7");
-    await expect(page.getByText("Przeniesiono 2 wiersze")).toBeVisible();
     await page.reload();
     await waitForPage(page, "Pluginy");
     await order("Task Master", "Figma MCP", "Superpowers", "Context7");
   });
 
-  test("several blocks: dragging from the text selects them, \"Delete\" takes a database to the trash and \"Cofnij\" gives it back", async ({ page }, info) => {
+  test("several blocks: dragging from the text selects them, \"Delete\" asks and takes a database to the trash, Ctrl+Z gives it back", async ({ page }, info) => {
     const userId = await createPagesAccount(page, info.project.name);
     const id = await seedPage(userId, null, "Notatki");
     await seedTables(userId, id, "plugins");
@@ -509,14 +512,14 @@ test.describe("pages", () => {
     await page.mouse.move(second.x + 60, second.y + 10, { steps: 10 });
     await page.mouse.up();
     await page.keyboard.press("Delete");
-    await expect(page.getByText("Usunięto 3 bloki, baza danych jest w Koszu")).toBeVisible();
+    await confirm(page, "Usunąć 3 bloki?", "Usuń bloki");
     await expect(database).toHaveCount(0);
     await expect(content.getByText("Trzeci akapit")).toBeVisible();
     await expectSaved(page);
     const trashed = async () => (await adminClient().from("page_blocks").select("deleted_at").eq("id", table!.id).single()).data!.deleted_at !== null;
     await expect.poll(trashed).toBe(true);
 
-    await undo(page).click();
+    await page.keyboard.press("ControlOrMeta+z");
     await expect(rowName(page, "Context7")).toBeVisible();
     await expectSaved(page);
     await expect.poll(trashed).toBe(false);
@@ -538,7 +541,6 @@ test.describe("pages", () => {
     await page.getByRole("button", { name: "Rozwiń: Remont, 3 podwiersze" }).click();
     await save(page, () => useRowMenu(page, "Farba", "Usuń"));
     await save(page, () => useRowMenu(page, "Remont", "Usuń"));
-    await expect(page.getByText("Usunięto „Remont” i 2 podwiersze, jest w Koszu")).toBeVisible();
 
     await page.goto("/ustawienia/kosz");
     const entry = (name: string) => trashRow(page, name);

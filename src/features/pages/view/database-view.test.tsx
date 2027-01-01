@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const { actions, toast } = vi.hoisted(() => ({
   actions: Object.fromEntries(
     [
-      "addColumn", "addOption", "copyRows", "deleteColumn", "deletePageRows", "importRows", "insertRow", "movePageRows", "purgePageRows", "reorderFields", "restoreColumn", "restorePageRows", "saveColumn", "saveRowBody",
+      "addColumn", "addOption", "copyRows", "deleteColumn", "deletePageRows", "importRows", "insertRow", "movePageRows", "reorderFields", "saveColumn", "saveRowBody",
       "saveTableSettings", "setRowValues", "fillDatabase", "setDatabase", "setRowIcon", "cloneDatabase", "createDatabase", "createSubpage", "openRowContent", "savePageBody", "updatePage", "setFavorite",
     ].map((n) => [n, vi.fn()]),
   ) as Record<string, ReturnType<typeof vi.fn>>,
@@ -54,7 +54,6 @@ function show(...databases: LoadedDatabase[]) {
 }
 const panel = () => JSON.parse(screen.getByLabelText("Panel").textContent!) as { databaseId: string; rowId: string; focusName?: boolean }[];
 const views = () => within(screen.getByRole("group", { name: "Widoki" })).getAllByRole("button").slice(0, -1).map((b) => b.textContent);
-const undo = () => toast.mock.calls.at(-1)![1].action.onClick();
 
 it("a new row gets values from the view filter and opens at once with focus in the name", async () => {
   const u = show(shoppingDatabase());
@@ -87,17 +86,44 @@ it("a row name can be cleared, and Esc keeps the previous one", async () => {
   await waitFor(() => expect(actions.setRowValues.mock.calls).toEqual([["zakupy", { c: { name: null } }]]));
 });
 
-it("a deleted view returns after undo, and the last one cannot be deleted", async () => {
+it("deleting a view asks first, and the last one cannot be deleted", async () => {
   const u = show(pluginsDatabase());
   await u.click(screen.getByRole("button", { name: "Tabela" }));
   await u.click(await screen.findByRole("menuitem", { name: "Usuń widok" }));
+  const dialog = await screen.findByRole("alertdialog", { name: "Usunąć widok „Tabela”?" });
+  await u.click(within(dialog).getByRole("button", { name: "Anuluj" }));
+  expect(views()).toEqual(["Tabela", "Tablica"]);
+  await u.click(screen.getByRole("button", { name: "Tabela" }));
+  await u.click(await screen.findByRole("menuitem", { name: "Usuń widok" }));
+  await u.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Usuń widok" }));
   expect(views()).toEqual(["Tablica"]);
   await u.click(screen.getByRole("button", { name: "Tablica" }));
   expect(screen.queryByRole("menuitem", { name: "Usuń widok" })).toBeNull();
-  await u.keyboard("{Escape}");
-  await waitFor(() => expect(toast.mock.calls.at(-1)![0]).toBe("Usunięto widok „Tabela”, wiersze zostają"));
-  undo();
-  await waitFor(() => expect(views()).toEqual(["Tabela", "Tablica"]));
+  expect(toast).not.toHaveBeenCalled();
+});
+
+it("deleting a column and several rows asks, one row goes at once", async () => {
+  const u = show(shoppingDatabase());
+  await u.click(screen.getByRole("button", { name: "Edytuj kolumnę: Cena" }));
+  await u.click(screen.getByRole("button", { name: "Usuń kolumnę" }));
+  const column = await screen.findByRole("alertdialog", { name: "Usunąć kolumnę „Cena”?" });
+  expect(actions.deleteColumn).not.toHaveBeenCalled();
+  await u.click(within(column).getByRole("button", { name: "Usuń kolumnę" }));
+  await waitFor(() => expect(actions.deleteColumn).toHaveBeenCalledWith("zakupy", "price"));
+
+  await u.click(screen.getByRole("checkbox", { name: "Zaznacz: Aparat" }));
+  await u.click(screen.getByRole("button", { name: "Usuń" }));
+  await waitFor(() => expect(actions.deletePageRows).toHaveBeenCalledWith(["c"]));
+  await u.click(screen.getByRole("checkbox", { name: "Zaznacz: Rower gravel" }));
+  await u.click(screen.getByRole("checkbox", { name: "Zaznacz: Zegarek do biegania" }));
+  await u.click(screen.getByRole("button", { name: "Usuń" }));
+  const rows = await screen.findByRole("alertdialog", { name: "Usunąć 2 wiersze?" });
+  await u.click(within(rows).getByRole("button", { name: "Anuluj" }));
+  expect(actions.deletePageRows).toHaveBeenCalledTimes(1);
+  await u.click(screen.getByRole("button", { name: "Usuń" }));
+  await u.click(await screen.findByRole("button", { name: "Usuń wiersze" }));
+  await waitFor(() => expect(actions.deletePageRows).toHaveBeenLastCalledWith(["d", "e"]));
+  expect(screen.queryByRole("toolbar")).toBeNull();
 });
 
 it("a board in a database without Status adds it on its own", async () => {
@@ -335,9 +361,6 @@ it("grouping by Status: a row added in a group has its status, every group has a
   await u.click(screen.getByRole("button", { name: /^Grupowanie/ }));
   await u.click(screen.getByRole("button", { name: "Usuń grupowanie" }));
   expect(groups()).toEqual([]);
-  await waitFor(() => expect(toast.mock.calls.at(-1)![0]).toBe("Usunięto grupowanie"));
-  undo();
-  await waitFor(() => expect(groups()).toHaveLength(3));
 });
 
 it("selecting in a group takes only its rows and leaves others selected", async () => {
@@ -397,9 +420,8 @@ it("a row dragged by the handle lands in the new place without opening the menu,
   fireEvent.click(handle("Zegarek do biegania"));
   expect(names()[0]).toBe("Zegarek do biegania");
   expect(screen.queryByRole("menu")).toBeNull();
-  await waitFor(() => expect(toast.mock.calls.at(-1)![0]).toBe("„Zegarek do biegania” przeniesione"));
-  undo();
-  await waitFor(() => expect(names()[0]).toBe("Remont mieszkania"));
+  await waitFor(() => expect(actions.movePageRows).toHaveBeenCalledTimes(1));
+  expect(toast).not.toHaveBeenCalled();
 
   await new Promise((ok) => setTimeout(ok, 300));
   await u.click(handle("Aparat"));

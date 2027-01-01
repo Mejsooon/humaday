@@ -19,8 +19,7 @@ async function whenOnline() {
 }
 
 const notices: DatabaseHost["notices"] = {
-  show: (id, message, onUndo) => void toast(message, { id, ...(onUndo && { action: { label: "Cofnij", onClick: onUndo } }) }),
-  dismiss: (id) => void toast.dismiss(id),
+  show: (message) => void toast(message),
   error: (message) => void toast.error(message, { id: "pages-error" }),
   limit: showLimit,
 };

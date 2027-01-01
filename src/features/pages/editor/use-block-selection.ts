@@ -22,7 +22,6 @@ export function useBlockSelection(container: RefObject<HTMLDivElement | null>, l
   const [selected, setSelected] = useState(NONE);
   // The selection from before the drag: Shift adds to it and Esc restores it
   const previous = useRef(NONE);
-  const cutToast = useRef<string | number | undefined>(undefined);
   const { start, justDropped } = useDrag();
   useLayoutEffect(() => () => setSelected(NONE), []);
 
@@ -76,7 +75,7 @@ export function useBlockSelection(container: RefObject<HTMLDivElement | null>, l
   const cancelFromText = useEffectEvent(restore);
   const press = useEffectEvent((e: PointerEvent) => {
     const target = e.target;
-    if (!(target instanceof Element) || e.button !== 0 || target.closest(".dx-p")) return;
+    if (!(target instanceof Element) || e.button !== 0 || target.closest(".dx-p, [role=alertdialog]")) return;
     previous.current = selected;
     const handle = target.closest<HTMLElement>(".dx-g");
     if (handle && container.current?.contains(handle) && includes(handle.dataset.block!)) return;
@@ -135,11 +134,11 @@ export function useBlockSelection(container: RefObject<HTMLDivElement | null>, l
     e.clipboardData.setData("text/plain", editor.blocksToMarkdownLossy(roots));
     return true;
   }
+  // The selection stays when the deletion waits for an answer
   const removeSelected = () => {
-    const toastId = remove(editor, selected);
-    setSelected(NONE);
+    remove(editor, selected);
+    if (!rootBlocks(editor, selected).length) setSelected(NONE);
     container.current?.focus({ preventScroll: true });
-    return toastId;
   };
   const duplicateSelected = () => setSelected(duplicate(editor, host, selected));
 
@@ -232,14 +231,7 @@ export function useBlockSelection(container: RefObject<HTMLDivElement | null>, l
       tabIndex: -1,
       onKeyDown: keys,
       onCopyCapture: (e: ClipboardEvent) => void (write(e) && toast(`Skopiowano ${blocksLabel(all.length)}`)),
-      onCutCapture: (e: ClipboardEvent) => {
-        if (write(e)) cutToast.current = removeSelected();
-      },
-      // Undoing a cut after the paste would insert everything a second time
-      onPaste: () => {
-        if (cutToast.current !== undefined) toast.dismiss(cutToast.current);
-        cutToast.current = undefined;
-      },
+      onCutCapture: (e: ClipboardEvent) => void (write(e) && removeSelected()),
       onFocus: (e: { target: EventTarget }) => void focusText(e.target),
     },
   };

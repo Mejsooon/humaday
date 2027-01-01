@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { ChevronDown, Copy, Download, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/controls";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { DatabaseStore } from "../database-store";
@@ -24,6 +25,7 @@ let clearPrevious: (() => void) | null = null;
 export function BulkBar({ store, ids, tree, base, panel, onClear }: { store: DatabaseStore; ids: ReadonlySet<string>; tree: PageTree; base: React.RefObject<HTMLElement | null>; panel: boolean; onClear: () => void }) {
   const { fields, rows, settings } = store;
   const [menu, setMenu] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
   const covered = new Set(
     tree.nodes.flatMap(({ row, children, open }) => {
       if (!ids.has(row.id)) return open ? children.filter((child) => ids.has(child.id)) : [];
@@ -54,6 +56,7 @@ export function BulkBar({ store, ids, tree, base, panel, onClear }: { store: Dat
       window.removeEventListener("keydown", onKeyDown);
       document.documentElement.style.removeProperty("--toast-bottom");
       setMenu(false);
+      setDeleting(false);
     };
   }, [hasSelection]);
 
@@ -87,9 +90,14 @@ export function BulkBar({ store, ids, tree, base, panel, onClear }: { store: Dat
   };
   const field = boardField(fields, settings);
   const options = field?.config.options ?? [];
+  const remove = () => {
+    void store.deleteRows(selectedIds);
+    onClear();
+  };
   const labelClass = placement.narrow ? "sr-only" : undefined;
 
   return createPortal(
+    <>
     <div
       role="toolbar"
       aria-label="Zaznaczone wiersze"
@@ -117,7 +125,7 @@ export function BulkBar({ store, ids, tree, base, panel, onClear }: { store: Dat
               <DropdownMenuItem
                 key={o.id}
                 className="min-h-9 cursor-pointer rounded-[6px] px-2 focus:bg-black/[.04]"
-                onSelect={withinLimit(() => void store.setCells(selectedIds, field.id, o.id, `${field.name} „${o.label}” · ${rowsLabel(selectedIds.length)}`))}
+                onSelect={withinLimit(() => void store.setCells(selectedIds, field.id, o.id))}
               >
                 <OptionPill option={o} />
               </DropdownMenuItem>
@@ -145,10 +153,7 @@ export function BulkBar({ store, ids, tree, base, panel, onClear }: { store: Dat
         type="button"
         title="Usuń"
         className={BUTTON}
-        onClick={withinLimit(() => {
-          void store.deleteRows(selectedIds);
-          onClear();
-        })}
+        onClick={withinLimit(() => (selectedIds.length > 1 ? setDeleting(true) : remove()))}
       >
         <Trash2 aria-hidden="true" className="size-3.5" />
         <span className={labelClass}>Usuń</span>
@@ -157,7 +162,16 @@ export function BulkBar({ store, ids, tree, base, panel, onClear }: { store: Dat
       <button type="button" aria-label="Odznacz wszystkie" title="Odznacz (Esc)" className={BUTTON} onClick={onClear}>
         <X aria-hidden="true" className="size-[13px]" />
       </button>
-    </div>,
+    </div>
+    <ConfirmDialog
+      open={deleting}
+      onOpenChange={setDeleting}
+      title={`Usunąć ${rowsLabel(selectedIds.length)}?`}
+      description="Trafią do Kosza na 30 dni, razem z podwierszami."
+      confirmLabel="Usuń wiersze"
+      onConfirm={remove}
+    />
+    </>,
     document.body,
   );
 }

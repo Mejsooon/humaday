@@ -13,7 +13,7 @@ vi.mock("@/features/money/renewals-sync", () => ({ syncRenewals: vi.fn() }));
 vi.mock("./link-titles", () => ({ linkTitles }));
 
 import {
-  addColumn, addOption, copyRows, deleteColumn, fetchLinkTitles, importRows, insertRow, loadTrash, movePageRows, purgePageRows, restoreColumn, restorePageRows, saveColumn, saveRowBody, setRowValues,
+  addColumn, addOption, copyRows, deleteColumn, fetchLinkTitles, importRows, insertRow, loadTrash, movePageRows, saveColumn, saveRowBody, setRowValues,
 } from "./actions";
 import { draftOf, emptyDraft } from "./page-model";
 
@@ -109,10 +109,6 @@ describe("rows", () => {
     expect(await copyRows(BLOCK, copies)).toMatchObject({ ok: false, limit: "pages" });
     expect(rpc).toHaveBeenLastCalledWith("purge_page_rows", { p_block_id: BLOCK, p_ids: [id(11)], p_field_ids: [] });
   });
-  it("a child whose parent is in the trash says what to restore first", async () => {
-    rpc.mockResolvedValue({ data: null, error: { message: "parent_in_trash", details: "Remont" } });
-    expect(await restorePageRows([ROW])).toEqual({ ok: false, message: "Najpierw przywróć wiersz „Remont”." });
-  });
   it("trash: entries and the number of children come from the database", async () => {
     rpc.mockResolvedValue({ data: [{ id: id(20), title: "Remont", page_title: "S", deleted_at: "t2", children: 1200 }, { id: id(22), title: " ", page_title: "S", deleted_at: "t1", children: 0 }], error: null });
     const trash = await loadTrash();
@@ -159,7 +155,7 @@ describe("body and images", () => {
 });
 
 describe("columns", () => {
-  it("a type change is one command, and undo holds the values, trashed rows included, and the settings from before", async () => {
+  it("a type change is one command, trashed rows included", async () => {
     const draft = { ...draftOf({ ...price, isTitle: false }), name: "Kiedy", type: "date" as const };
     const result = await saveColumn(BLOCK, PRICE, draft);
     expect(tables.page_rows.is).not.toHaveBeenCalled();
@@ -169,10 +165,7 @@ describe("columns", () => {
       p_values: { [ROW]: null, [TRASHED]: null },
       p_settings: expect.objectContaining({ version: 2, views: [expect.objectContaining({ sort: [] })] }),
     });
-    expect(result).toEqual({ ok: true, undo: { field: price, values: { [ROW]: 5, [TRASHED]: 7 }, settings } });
-    if (!result.ok) return;
-    await restoreColumn(BLOCK, result.undo);
-    expect(rpc).toHaveBeenLastCalledWith("restore_field", { p_block_id: BLOCK, p_field: price, p_values: { [ROW]: 5, [TRASHED]: 7 }, p_settings: settings });
+    expect(result).toEqual({ ok: true });
   });
   it("an option added in another tab after the popover opened: the save is rejected; a deliberate removal passes", async () => {
     const status = { id: STATUS, name: "Status", type: "status" as const, config: { options: OPTIONS }, position: 2, isTitle: false };
@@ -184,25 +177,19 @@ describe("columns", () => {
     expect((await saveColumn(BLOCK, STATUS, draft)).ok).toBe(true);
     expect(rpc.mock.calls[0][1].p_field.config).toEqual({ options: draft.options });
   });
-  it("undoing the deletion of a recurring amount or renewal date from an old page works, of a secret does not", async () => {
-    for (const [type, v, ok] of [["recurring", { amount: 43, cycle: "month" }, true], ["renewal", "2026-12-20", true], ["secret", "jawne", false]] as const) {
+  it("an old recurring amount or renewal date can be deleted, a secret cannot", async () => {
+    for (const [type, ok] of [["recurring", true], ["renewal", true], ["secret", false]] as const) {
       tables.page_fields = fakeTable({ data: [...fields, { id: id(40), name: "Stara", type, config: {}, position: 5, is_title: false }] });
-      tables.page_rows = fakeTable({ data: [{ id: ROW, values: { [id(40)]: v } }] });
-      const result = await deleteColumn(BLOCK, id(40));
-      expect(result.ok).toBe(ok);
-      const undo = result.ok ? result.undo : { field: { id: id(40), name: "Stara", type, config: {}, position: 5 }, values: { [ROW]: v }, settings: null };
-      rpc.mockClear();
-      expect((await restoreColumn(BLOCK, undo)).ok).toBe(ok);
-      if (ok) expect(rpc).toHaveBeenCalledWith("restore_field", expect.objectContaining({ p_values: { [ROW]: v } }));
-      else expect(rpc).not.toHaveBeenCalled();
+      expect((await deleteColumn(BLOCK, id(40))).ok).toBe(ok);
     }
   });
   it("reads values in pages of 1000", async () => {
     const rows = Array.from({ length: 1001 }, (_, i) => ({ id: id(i + 100), values: { [PRICE]: i } }));
     tables.page_rows = fakeTable({ pages: [rows.slice(0, 1000), rows.slice(1000)] });
-    const result = await deleteColumn(BLOCK, PRICE);
-    expect(result.ok && Object.keys(result.undo.values)).toHaveLength(1001);
-    expect(rpc).toHaveBeenCalledWith("delete_field", { p_field_id: PRICE });
+    await saveColumn(BLOCK, PRICE, { ...draftOf({ ...price, isTitle: false }), type: "date" });
+    expect(Object.keys(rpc.mock.calls[0][1].p_values)).toHaveLength(1001);
+    await deleteColumn(BLOCK, PRICE);
+    expect(rpc).toHaveBeenLastCalledWith("delete_field", { p_field_id: PRICE });
   });
   it("the name column cannot be deleted, and a new Status reaches every row", async () => {
     expect(await deleteColumn(BLOCK, NAME)).toEqual({ ok: false, message: "Kolumny z nazwą wiersza nie da się usunąć." });
@@ -238,10 +225,4 @@ describe("import", () => {
     expect(tables.page_fields.update).toHaveBeenCalledWith({ config: { options: withOption } });
     expect(rpc).toHaveBeenCalledWith("insert_page_rows", expect.anything());
   });
-  it("undo removes the options added by the import", async () => {
-    await purgePageRows(BLOCK, [id(32)], [id(31)], { [STATUS]: ["o1"] });
-    expect(rpc).toHaveBeenCalledWith("purge_page_rows", { p_block_id: BLOCK, p_ids: [id(32)], p_field_ids: [id(31)] });
-    expect(tables.page_fields.update).toHaveBeenCalledWith({ config: { options: [] } });
-  });
 });
-

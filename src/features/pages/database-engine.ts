@@ -1,5 +1,4 @@
-// State of one database, for the web and the phone app. Every change shows at once, saves run in order, and one toast at
-// a time offers undo. The screen shows what the database confirmed (`base`) with the queued changes (`changes`) on top:
+// State of one database, for the web and the phone app. Every change shows at once and saves run in order. The screen shows what the database confirmed (`base`) with the queued changes (`changes`) on top:
 // a failed save removes only its own change, and new server data does not lose unsaved ones.
 import type * as pageActions from "./actions";
 import type * as docActions from "./doc-actions";
@@ -10,7 +9,6 @@ import { SAVE_ERROR, TOO_MANY_OPTIONS, TOO_MANY_ROWS } from "./messages";
 import {
   applySettings,
   byPosition,
-  childrenLabel,
   childrenOf,
   endSeason,
   fieldFromDraft,
@@ -30,7 +28,6 @@ import {
   storedSettings,
   titleField,
   topRows,
-  typeLabel,
   type CellValue,
   type ColumnDraft,
   type FieldOption,
@@ -51,10 +48,7 @@ export type DatabaseServer = Pick<
   | "importRows"
   | "insertRow"
   | "movePageRows"
-  | "purgePageRows"
   | "reorderFields"
-  | "restoreColumn"
-  | "restorePageRows"
   | "saveColumn"
   | "saveRowBody"
   | "saveTableSettings"
@@ -65,7 +59,7 @@ export type DatabaseHost = {
   // A call without an answer from the server has to throw
   server: DatabaseServer;
   // limit: opens the plan limit dialog, false when the failure was not about a limit
-  notices: { show(id: string, message: string, onUndo?: () => void): void; dismiss(id: string): void; error(message: string): void; limit?(result: { ok: boolean } | null): boolean };
+  notices: { show(message: string): void; error(message: string): void; limit?(result: { ok: boolean } | null): boolean };
   // Fetches data from the server
   refresh(): void;
   whenOnline(): Promise<unknown>;
@@ -75,7 +69,7 @@ export type DatabaseHost = {
 
 type State = Pick<LoadedDatabase, "title" | "fresh"> & { fields: PageField[]; rows: PageRow[]; settings: TableSettings };
 
-export type DatabaseStart = { title: string; settings: StoredSettings; fields: PageField[]; rows: { id: string; parentId: string | null; position: number; values: Record<string, CellValue> }[]; toast: string };
+export type DatabaseStart = { title: string; settings: StoredSettings; fields: PageField[]; rows: { id: string; parentId: string | null; position: number; values: Record<string, CellValue> }[]; toast?: string };
 
 // What the server takes: the values of a row in the order of the columns
 export function fillInput({ title, settings, fields, rows }: Omit<DatabaseStart, "toast">) {
@@ -93,9 +87,9 @@ export type DatabaseStore = State & {
   setDatabase(patch: Partial<Pick<State, "title" | "fresh">>): Promise<boolean>;
   // Only for a database without rows
   start(input: DatabaseStart): Promise<boolean>;
-  // One cell, no toast; null clears it. Pass text from a field through parseCell first.
+  // One cell; null clears it. Pass text from a field through parseCell first.
   setCell(rowId: string, fieldId: string, value: CellValue): Promise<boolean>;
-  setCells(ids: string[], fieldId: string, value: CellValue, toast: string): Promise<boolean>;
+  setCells(ids: string[], fieldId: string, value: CellValue): Promise<boolean>;
   createOption(fieldId: string, label: string, rowIds: string[]): Promise<boolean>;
   setIcon(rowId: string, icon: string): Promise<boolean>;
   // A new row or child at the end. The name may be empty; `values` win over the defaults. The id works at once. saved =
@@ -105,7 +99,7 @@ export type DatabaseStore = State & {
   duplicate(ids: string[]): Promise<boolean>;
   // Takes a ready plan (planMove)
   moveRows(move: RowMove): Promise<boolean>;
-  // Check draftErrors first. `message`: another notice, then without undo.
+  // Check draftErrors first. `message`: why a column the person did not ask for was added
   addField(draft: ColumnDraft, message?: string): Promise<boolean>;
   // Saves the column popover together with a change of type and values; check draftErrors first
   saveField(id: string, draft: ColumnDraft): Promise<boolean>;
@@ -115,10 +109,9 @@ export type DatabaseStore = State & {
   moveField(id: string, to: number): Promise<boolean>;
   // Width in px (72–640); null = default
   setWidth(id: string, px: number | null): void;
-  // Filters, sorting, hidden columns, layout and views (see applySettings, addView… in page-model). With `undoToast` it
-  // shows a toast with undo. Without it the save comes a moment after the last change, so it can be called on every
-  // character.
-  setSettings(patch: Partial<TableSettings>, undoToast?: string): void;
+  // Filters, sorting, hidden columns, layout and views (see applySettings, addView… in page-model). The save
+  // comes a moment after the last change, so it can be called on every character.
+  setSettings(patch: Partial<TableSettings>): void;
   // The whole body of a row; saved 600 ms after the last change
   setBody(rowId: string, doc: DocBlock[]): void;
   // Saves the body now: when the panel closes or the row changes. Hiding the tab and leaving the page call it on their
@@ -132,26 +125,11 @@ type Actions = Omit<DatabaseStore, keyof State | "today" | "id">;
 
 type Result = { ok: true } | { ok: false; message: string; code?: string };
 type Change = (s: State) => State;
-// What a save changes: undo disappears once a later change touches the same thing
-type Kind = "title" | "cells" | "rows" | "fields" | "settings" | "body";
-
 const BODY_DELAY = 600;
 const SETTINGS_DELAY = 400;
 // Server data may have left the database just before our save and arrived after it, so changes confirmed a moment ago
 // are applied once more
 const FRESH_MS = 5000;
-
-// One notice at a time. The id is different every time, because sonner loses a notice shown under one that is just
-// closing.
-let toastNumber = 0;
-let activeToast: { id: string; conflicts: Kind[]; ids?: string[]; dismiss: () => void } | null = null;
-// A later change touched what undo would revert. Without row ids on either side the kind alone decides.
-function expireUndo(kind: Kind, ids?: string[]) {
-  if (!activeToast?.conflicts.includes(kind)) return;
-  if (activeToast.ids && ids && !ids.some((id) => activeToast!.ids!.includes(id))) return;
-  activeToast.dismiss();
-  activeToast = null;
-}
 
 const inOrder = (fields: PageField[]) => [...fields].sort((a, b) => a.position - b.position);
 const withValues = (r: PageRow, values: Record<string, CellValue | undefined>): PageRow => {
@@ -209,18 +187,6 @@ const withoutColumn =
       grouping: v.grouping?.field_id === id ? null : v.grouping,
     })),
   });
-const withColumn =
-  (id: string, before: State): Change =>
-  (s) => {
-    const previous = new Map(before.rows.map((r) => [r.id, r.values[id] as CellValue | undefined]));
-    return {
-      ...s,
-      fields: inOrder([...s.fields.filter((f) => f.id !== id), ...before.fields.filter((f) => f.id === id)]),
-      rows: s.rows.map((r) => (previous.has(r.id) ? withValues(r, { [id]: previous.get(r.id) }) : r)),
-      settings: before.settings,
-    };
-  };
-
 function fromData(data: LoadedDatabase): State {
   const fields = inOrder(data.fields);
   return { title: data.title, fresh: data.fresh, fields, rows: [...data.rows].sort(byPosition), settings: readSettings(data.settings, fields) };
@@ -296,28 +262,18 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
   }
 
   function run<W extends Result>(o: {
-    kind: Kind;
-    // Rows affected by the change and its undo; missing = all
-    ids?: string[];
+    // A row body: its plan limit dialog opens once
+    body?: boolean;
     change: Change;
     action: () => Promise<W>;
+    // Only about what the screen does not show
     message?: string;
-    // Undo gets the save result and the state just before it. Conflicts: later changes that make undo disappear.
-    undo?: (result: W & { ok: true }, before: State) => void;
-    conflicts?: Kind[];
     // Replaces `change` after a successful save
     onSaved?: (result: W & { ok: true }) => Change;
     onFailed?: (result: { message: string; code?: string }, uncertain: boolean) => void;
     urgent?: boolean;
   }): Promise<boolean> {
     if (settingsDraft) saveSettings();
-    const id = `database-${++toastNumber}`;
-    const notice = o.message === undefined ? null : { id, conflicts: o.conflicts ?? [], ids: o.ids, dismiss: () => notices.dismiss(id) };
-    if (notice) {
-      activeToast?.dismiss();
-      activeToast = notice;
-    } else expireUndo(o.kind, o.ids);
-
     changes = [...changes, o.change];
     recompute();
     queuedCount += 1;
@@ -325,34 +281,23 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       const result = await o.action().catch(() => null);
       queuedCount -= 1;
       offline = result === null;
-      const before = base;
       changes = changes.filter((change) => change !== o.change);
       if (result?.ok) {
         const succeeded = result as W & { ok: true };
         confirm(o.onSaved?.(succeeded) ?? o.change);
-        if (o.kind === "body") bodyLimitShown = false;
+        if (o.body) bodyLimitShown = false;
         urgent ||= o.urgent === true;
-        // When the next action has already started, it shows its own notice
-        if (notice && activeToast === notice) {
-          const { undo } = o;
-          const onClick = () => {
-            if (activeToast !== notice) return;
-            activeToast = null;
-            undo?.(succeeded, before);
-          };
-          notices.show(id, o.message!, undo && onClick);
-        }
+        if (o.message) notices.show(o.message);
       } else {
         const error = (result ?? { message: SAVE_ERROR }) as { message: string; code?: string };
-        if (activeToast === notice) activeToast = null;
         // Without a server response, or with the general error (the server may not have got the database response), it
         // is unknown whether this was saved
         const uncertain = error.message === SAVE_ERROR;
         urgent ||= uncertain || error.code === "stale";
         o.onFailed?.(error, uncertain);
         // A row body retries on every edit, so its dialog opens once and must not interrupt typing again
-        if ((o.kind === "body" && bodyLimitShown) || !notices.limit?.(result)) notices.error(error.message);
-        else if (o.kind === "body") bodyLimitShown = true;
+        if ((o.body && bodyLimitShown) || !notices.limit?.(result)) notices.error(error.message);
+        else if (o.body) bodyLimitShown = true;
       }
       recompute();
       if (queuedCount === 0 && urgent) refreshData();
@@ -366,32 +311,13 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
     clearTimeout(settingsTimer);
     const draft = settingsDraft;
     settingsDraft = null;
-    if (draft) void run({ kind: "settings", change: applyStored(draft), action: () => server.saveTableSettings(blockId, draft) });
+    if (draft) void run({ change: applyStored(draft), action: () => server.saveTableSettings(blockId, draft) });
   }
   function applyStored({ views, active_view_id, column_widths }: StoredSettings): Change {
     return (s) => ({ ...s, settings: applySettings(s.settings, { views, active_view_id, column_widths }) });
   }
 
-  // Undo reverts only the cells nobody has changed since
-  function writeCells(values: Record<string, Record<string, CellValue>>, message?: string): Promise<boolean> {
-    return run({
-      kind: "cells",
-      ids: Object.keys(values),
-      change: setValues(values),
-      action: () => server.setRowValues(blockId, values),
-      message,
-      conflicts: ["fields"],
-      undo: (_, before) => {
-        const previous: Record<string, Record<string, CellValue>> = {};
-        for (const r of before.rows) {
-          const now = state.rows.find((x) => x.id === r.id);
-          const changed = Object.entries(values[r.id] ?? {}).filter(([f, v]) => now && (now.values[f] ?? null) === v);
-          if (changed.length) previous[r.id] = Object.fromEntries(changed.map(([f]) => [f, (r.values[f] ?? null) as CellValue]));
-        }
-        if (Object.keys(previous).length) void writeCells(previous);
-      },
-    });
-  }
+  const writeCells = (values: Record<string, Record<string, CellValue>>) => run({ change: setValues(values), action: () => server.setRowValues(blockId, values) });
 
   function flushBody() {
     clearTimeout(bodyTimer);
@@ -406,8 +332,7 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       const { removed, restored } = trackers.get(id)!(blocks);
       const savedBody = (body: DocBlock[], bodyVersion: number) => withBody({ body, bodyVersion }, (r) => r.bodyVersion <= bodyVersion);
       void run({
-        kind: "body",
-        ids: [id],
+        body: true,
         change: withBody({ body: blocks }, () => true),
         action: async () => {
           const uncertain = uncertainBodies.get(id);
@@ -447,11 +372,10 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
   }
 
   const actions: Actions = {
-    setDatabase: (patch) => run({ kind: "title", change: (s) => ({ ...s, ...patch }), action: () => server.setDatabase(blockId, patch) }),
+    setDatabase: (patch) => run({ change: (s) => ({ ...s, ...patch }), action: () => server.setDatabase(blockId, patch) }),
     start({ title, settings, fields, rows, toast: message }) {
       const newRows = rows.map((r): PageRow => ({ ...r, deletedAt: null, body: [], bodyVersion: 0, icon: "" }));
       return run({
-        kind: "fields",
         change: () => ({ title, fresh: false, fields: inOrder(fields), rows: [...newRows].sort(byPosition), settings: readSettings(settings, fields) }),
         action: () => server.fillDatabase(blockId, fillInput({ title, settings, fields, rows })),
         message,
@@ -463,9 +387,9 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       if (!r || (r.values[fieldId] ?? null) === value) return Promise.resolve(true);
       return writeCells({ [rowId]: { [fieldId]: value } });
     },
-    setCells(ids, fieldId, value, message) {
+    setCells(ids, fieldId, value) {
       if (ids.length > 500) return tooMany();
-      return ids.length ? writeCells(Object.fromEntries(ids.map((id) => [id, { [fieldId]: value }])), message) : Promise.resolve(true);
+      return ids.length ? writeCells(Object.fromEntries(ids.map((id) => [id, { [fieldId]: value }]))) : Promise.resolve(true);
     },
     createOption(fieldId, label, rowIds) {
       const field = state.fields.find((f) => f.id === fieldId);
@@ -484,29 +408,18 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
           fields: s.fields.map((f) => (f.id === fieldId && !f.config.options?.some((o) => o.id === option.id) ? { ...f, config: { ...f.config, options: [...(f.config.options ?? []), option] } } : f)),
         });
       return run({
-        kind: "fields",
         change: withOption(added),
         action: () => server.addOption(fieldId, added, rowIds),
         // An option with this name may already exist from another tab: the rows then have that one
         onSaved: (result) => withOption(result.option),
-        message: `Dodano ${isStatus ? "status" : "opcję"} „${trimmed}” do kolumny „${field.name}”`,
       });
     },
 
     setIcon(rowId, icon) {
       const before = state.rows.find((r) => r.id === rowId);
       if (!before || before.icon === icon) return Promise.resolve(true);
-      const withIcon = (i: string): Change => (s) => ({ ...s, rows: s.rows.map((r) => (r.id === rowId ? { ...r, icon: i } : r)) });
-      return run({
-        kind: "cells",
-        ids: [rowId],
-        change: withIcon(icon),
-        action: () => server.setRowIcon(rowId, icon),
-        ...(!icon && {
-          message: `Usunięto ikonę: ${rowTitle(before, state.fields)}`,
-          undo: () => void run({ kind: "cells", ids: [rowId], change: withIcon(before.icon), action: () => server.setRowIcon(rowId, before.icon) }),
-        }),
-      });
+      const withIcon: Change = (s) => ({ ...s, rows: s.rows.map((r) => (r.id === rowId ? { ...r, icon } : r)) });
+      return run({ change: withIcon, action: () => server.setRowIcon(rowId, icon) });
     },
 
     addRow({ name = "", parentId = null, values: given = {} } = {}) {
@@ -519,9 +432,7 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       const values = { ...newRowValues(state.fields, today), ...given, ...(titleColumn && trimmed && { [titleColumn.id]: trimmed }) };
       const position = state.rows.reduce((m, r) => Math.max(m, r.position), -1) + 1;
       const saved = run({
-        kind: "rows",
         change: insert([{ id, parentId, values, position, deletedAt: null, body: [], bodyVersion: 0, icon: "" }]),
-        ids: parentId ? [id, parentId] : [id],
         action: () => server.insertRow(blockId, { id, parentId, values }),
         onFailed: (_, uncertain) => void (uncertain && key && uncertainRows.set(key, id)),
       });
@@ -532,21 +443,9 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       if (ids.length > 500) return tooMany();
       flushBody();
       // A child selected together with its parent goes with the parent
-      const topLevel = state.rows.filter((r) => ids.includes(r.id) && !(r.parentId && ids.includes(r.parentId)));
-      if (!topLevel.length) return Promise.resolve(true);
-      const topIds = topLevel.map((r) => r.id);
-      const childCount = topLevel.reduce((n, r) => n + childrenOf(r.id, state.rows).length, 0);
-      const singleText = topLevel.length === 1 ? `Usunięto „${rowTitle(topLevel[0], state.fields)}”${childCount ? ` i ${childrenLabel(childCount)}` : ""}, jest w Koszu` : null;
-      return run({
-        kind: "rows",
-        change: removeRows(topIds),
-        action: () => server.deletePageRows(topIds),
-        message: singleText ?? `Usunięto ${rowsLabel(topLevel.length + childCount)}, znajdziesz w Koszu`,
-        undo: (_, before) => {
-          const deleted = before.rows.filter((r) => topIds.includes(r.id) || (r.parentId && topIds.includes(r.parentId)));
-          void run({ kind: "rows", change: insert(deleted), action: () => server.restorePageRows(topIds) });
-        },
-      });
+      const topIds = state.rows.filter((r) => ids.includes(r.id) && !(r.parentId && ids.includes(r.parentId))).map((r) => r.id);
+      if (!topIds.length) return Promise.resolve(true);
+      return run({ change: removeRows(topIds), action: () => server.deletePageRows(topIds) });
     },
     duplicate(ids) {
       if (ids.length > 500) return tooMany();
@@ -568,79 +467,39 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       }
       const copied = pairs.map((pair) => pair.copy);
       return run({
-        kind: "rows",
-        ids: copied.map((r) => r.id),
-        conflicts: ["cells", "body", "rows"],
         change: insert(copied, true),
         action: () => server.copyRows(blockId, pairs.map(({ source, copy, title }) => ({ from: source.id, id: copy.id, parentId: copy.parentId, position: copy.position, title }))),
         // Databases from the body got new ids in the copy
         onSaved: ({ bodies }) => (s) => ({ ...insert(copied, true)(s), rows: insert(copied, true)(s).rows.map((r) => (bodies[r.id] ? { ...r, body: bodies[r.id] } : r)) }),
-        message: `Zduplikowano ${rowsLabel(copied.length)}`,
-        undo: () => {
-          const copyIds = copied.map((r) => r.id);
-          void run({ kind: "rows", change: removeRows(copyIds), action: () => server.purgePageRows(blockId, copyIds) });
-        },
       });
     },
 
-    moveRows({ ids, positions, parents, values, unsort, toast: message }) {
+    moveRows({ ids, positions, parents, values, unsort }) {
       if (ids.length > 500) return tooMany();
-      const { rows, settings } = state;
-      const target = Object.values(parents).find((id) => id !== null);
-      const oldSettings = unsort ? storedSettings(settings) : null;
-      const newSettings = unsort ? storedSettings(applySettings(settings, { sort: [] })) : null;
-      const save = (places: Places, stored: StoredSettings | null, extra: { message?: string; conflicts?: Kind[]; undo?: () => void } = {}) =>
-        run({
-          kind: "rows",
-          ids: target ? [...ids, target] : ids,
-          change: (s) => (stored ? applyStored(stored) : (x: State) => x)(placeRows(places)(s)),
-          action: () => server.movePageRows(blockId, { ...places, settings: stored }),
-          ...extra,
-        });
-      return save({ positions, parents, values }, newSettings, {
-        message,
-        conflicts: ["rows", "fields", ...(unsort ? (["settings"] as const) : [])],
-        undo: () => {
-          const old = new Map(rows.map((r) => [r.id, r]));
-          // A cell changed since then stays
-          const unchanged = Object.entries(values).filter(([id, v]) => {
-            const now = state.rows.find((r) => r.id === id);
-            return now && Object.entries(v).every(([f, x]) => (now.values[f] ?? null) === x);
-          });
-          void save(
-            {
-              positions: Object.fromEntries(Object.keys(positions).map((id) => [id, old.get(id)!.position])),
-              parents: Object.fromEntries(Object.keys(parents).map((id) => [id, old.get(id)!.parentId])),
-              values: Object.fromEntries(unchanged.map(([id, v]) => [id, Object.fromEntries(Object.keys(v).map((f) => [f, (old.get(id)!.values[f] ?? null) as CellValue]))])),
-            },
-            oldSettings,
-          );
-        },
+      const places = { positions, parents, values };
+      const settings = unsort ? storedSettings(applySettings(state.settings, { sort: [] })) : null;
+      return run({
+        change: (s) => (settings ? applyStored(settings) : (x: State) => x)(placeRows(places)(s)),
+        action: () => server.movePageRows(blockId, { ...places, settings }),
+        ...(unsort && { message: "Sortowanie wyłączone" }),
       });
     },
 
     addField(draft, message) {
       const field = fieldFromDraft(draft, crypto.randomUUID(), state.fields.reduce((m, f) => Math.max(m, f.position), -1) + 1);
       const firstOption = field.type === "status" ? field.config.options?.[0]?.id : undefined;
-      const note = field.config.show_in_calendar ? " · daty widać w Kalendarzu" : "";
       return run({
-        kind: "fields",
         change: (s) =>
           s.fields.some((f) => f.id === field.id) ? s : { ...s, fields: inOrder([...s.fields, field]), rows: firstOption ? s.rows.map((r) => withValues(r, { [field.id]: firstOption })) : s.rows },
         action: () => server.addColumn(blockId, field.id, draft, field.position),
-        message: message ?? `Dodano kolumnę „${field.name}” (${typeLabel(field.type).toLowerCase()})${note}`,
-        // Values typed into it would disappear together with the column
-        conflicts: ["fields", "cells"],
-        ...(!message && { undo: () => void run({ kind: "fields", change: withoutColumn(field.id), action: () => server.deleteColumn(blockId, field.id) }) }),
+        message: message ?? (field.config.show_in_calendar ? calendarNote(field.name, true) : undefined),
       });
     },
     saveField(id, draft) {
       const oldField = state.fields.find((f) => f.id === id);
       if (!oldField) return Promise.resolve(false);
       const inCalendar = [oldField, planColumnChange(oldField, draft, []).field].map((f) => f.type === "date" && f.config.show_in_calendar === true);
-      const note = inCalendar[0] === inCalendar[1] ? "" : inCalendar[1] ? " · daty widać w Kalendarzu" : " · daty zniknęły z Kalendarza";
       return run({
-        kind: "fields",
         change: (s) => {
           const f = s.fields.find((x) => x.id === id);
           if (!f) return s;
@@ -653,28 +512,18 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
           };
         },
         action: () => server.saveColumn(blockId, id, draft),
-        message: `Zapisano kolumnę „${draft.name.trim()}”${note}`,
-        conflicts: ["cells", "fields", "settings", "rows"],
-        undo: ({ undo }, before) => void run({ kind: "fields", change: withColumn(id, before), action: () => server.restoreColumn(blockId, undo) }),
+        ...(inCalendar[0] !== inCalendar[1] && { message: calendarNote(draft.name.trim(), inCalendar[1]) }),
       });
     },
     deleteField(id) {
       const field = state.fields.find((f) => f.id === id);
       if (!field || field.isTitle) return Promise.resolve(false);
-      return run({
-        kind: "fields",
-        change: withoutColumn(id),
-        action: () => server.deleteColumn(blockId, id),
-        message: `Usunięto kolumnę „${field.name}”`,
-        conflicts: ["fields", "settings"],
-        undo: ({ undo }, before) => void run({ kind: "fields", change: withColumn(id, before), action: () => server.restoreColumn(blockId, undo) }),
-      });
+      return run({ change: withoutColumn(id), action: () => server.deleteColumn(blockId, id) });
     },
     moveField(id, to) {
       const order = movedOrder(state.fields, state.settings, id, to);
       if (order.every((x, i) => x === state.fields[i].id)) return Promise.resolve(true);
       return run({
-        kind: "fields",
         change: (s) => ({ ...s, fields: inOrder(s.fields.map((f) => (order.includes(f.id) ? { ...f, position: order.indexOf(f.id) } : f))) }),
         action: () => server.reorderFields(blockId, order),
       });
@@ -684,32 +533,16 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       delete rest[id];
       actions.setSettings({ column_widths: px === null ? rest : { ...rest, [id]: Math.round(Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, px))) } });
     },
-    setSettings(patch, undoToast) {
-      const previous = storedSettings(state.settings);
-      const next = storedSettings(applySettings(state.settings, patch));
-      if (undoToast === undefined) {
-        expireUndo("settings");
-        settingsDraft = next;
-        recompute();
-        clearTimeout(settingsTimer);
-        settingsTimer = setTimeout(saveSettings, SETTINGS_DELAY);
-        return;
-      }
-      if (settingsDraft) saveSettings();
-      void run({
-        kind: "settings",
-        change: applyStored(next),
-        action: () => server.saveTableSettings(blockId, next),
-        message: undoToast,
-        conflicts: ["fields", "settings"],
-        undo: () => void run({ kind: "settings", change: applyStored(previous), action: () => server.saveTableSettings(blockId, previous) }),
-      });
+    setSettings(patch) {
+      settingsDraft = storedSettings(applySettings(state.settings, patch));
+      recompute();
+      clearTimeout(settingsTimer);
+      settingsTimer = setTimeout(saveSettings, SETTINGS_DELAY);
     },
 
     setBody(rowId, blocks) {
       const row = state.rows.find((r) => r.id === rowId);
       if (!row) return;
-      expireUndo("body", [rowId]);
       if (!trackers.has(rowId)) trackers.set(rowId, refTracker(row.body));
       // On every change, not only on save: a database inserted and undone in between must also go to the trash
       trackers.get(rowId)!(blocks);
@@ -726,8 +559,6 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       const plan = uncertainImport?.fingerprint === fingerprint ? uncertainImport.plan : freshPlan;
       uncertainImport = null;
       const newRows = plan.rows.map((r): PageRow => ({ ...r, deletedAt: null, body: [], bodyVersion: 0, icon: "" }));
-      const ids = newRows.map((r) => r.id);
-      const newOptions = Object.fromEntries(Object.entries(plan.newOptions).map(([k, o]) => [k, o.map((x) => x.id)]));
       const newColumns = plan.newFields.map((f) => f.id);
       const columns = [...state.fields.map((f) => f.id), ...newColumns].filter((id) => plan.rows.some((r) => id in r.values));
       const withOptions = (f: PageField, options = plan.newOptions[f.id]): PageField => {
@@ -735,7 +566,6 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
         return options ? { ...f, config: { ...f.config, options: [...existing, ...options.filter((o) => !existing.some((x) => x.id === o.id))] } } : f;
       };
       return run({
-        kind: "rows",
         change: (s) => insert(newRows)({ ...s, fields: inOrder([...s.fields.map((f) => withOptions(f)), ...plan.newFields.filter((n) => !s.fields.some((f) => f.id === n.id))]) }),
         action: () =>
           server.importRows(blockId, {
@@ -746,27 +576,16 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
           }),
         onFailed: (_, uncertain) => void (uncertain && (uncertainImport = { fingerprint, plan })),
         message: `Dodano ${rowsLabel(newRows.length)} z pliku`,
-        // New columns and options affect every row
-        ids: newColumns.length || Object.keys(newOptions).length ? undefined : ids,
-        conflicts: ["fields", "cells", "body", "rows"],
-        undo: () =>
-          void run({
-            kind: "fields",
-            change: (s) => {
-              const rest = newColumns.reduce((a, id) => withoutColumn(id)(a), removeRows(ids)(s));
-              return { ...rest, fields: rest.fields.map((f) => (newOptions[f.id] ? { ...f, config: { ...f.config, options: f.config.options?.filter((o) => !newOptions[f.id].includes(o.id)) } } : f)) };
-            },
-            action: () => server.purgePageRows(blockId, ids, newColumns, newOptions),
-          }),
       });
     },
 
     episode(rowId, which) {
       const r = topRows(state.rows).find((x) => x.id === rowId);
       const step = r && (which === "next" ? nextEpisode(r, state.fields) : endSeason(r, state.fields));
-      return step ? writeCells({ [rowId]: step.values }, step.toast) : Promise.resolve(false);
+      return step ? writeCells({ [rowId]: step }) : Promise.resolve(false);
     },
   };
+  const calendarNote = (name: string, shown: boolean) => `Daty z kolumny „${name}” ${shown ? "widać w Kalendarzu" : "zniknęły z Kalendarza"}`;
   function tooMany(): Promise<boolean> {
     notices.error(TOO_MANY_ROWS);
     return Promise.resolve(false);

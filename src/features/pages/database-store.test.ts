@@ -3,11 +3,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const { actions, toast, refresh } = vi.hoisted(() => ({
   actions: Object.fromEntries(
     [
-      "addColumn", "addOption", "copyRows", "deleteColumn", "deletePageRows", "importRows", "insertRow", "movePageRows", "purgePageRows", "reorderFields", "restoreColumn", "restorePageRows",
+      "addColumn", "addOption", "copyRows", "deleteColumn", "deletePageRows", "importRows", "insertRow", "movePageRows", "reorderFields", 
       "saveColumn", "saveRowBody", "saveTableSettings", "setRowValues", "fillDatabase", "setDatabase", "setRowIcon",
     ].map((n) => [n, vi.fn()]),
   ) as Record<string, ReturnType<typeof vi.fn>>,
-  toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
+  toast: Object.assign(vi.fn(), { error: vi.fn() }),
   refresh: vi.fn(),
 }));
 vi.mock("sonner", () => ({ toast }));
@@ -49,10 +49,6 @@ const row = (e: Db, id: string) => e.s.rows.find((r) => r.id === id);
 // Flushes the save queue without moving the clock
 const settle = () => vi.advanceTimersByTimeAsync(0);
 const pause = () => vi.advanceTimersByTimeAsync(700);
-const clickUndo = async () => {
-  toast.mock.calls.at(-1)![1].action.onClick();
-  await settle();
-};
 const content = (text: string): DocBlock[] => [{ id: "k1", type: "paragraph", content: [{ type: "text", text, styles: {} }] }];
 
 function holdBack(action: ReturnType<typeof vi.fn>, result: unknown = { ok: true }) {
@@ -147,54 +143,33 @@ it("a body changed in another tab: the save is rejected and the text stays on sc
   expect(toast.error).toHaveBeenCalledTimes(2);
 });
 
-it("deleting takes the children along, and undo brings them back with their bodies", async () => {
+it("deleting takes the children along and says nothing", async () => {
   const e = start();
   void e.s.deleteRows(["a", "a2"]);
   await settle();
   expect(e.s.rows.some((r) => r.id.startsWith("a"))).toBe(false);
   expect(actions.deletePageRows).toHaveBeenCalledWith(["a"]);
-  expect(toast.mock.calls[0][0]).toBe("Usunięto „Remont mieszkania” i 4 podwiersze, jest w Koszu");
-  await clickUndo();
-  expect(actions.restorePageRows).toHaveBeenCalledWith(["a"]);
-  expect(e.s.rows).toEqual(shoppingDatabase().rows);
+  expect(toast).not.toHaveBeenCalled();
 });
 
-it("undoing a type change or a column deletion restores the values, also in children, the position and the filter", async () => {
-  const undo = { field: {}, values: { a1: 9800, inTrash: 7 }, settings: null };
-  actions.saveColumn.mockResolvedValue({ ok: true, undo });
-  actions.deleteColumn.mockResolvedValue({ ok: true, undo });
+it("a type change or a column deletion clears its values and filters, and a failed one returns them", async () => {
   const e = start();
   e.s.setSettings({ filters: [{ field_id: "price", op: "gte", value: 1 }], hidden_field_ids: ["price"] });
   await pause();
   const before = e.s;
   const priceField = before.fields.find((f) => f.id === "price")!;
-
+  actions.saveColumn.mockResolvedValueOnce({ ok: false, message: "Nie udało się." });
   void e.s.saveField("price", { ...draftOf(priceField), name: "Kiedy", type: "date" });
-  await settle();
   expect(row(e, "a1")!.values.price).toBeUndefined();
   expect(e.s.settings.filters).toEqual([]);
-  await clickUndo();
-  expect(actions.restoreColumn).toHaveBeenLastCalledWith("zakupy", undo);
+  await settle();
   expect([e.s.fields, e.s.rows, e.s.settings]).toEqual([before.fields, before.rows, before.settings]);
 
   void e.s.deleteField("price");
   await settle();
-  expect(toast.mock.calls.at(-1)![0]).toBe("Usunięto kolumnę „Cena”");
   expect(e.s.settings).toMatchObject({ filters: [], hidden_field_ids: [] });
-  await clickUndo();
-  expect([e.s.fields, e.s.rows, e.s.settings]).toEqual([before.fields, before.rows, before.settings]);
+  expect(e.s.fields.some((f) => f.id === "price")).toBe(false);
   expect(await e.s.deleteField("name")).toBe(false);
-});
-
-it("undoing a change of many rows reverts only what nobody changed later", async () => {
-  const e = start();
-  void e.s.setCells(["c", "d"], "st", "st-kupione", "Status „Kupione” · 2 wiersze");
-  await settle();
-  void e.s.setCell("d", "st", "st-pomysł");
-  await settle();
-  await clickUndo();
-  expect([row(e, "c")!.values.st, row(e, "d")!.values.st]).toEqual(["st-pomysł", "st-pomysł"]);
-  expect(actions.setRowValues).toHaveBeenLastCalledWith("zakupy", { c: { st: "st-pomysł" } });
 });
 
 it("a copy lands below the original, with its children and the suffix", async () => {
@@ -206,9 +181,6 @@ it("a copy lands below the original, with its children and the suffix", async ()
   expect(t.nodes.map((n) => [n.row.values.name, n.children.length])).toEqual([
     ["Remont mieszkania", 4], ["Stanowisko do pracy", 3], ["Stanowisko do pracy (kopia)", 3], ["Aparat", 0], ["Aparat (kopia)", 0], ["Rower gravel", 0], ["Zegarek do biegania", 0],
   ]);
-  expect(toast.mock.calls[0][0]).toBe("Zduplikowano 5 wierszy");
-  await clickUndo();
-  expect(actions.purgePageRows.mock.calls[0][1]).toHaveLength(5);
 });
 
 it("the plan limit opens the dialog for a copy, and only once while a row body is being written", async () => {
@@ -231,38 +203,29 @@ it("the plan limit opens the dialog for a copy, and only once while a row body i
   expect(toast.error).toHaveBeenCalled();
 });
 
-it("a new Status column gives everyone the first option, and the next notice hides the previous one", async () => {
+it("a new Status column gives everyone the first option, and only what the screen does not show gets a notice", async () => {
   const e = start();
   const options = [{ id: "o1", label: "Do zrobienia", color: "#3f7350" }];
   void e.s.addField({ ...emptyDraft(), name: "Etap", type: "status", options });
   await settle();
   const field = e.s.fields.at(-1)!;
   expect(e.s.rows.every((r) => r.values[field.id] === "o1")).toBe(true);
-  expect(toast.mock.calls[0][0]).toBe("Dodano kolumnę „Etap” (status)");
-  void e.s.setCell("c", field.id, null);
+  expect(toast).not.toHaveBeenCalled();
+  void e.s.addField({ ...emptyDraft(), name: "Termin", type: "date", calendar: true });
   await settle();
-  expect(toast.dismiss).toHaveBeenCalledWith(toast.mock.calls[0][1].id);
-  // Clicked at the last moment
-  toast.mock.calls[0][1].action.onClick();
-  await settle();
-  expect(actions.deleteColumn).not.toHaveBeenCalled();
+  expect(toast.mock.calls).toEqual([["Daty z kolumny „Termin” widać w Kalendarzu"]]);
 });
 
-it("settings save once after a series of changes; with a toast they save at once and can be undone", async () => {
+it("settings save once after a series of changes", async () => {
   const e = start();
   for (const value of ["2", "20", "200"]) e.s.setSettings({ filters: [{ field_id: "price", op: "gte", value }] });
   e.s.setWidth("desc", 9999);
   await pause();
   expect(actions.saveTableSettings).toHaveBeenCalledTimes(1);
   expect(actions.saveTableSettings.mock.calls[0][1]).toMatchObject({ version: 2, views: [{ filters: [{ value: "200" }] }, { filters: [] }, { name: "Zbieram" }], column_widths: { name: 274, desc: 640 } });
-  e.s.setSettings({ hidden_field_ids: ["desc"] }, "Ukryto kolumnę „Opis”, dane zostają");
-  await settle();
-  expect(e.s.settings.hidden_field_ids).toEqual(["desc"]);
-  await clickUndo();
-  expect(e.s.settings.hidden_field_ids).toEqual([]);
 });
 
-it("import adds columns, options and rows, and undo takes all of it back", async () => {
+it("import adds columns, options and rows", async () => {
   const e = start();
   const csv = { header: ["Rzecz", "Status", "Uwagi"], rows: [["Lampa", "Nowy", "x"]] };
   const plan = importPlan(csv, suggestMapping(csv.header, e.s.fields), e.s.fields, e.s.rows, true);
@@ -272,21 +235,14 @@ it("import adds columns, options and rows, and undo takes all of it back", async
   expect(sentPlan.columns).toEqual(["name", "st", plan.newFields[0].id]);
   expect(sentPlan.rows[0].cells).toEqual(["Lampa", plan.newOptions.st[0].id, "x"]);
   expect(toast.mock.calls[0][0]).toBe("Dodano 1 wiersz z pliku");
-  await clickUndo();
-  expect(actions.purgePageRows).toHaveBeenCalledWith("zakupy", [plan.rows[0].id], [plan.newFields[0].id], { st: [plan.newOptions.st[0].id] });
-  expect([e.s.fields, e.s.rows]).toEqual([shoppingDatabase().fields, shoppingDatabase().rows]);
 });
 
-it("next episode with undo", async () => {
+it("next episode", async () => {
   const e = start(filmsDatabase());
   void e.s.episode("r0", "next");
   await settle();
   expect(row(e, "r0")!.values.odc).toBe(5);
-  expect(toast.mock.calls[0][0]).toBe("The Last of Us · sezon 2, odcinek 5");
-  await clickUndo();
-  expect(row(e, "r0")!.values.odc).toBe(4);
 });
-
 
 // Behaves like save_row_body; `dropResponses` = the save arrived but the response did not
 function bodyDatabase() {
@@ -398,60 +354,10 @@ it("an import repeated after a lost response uses the same ids, another file get
 it("a stale screen (code stale) refetches the data and drops the change", async () => {
   actions.setRowValues.mockResolvedValue({ ok: false, message: "Tego wiersza już nie ma.", code: "stale" });
   const e = start();
-  void e.s.setCells(["c", "d"], "desc", "x", "Opis · 2 wiersze");
+  void e.s.setCells(["c", "d"], "desc", "x");
   await settle();
   expect([row(e, "c")!.values.desc, refresh.mock.calls.length]).toEqual(["Używany, z jednym obiektywem", 1]);
   expect(toast).not.toHaveBeenCalled();
-});
-
-it("undo of a copy disappears after a change inside it and stays after a change elsewhere", async () => {
-  const e = start();
-  const copy = async () => {
-    void e.s.duplicate(["c"]);
-    await settle();
-    return actions.copyRows.mock.calls.at(-1)![1][0].id as string;
-  };
-  for (const change of [
-    (id: string) => void e.s.setCell(id, "price", 5),
-    (id: string) => e.s.setBody(id, content("długa notatka")),
-    (id: string) => void e.s.addRow({ name: "pod", parentId: id }),
-  ]) {
-    change(await copy());
-    await settle();
-    await clickUndo();
-  }
-  expect(actions.purgePageRows).not.toHaveBeenCalled();
-  await copy();
-  void e.s.setCell("d", "price", 77);
-  await settle();
-  await clickUndo();
-  expect(actions.purgePageRows).toHaveBeenCalledTimes(1);
-});
-
-it("undo of an import with a new column, of a new column and of a type change disappears after later changes", async () => {
-  const e = start();
-  void e.s.importRows(plan(e));
-  await settle();
-  void e.s.setCell("c", e.s.fields.at(-1)!.id, "moje");
-  await settle();
-  await clickUndo();
-  expect(actions.purgePageRows).not.toHaveBeenCalled();
-
-  void e.s.addField({ ...emptyDraft(), name: "Sklep" });
-  await settle();
-  void e.s.setCell("c", e.s.fields.at(-1)!.id, "moje");
-  await settle();
-  await clickUndo();
-  expect(actions.deleteColumn).not.toHaveBeenCalled();
-
-  actions.saveColumn.mockResolvedValue({ ok: true, undo: { field: {}, values: {}, settings: null } });
-  const priceField = e.s.fields.find((f) => f.id === "price")!;
-  void e.s.saveField("price", { ...draftOf(priceField), type: "status", options: [{ id: "o1", label: "A", color: "#000" }] });
-  await settle();
-  void e.s.addRow({ name: "pod", parentId: "a" });
-  await settle();
-  await clickUndo();
-  expect(actions.restoreColumn).not.toHaveBeenCalled();
 });
 
 it("a new option from a cell: the screen takes the one the database chose, and after an error nothing stays", async () => {
@@ -518,33 +424,25 @@ it("unsaved changes are visible and leaving saves them", async () => {
   expect([e.unsaved(), await e.leave()]).toEqual([false, false]);
 });
 
-it("moving rows saves places, parents, group values and the sorting at once, and undo restores all of it", async () => {
+it("moving rows saves places, parents, group values and the sorting at once", async () => {
   const data = shoppingDatabase();
   const sort = [{ field_id: "name", dir: "asc" as const }];
   data.settings = { ...(data.settings as object), views: [newView("table")].map((v) => ({ ...v, id: "v0", sort })) };
   const e = start(data);
-  const before = e.s.rows;
-  const move = { ids: ["a1"], positions: { a1: 12, e: 11 }, parents: { a1: null }, values: { a1: { st: "st-kupione", desc: null } }, unsort: true, toast: "Przeniesione" };
+  const move = { ids: ["a1"], positions: { a1: 12, e: 11 }, parents: { a1: null }, values: { a1: { st: "st-kupione", desc: null } }, unsort: true };
   void e.s.moveRows(move);
   expect(e.s.rows.at(-1)).toMatchObject({ id: "a1", parentId: null, position: 12, values: { st: "st-kupione" } });
   expect(e.s.settings.sort).toEqual([]);
   await settle();
   expect(actions.movePageRows).toHaveBeenCalledTimes(1);
   expect(actions.movePageRows.mock.calls[0][1]).toMatchObject({ positions: move.positions, parents: move.parents, values: move.values, settings: { views: [{ sort: [] }] } });
-  // Changed by hand after the move, so undo leaves it
-  void e.s.setCell("a1", "st", "st-pomysł");
-  await settle();
-  await clickUndo();
-  expect(actions.movePageRows.mock.calls[1][1]).toMatchObject({ positions: { a1: 1, e: 11 }, parents: { a1: "a" }, values: {}, settings: { views: [{ sort }] } });
-  expect(e.s.rows.map((r) => r.id)).toEqual(before.map((r) => r.id));
-  expect(row(e, "a1")).toMatchObject({ parentId: "a", values: { st: "st-pomysł" } });
-  expect(e.s.settings.sort).toEqual(sort);
+  expect(toast.mock.calls).toEqual([["Sortowanie wyłączone"]]);
 });
 
 it("a failed move returns the rows to their places", async () => {
   actions.movePageRows.mockResolvedValue({ ok: false, message: "Nie udało się." });
   const e = start();
-  void e.s.moveRows({ ids: ["c"], positions: { c: 12 }, parents: { c: "a" }, values: {}, unsort: false, toast: "x" });
+  void e.s.moveRows({ ids: ["c"], positions: { c: 12 }, parents: { c: "a" }, values: {}, unsort: false });
   expect(row(e, "c")!.parentId).toBe("a");
   await settle();
   expect(row(e, "c")).toMatchObject({ parentId: null, position: 9 });

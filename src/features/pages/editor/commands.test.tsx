@@ -1,16 +1,12 @@
 // Commands on several blocks, in a real editor without a screen
 import { BlockNoteEditor } from "@blocknote/core";
-import { beforeEach, expect, it, vi } from "vitest";
-
-const toast = vi.hoisted(() => vi.fn());
-vi.mock("sonner", () => ({ toast }));
+import { expect, it, vi } from "vitest";
 
 import { refTracker, type DocBlock } from "../doc-model";
 import { schema, type Editor } from "./blocks";
 import { duplicate, moveBlocks, remove, setColor, turnInto } from "./commands";
+import { askBeforeDeleting, deleteQuestion } from "./delete-question";
 import type { EditorHost } from "./host";
-
-beforeEach(() => void toast.mockClear());
 
 const text = (id: string, children: unknown[] = []) => ({ id, type: "paragraph", content: id, children });
 const database = { id: "db", type: "database", props: { ref: "zakupy", from: "" } };
@@ -23,34 +19,58 @@ function start(...blocks: unknown[]) {
   const tree = (blocks = ed.document): string => blocks.map((b) => (b.children.length ? `${b.id}(${tree(b.children)})` : b.id)).join(" ");
   return { ed, tree, refs: () => tracker(ed.document as DocBlock[]) };
 }
-const undo = () => toast.mock.calls.at(-1)![1].action.onClick();
 
-it("deletes several blocks with a database and a subpage, and undo puts every one in its place", () => {
+it("deletes several blocks with their nested ones, and Ctrl+Z puts every one in its place", () => {
   const { ed, tree, refs } = start(text("a"), database, text("b", [text("b1"), text("b2")]), text("c"), page);
   remove(ed, ["db", "b1", "b2", "pg"]);
   expect(tree()).toBe("a b c");
-  expect(toast.mock.calls[0][0]).toBe("Usunięto 4 bloki, bazy danych i podstrony są w Koszu");
   expect(refs()).toEqual({ removed: ["zakupy", "kuchnia"], restored: [] });
-  undo();
+  ed.undo();
   expect(tree()).toBe("a db b(b1 b2) c pg");
   expect(refs()).toEqual({ removed: [], restored: ["zakupy", "kuchnia"] });
-});
-
-it("a block takes its nested ones, and a whole page comes back after undo", () => {
-  const { ed, tree } = start(text("a", [text("a1")]), text("b"), database);
-  remove(ed, ["a", "a1", "b", "db"]);
+  remove(ed, ["a", "db", "b", "c", "pg"]);
   expect(ed.document).toHaveLength(1);
-  expect(toast.mock.calls[0][0]).toBe("Usunięto 4 bloki, baza danych jest w Koszu");
-  undo();
-  expect(tree()).toBe("a(a1) b db");
 });
 
-it("undo leaves a block added to the same list in the meantime", () => {
-  const { ed, tree } = start(text("a", [text("a1"), text("a2")]));
-  remove(ed, ["a1", "a2"]);
-  ed.updateBlock("a", { children: [text("new")] } as never);
-  undo();
-  expect(tree()).toBe("a(a1 a2 new)");
+it("a deleted database or subpage waits for an answer, ordinary blocks, moves and undo do not", () => {
+  const { ed, tree } = start(text("a"), database, text("b", [page]));
+  const ask = vi.fn();
+  askBeforeDeleting(ed, ask);
+  remove(ed, ["a"]);
+  moveBlocks(ed, ["db"], "b", "after");
+  expect([tree(), ask.mock.calls.length]).toEqual(["b(pg) db", 0]);
+
+  remove(ed, ["b", "db"]);
+  expect(tree()).toBe("b(pg) db");
+  expect(ask).toHaveBeenCalledWith({ blocks: 3, databases: ["zakupy"], pages: ["kuchnia"] }, expect.any(Function));
+  ask.mock.calls[0][1]();
+  expect(tree()).not.toContain("db");
+  // Undo joins changes made at once, so the move comes back too
+  ed.undo();
+  expect(tree()).toBe("a db b(pg)");
+  ed.redo();
+  expect([tree().includes("db"), ask.mock.calls.length]).toEqual([false, 1]);
+});
+
+it("typing over, deleting or cutting a text selection with a database inside asks too, and a stale answer does nothing", () => {
+  const { ed, tree } = start(text("a"), database, text("b"));
+  const ask = vi.fn();
+  askBeforeDeleting(ed, ask);
+  ed.setSelection("a", "b");
+  const view = ed.prosemirrorView;
+  view.dispatch(view.state.tr.insertText("x"));
+  expect([tree(), ask.mock.calls[0][0].databases]).toEqual(["a db b", ["zakupy"]]);
+  ed.insertBlocks([text("new")] as never, "b", "after");
+  ask.mock.calls[0][1]();
+  expect(tree()).toBe("a db b new");
+});
+
+it("the question names the database with its rows, and a cut says that pasting brings it back", () => {
+  const names = { database: () => ({ title: "Lista zakupów", rows: 8 }), page: () => ({ title: "" }) };
+  const one = { blocks: 1, databases: ["zakupy"], pages: [] };
+  expect(deleteQuestion(one, names, false)).toEqual({ title: "Usunąć bazę „Lista zakupów”?", text: "8 wierszy trafi do Kosza na 30 dni, razem z treścią i zdjęciami.", confirm: "Usuń bazę" });
+  expect(deleteQuestion(one, names, true).text).toContain("Po wklejeniu na tej stronie wróci.");
+  expect(deleteQuestion({ blocks: 4, databases: ["zakupy"], pages: ["kuchnia"] }, names, false)).toMatchObject({ title: "Usunąć 4 bloki?", text: "Baza danych i podstrona trafią do Kosza na 30 dni, razem z treścią i zdjęciami." });
 });
 
 it("moves blocks with gaps together, and the database stays in the document all the time", () => {
