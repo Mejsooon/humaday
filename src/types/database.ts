@@ -1962,6 +1962,7 @@ export type Database = {
         Row: {
           body: string;
           created_at: string;
+          deleted_at: string | null;
           for_date: string;
           id: string;
           kind: string;
@@ -3638,6 +3639,10 @@ export type Database = {
       };
       delete_field: {
         Args: { p_field_id: string };
+        Returns: undefined;
+      };
+      delete_notifications: {
+        Args: { p_until: string };
         Returns: undefined;
       };
       delete_page_rows: {

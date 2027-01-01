@@ -22,3 +22,12 @@ export async function markRead(ids: string[]): Promise<{ ok: boolean }> {
     .is("read_at", null);
   return { ok: !error };
 }
+
+// `until`: when the newest entry on the list was created; one that came later stays
+export async function deleteAll(until: string): Promise<{ ok: boolean }> {
+  const parsed = z.iso.datetime({ offset: true }).safeParse(until);
+  if (!parsed.success) return { ok: false };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_notifications", { p_until: parsed.data });
+  return { ok: !error };
+}

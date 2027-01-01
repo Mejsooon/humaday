@@ -1075,7 +1075,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     <div class="dlg-b"><button type="button" class="btn g sm-all" onClick="{{S.allOk}}">Resztę oznacz jako zrobione</button><span style="flex: 1"></span><button type="button" class="btn" onClick="{{S.later}}">Później</button><button type="button" class="btn p" onClick="{{S.save}}">{{S.saveT}}</button></div>
   </div></sc-if>
   <!-- nakładki: komponenty CMPanel* (Popover / DropdownMenu / Dialog / Command) -->
-  <sc-if value="{{ovNotif}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelNotif" solo="{{solo}}" none="{{notifNone}}" read="{{nRead}}" on-read="{{readN}}" on-close="{{closeOv}}" hint-size="100%,100%"></dc-import></div></sc-if>
+  <sc-if value="{{ovNotif}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelNotif" solo="{{solo}}" none="{{notifNone}}" ask="{{notifAsk}}" read="{{nRead}}" on-read="{{readN}}" on-close="{{closeOv}}" hint-size="100%,100%"></dc-import></div></sc-if>
   <sc-if value="{{ovHelp}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelHelp" on-close="{{closeOv}}" hint-size="100%,100%"></dc-import></div></sc-if>
   <sc-if value="{{ovQuick}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelQuick" nohealth="{{nhOn}}" on-close="{{closeOv}}" on-done="{{ovDone}}" hint-size="100%,100%"></dc-import></div></sc-if>
   <sc-if value="{{ovCmd}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelCmd" nohealth="{{nhOn}}" on-close="{{closeOv}}" on-done="{{ovDone}}" hint-size="100%,100%"></dc-import></div></sc-if>
@@ -1083,7 +1083,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 <dc-import name="CMAsk" solo="{{solo}}" stage="{{akStage}}" mac="{{akMac}}" on="{{akOn}}" limit="{{akLim}}" demo="{{akDemo}}" act="{{akAct}}" on-act="{{akDo}}" on-toggle="{{akTog}}" hint-size="0,0"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["day","ended","evening","free"],"default":"day"},"open":{"editor":"enum","options":["","summary","move","add","template"],"default":""},"pole":{"editor":"boolean","default":false},"trip":{"editor":"enum","options":["","soon","fly","on"],"default":""},"ov":{"editor":"enum","options":["","notif","help","quick","cmd"],"default":""},"notifNone":{"editor":null,"default":false},"quietBell":{"editor":null,"default":false},"nohealth":{"editor":"boolean","default":false},"ask":{"editor":"enum","options":["","on","limit","card","act","sent","link"],"default":""},"solo":{"editor":"boolean","default":true},"askAt":{"editor":"string","default":""},"plan":{"editor":"enum","options":["Pro","Free"],"default":"Pro"},"get":{"editor":"enum","options":["","on","done"],"default":""},"askapp":{"editor":"enum","options":["","on","open"],"default":""},"has":{"editor":"boolean","default":false},"mac":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1650}}'>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["day","ended","evening","free"],"default":"day"},"open":{"editor":"enum","options":["","summary","move","add","template"],"default":""},"pole":{"editor":"boolean","default":false},"trip":{"editor":"enum","options":["","soon","fly","on"],"default":""},"ov":{"editor":"enum","options":["","notif","help","quick","cmd"],"default":""},"notifNone":{"editor":null,"default":false},"notifAsk":{"editor":null,"default":false},"quietBell":{"editor":null,"default":false},"nohealth":{"editor":"boolean","default":false},"ask":{"editor":"enum","options":["","on","limit","card","act","sent","link"],"default":""},"solo":{"editor":"boolean","default":true},"askAt":{"editor":"string","default":""},"plan":{"editor":"enum","options":["Pro","Free"],"default":"Pro"},"get":{"editor":"enum","options":["","on","done"],"default":""},"askapp":{"editor":"enum","options":["","on","open"],"default":""},"has":{"editor":"boolean","default":false},"mac":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1650}}'>
 
 class Component extends DCLogic {
   componentDidMount() { this.start(); }
@@ -1192,7 +1192,7 @@ class Component extends DCLogic {
     // kursor trafia do okna na tej planszy; na kanwie obok stoją plansze z tymi samymi oknami
     const fOv = (ev, s) => { const r = ev && ev.currentTarget && ev.currentTarget.closest ? ev.currentTarget.closest('.cm') : null; setTimeout(() => { const e = (r && r.isConnected ? r : document).querySelector(s); if (e) { e.focus({ preventScroll: true }); if (e.select) e.select(); } }, 60); };
     const ovVals = {
-      ovNotif: ov === 'notif', ovHelp: ov === 'help', ovQuick: ov === 'quick', ovCmd: ov === 'cmd', notifNone: yes(PR.notifNone),
+      ovNotif: ov === 'notif', ovHelp: ov === 'help', ovQuick: ov === 'quick', ovCmd: ov === 'cmd', notifNone: yes(PR.notifNone), notifAsk: yes(PR.notifAsk),
       // przeczytane pamięta ekran, więc kropka przy dzwonku i lista zgadzają się po zamknięciu panelu
       openNotif: (e) => { set({ ov: ov === 'notif' ? null : 'notif' }); fOv(e, '#nt-p'); },
       notifE: ov === 'notif' ? 'true' : 'false', nRead, readN: (r) => set({ nRead: r }),
