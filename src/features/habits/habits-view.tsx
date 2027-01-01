@@ -11,19 +11,16 @@ import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
-import { useDeferredDelete } from "@/features/calendar/use-deferred-delete";
 import { HealthClosed, useHealthConsent } from "@/features/health/health-gate";
 import { useSportClock } from "@/features/sport/use-sport-clock";
 import { shortDay } from "@/features/sport/week-model";
 import { formatClockTime } from "@/lib/time/timezones";
-import { afterSaves, savedToast } from "@/lib/saves";
 import { cn } from "@/lib/utils";
-import { deleteHabit } from "./actions";
+import { DeleteHabitDialog } from "./delete-habit-dialog";
 import { dayState } from "./habit-day-toggle";
 import { HabitDialog } from "./habit-dialog";
 import { HabitHeatmap } from "./habit-heatmap";
-import { formatQty } from "./habit-qty-popover";
-import { archiveHabit, pinHabit, saveReminder } from "./habit-saves";
+import { archiveHabit, pinHabit, removeHabit, saveReminder } from "./habit-saves";
 import { HabitsDayAxis } from "./habits-day-axis";
 import { HabitsEmpty } from "./habits-empty";
 import { type HabitPreset, READING } from "./presets";
@@ -31,7 +28,7 @@ import { HabitsTable } from "./habits-table";
 import { sleepInsight } from "./insight";
 import { InsightPanel } from "./insight-panel";
 import type { HabitsPageData } from "./load-habits";
-import { archivedSince, canCheck, isMinutes, type Habit } from "./model";
+import { archivedSince, isMinutes, linkOn, totalChecks, type Habit } from "./model";
 import { dayAxis, dueToday, habitReadouts } from "./overview-model";
 import { eveningReminder, nightLog, nightToLog, type HabitRange } from "./sleep";
 import { SleepDialog } from "./sleep-dialog";
@@ -63,9 +60,7 @@ export function HabitsView({
   const [bounceId, setBounceId] = useState<string | null>(null);
   const table = useRef<HTMLDivElement>(null);
 
-  // A habit being deleted leaves the whole screen at once; the server gets the delete after 5 s or on leaving
-  const deferred = useDeferredDelete<{ id: string }>({ commit: (j) => afterSaves(j.id, deleteHabit) });
-  const habits = data.habits.filter((h) => !deferred.hidden.some((j) => j.id === h.id));
+  const { habits } = data;
   // Archived habits leave the lists, but their history stays in the heatmap
   const active = habits.filter((h) => archivedSince(h, today) === null);
   const archivedCount = habits.length - active.length;
@@ -73,19 +68,11 @@ export function HabitsView({
   const isEmpty = habits.length === 0 && data.sleepLogs.length === 0;
 
   const [dialog, setDialog] = useState<
-    { kind: "habit"; habit?: Habit; preset?: HabitPreset } | { kind: "sleep"; date: IsoDate } | null
+    { kind: "habit"; habit?: Habit; preset?: HabitPreset } | { kind: "delete"; habit: Habit } | { kind: "sleep"; date: IsoDate } | null
   >(null);
   const { push, replace } = useRouter();
 
-  const { flush } = deferred;
-  const onNewHabit = useCallback(
-    (preset?: HabitPreset) => {
-      // A habit being deleted must not take a place in the limit of the new one
-      void flush();
-      setDialog({ kind: "habit", preset });
-    },
-    [flush, setDialog],
-  );
+  const onNewHabit = useCallback((preset?: HabitPreset) => setDialog({ kind: "habit", preset }), [setDialog]);
   const onNight = useCallback((date: IsoDate) => setDialog({ kind: "sleep", date }), [setDialog]);
   const newNight = nightToLog(data.sleepLogs, today);
 
@@ -98,63 +85,31 @@ export function HabitsView({
     else if (openOnLoad !== "sen") onNewHabit(openOnLoad === "czytanie" ? READING : undefined);
     replace(initialTab ? `/nawyki?tab=${initialTab}` : "/nawyki");
   }, [openOnLoad, health, initialTab, newNight, onNewHabit, onNight, replace]);
+  const focusTable = () => window.setTimeout(() => table.current?.focus({ preventScroll: true }));
   const closeDialog = (open: boolean) => {
     if (open) return;
     setDialog(null);
     // A dialog opened from a row menu has nowhere to return the focus, because the menu item is already gone
-    if (dialog?.kind === "habit" && dialog.habit) window.setTimeout(() => table.current?.focus({ preventScroll: true }));
+    if (dialog?.kind !== "sleep" && dialog?.habit) focusTable();
   };
 
-  // The undo returns exactly the previous state (also a partial amount). One message per habit day; today's square
-  // (`quiet`) shows none.
-  function changeDay(h: Habit, date: IsoDate, value: DayValue, quiet: boolean) {
+  function changeDay(h: Habit, date: IsoDate, value: DayValue) {
     const before = dayState(h, checks, progress, date, today);
     // A checked day may have more minutes than the goal, so entering the goal is a change too
     if (before.done === value.done && before.qty === value.qty && !(value.done && isMinutes(h.goalUnit ?? null))) return;
     const id = `${h.id}|${date}`;
-    const saveValue = (v: DayValue) => {
-      setBounceId(id);
-      const saving = save(h.id, date, v);
-      void saving.then(({ ok }) => {
-        if (ok) return;
-        toast.dismiss(id);
-        // Going back to the previous state is not a check, so it does not bounce
-        setBounceId((previous) => (previous === id ? null : previous));
-      });
-      return saving;
-    };
-    const undoes = saveValue(value);
-    if (quiet) {
-      // An older undo of this day would restore an outdated state
-      toast.dismiss(id);
-      return;
-    }
-    const partial = !value.done && value.qty ? `${formatQty(value.qty)} z ${formatQty(h.goalQty ?? 0)} ${h.goalUnit}` : null;
-    toast(
-      date === today
-        ? partial
-          ? `„${h.name}”: ${partial}`
-          : `${value.done ? "Odhaczono" : "Cofnięto"} „${h.name}”`
-        : `„${h.name}”, ${shortDay(date)}: ${partial ?? (value.done ? "odhaczone" : "cofnięte")}`,
-      {
-        id,
-        // The server will not take back checks outside the current plan
-        action: canCheck(h, date, today)
-          ? { label: "Cofnij", onClick: () => void saveValue(before.done ? { done: true, qty: null, undoes } : { done: false, qty: before.qty }) }
-          : undefined,
-      },
-    );
+    setBounceId(id);
+    // Going back to the previous state is not a check, so it does not bounce
+    void save(h.id, date, value).then((saved) => !saved && setBounceId((previous) => (previous === id ? null : previous)));
   }
 
   const remindAt = eveningReminder(bedtime);
   function remind(h: Habit) {
     const time = formatClockTime(Number(remindAt.slice(0, 2)), Number(remindAt.slice(3)), clock);
-    saveReminder(h, remindAt, (undo) => {
-      if (data.habitPushOn) return savedToast(`Przypomnienie o ${time}: „${h.name}”`, undo);
-      // Without the habit name: next to two buttons a long one does not fit in the toast
+    saveReminder(h, remindAt, () => {
+      if (data.habitPushOn) return toast(`Przypomnienie o ${time}: „${h.name}”`);
       toast(`Zapisano na ${time}, ale powiadomienia o nawykach są wyłączone.`, {
         action: { label: "Ustawienia", onClick: () => push("/ustawienia/powiadomienia") },
-        cancel: { label: "Cofnij", onClick: undo },
       });
     });
   }
@@ -244,7 +199,7 @@ export function HabitsView({
                   today={today}
                   nowMin={nowMin}
                   clock={clock}
-                  onChange={(h, v) => changeDay(h, today, v, false)}
+                  onChange={(h, v) => changeDay(h, today, v)}
                 />
               </div>
               <div ref={table} tabIndex={-1} className={cn("outline-none [animation-delay:120ms]", ENTRANCE)}>
@@ -258,23 +213,20 @@ export function HabitsView({
                   clock={clock}
                   pop={bounceId}
                   onPopEnd={() => setBounceId(null)}
-                  onChange={(h, date, v, quiet) => {
-                    changeDay(h, date, v, quiet);
+                  onChange={(h, date, v) => {
+                    changeDay(h, date, v);
                     // A checked row leaves the left tab together with the focus
                     window.setTimeout(() => document.activeElement === document.body && table.current?.focus({ preventScroll: true }));
                   }}
                   onNew={() => onNewHabit()}
                   onEdit={(habit) => setDialog({ kind: "habit", habit })}
                   onArchive={(h) => {
-                    archiveHabit(h.id, today, `Zarchiwizowano „${h.name}”`);
+                    archiveHabit(h.id, today);
                     // The menu button disappears together with the row
                     table.current?.focus({ preventScroll: true });
                   }}
-                  onDelete={(h) => {
-                    deferred.schedule({ id: h.id }, `Usunięto „${h.name}”`);
-                    table.current?.focus({ preventScroll: true });
-                  }}
-                  onPin={(h) => pinHabit(h, `${h.pinned ? "Odpięto" : "Przypięto"} „${h.name}”`, true)}
+                  onDelete={(habit) => setDialog({ kind: "delete", habit })}
+                  onPin={pinHabit}
                 />
               </div>
               <div className={cn("[animation-delay:160ms]", ENTRANCE)}>
@@ -304,6 +256,19 @@ export function HabitsView({
           series={data.series}
           archived={dialog.habit ? [] : archivedChoices(habits, checks, today, weekStart)}
           othersOnToday={shownOnToday - (dialog.habit?.showOnToday ? 1 : 0)}
+        />
+      )}
+      {dialog?.kind === "delete" && (
+        <DeleteHabitDialog
+          name={dialog.habit.name}
+          checks={totalChecks(dialog.habit.id, checks)}
+          blockTitle={data.series.find((s) => s.id === linkOn(dialog.habit, today)?.blockId)?.title}
+          onArchive={() => archiveHabit(dialog.habit.id, today)}
+          onDelete={() => {
+            removeHabit(dialog.habit.id);
+            closeDialog(false);
+          }}
+          onClose={() => closeDialog(false)}
         />
       )}
       {dialog?.kind === "sleep" && (

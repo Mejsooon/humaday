@@ -65,8 +65,7 @@ export function HabitsTable({
   // The habit day changed a moment ago ("habit|date"): its square and checkbox bounce once
   pop: string | null;
   onPopEnd: () => void;
-  // `quiet` = today's square, no message
-  onChange: (habit: Habit, date: IsoDate, value: DayValue, quiet: boolean) => void;
+  onChange: (habit: Habit, date: IsoDate, value: DayValue) => void;
   onNew: () => void;
   onEdit: (habit: Habit) => void;
   onArchive: (habit: Habit) => void;
@@ -166,7 +165,7 @@ export function HabitsTable({
                           <HabitDayToggle
                             habit={h}
                             state={todayState}
-                            onChange={(v) => onChange(h, today, v, false)}
+                            onChange={(v) => onChange(h, today, v)}
                             role="checkbox"
                             aria-checked={todayState.done}
                             aria-label={
@@ -227,7 +226,7 @@ export function HabitsTable({
                                   key={d}
                                   habit={h}
                                   state={dayValue}
-                                  onChange={(v) => onChange(h, d, v, d === today)}
+                                  onChange={(v) => onChange(h, d, v)}
                                   title={text}
                                   aria-label={text}
                                   aria-pressed={dayValue.done}

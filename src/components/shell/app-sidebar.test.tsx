@@ -269,58 +269,12 @@ describe("AppSidebar", () => {
     const walk = { id: "h3", name: "Spacer", streak: 2, doneToday: false, scheduledToday: false };
     const habitsFrom = (...p: (typeof water)[]) => p.map((h) => ({ id: h.id, name: h.name, pinned: true, doneToday: h.doneToday, scheduledToday: h.scheduledToday }));
 
-    it("clicking the checkbox calls setHabitCheck(id, today, true) and shows a toast; \"Cofnij\" unchecks", async () => {
+    it("clicking the checkbox calls setHabitCheck(id, today, true)", async () => {
       const user = userEvent.setup();
       render(<AppSidebar user={account} pinned={[water]} habits={habitsFrom(water)} today="2026-12-03" />);
       expect(screen.getByRole("link", { name: "Woda 2 l" })).toHaveAttribute("href", "/nawyki/h1");
       await user.click(screen.getByRole("checkbox", { name: "Odhacz: Woda 2 l" }));
       expect(setHabitCheck).toHaveBeenCalledWith("h1", "2026-12-03", true);
-      await waitFor(() => expect(toast).toHaveBeenCalledOnce());
-      const [text, options] = toast.mock.calls[0];
-      expect(text).toBe("„Woda 2 l” odhaczone");
-      expect(options).toMatchObject({ duration: 6000, action: { label: "Cofnij" } });
-      options.action.onClick();
-      await waitFor(() => expect(setHabitCheck).toHaveBeenLastCalledWith("h1", "2026-12-03", false));
-      expect(toast).toHaveBeenCalledOnce();
-    });
-
-    it("\"Cofnij\" after checking a partial amount restores the amount, also after \"Ponów\"", async () => {
-      const user = userEvent.setup();
-      setHabitCheck.mockResolvedValue({ ok: true, removedQty: 1.5 });
-      render(<AppSidebar user={account} pinned={[water]} habits={habitsFrom(water)} today="2026-12-03" />);
-      const field = screen.getByRole("checkbox", { name: "Odhacz: Woda 2 l" });
-      await user.click(field);
-      await waitFor(() => expect(toast).toHaveBeenCalledOnce());
-      setHabitProgress.mockResolvedValueOnce({ ok: false, message: "x" }).mockResolvedValue({ ok: true });
-      act(() => toast.mock.calls[0][1].action.onClick());
-      await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
-      expect(field).toBeChecked();
-      await act(async () => toast.error.mock.calls[0][1].action.onClick());
-      expect(setHabitProgress.mock.calls).toEqual([["h1", "2026-12-03", 1.5], ["h1", "2026-12-03", 1.5]]);
-      expect(setHabitCheck).toHaveBeenCalledOnce();
-      expect(field).not.toBeChecked();
-    });
-
-    it("\"Cofnij\" after unchecking a full amount habit checks it again, even with an old amount left", async () => {
-      const user = userEvent.setup();
-      setHabitCheck.mockResolvedValue({ ok: true, removedQty: 1.5 });
-      render(<AppSidebar user={account} pinned={[run]} habits={habitsFrom(run)} today="2026-12-03" />);
-      await user.click(screen.getByRole("checkbox", { name: "Odhacz: Bieganie" }));
-      await waitFor(() => expect(toast).toHaveBeenCalledOnce());
-      await act(async () => toast.mock.calls[0][1].action.onClick());
-      expect(setHabitCheck.mock.calls).toEqual([["h2", "2026-12-03", false], ["h2", "2026-12-03", true]]);
-      expect(setHabitProgress).not.toHaveBeenCalled();
-    });
-
-    it("\"Cofnij\" after unchecking restores the saved minutes, also after \"Ponów\"", async () => {
-      const user = userEvent.setup();
-      setHabitCheck.mockResolvedValueOnce({ ok: true, removedMinutes: 45 }).mockResolvedValueOnce({ ok: false, message: "x" });
-      render(<AppSidebar user={account} pinned={[run]} habits={habitsFrom(run)} today="2026-12-03" />);
-      await user.click(screen.getByRole("checkbox", { name: "Odhacz: Bieganie" }));
-      await waitFor(() => expect(toast).toHaveBeenCalledOnce());
-      await act(async () => toast.mock.calls[0][1].action.onClick());
-      await act(async () => toast.error.mock.calls[0][1].action.onClick());
-      expect(setHabitCheck.mock.calls).toEqual([["h2", "2026-12-03", false], ["h2", "2026-12-03", true, 45], ["h2", "2026-12-03", true, 45]]);
     });
 
     it("a habit not scheduled today has a disabled checkbox", () => {

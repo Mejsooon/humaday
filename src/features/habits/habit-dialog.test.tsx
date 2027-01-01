@@ -6,9 +6,7 @@ const actions = vi.hoisted(() => ({
   createHabit: vi.fn(),
   discardHabit: vi.fn(),
   updateHabit: vi.fn(),
-  undoHabitEdit: vi.fn(),
   setHabitArchived: vi.fn(),
-  undoHabitArchive: vi.fn(),
 }));
 const { toast } = vi.hoisted(() => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }) }));
 vi.mock("./actions", () => actions);
@@ -54,7 +52,6 @@ function renderDialog(props: Partial<Parameters<typeof HabitDialog>[0]> = {}) {
   return { onOpenChange, u: userEvent.setup() };
 }
 const next = (u: ReturnType<typeof userEvent.setup>) => u.click(screen.getByRole("button", { name: "Dalej" }));
-const clickUndo = () => toast.mock.lastCall?.[1].action.onClick();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -107,7 +104,7 @@ describe("HabitDialog", () => {
     expect(screen.getByRole("radio", { name: "X razy w tygodniu" })).toBeChecked();
   });
 
-  it("an added habit carries the icon, color, goal and block, and the undo deletes it", async () => {
+  it("an added habit carries the icon, color, goal and block", async () => {
     const { u, onOpenChange } = renderDialog({ preset: { name: "Woda", icon: "water", color: "lupek" } });
     await next(u);
     await u.click(screen.getByRole("radio", { name: "Ilość" }));
@@ -122,7 +119,7 @@ describe("HabitDialog", () => {
     await u.type(screen.getByLabelText("Godzina przypomnienia"), "7:05");
     await u.click(screen.getByRole("button", { name: "Dodaj nawyk" }));
 
-    const [input, { id }] = actions.createHabit.mock.calls[0];
+    const [input] = actions.createHabit.mock.calls[0];
     expect(input).toEqual({
       name: "Woda",
       schedule: { type: "daily", weekdays: [], timesPerWeek: null },
@@ -135,8 +132,6 @@ describe("HabitDialog", () => {
       countsReading: false,
     });
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    await clickUndo();
-    expect(actions.discardHabit).toHaveBeenCalledWith(id);
   });
 
   it("\"Licz jako czytanie\" only with a goal in minutes; changing the unit to pages turns it off", async () => {
@@ -194,9 +189,8 @@ describe("HabitDialog", () => {
     expect(todaySwitch).toBeChecked();
   });
 
-  it("a name from the archive offers restoring, and the undo returns the state from before it", async () => {
-    const undo = { day: "2026-11-17", schedules: [], showOnToday: true };
-    actions.setHabitArchived.mockResolvedValue({ ok: true, undo, hiddenFromToday: true });
+  it("a name from the archive offers restoring", async () => {
+    actions.setHabitArchived.mockResolvedValue({ ok: true, hiddenFromToday: true });
     const { u, onOpenChange } = renderDialog({ archived: [{ id: "a1", name: "Medytacja", note: "78 odhaczeń" }] });
     await u.type(screen.getByLabelText(/^Nazwa/), " medyTACJA ");
     await u.click(screen.getByRole("button", { name: "Przywróć z historią" }));
@@ -205,8 +199,6 @@ describe("HabitDialog", () => {
     expect(actions.createHabit).not.toHaveBeenCalled();
     expect(toast.mock.lastCall?.[0]).toMatch(/na Dziś/);
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    await clickUndo();
-    expect(actions.undoHabitArchive).toHaveBeenCalledWith("a1", undo);
   });
 
   it("a reading preset starts at its goal, but at the name when the same habit is in the archive", () => {
@@ -218,9 +210,8 @@ describe("HabitDialog", () => {
     expect(screen.getByRole("button", { name: "Przywróć z historią" })).toBeInTheDocument();
   });
 
-  it("an edit starts from the habit values, leaves an unchanged block alone and can be undone", async () => {
-    const undo = { input: {} };
-    actions.updateHabit.mockResolvedValue({ ok: true, undo });
+  it("an edit starts from the habit values, leaves an unchanged block alone", async () => {
+    actions.updateHabit.mockResolvedValue({ ok: true });
     const { u } = renderDialog({ habit: HABIT });
     expect(screen.getByRole("radio", { name: /Poranna rutyna/ })).toBeChecked();
     await u.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
@@ -229,8 +220,6 @@ describe("HabitDialog", () => {
     expect(id).toBe("h1");
     expect(input).toMatchObject({ icon: "moon", color: "grafit", remindAt: null, schedule: { type: "weekdays", weekdays: [1, 3, 5] } });
     expect(input.blockId).toBeUndefined();
-    await clickUndo();
-    expect(actions.undoHabitEdit).toHaveBeenCalledWith("h1", undo);
   });
 
   it("unlinking from a block sends blockId null", async () => {

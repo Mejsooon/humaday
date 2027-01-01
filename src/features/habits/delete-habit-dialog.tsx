@@ -36,7 +36,7 @@ export function DeleteHabitDialog({
     <SportDialog
       alert
       closable
-      title={`Usunąć „${name}”${consent ? " na zawsze" : ""}?`}
+      title={`Usunąć nawyk „${name}”${consent ? " na zawsze" : ""}?`}
       description={[
         consent
           ? `Zniknie historia: ${plPlural(checks, "odhaczenie", "odhaczenia", "odhaczeń")} i wszystkie notatki. Tego nie da się cofnąć.`

@@ -668,14 +668,14 @@ function notifyStreak(
   });
 }
 
-// `minutes`: the minutes from before unchecking, given back by the undo. Without them a check saves the goal in
+// `minutes`: the minutes from before unchecking, given back by the undo in Rozmowy. Without them a check saves the goal in
 // minutes, and checking again leaves what is already saved.
 export async function setHabitCheck(
   habitId: string,
   date: IsoDate,
   done: boolean,
   minutes?: number,
-): Promise<ActionResult & { removedQty?: number; removedMinutes?: number }> {
+): Promise<ActionResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -714,7 +714,6 @@ export async function setHabitCheck(
   }
 
   const goalMinutes = isMinutes(habitRow.goal_unit) ? habitRow.goal_qty : null;
-  let removedMinutes: number | undefined;
   if (done) {
     const { error: saveError } = await supabase
       .from("habit_checks")
@@ -725,50 +724,39 @@ export async function setHabitCheck(
     if (saveError) return { ok: false, message: SAVE_ERROR };
   } else {
     // Unchecking an unchecked day is not an error, so the number of rows is not verified
-    const { data: removed, error: deleteError } = await supabase
+    const { error: deleteError } = await supabase
       .from("habit_checks")
       .delete()
       .eq("habit_id", habitId)
       .eq("date", date)
-      .eq("user_id", user.id)
-      .select("minutes");
+      .eq("user_id", user.id);
     if (deleteError) return { ok: false, message: SAVE_ERROR };
-    // A check without saved minutes counts as the current goal
-    if (goalMinutes && removed?.[0]) removedMinutes = Number(removed[0].minutes ?? goalMinutes);
   }
 
-  // Switching a day by hand deletes partial progress; the deleted amount goes back to the caller so that the undo can
-  // return it
-  let removedQty: number | undefined;
+  // Switching a day by hand deletes partial progress
   if (habitRow.goal_qty) {
-    const { data: deleted, error: progressError } = await supabase
+    const { error: progressError } = await supabase
       .from("habit_progress")
       .delete()
       .eq("habit_id", habitId)
       .eq("date", date)
-      .eq("user_id", user.id)
-      .select("qty");
+      .eq("user_id", user.id);
     if (progressError) return { ok: false, message: SAVE_ERROR };
-    removedQty = deleted?.[0]?.qty;
   }
 
   if (habit && date === today) notifyStreak(supabase, user.id, habit, today);
 
   refreshApp();
-  return {
-    ok: true,
-    ...(removedQty !== undefined && { removedQty }),
-    ...(removedMinutes !== undefined && { removedMinutes }),
-  };
+  return { ok: true };
 }
 
 // An amount goal: the full goal = a check, less = only progress, 0 = nothing. With a goal in minutes the check holds
-// the entered amount, and the minutes of an overwritten or removed check go back for the undo.
+// the entered amount.
 export async function setHabitProgress(
   habitId: string,
   date: IsoDate,
   qty: number,
-): Promise<ActionResult & { removedMinutes?: number }> {
+): Promise<ActionResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -786,18 +774,6 @@ export async function setHabitProgress(
     return { ok: false, message: "Tego dnia nie można odhaczyć." };
 
   const inMinutes = isMinutes(habit.goalUnit ?? null);
-  let removedMinutes: number | undefined;
-  if (inMinutes) {
-    const { data: previousCheck, error } = await supabase
-      .from("habit_checks")
-      .select("minutes")
-      .eq("habit_id", habitId)
-      .eq("date", date)
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (error) return { ok: false, message: SAVE_ERROR };
-    if (previousCheck) removedMinutes = Number(previousCheck.minutes ?? goalQty);
-  }
 
   const key = { habit_id: habitId, user_id: user.id, date };
   const deleteFrom = (table: "habit_checks" | "habit_progress") =>
@@ -834,7 +810,7 @@ export async function setHabitProgress(
   if (qty >= goalQty && date === today) notifyStreak(supabase, user.id, habit, today);
 
   refreshApp();
-  return { ok: true, ...(removedMinutes !== undefined && { removedMinutes }) };
+  return { ok: true };
 }
 
 async function ownHabit(

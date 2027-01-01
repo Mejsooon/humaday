@@ -32,7 +32,6 @@ function renderDialog(props: Partial<Parameters<typeof SleepDialog>[0]> = {}) {
 }
 const next = (u: ReturnType<typeof userEvent.setup>) => u.click(screen.getByRole("button", { name: "Dalej" }));
 const back = (u: ReturnType<typeof userEvent.setup>) => u.click(screen.getByRole("button", { name: "← Wstecz" }));
-const clickUndo = () => toast.mock.lastCall?.[1].action.onClick();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -41,26 +40,7 @@ beforeEach(() => {
 });
 
 describe("SleepDialog", () => {
-  it("the undo after the first sleep entry deletes it", async () => {
-    const { u, onOpenChange } = renderDialog();
-    await next(u);
-    await u.click(screen.getByRole("button", { name: "Zapisz sen" }));
-    expect(actions.saveSleepLog).toHaveBeenCalledWith({
-      date: "2026-11-17",
-      sleptAt: "23:30",
-      wokeAt: "07:00",
-      minutes: null,
-      feeling: null,
-      tags: [],
-      note: null,
-      wakeups: 0,
-    });
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-    await clickUndo();
-    expect(actions.deleteSleepLog).toHaveBeenCalledWith("2026-11-17");
-  });
-
-  it("changing the night loads its saved entry and keeps the note, and the undo returns the previous entry", async () => {
+  it("changing the night loads its saved entry and keeps the note", async () => {
     const { u } = renderDialog();
     await u.click(screen.getByRole("radio", { name: /16\.11/ }));
     expect(screen.getByLabelText("Zaśnięcie")).toHaveValue("22:30");
@@ -71,9 +51,6 @@ describe("SleepDialog", () => {
     await u.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
     // Wakeups were not given and nobody touched them: still not given, not 0
     expect(actions.saveSleepLog).toHaveBeenCalledWith({ ...MONDAY, wokeAt: "06:45" });
-    await clickUndo();
-    expect(actions.saveSleepLog).toHaveBeenLastCalledWith(MONDAY);
-    expect(actions.deleteSleepLog).not.toHaveBeenCalled();
   });
 
   it("unsaved changes of a night come back on returning to it, and saving another night does not include them", async () => {
@@ -172,7 +149,6 @@ describe("SleepDialog", () => {
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(toast).not.toHaveBeenCalled();
     toast.error.mock.lastCall![1].action.onClick();
-    await vi.waitFor(() => expect(toast).toHaveBeenCalled());
     expect(actions.saveSleepLog.mock.calls[1]).toEqual(actions.saveSleepLog.mock.calls[0]);
   });
 });

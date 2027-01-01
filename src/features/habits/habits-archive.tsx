@@ -76,7 +76,7 @@ export function HabitsArchive({
 
   async function restore(h: Habit) {
     if (isFull) return void showLimit({ ok: false, limit: "habits" });
-    const saving = restoreHabit(h.id, today, `Przywrócono „${h.name}”`, " na listę nawyków. Seria liczy się dalej.");
+    const saving = restoreHabit(h.id, today, h.name);
     // The button disappears together with the row
     table.current?.focus({ preventScroll: true });
     if (await saving) return;
@@ -272,7 +272,7 @@ export function HabitsArchive({
           name={deleting.name}
           checks={deleting.checks}
           onDelete={() => {
-            removeHabitForever(deleting.id, `Usunięto „${deleting.name}” z historią.`);
+            removeHabitForever(deleting.id);
             setDeleting(null);
             window.setTimeout(() => table.current?.focus({ preventScroll: true }));
           }}

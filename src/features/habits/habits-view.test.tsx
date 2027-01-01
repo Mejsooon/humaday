@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,7 +13,6 @@ const { router, toast, actions } = vi.hoisted(() => ({
     createHabit: vi.fn(),
     saveSleepLog: vi.fn(),
     setHabitArchived: vi.fn(),
-    undoHabitArchive: vi.fn(),
     deleteHabit: vi.fn(),
   },
 }));
@@ -67,6 +66,7 @@ const row = (name: string) => screen.getByRole("row", { name: new RegExp(name) }
 const field = (name: string) => within(row(name)).getByRole("checkbox");
 const day = (name: string, date: string) => within(row(name)).getByRole("button", { name: new RegExp(`^${date}:`) });
 const onAxis = (name: string) => within(screen.getByRole("region", { name: /oś dnia/ })).getByRole("checkbox", { name: new RegExp(name) });
+const confirmDelete = () => userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Usuń nawyk" }));
 const clickUndo = () => {
   const options = toast.mock.calls.at(-1)![1] as { action: { onClick: () => void } };
   return act(async () => options.action.onClick());
@@ -101,12 +101,13 @@ describe("checking on the habits dashboard", () => {
     expect(onAxis("Czytanie")).not.toBeChecked();
   });
 
-  it("a past day: the undo restores it", async () => {
+  it("a past day can be checked and unchecked, without a message", async () => {
     show();
     await userEvent.click(day("Suplementy", "pon. 16.11"));
     expect(actions.setHabitCheck).toHaveBeenLastCalledWith("h1", "2026-11-16", true);
     expect(day("Suplementy", "pon. 16.11")).toHaveAttribute("aria-pressed", "true");
-    await clickUndo();
+    expect(toast).not.toHaveBeenCalled();
+    await userEvent.click(day("Suplementy", "pon. 16.11"));
     expect(actions.setHabitCheck).toHaveBeenLastCalledWith("h1", "2026-11-16", false);
     expect(day("Suplementy", "pon. 16.11")).toHaveAttribute("aria-pressed", "false");
   });
@@ -144,13 +145,12 @@ describe("checking on the habits dashboard", () => {
     expect(actions.setHabitCheck).toHaveBeenCalledWith("h4", "2026-11-15", true);
   });
 
-  it("a failed save reverts the check and removes the message with the undo", async () => {
+  it("a failed save reverts the check", async () => {
     actions.setHabitCheck.mockResolvedValue({ ok: false, message: "x" });
     show();
     await userEvent.click(field("Czytanie"));
     expect(field("Czytanie")).not.toBeChecked();
     expect(toast.error).toHaveBeenCalled();
-    expect(toast.dismiss).toHaveBeenCalledWith("h2|2026-11-17");
   });
 });
 
@@ -162,31 +162,13 @@ describe("a habit with an amount", () => {
       progress: [{ habitId: "w", date: "2026-11-16", qty: 1.5 }],
     });
 
-  it("a partial amount from yesterday shows in the popover and comes back after the undo", async () => {
+  it("a partial amount from yesterday shows in the popover", async () => {
     show(water());
     await userEvent.click(day("Woda", "pon. 16.11"));
     expect(screen.getByLabelText("Zrobiona ilość")).toHaveValue("1,5");
     await userEvent.click(screen.getByRole("button", { name: "Cały cel" }));
     expect(actions.setHabitProgress).toHaveBeenLastCalledWith("w", "2026-11-16", 2);
     expect(day("Woda", "pon. 16.11")).toHaveAttribute("aria-pressed", "true");
-    await clickUndo();
-    expect(actions.setHabitProgress).toHaveBeenLastCalledWith("w", "2026-11-16", 1.5);
-    expect(day("Woda", "pon. 16.11")).toHaveAccessibleName("pon. 16.11: 1,5 z 2 l");
-  });
-
-  it("unchecking a reading day: the undo returns minutes from the server, also when clicked before the response", async () => {
-    let respond!: (result: unknown) => void;
-    actions.setHabitProgress.mockImplementation(() => new Promise((r) => (respond = r)));
-    show(pageData({ habits: [makeHabit("c", "Książka", { goalQty: 20, goalUnit: "min" })], checks: [{ habitId: "c", date: "2026-11-16" }] }));
-    await userEvent.click(day("Książka", "pon. 16.11"));
-    await userEvent.clear(screen.getByLabelText("Zrobiona ilość"));
-    await userEvent.type(screen.getByLabelText("Zrobiona ilość"), "0{Enter}");
-    expect(actions.setHabitProgress).toHaveBeenLastCalledWith("c", "2026-11-16", 0);
-    await clickUndo();
-    expect(day("Książka", "pon. 16.11")).toHaveAttribute("aria-pressed", "true");
-    expect(actions.setHabitCheck).not.toHaveBeenCalled();
-    await act(async () => respond({ ok: true, removedMinutes: 45 }));
-    expect(actions.setHabitCheck).toHaveBeenCalledExactlyOnceWith("c", "2026-11-16", true, 45);
   });
 
   it("a checked reading day accepts more minutes than the goal and a correction back to the goal", async () => {
@@ -228,41 +210,32 @@ describe("row menu and dialogs", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: item }));
   };
 
-  it("the undo after deleting does not call deleteHabit", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+  it("deleting asks first; then the habit disappears at once and is sent without a delay", async () => {
+    actions.deleteHabit.mockReturnValue(new Promise(() => {}));
     show();
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    await user.click(screen.getByRole("button", { name: "Akcje: Czytanie" }));
-    await user.click(screen.getByRole("menuitem", { name: "Usuń nawyk" }));
-    // It disappears at once from the table, the axis and the numbers
+    await menu("Czytanie", "Usuń nawyk");
+    expect(screen.getByRole("alertdialog", { name: "Usunąć nawyk „Czytanie”?" })).toBeInTheDocument();
+    expect(actions.deleteHabit).not.toHaveBeenCalled();
+    await confirmDelete();
+    expect(actions.deleteHabit).toHaveBeenCalledWith("h2");
     expect(screen.queryByRole("row", { name: /Czytanie/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /Czytanie/ })).not.toBeInTheDocument();
     expect(within(screen.getByRole("group", { name: "Nawyki na dziś" })).getByText("1 z 1")).toBeInTheDocument();
-    await clickUndo();
-    await act(async () => vi.advanceTimersByTime(10_000));
-    expect(actions.deleteHabit).not.toHaveBeenCalled();
-    expect(row("Czytanie")).toBeInTheDocument();
-    expect(onAxis("Czytanie")).toBeInTheDocument();
   });
 
   it("a failed delete brings the habit back", async () => {
-    vi.useFakeTimers();
     actions.deleteHabit.mockResolvedValue({ ok: false, message: "x" });
     show();
-    fireEvent.keyDown(screen.getByRole("button", { name: "Akcje: Czytanie" }), { key: "Enter" });
-    fireEvent.click(screen.getByRole("menuitem", { name: "Usuń nawyk" }));
-    expect(screen.queryByRole("row", { name: /Czytanie/ })).not.toBeInTheDocument();
-    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    await menu("Czytanie", "Usuń nawyk");
+    await confirmDelete();
     expect(actions.deleteHabit).toHaveBeenCalledWith("h2");
     expect(row("Czytanie")).toBeInTheDocument();
   });
 
-  it("pinning and its undo", async () => {
+  it("pinning", async () => {
     show();
     await menu("Suplementy", "Przypnij w pasku bocznym");
     expect(actions.setHabitPinned).toHaveBeenLastCalledWith("h1", true);
-    await clickUndo();
-    expect(actions.setHabitPinned).toHaveBeenLastCalledWith("h1", false);
   });
 
   it("a new habit is in the table before the server answers; after an error it goes away and \"Ponów\" sends the same one", async () => {
@@ -282,16 +255,6 @@ describe("row menu and dialogs", () => {
     expect(row("Czytanie 20 min")).toBeInTheDocument();
     const [first, second] = actions.createHabit.mock.calls;
     expect(second).toEqual(first);
-  });
-
-  it("the undo after archiving returns the remembered state", async () => {
-    const undo = { remembered: true };
-    actions.setHabitArchived.mockResolvedValue({ ok: true, undo });
-    show();
-    await menu("Suplementy", "Archiwizuj");
-    expect(actions.setHabitArchived).toHaveBeenCalledWith("h1", true);
-    await clickUndo();
-    expect(actions.undoHabitArchive).toHaveBeenCalledWith("h1", undo);
   });
 
   it("the today and left tabs filter the rows", async () => {
@@ -408,26 +371,12 @@ describe("sleep, insight and empty state", () => {
     isClean();
   });
 
-  it("the undo after a reminder brings back the old time", async () => {
-    show(withInsight());
-    await openInsight();
-    await userEvent.click(screen.getByRole("button", { name: "Przypomnij o 22:30" }));
-    expect(actions.setHabitReminder).toHaveBeenLastCalledWith("h2", "22:30");
-    expect(toast).toHaveBeenCalledTimes(1);
-    await clickUndo();
-    expect(actions.setHabitReminder).toHaveBeenLastCalledWith("h2", "21:30");
-  });
-
-  it("with notifications off the toast leads to Settings", async () => {
+  it("with notifications off the message leads to Settings", async () => {
     show(withInsight({ habitPushOn: false }));
     await openInsight();
     await userEvent.click(screen.getByRole("button", { name: "Przypomnij o 22:30" }));
     await clickUndo();
     expect(router.push).toHaveBeenCalledWith("/ustawienia/powiadomienia");
-    const { cancel } = toast.mock.calls.at(-1)![1] as { cancel: { label: string; onClick: () => void } };
-    expect(cancel.label).toBe("Cofnij");
-    await act(async () => cancel.onClick());
-    expect(actions.setHabitReminder).toHaveBeenLastCalledWith("h2", "21:30");
   });
 
   it("the reminder button closes the block and the focus returns to \"Wniosek\"", async () => {
@@ -506,10 +455,10 @@ describe("sleep, insight and empty state", () => {
     expect(history.getByRole("tab", { name: "Czytanie" })).toHaveAttribute("aria-selected", "true");
     await userEvent.click(screen.getByRole("button", { name: "Akcje: Czytanie" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Usuń nawyk" }));
+    await confirmDelete();
     expect(history.queryByRole("tab", { name: "Czytanie" })).not.toBeInTheDocument();
     expect(history.getByRole("tab", { name: "Wszystkie" })).toHaveAttribute("aria-selected", "true");
     expect(history.getByText("średnio zrobionych nawyków dziennie")).toBeInTheDocument();
-    await clickUndo();
   });
 
   it("checking from the keyboard in the left tab does not lose the focus", async () => {
