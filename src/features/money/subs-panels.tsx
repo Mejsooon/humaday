@@ -116,7 +116,6 @@ export function SubsPanels({
                   }
                   return saveCalendarSettings({ showRenewals: v });
                 },
-                v ? "Odnowienia wróciły do kalendarza" : "Odnowienia ukryte w kalendarzu",
               )
             }
           />

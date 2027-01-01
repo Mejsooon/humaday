@@ -5,10 +5,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { FERR, FLD, LBL, INPUT, SportDialog, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { FERR, FLD, LBL, INPUT, SportDialog, useSave } from "@/features/sport/sport-dialog";
 import { CHIP } from "@/features/today/move-dialog";
 import { cn } from "@/lib/utils";
-import { saveCategory, undoCategory } from "./expense-actions";
+import { saveCategory } from "./expense-actions";
 import { removeCategory, saveCategoryChange } from "./expense-saves";
 import { CATEGORY_COLORS, categoryColor, expensesText, freeColor, isPickable, type Category, type MonthData } from "./model";
 
@@ -39,7 +39,6 @@ export function CategoryDialog({
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
   const { pending, save: send } = useSave();
-  const undoToast = useUndoToast();
 
   const system = category?.system ?? null;
   const trimmed = name.trim();
@@ -52,7 +51,7 @@ export function CategoryDialog({
     setTried(true);
     if (trimmed === "" || taken) return document.getElementById("category-name")?.focus();
     if (category) {
-      saveCategoryChange(category, { ...category, name: trimmed, color }, `Zapisano kategorię „${trimmed}”`);
+      saveCategoryChange({ ...category, name: trimmed, color });
       return onClose();
     }
     setError("");
@@ -60,14 +59,12 @@ export function CategoryDialog({
     const result = await send(() => saveCategory({ name: trimmed, color }));
     if (!result) return;
     if (!result.ok) return setError(result.message);
-    const undo = "undo" in result ? result.undo : undefined;
-    undoToast(`Dodano kategorię „${trimmed}”`, undo === undefined ? undefined : () => undoCategory(undo));
     if (result.id !== undefined) onSaved?.({ id: result.id, name: trimmed, color, system });
     onClose();
   }
 
   function remove(c: Category) {
-    removeCategory(c, targetId, n > 0 ? `Usunięto „${c.name}” · ${expensesText(n)} w „${data.categories.find((x) => x.id === targetId)?.name}”` : `Usunięto kategorię „${c.name}”`);
+    removeCategory(c.id, targetId);
     onClose();
   }
 

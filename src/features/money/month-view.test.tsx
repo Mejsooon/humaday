@@ -4,8 +4,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const { toast, actions, trash } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
-  actions: { addExpense: vi.fn(), updateExpense: vi.fn(), discardExpense: vi.fn(), saveCategory: vi.fn(), undoCategory: vi.fn(), deleteCategory: vi.fn(), restoreCategory: vi.fn() },
-  trash: { trashTransaction: vi.fn(), restoreTransaction: vi.fn() },
+  actions: { addExpense: vi.fn(), updateExpense: vi.fn(), saveCategory: vi.fn(), deleteCategory: vi.fn() },
+  trash: { trashTransaction: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast }));
@@ -21,8 +21,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   for (const a of [...Object.values(actions), ...Object.values(trash)]) a.mockResolvedValue({ ok: true, id: "new" });
 });
-const clickUndo = () => act(() => (toast.mock.lastCall![1] as { action: { onClick: () => Promise<void> } }).action.onClick());
-const message = () => String(toast.mock.lastCall![0]).replace(/\s/g, " ");
 const open = (data = monthData()) => {
   const view = render(<MonthView data={data} />);
   return { user: userEvent.setup(), ...view };
@@ -65,7 +63,7 @@ it("each kind of expense has its own menu: renewals and trips lead to their scre
   expect(await menuOf(user, "Spotify")).toEqual(["Otwórz w Subskrypcjach", "Usuń"]);
 });
 
-it("adds an expense to the filtered category, and undo takes it back", async () => {
+it("adds an expense to the filtered category", async () => {
   const { user } = open();
   await user.click(screen.getByRole("button", { name: /^Rozrywka\s?\d/ }));
   await user.click(screen.getByRole("button", { name: "Dodaj wydatek" }));
@@ -76,10 +74,7 @@ it("adds an expense to the filtered category, and undo takes it back", async () 
   await user.click(dialog().getByRole("radio", { name: "Wczoraj" }));
   await user.type(dialog().getByRole("textbox", { name: /Na co/ }), "Bilard{Enter}");
   expect(actions.addExpense).toHaveBeenCalledWith({ amount: 2450, date: "2026-11-16", description: "Bilard", categoryId: "fun" }, expect.any(String));
-  await waitFor(() => expect(message()).toBe("Wydatek 24,50 zł · Bilard"));
-  await clickUndo();
-  expect(actions.discardExpense).toHaveBeenCalledWith(actions.addExpense.mock.calls[0][1]);
-  expect(rows()).not.toContain("Bilard");
+  expect(rows()).toContain("Bilard");
 });
 
 it("in a past month the date starts at its last day, and nobody picks the two self-filled categories", async () => {
@@ -93,7 +88,7 @@ it("in a past month the date starts at its last day, and nobody picks the two se
 });
 
 it("a category added on the way is chosen at once", async () => {
-  actions.saveCategory.mockResolvedValue({ ok: true, id: "pets", undo: { id: "pets" } });
+  actions.saveCategory.mockResolvedValue({ ok: true, id: "pets" });
   const { user } = open();
   await user.click(screen.getByRole("button", { name: "Dodaj wydatek" }));
   await user.type(dialog().getByRole("textbox", { name: /Kwota/ }), "120");
@@ -105,29 +100,24 @@ it("a category added on the way is chosen at once", async () => {
   expect(actions.addExpense).toHaveBeenCalledWith(expect.objectContaining({ description: "Karma", categoryId: "pets" }), expect.any(String));
 });
 
-it("an edit and a deletion can be undone", async () => {
-  const before = { amount: 3800, date: "2026-11-16", description: "Kino, Diuna", categoryId: "fun" };
-  actions.updateExpense.mockResolvedValue({ ok: true, before });
+it("an edit, and a deletion without a question", async () => {
+  const fields = { amount: 3800, date: "2026-11-16", description: "Kino, Diuna", categoryId: "fun" };
   const { user } = open();
   await menuOf(user, "Kino, Diuna");
   await user.click(screen.getByRole("menuitem", { name: "Edytuj" }));
   const amount = dialog().getByRole("textbox", { name: /Kwota/ });
   await user.clear(amount);
   await user.type(amount, "40{Enter}");
-  expect(actions.updateExpense).toHaveBeenLastCalledWith("2026-11-1", { ...before, amount: 4000 });
-  await waitFor(() => expect(toast).toHaveBeenCalled());
-  await clickUndo();
-  expect(actions.updateExpense).toHaveBeenLastCalledWith("2026-11-1", before, true);
+  expect(actions.updateExpense).toHaveBeenLastCalledWith("2026-11-1", { ...fields, amount: 4000 });
 
   await menuOf(user, "Kino, Diuna");
   await user.click(screen.getByRole("menuitem", { name: "Usuń" }));
-  await waitFor(() => expect(message()).toBe("„Kino, Diuna” (38,00 zł) w Koszu"));
-  await clickUndo();
-  expect(trash.restoreTransaction).toHaveBeenCalledWith("2026-11-1");
+  expect(trash.trashTransaction).toHaveBeenCalledWith("2026-11-1");
+  expect(rows()).not.toContain("Kino, Diuna");
+  expect(toast).not.toHaveBeenCalled();
 });
 
 it("deleting a used category asks where its expenses go, and a built-in one cannot be deleted", async () => {
-  actions.deleteCategory.mockResolvedValue({ ok: true, moved: ["a", "b"] });
   const { user } = open();
   await user.click(screen.getByRole("button", { name: "Edytuj kategorię: Podróże" }));
   expect(dialog().queryByRole("button", { name: "Usuń" })).toBeNull();
@@ -138,9 +128,6 @@ it("deleting a used category asks where its expenses go, and a built-in one cann
   expect(actions.deleteCategory).not.toHaveBeenCalled();
   await user.click(dialog().getByRole("button", { name: "Przenieś i usuń" }));
   expect(actions.deleteCategory).toHaveBeenCalledWith("study", "other");
-  await waitFor(() => expect(message()).toBe("Usunięto „Studia” · 2 wydatki w „Inne”"));
-  await clickUndo();
-  expect(actions.restoreCategory).toHaveBeenCalledWith("study", ["a", "b"], "other");
 });
 
 it("a new expense shows before it is saved; after an error it goes away and repeating sends the same id", async () => {
@@ -157,4 +144,15 @@ it("a new expense shows before it is saved; after an error it goes away and repe
   await act(async () => (toast.error.mock.lastCall![1] as { action: { onClick: () => void } }).action.onClick());
   expect(rows()[0]).toBe("Kawa na wynos");
   expect(actions.addExpense.mock.calls[1]).toEqual(actions.addExpense.mock.calls[0]);
+});
+
+it("deleting a renewal asks, because it does not go to the trash", async () => {
+  const { user } = open();
+  await user.click(screen.getByRole("button", { name: /^Pokaż wszystkie/ }));
+  await menuOf(user, "Spotify");
+  await user.click(screen.getByRole("menuitem", { name: "Usuń" }));
+  expect(trash.trashTransaction).not.toHaveBeenCalled();
+  await user.click(within(screen.getByRole("alertdialog", { name: "Usunąć odnowienie „Spotify”?" })).getByRole("button", { name: "Usuń odnowienie" }));
+  expect(trash.trashTransaction).toHaveBeenCalledOnce();
+  expect(rows()).not.toContain("Spotify");
 });

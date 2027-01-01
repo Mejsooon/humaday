@@ -8,7 +8,6 @@ const { router, toast, actions, restoreRow, updateField, saveCalendarSettings } 
   actions: {
     setSubscriptionActive: vi.fn(),
     setSubscriptionRemind: vi.fn(),
-    undoSubscription: vi.fn(),
     deleteSubscription: vi.fn(),
     setTodayRenewals: vi.fn(),
     addSubscription: vi.fn(),
@@ -29,12 +28,11 @@ import { SubsView } from "./subs-view";
 import type { Subscription } from "./subscriptions";
 import { moneyData } from "./test-data";
 
-const undo = { rowId: "s1", at: "2026-11-17T12:00:00+00:00", values: { a: true }, remind: true, accountId: null };
 beforeEach(() => {
   clearSaves();
   vi.resetAllMocks();
   for (const a of [...Object.values(actions), restoreRow, updateField, saveCalendarSettings]) a.mockResolvedValue({ ok: true });
-  actions.setSubscriptionActive.mockResolvedValue({ ok: true, undo });
+  actions.setSubscriptionActive.mockResolvedValue({ ok: true });
 });
 
 function openView(edit: (s: Subscription) => Subscription = (s) => s) {
@@ -52,7 +50,6 @@ const pickFromMenu = async (user: ReturnType<typeof userEvent.setup>, name: stri
   await user.click(screen.getByRole("button", { name: `Akcje: ${name}` }));
   await user.click(screen.getByRole("menuitem", { name: item }));
 };
-const clickUndo = () => act(() => (toast.mock.lastCall![1] as { action: { onClick: () => Promise<void> } }).action.onClick());
 
 it("a renewal due today is among the upcoming ones, and once more in 30 days", async () => {
   openView((s) => (s.name === "Netflix" ? { ...s, anchor: "2026-11-17", next: "2026-11-17", days: 0 } : s));
@@ -98,7 +95,7 @@ it("one cloud: the insight button is disabled and says why", async () => {
   expect(screen.getByRole("button", { name: "Wniosek" })).toHaveAttribute("title", "Pojawi się, gdy będziesz mieć co najmniej dwie aktywne chmury z ceną");
 });
 
-it("the insight pauses the cheaper cloud and can be undone", async () => {
+it("the insight pauses the cheaper cloud", async () => {
   // A yearly one is converted to a month: 240 PLN a year is less than 46.99 PLN a month
   const user = openView((s) => (s.name === "iCloud+" ? { ...s, price: 24000, cycle: "year" } : s));
   const insight = async () => {
@@ -115,8 +112,6 @@ it("the insight pauses the cheaper cloud and can be undone", async () => {
   expect(names()).toEqual(["Google One 2 TB", "iCloud+"]);
   await user.click(within(await insight()).getByRole("button", { name: "Wstrzymaj iCloud+" }));
   expect(actions.setSubscriptionActive).toHaveBeenCalledWith("s3", false);
-  await clickUndo();
-  expect(actions.undoSubscription).toHaveBeenCalledWith(undo);
 });
 
 it("the footer sum counts only the active ones shown", async () => {
@@ -135,7 +130,7 @@ it("\"Wstrzymaj\" in the delete dialog does not delete", async () => {
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
-it("\"Usuń\" closes the dialog and takes the row away at once, an error brings it back, and \"Cofnij\" restores it", async () => {
+it("\"Usuń\" closes the dialog and takes the row away at once, an error brings it back", async () => {
   let answer: (result: null) => void = () => {};
   actions.deleteSubscription.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
   const user = openView();
@@ -149,9 +144,6 @@ it("\"Usuń\" closes the dialog and takes the row away at once, an error brings 
   await act(async () => toast.error.mock.lastCall![1].action.onClick());
   expect(actions.deleteSubscription.mock.calls).toEqual([["s1"], ["s1"]]);
   expect(screen.queryByRole("button", menuButton)).toBeNull();
-  await clickUndo();
-  expect(restoreRow).toHaveBeenCalledWith("s1");
-  expect(screen.getByRole("button", menuButton)).toBeInTheDocument();
 });
 
 it("an edit shows before the answer, and changes waiting in the queue add up", async () => {
@@ -169,12 +161,12 @@ it("an edit shows before the answer, and changes waiting in the queue add up", a
   expect(text()).toContain("50,00");
 });
 
-it("without a state to undo the toast has no \"Cofnij\"", async () => {
+it("hiding the renewals in the calendar says so, because it does not show here", async () => {
   actions.setSubscriptionRemind.mockResolvedValue({ ok: true });
   const user = openView();
   await pickFromMenu(user, "Netflix", "Nie pokazuj w kalendarzu");
   expect(actions.setSubscriptionRemind).toHaveBeenCalledWith("s1", false);
-  expect(toast).toHaveBeenCalledWith("„Netflix”: usunięto z kalendarza", { id: undefined, action: undefined });
+  expect(toast).toHaveBeenCalledWith("„Netflix”: usunięto z kalendarza");
 });
 
 it("the calendar switch changes at once, and an error reverts it", async () => {

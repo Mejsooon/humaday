@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Plus, Search, X } from "lucide-react";
 
+import { useConfirm } from "@/components/controls";
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
 import { SectionCard } from "@/components/section-card";
@@ -71,7 +72,7 @@ export function MonthView({ data: server }: { data: MonthData }) {
     setFilterMonth(data.month);
     setFilter(NO_FILTER);
   }
-  // A deleted category leaves the filter for good: undo brings it back without the filter
+  // A deleted category leaves the filter for good
   if (filter.categoryId !== null && !data.categories.some((c) => c.id === filter.categoryId)) setFilter({ ...filter, categoryId: null });
   const [highlightId, setHighlightId] = useState<string | null>(null);
   // Without `edit` and `category` new ones
@@ -317,10 +318,19 @@ function Expenses({
   const matching = data.expenses.filter((e) => (!category || e.categoryId === category.id) && (query === "" || foldText(e.description).includes(query)));
 
   const duplicate = (e: Expense) =>
-    onHighlight(saveNewExpense({ amount: e.amount, date: data.today, description: e.description, categoryId: e.categoryId ?? "" }, `Zduplikowano „${e.description}” na dziś`));
+    onHighlight(saveNewExpense({ amount: e.amount, date: data.today, description: e.description, categoryId: e.categoryId ?? "" }, data.today.startsWith(data.month) ? undefined : `Zduplikowano „${e.description}” na dziś`));
 
+  const { confirm, confirmDialog } = useConfirm();
   // A renewal is not on the list of the trash: erased from there, it would be saved again
-  const remove = (e: Expense) => deleteExpense(e, e.source === "renewal" ? `Usunięto „${e.description}” (${money(e.amount)})` : `„${e.description}” (${money(e.amount)}) w Koszu`);
+  function remove(e: Expense) {
+    if (e.source !== "renewal") return deleteExpense(e);
+    confirm({
+      title: `Usunąć odnowienie „${e.description}”?`,
+      description: "Zniknie na stałe z wydatków. Subskrypcja zostaje.",
+      confirmLabel: "Usuń odnowienie",
+      onConfirm: () => deleteExpense(e),
+    });
+  }
 
   return (
     <SectionCard
@@ -451,6 +461,7 @@ function Expenses({
         <span>{`razem: ${money(matching.reduce((a, e) => a + e.amount, 0))}`}</span>
         <span>subskrypcje i podróże wliczone</span>
       </div>
+      {confirmDialog}
     </SectionCard>
   );
 }

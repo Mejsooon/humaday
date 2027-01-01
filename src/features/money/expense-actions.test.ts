@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ refresh }));
 
-import { addExpense, deleteCategory, discardExpense, saveCategory, updateExpense, type ExpenseInput } from "./expense-actions";
+import { addExpense, deleteCategory, saveCategory, updateExpense, type ExpenseInput } from "./expense-actions";
 
 const ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const uuid = (n: number) => `a1000000-0000-4000-8000-00000000000${n}`;
@@ -60,17 +60,10 @@ describe("expenses", () => {
     expect(tables.money_transactions.insert).not.toHaveBeenCalled();
   });
 
-  it("a change gives back what was there, and an old expense keeps its trip category", async () => {
+  it("an old expense keeps its trip category", async () => {
     tables.money_categories = fakeTable({ single: { system_key: "trip" } });
-    expect(await updateExpense(EXPENSE, { ...lidl, categoryId: TRAVEL })).toEqual({ ok: true, before: { amount: 4399, date: "2026-11-05", description: "Kino", categoryId: TRAVEL } });
+    expect(await updateExpense(EXPENSE, { ...lidl, categoryId: TRAVEL })).toEqual({ ok: true });
     expect(tables.money_transactions.update).toHaveBeenCalledWith({ date: "2026-11-16", description: "Lidl", amount: 19.99, category_id: TRAVEL });
-  });
-
-  it("undo may put back a category that nobody can pick any more", async () => {
-    tables.money_categories = fakeTable({ single: { system_key: "trip" } });
-    tables.money_transactions = fakeTable({ single: { ...stored, category_id: FOOD } });
-    expect(await updateExpense(EXPENSE, { ...lidl, categoryId: TRAVEL })).toMatchObject({ ok: false });
-    expect(await updateExpense(EXPENSE, { ...lidl, categoryId: TRAVEL }, true)).toMatchObject({ ok: true });
   });
 
   it("does not change a renewal or a payment of a live trip", async () => {
@@ -80,12 +73,6 @@ describe("expenses", () => {
       expect(tables.money_transactions.update).not.toHaveBeenCalled();
     }
   });
-
-  it("undo of adding never erases a renewal or a payment of a trip", async () => {
-    await discardExpense(EXPENSE);
-    expect(tables.money_transactions.is).toHaveBeenCalledWith("renewal_date", null);
-    expect(tables.money_transactions.is).toHaveBeenCalledWith("trip_id", null);
-  });
 });
 
 describe("categories", () => {
@@ -93,7 +80,7 @@ describe("categories", () => {
     rpc.mockResolvedValue({ data: { id: FOOD }, error: null });
     await saveCategory({ id: FOOD, name: "Jedzenie", color: "#3f7350" });
     expect(rpc).toHaveBeenLastCalledWith("save_money_category", { p_id: FOOD, p_name: "Jedzenie", p_color: "#3f7350", p_limit: 900, p_month: "2026-11-01" });
-    expect(await saveCategory({ name: "Zwierzęta", color: "#be185d" })).toMatchObject({ ok: true, id: FOOD, undo: { id: FOOD } });
+    expect(await saveCategory({ name: "Zwierzęta", color: "#be185d" })).toMatchObject({ ok: true, id: FOOD });
     expect(rpc).toHaveBeenLastCalledWith("save_money_category", expect.objectContaining({ p_id: null, p_limit: null }));
   });
 
@@ -103,9 +90,9 @@ describe("categories", () => {
     expect(await saveCategory({ name: "Dom", color: "#be185d" })).toEqual({ ok: false, message: "Taka kategoria już jest." });
   });
 
-  it("deleting gives the moved expenses, and a built-in one stays", async () => {
+  it("deleting, and a built-in one stays", async () => {
     rpc.mockResolvedValueOnce({ data: [EXPENSE], error: null });
-    expect(await deleteCategory(FOOD, TRAVEL)).toEqual({ ok: true, moved: [EXPENSE] });
+    expect(await deleteCategory(FOOD, TRAVEL)).toEqual({ ok: true });
     rpc.mockResolvedValueOnce({ data: null, error: { message: "category_not_deletable" } });
     expect(await deleteCategory(FOOD, TRAVEL)).toEqual({ ok: false, message: "Tej kategorii nie można usunąć." });
     rpc.mockResolvedValueOnce({ data: null, error: { message: "x" } });

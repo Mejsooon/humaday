@@ -38,7 +38,7 @@ const TD = "h-[52px] border-t border-black/[.07] px-3 py-0 group-first/r:border-
 const AMOUNT = "text-right font-mono text-sm whitespace-nowrap";
 const MENU_ITEM = "rounded-lg text-[13px] leading-5 font-medium text-foreground focus:bg-[#f4f4f5]";
 
-const setActive = (x: Subscription, active: boolean, text: string) => changeSubscription(x, { active }, () => setSubscriptionActive(x.rowId, active), text);
+const setActive = (x: Subscription, active: boolean) => changeSubscription(x, { active }, () => setSubscriptionActive(x.rowId, active));
 
 export function SubsView({
   data: serverData,
@@ -89,7 +89,7 @@ export function SubsView({
         </DropdownMenuItem>
         <DropdownMenuItem
           className={MENU_ITEM}
-          onSelect={() => setActive(x, !x.active, x.active ? `Wstrzymano „${x.name}”, nie liczy się do sum` : `Wznowiono „${x.name}”`)}
+          onSelect={() => setActive(x, !x.active)}
         >
           {x.active ? "Wstrzymaj" : "Wznów"}
         </DropdownMenuItem>
@@ -139,7 +139,7 @@ export function SubsView({
         <PageHeading label="01 · Wydatki · stałe płatności" title="Wydatki" after="subskrypcje" spaceBelow>
           <SubsPanels
             data={data}
-            onPause={(x) => setActive(x, false, `Wstrzymano „${x.name}”`)}
+            onPause={(x) => setActive(x, false)}
             onShowClouds={() => {
               setFilter({ ...NO_FILTER, kind: "Chmura" });
               changeView("table");
@@ -268,12 +268,12 @@ export function SubsView({
 
 function DeleteDialog({ sub, onClose }: { sub: Subscription; onClose: () => void }) {
   function pause() {
-    setActive(sub, false, `Wstrzymano „${sub.name}”`);
+    setActive(sub, false);
     onClose();
   }
 
   function remove() {
-    removeSubscription(sub);
+    removeSubscription(sub.rowId);
     onClose();
   }
 

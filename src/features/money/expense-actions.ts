@@ -5,17 +5,17 @@
 import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import type { z } from "zod";
 
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
 import { SAVE_ERROR } from "@/features/pages/messages";
 import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import { safeTimezone } from "@/lib/time/timezones";
-import type { Database, Json } from "@/types/database";
+import type { Database } from "@/types/database";
 import { defaultAccount } from "./default-account";
-import { FIXED_NAME, toCents } from "./model";
-import { categoryInputSchema, categoryUndoSchema, expenseInputSchema, idSchema, INVALID_DATE } from "./schemas";
+import { FIXED_NAME } from "./model";
+import { categoryInputSchema, expenseInputSchema, idSchema, INVALID_DATE } from "./schemas";
 
 export type ExpenseInput = z.input<typeof expenseInputSchema>;
 type Db = SupabaseClient<Database>;
@@ -81,13 +81,12 @@ export async function addExpense(input: ExpenseInput, id?: string): Promise<Acti
   return { ok: true, id: data.id };
 }
 
-// Undo = saving `before` with isUndo: an old expense may go back to "Subskrypcje" or "Podróże", which nobody can pick
-export async function updateExpense(id: string, input: ExpenseInput, isUndo = false): Promise<ActionResult & { before?: ExpenseInput }> {
+export async function updateExpense(id: string, input: ExpenseInput): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(id).success) return { ok: false, message: NO_EXPENSE };
   const { data: stored, error: readError } = await supabase
     .from("money_transactions")
-    .select("date, description, amount, category_id, renewal_date, trips(deleted_at)")
+    .select("amount, category_id, renewal_date, trips(deleted_at)")
     .eq("id", id)
     .eq("user_id", userId)
     .eq("kind", "expense")
@@ -97,19 +96,9 @@ export async function updateExpense(id: string, input: ExpenseInput, isUndo = fa
   if (!stored || stored.amount < 0) return { ok: false, message: NO_EXPENSE };
   if (stored.renewal_date !== null) return { ok: false, message: "Odnowienie zmienia się w Subskrypcjach." };
   if (stored.trips?.deleted_at === null) return { ok: false, message: "Wydatek wyjazdu zmienia się w Podróżach." };
-  const checked = await checkExpense(supabase, userId, input, isUndo ? input.categoryId : stored.category_id);
+  const checked = await checkExpense(supabase, userId, input, stored.category_id);
   if (!checked.ok) return checked;
   const { error } = await supabase.from("money_transactions").update(checked.columns).eq("id", id).eq("user_id", userId);
-  if (error) return { ok: false, message: SAVE_ERROR };
-  refreshApp();
-  return { ok: true, before: { amount: toCents(stored.amount), date: stored.date, description: stored.description, categoryId: stored.category_id ?? "" } };
-}
-
-// Undo of adding and copying: gone at once, without the trash
-export async function discardExpense(id: string): Promise<ActionResult> {
-  const { supabase, userId } = await authenticate();
-  if (!idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
-  const { error } = await supabase.from("money_transactions").delete().eq("id", id).eq("user_id", userId).is("renewal_date", null).is("trip_id", null);
   if (error) return { ok: false, message: SAVE_ERROR };
   refreshApp();
   return { ok: true };
@@ -129,7 +118,7 @@ async function storedLimit(supabase: Db, userId: string, categoryId: string, mon
 }
 
 // The database does not change the names of built-in categories
-export async function saveCategory(i: { id?: string; name: string; color: string }): Promise<ActionResult & { undo?: Json }> {
+export async function saveCategory(i: { id?: string; name: string; color: string }): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   const parsed = categoryInputSchema.safeParse(i);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
@@ -152,39 +141,18 @@ export async function saveCategory(i: { id?: string; name: string; color: string
   const { data, error } = await supabase.rpc("save_money_category", { p_id: input.id ?? null, p_name: input.name, p_color: input.color, p_limit: limit, p_month: month });
   if (error) return { ok: false, message: error.code === "23505" ? CATEGORY_TAKEN : SAVE_ERROR };
   refreshApp();
-  return { ok: true, id: (data as { id: string }).id, undo: data };
+  return { ok: true, id: (data as { id: string }).id };
 }
 
-export async function undoCategory(undo: Json): Promise<ActionResult> {
-  const { supabase } = await authenticate();
-  if (!categoryUndoSchema.safeParse(undo).success) return { ok: false, message: SAVE_ERROR };
-  const { error } = await supabase.rpc("undo_money_category", { p_undo: undo });
-  if (error) {
-    if (error.code === "23503") return { ok: false, message: "Nie można cofnąć: są już z nią wydatki." };
-    return { ok: false, message: error.code === "23505" ? CATEGORY_TAKEN : SAVE_ERROR };
-  }
-  refreshApp();
-  return { ok: true };
-}
-
-// Expenses move to toId; moved goes back to restoreCategory
-export async function deleteCategory(id: string, toId: string): Promise<ActionResult & { moved?: string[] }> {
+// Expenses move to toId
+export async function deleteCategory(id: string, toId: string): Promise<ActionResult> {
   const { supabase } = await authenticate();
   if (!idSchema.safeParse(id).success || !idSchema.safeParse(toId).success) return { ok: false, message: SAVE_ERROR };
-  const { data, error } = await supabase.rpc("delete_money_category", { p_id: id, p_to: toId });
+  const { error } = await supabase.rpc("delete_money_category", { p_id: id, p_to: toId });
   if (error) {
     if (error.message === "category_not_deletable") return { ok: false, message: "Tej kategorii nie można usunąć." };
     return { ok: false, message: error.message === "category_target" ? "Wybierz inną kategorię dla wydatków." : SAVE_ERROR };
   }
-  refreshApp();
-  return { ok: true, moved: data };
-}
-
-export async function restoreCategory(id: string, moved: string[], fromId: string): Promise<ActionResult> {
-  const { supabase } = await authenticate();
-  if (!idSchema.safeParse(id).success || !idSchema.safeParse(fromId).success || !z.array(idSchema).safeParse(moved).success) return { ok: false, message: SAVE_ERROR };
-  const { error } = await supabase.rpc("restore_money_category", { p_id: id, p_moved: moved, p_from: fromId });
-  if (error) return { ok: false, message: error.code === "23505" ? CATEGORY_TAKEN : SAVE_ERROR };
   refreshApp();
   return { ok: true };
 }

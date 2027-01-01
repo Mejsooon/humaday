@@ -25,17 +25,6 @@ export const categoryInputSchema = z.object({
   color: z.enum(CATEGORY_COLORS.map((c) => c.key) as [string, ...string[]], { error: "Wybierz kolor z listy." }),
 });
 
-// Undo objects come back from the browser. Here are the fields read by undo_money_category.
-export const categoryUndoSchema = z
-  .object({
-    id: idSchema,
-    created: z.boolean(),
-    before: z.object({ name: z.string(), color: z.string() }).nullable(),
-    month: isoDateSchema,
-    limit_before: z.object({ amount: z.number().nullable() }).nullable(),
-  })
-  .refine((u) => u.created === (u.before === null));
-
 export const subInputSchema = z.object({
   // The name goes to a transaction's description, which has up to 200 characters
   name: z.string().trim().min(1, "Podaj nazwę, np. Netflix.").max(200, "Nazwa może mieć maksymalnie 200 znaków."),
@@ -45,12 +34,4 @@ export const subInputSchema = z.object({
   // the id of an option of the "Kategoria" field, not of a row
   kindId: z.string().nullable(),
   remind: z.boolean(),
-});
-
-export const subUndoSchema = z.object({
-  rowId: idSchema,
-  at: z.string().datetime({ offset: true }),
-  values: z.record(z.string(), z.unknown()),
-  remind: z.boolean(),
-  accountId: idSchema.nullable(),
 });
