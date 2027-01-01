@@ -38,6 +38,7 @@ import { SleepDialog } from "./sleep-dialog";
 import { SleepPanel } from "./sleep-panel";
 import { archivedChoices } from "./text";
 import { useHabitsStore, type DayValue } from "./use-habits-store";
+import { trainingInsight, type Training } from "./training-insight";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
 
@@ -45,8 +46,11 @@ export function HabitsView({
   data: server,
   initialTab,
   openOnLoad,
+  trainings,
 }: {
   data: HabitsPageData;
+  // Runs and gym sessions of the last 30 days, for "Trening a sen"
+  trainings: Training[];
   // The web shows everything at once, so the address only keeps this parameter
   initialTab: "sen" | null;
   // From the address: a new habit, the ready reading preset (from Learn) or a sleep entry
@@ -173,6 +177,7 @@ export function HabitsView({
     goalMin: data.sleepGoalMin,
   });
   const insight = sleepInsight(habits, checks, data.sleepLogs, today);
+  const training = trainingInsight(trainings, data.sleepLogs, today);
 
   return (
     <>
@@ -218,6 +223,7 @@ export function HabitsView({
             {health && (
               <InsightPanel
                 insight={insight}
+                training={training}
                 goalMin={data.sleepGoalMin}
                 remindAt={remindAt}
                 clock={clock}

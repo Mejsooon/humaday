@@ -4,7 +4,7 @@ import { connection } from "next/server";
 
 import { ModuleHeader } from "@/components/shell/module-header";
 import { HabitsView } from "@/features/habits/habits-view";
-import { loadHabitsPage } from "@/features/habits/load-habits";
+import { loadHabitsPage, loadTrainings } from "@/features/habits/load-habits";
 import { createClient } from "@/lib/supabase/server";
 
 type Query = Promise<{ tab?: string; nowy?: string }>;
@@ -18,6 +18,7 @@ async function Habits({ searchParams }: { searchParams: Query }) {
   if (!user) redirect("/logowanie");
 
   const data = await loadHabitsPage(supabase, user.id);
+  const trainings = await loadTrainings(supabase, user.id, data.today);
   const query = await searchParams;
   // `?tab=sen` selects the sleep tab; `?nowy=nawyk|czytanie|sen` opens a dialog right away
   const initialTab = query.tab === "sen" ? "sen" : null;
@@ -26,7 +27,7 @@ async function Habits({ searchParams }: { searchParams: Query }) {
       ? query.nowy
       : null;
 
-  return <HabitsView data={data} initialTab={initialTab} openOnLoad={openOnLoad} />;
+  return <HabitsView data={data} trainings={trainings} initialTab={initialTab} openOnLoad={openOnLoad} />;
 }
 
 export default function HabitsPage({
