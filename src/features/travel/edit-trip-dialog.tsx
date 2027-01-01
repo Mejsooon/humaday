@@ -12,7 +12,7 @@ import { plPlural } from "@/features/sport/model";
 import { FERR, FLD, LBL, SportDialog, SwitchRow } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
 import { KeepPicker } from "./keep-picker";
-import { bookingsOutside, dayText, lostPoints, MAX_NIGHTS, nights, parseDay, rangeLong, rangeText, skipPreview, TRIP_COLORS, tripBudget, tripDays, tripMoney, type TripPage } from "./model";
+import { bookingsOutside, dayText, lostPoints, MAX_NIGHTS, nights, parseDay, rangeLong, skipPreview, TRIP_COLORS, tripBudget, tripDays, tripMoney, type TripPage } from "./model";
 import { TEMPLATES, type Template } from "./packing";
 import { BAD_BUDGET, type EditTripInput } from "./schemas";
 import { Field, PREVIEW, Segment } from "./trip-ui";
@@ -94,8 +94,7 @@ export function EditTripDialog({ page, save, onClose }: EditTripDialogProps) {
       // The first invalid field, once the errors are drawn
       return requestAnimationFrame(() => document.querySelector<HTMLElement>("#ew-form [aria-invalid=true]")?.focus());
     }
-    const message = `Zapisano wyjazd „${title}” · ${rangeText(input.start, input.end)} · ${nightsText(nights(input))}${lost.length ? ` · usunięto ${pointsText}` : ""}`;
-    save.updateTrip(input, message);
+    save.updateTrip(input);
     onClose();
   }
 

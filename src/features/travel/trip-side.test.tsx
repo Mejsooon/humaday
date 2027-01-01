@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { actions, toast } = vi.hoisted(() => ({
   actions: Object.fromEntries(
-    ["addItem", "addTripExpense", "deleteBooking", "deletePoint", "deleteTrip", "deleteTripExpense", "markPackingSeen", "movePoint", "payBooking", "refundBooking", "restoreTrip", "saveBooking", "savePoint", "setBookingCalendar", "setPointCalendar", "toggleItem", "uncheckItems", "undoTrip", "updateTrip"].map(
+    ["addItem", "addTripExpense", "deleteBooking", "deletePoint", "deleteTrip", "deleteTripExpense", "markPackingSeen", "movePoint", "payBooking", "refundBooking", "restoreTrip", "saveBooking", "savePoint", "setBookingCalendar", "setPointCalendar", "toggleItem", "uncheckItems", "updateTrip"].map(
       (n) => [n, vi.fn()],
     ),
   ),
@@ -26,7 +26,7 @@ import { useTripSave } from "./use-trip-save";
 beforeEach(() => {
   clearSaves();
   vi.resetAllMocks();
-  for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true, undo: { trip: "before" } });
+  for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true });
 });
 
 function TripHarness({ initial, editing }: { initial: TripPage; editing: boolean }) {
@@ -319,4 +319,14 @@ describe("editing a trip", () => {
     // Flight 690 and card 100 per person
     expect(dialog().getByText(/^budżet 3\s763 \/ 3\s000 zł · ponad o 763 zł$/)).toBeInTheDocument();
   });
+});
+
+it("unchecking the whole packing list asks first", async () => {
+  const user = renderTrip();
+  await openPanel(user, /^Do spakowania/);
+  await user.click(screen.getByRole("button", { name: "Odznacz wszystko" }));
+  const question = within(screen.getByRole("alertdialog", { name: "Odznaczyć całą listę?" }));
+  expect(actions.uncheckItems).not.toHaveBeenCalled();
+  await user.click(question.getByRole("button", { name: "Odznacz wszystko" }));
+  expect(actions.uncheckItems).toHaveBeenCalledWith("lis");
 });

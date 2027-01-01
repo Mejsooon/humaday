@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
-import type { Json } from "@/types/database";
 
 const { getUser, from, rpc, findCity, findRoute, findAddress, searchPlaces } = vi.hoisted(() => ({
   getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), findCity: vi.fn(), findRoute: vi.fn(), findAddress: vi.fn(), searchPlaces: vi.fn(),
@@ -15,7 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("./geo", () => ({ findCity, findAddress, findRoute, searchPlaces }));
 
-import { addItem, addTripExpense, createTrip, deleteBooking, deleteItem, deletePoint, deleteTrip, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, payPoint, refundBooking, restoreBooking, restorePoint, restoreSkipped, restoreTrip, saveBooking, savePoint, setTripCalendar, undoTrip, updateTrip } from "./actions";
+import { addItem, addTripExpense, createTrip, deleteBooking, deleteItem, deletePoint, deleteTrip, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, payPoint, refundBooking, restoreBooking, restorePoint, restoreSkipped, restoreTrip, saveBooking, savePoint, setTripCalendar, updateTrip } from "./actions";
 import type { BookingInput, EditTripInput, NewTripInput, PointInput } from "./schemas";
 
 const uuid = (n: number) => `d1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -107,7 +106,7 @@ describe("trip", () => {
   });
 
   it("an edit looks places up only after the destination or the address changes", async () => {
-    expect(await updateTrip(TRIP, edit)).toEqual({ ok: true, undo: state });
+    expect(await updateTrip(TRIP, edit)).toEqual({ ok: true });
     expect([findCity.mock.calls.length, findAddress.mock.calls.length]).toEqual([0, 0]);
     expect(argsOf("update_trip")).toMatchObject({ p_items: null, p: { stay_lat: 38.71 } });
     expect(argsOf("update_trip").p).not.toHaveProperty("lat");
@@ -183,7 +182,7 @@ describe("trip", () => {
     expect(await updateTrip(TRIP, { ...edit, end: "2027-02-14" })).toEqual({ ok: false, message: "Skrócenie wyjazdu usunie punkty planu. Zaznacz zgodę." });
   });
 
-  it("restoring an activity adds its key, and undo takes only a snapshot", async () => {
+  it("restoring an activity adds its key", async () => {
     const key = `b:${uuid(9)}:2027-02-13`;
     // An overlapping trip stops skipping the activity too
     tables.trips = fakeTable({ data: [{ id: TRIP, restored: ["b:old"] }, { id: uuid(8), restored: [] }, { id: uuid(7), restored: [key] }] });
@@ -191,15 +190,12 @@ describe("trip", () => {
     expect(tables.trips.update.mock.calls).toEqual([[{ restored: ["b:old", key] }], [{ restored: [key] }]]);
     expect([tables.trips.lte.mock.calls, tables.trips.gte.mock.calls]).toEqual([[["start_date", "2027-02-13"]], [["end_date", "2027-02-13"]]]);
     expect((await restoreSkipped(TRIP, "anything")).ok).toBe(false);
-    expect(await undoTrip(state as unknown as Json)).toEqual({ ok: true });
-    expect(argsOf("trip_restore")).toEqual({ p_snapshot: state });
-    expect((await undoTrip({ trip: {} })).ok).toBe(false);
   });
 });
 
 describe("day plan", () => {
-  it("a new point is inserted, a known one is updated, both with undo", async () => {
-    expect(await savePoint(TRIP, { ...point, startMin: null })).toEqual({ ok: true, undo: state });
+  it("a new point is inserted, a known one is updated", async () => {
+    expect(await savePoint(TRIP, { ...point, startMin: null })).toEqual({ ok: true });
     expect(tables.trip_points.insert).toHaveBeenCalledWith(expect.objectContaining({ id: NEW_ID, trip_id: TRIP, cost: 36, in_calendar: false }));
     await savePoint(TRIP, { ...point, id: POINT });
     expect(tables.trip_points.update).toHaveBeenCalledWith(expect.objectContaining({ start_min: 540, in_calendar: true }));

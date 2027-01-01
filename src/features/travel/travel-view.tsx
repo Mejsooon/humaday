@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarIcon, Plus } from "lucide-react";
 
+import { useConfirm } from "@/components/controls";
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
 import { ModuleHeader } from "@/components/shell/module-header";
@@ -25,6 +26,7 @@ export function TravelView({ data: serverData, openNew = false }: { data: Travel
   const focusAfterDelete = useRowFocus();
   const trips = useTrips(serverData);
   const data: TravelData = { ...serverData, trips };
+  const { confirm, confirmDialog } = useConfirm();
   const [creating, setCreating] = useState(false);
   // null = the default: the nearest trip and the tab that has something in it
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -52,11 +54,18 @@ export function TravelView({ data: serverData, openNew = false }: { data: Travel
   }
 
   // The payments go to the trash with the trip and come back with it
-  function remove(t: TripSummary) {
-    setPickedTab(null);
-    const menu = document.querySelector(`#tr-list [data-remove="${t.trip.id}"]`);
-    if (menu) focusAfterDelete(menu, "#tr-list [data-remove]", "new-trip");
-    removeTrip(t, `Wyjazd „${t.trip.title}” w Koszu${t.payments.length ? " razem z zapłatami" : ""}`);
+  function remove({ trip: { id, title } }: TripSummary) {
+    confirm({
+      title: `Usunąć podróż „${title}”?`,
+      description: "Trafi do Kosza na 30 dni z planem, rezerwacjami i wydatkami.",
+      confirmLabel: "Usuń podróż",
+      onConfirm: () => {
+        setPickedTab(null);
+        const menu = document.querySelector(`#tr-list [data-remove="${id}"]`);
+        if (menu) focusAfterDelete(menu, "#tr-list [data-remove]", "new-trip");
+        removeTrip(id);
+      },
+    });
   }
 
   return (
@@ -115,6 +124,7 @@ export function TravelView({ data: serverData, openNew = false }: { data: Travel
       </div>
 
       {creating && <TripFormDialog data={data} onClose={() => setCreating(false)} />}
+      {confirmDialog}
     </div>
   );
 }

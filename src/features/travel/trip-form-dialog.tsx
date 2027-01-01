@@ -14,10 +14,10 @@ import { WEEKDAYS_SHORT } from "@/features/calendar/pl";
 import { addDays, weekdayOf } from "@/features/calendar/view-range";
 import { parseAmount } from "@/features/money/model";
 import { plPlural } from "@/features/sport/model";
-import { DateField, FERR, FLD, INPUT, LBL, SEG, SwitchRow, useSave, useUndoToast } from "@/features/sport/sport-dialog";
+import { DateField, FERR, FLD, INPUT, LBL, SEG, SwitchRow, useSave } from "@/features/sport/sport-dialog";
 import { CHIP } from "@/features/today/move-dialog";
 import { cn } from "@/lib/utils";
-import { createTrip, lookupCity, undoCreateTrip } from "./actions";
+import { createTrip, lookupCity } from "./actions";
 import { cityCode } from "./airports";
 import type { FoundCity } from "./geo";
 import { KeepPicker } from "./keep-picker";
@@ -33,7 +33,6 @@ const SQUARE_BUTTON = "size-10 rounded-[6px] border-black/10 bg-white";
 
 export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: () => void }) {
   const router = useRouter();
-  const undoToast = useUndoToast();
   const { pending, save: send } = useSave();
   // A screen left during the save: its answer must not pull the user back
   const onScreen = useRef(true);
@@ -146,22 +145,10 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
     );
     if (!result) return;
     if (!result.ok) return onScreen.current ? setError(result.message) : void toast.error(result.message);
-    const { id, undo } = "undo" in result ? result : {};
-    const skippedCount = preview?.items.length ?? 0;
-    undoToast(
-      `Utworzono wyjazd „${title}”${inCalendar ? " · w Kalendarzu" : ""}${skippedCount ? ` · pominięte bloki: ${skippedCount}` : ""}`,
-      undo === undefined
-        ? undefined
-        : async () => {
-            const c = await undoCreateTrip(undo);
-            // The page of an undone trip no longer exists
-            if (c.ok && window.location.pathname === `/podroze/${id}`) router.replace("/podroze");
-            return c;
-          },
-    );
-    if (!onScreen.current) return;
+    // After leaving, nothing else says that the trip is there
+    if (!onScreen.current) return void toast(`Utworzono wyjazd „${title}”`);
     onClose();
-    if (id) router.push(`/podroze/${id}`);
+    if (result.id) router.push(`/podroze/${result.id}`);
   }
 
   const inputProps = { autoComplete: "off", className: cn(INPUT, "font-sans") };

@@ -50,7 +50,7 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
     setTried(false);
     setFields(EMPTY_EXPENSE);
     document.getElementById("bd-n")?.focus();
-    save.addExpense({ id: crypto.randomUUID(), description: name, amount }, `Dodano wydatek ${money(amount)}`);
+    save.addExpense({ id: crypto.randomUUID(), description: name, amount });
   }
 
   return (
@@ -104,7 +104,7 @@ export function BudgetPanel({ page, save, fields, setFields }: Props) {
                 title="Usuń"
                 onClick={(ev) => {
                   focusAfterDelete(ev.currentTarget, "#tp-budget [data-remove]", "bd-n");
-                  save.deleteExpense(e.id, `Usunięto wydatek „${description}”`);
+                  save.deleteExpense(e.id);
                 }}
                 className="grid size-9 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#b42318] focus-visible:shadow-focus"
               >

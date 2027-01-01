@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MENU, MENU_ITEM } from "@/features/projects/projects-table";
 import { cn } from "@/lib/utils";
-import { bookingMoney, bookingName, dm, timeText, tripBudget, tripMoney, type BookingKind } from "./model";
+import { bookingMoney, dm, timeText, tripBudget, tripMoney, type BookingKind } from "./model";
 import type { TripSideProps } from "./trip-side";
 import { PANEL_FOOT } from "./trip-ui";
 
@@ -133,7 +133,7 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
                         {m.left > 0 && (
                           <DropdownMenuItem
                             className={cn(MENU_ITEM, "flex-col items-start gap-0")}
-                            onSelect={() => save.payBooking(b.id, `Opłacone: ${bookingName(b.title)}, ${money(m.left)}`)}
+                            onSelect={() => save.payBooking(b.id)}
                           >
                             Oznacz jako opłacone
                             <span className="text-xs leading-4 font-normal text-[#52525b]">{`${money(m.left)}, z dzisiejszą datą`}</span>

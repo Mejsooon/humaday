@@ -38,7 +38,6 @@ import {
   querySchema,
   refundSchema,
   skipKeySchema,
-  snapshotSchema,
   type BookingInput,
   type EditTripInput,
   type ExpenseInput,
@@ -49,7 +48,7 @@ import {
   type RefundInput,
 } from "./schemas";
 
-// undo: the trip before the write, for undoTrip (after createTrip for undoCreateTrip)
+// undo: only after createTrip, for undoCreateTrip
 export type TripResult = ActionResult & { undo?: Json };
 type Db = SupabaseClient<Database>;
 type Failure = { ok: false; message: string; limit?: LimitKind };
@@ -82,7 +81,7 @@ function refresh() {
   refreshApp();
 }
 
-// `write` returns an error, or null on success. The state read before it becomes the undo.
+// `write` returns an error, or null on success
 async function changeTrip<S extends z.ZodType>(
   tripId: string,
   schema: S,
@@ -102,7 +101,7 @@ async function changeTrip<S extends z.ZodType>(
     const failure = await write({ supabase, userId, data: parsed.data, state: before.data, inTrash, getToday });
     if (failure) return failure;
     refresh();
-    return { ok: true, undo: before.snapshot };
+    return { ok: true };
   } catch {
     return { ok: false, message: SAVE_ERROR };
   }
@@ -270,7 +269,6 @@ export async function restoreTrip(tripId: string): Promise<ActionResult> {
   return { ok: true };
 }
 
-
 // An item restored into a deleted trip would be invisible
 const tripInTrash = (title: string): Failure => ({ ok: false, message: `Wyjazd „${title}” jest w Koszu. Najpierw przywróć wyjazd.` });
 
@@ -331,15 +329,6 @@ export async function deleteBookingForever(id: string): Promise<ActionResult> {
   return deleteForever("trip_bookings", id, NO_BOOKING);
 }
 
-export async function undoTrip(snapshot: Json): Promise<ActionResult> {
-  const { supabase } = await authenticate();
-  if (!snapshotSchema.safeParse(snapshot).success) return { ok: false, message: SAVE_ERROR };
-  const { error } = await supabase.rpc("trip_restore", { p_snapshot: snapshot });
-  if (error) return fromDbError(error);
-  refresh();
-  return { ok: true };
-}
-
 // Every trip with that day gets the key, because an overlapping one would go on skipping the activity
 export async function restoreSkipped(tripId: string, key: string): Promise<TripResult> {
   return changeTrip(tripId, skipKeySchema, key, async ({ supabase, userId, data: skipKey }) => {
@@ -354,7 +343,6 @@ export async function restoreSkipped(tripId: string, key: string): Promise<TripR
     return null;
   });
 }
-
 
 const OUTSIDE_TRIP = "Punkt planu musi zostać w dniach wyjazdu.";
 
@@ -448,7 +436,6 @@ export async function setTravel(tripId: string, pointIds: string[], travel: Trav
     check(supabase.from("trip_points").update({ travel: data.travel }).in("id", data.pointIds).eq("trip_id", tripId).is("deleted_at", null).select("id"), NO_POINT),
   );
 }
-
 
 // For save_trip_booking: an existing payment with its id, a new one without
 const toDbPayment = (p: TripPayment, existing: TripPayment[]) => ({
@@ -567,7 +554,6 @@ export async function deleteTripExpense(tripId: string, paymentId: string): Prom
   });
 }
 
-
 export async function toggleItem(tripId: string, itemId: string, done: boolean): Promise<TripResult> {
   return changeTrip(tripId, idSchema, itemId, ({ supabase, data }) =>
     check(supabase.from("trip_items").update({ done: done === true }).eq("id", data).eq("trip_id", tripId).select("id"), "Nie ma już takiej rzeczy na liście."),
@@ -599,7 +585,6 @@ export async function uncheckItems(tripId: string): Promise<TripResult> {
 export async function markPackingSeen(tripId: string): Promise<TripResult> {
   return changeTrip(tripId, idSchema, tripId, ({ supabase }) => check(supabase.from("trips").update({ packing_seen: true }).eq("id", tripId).select("id"), NO_TRIP));
 }
-
 
 // Public map servers cut off our whole server for asking too often, so each account has a limit. shortcut: the counter
 // lives in the memory of one process, so each server instance counts on its own; move it to a table or Redis when the

@@ -24,7 +24,7 @@ export function RefundDialog({ page, save, booking, onClose }: { page: TripPage;
   function submit() {
     setTried(true);
     if (invalid) return document.getElementById("rf-v")?.focus();
-    save.refundBooking(booking.id, { id, amount: cents }, `Zwrot ${money(cents)} · koszt wyjazdu niższy`);
+    save.refundBooking(booking.id, { id, amount: cents });
     onClose();
   }
 

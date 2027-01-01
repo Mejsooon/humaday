@@ -141,6 +141,4 @@ export const querySchema = z.string().trim().min(2).max(120);
 export const nearSchema = latLonSchema;
 
 // The undo state comes back from the browser; the database checks the ownership and links of its rows
-const rowsSchema = z.array(z.record(z.string(), z.json())).max(5000);
-export const snapshotSchema = z.object({ trip: z.looseObject({ id: idSchema }), points: rowsSchema, bookings: rowsSchema, items: rowsSchema, payments: rowsSchema });
 export const createUndoSchema = z.object({ id: idSchema, blocks: z.array(z.json()).max(200) });
