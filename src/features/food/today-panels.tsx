@@ -18,7 +18,7 @@ import { fmt } from "./format";
 import { mealEntries, mealOf, MEALS, recipeMacro, type FoodData, type FoodIndex, type Meal, type Recipe } from "./model";
 import { buyText, shoppingRows } from "./shopping";
 
-type Buy = (productId: string, patch: { atHome?: boolean; boughtQty?: number }, text: string | null) => Promise<boolean>;
+type Buy = (productId: string, patch: { atHome?: boolean; boughtQty?: number }) => Promise<boolean>;
 
 export function ShoppingPanel({ data, shop }: { data: FoodData; shop: Buy }) {
   const rows = shoppingRows(data, [data.today]);
@@ -53,7 +53,6 @@ export function ShoppingPanel({ data, shop }: { data: FoodData; shop: Buy }) {
                     void shop(
                       row.product.id,
                       covered ? { ...(row.atHome && { atHome: false }), ...(row.done && { boughtQty: 0 }) } : { boughtQty: Math.max(row.have, row.need) },
-                      covered ? `Wraca na listę: ${row.product.name}` : null,
                     )
                   }
                 />

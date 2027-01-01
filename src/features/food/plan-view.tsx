@@ -56,7 +56,7 @@ export function PlanView({ data: serverData }: { data: FoodData }) {
       setShownWeek(week);
       router.push(week ? `/odzywianie/plan?tydzien=${week}` : "/odzywianie/plan", { scroll: false });
     });
-  const copyPrevious = () => void save(gaps.ops, `Skopiowano z ${previousRange}: ${plPlural(gaps.meals, "posiłek", "posiłki", "posiłków")}`);
+  const copyPrevious = () => void save(gaps.ops);
   const scrollToList = () => {
     const list = document.getElementById("shopping-list");
     list?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -156,7 +156,7 @@ export function PlanView({ data: serverData }: { data: FoodData }) {
         </p>
       </section>
 
-      <ShoppingList data={data} rows={shopRows} period={activePeriod} periodText={periodLabel} onPeriod={(period) => setSelected({ week: data.week, period })} onShop={(id, patch, text) => void shop(id, patch, text)} />
+      <ShoppingList data={data} rows={shopRows} period={activePeriod} periodText={periodLabel} onPeriod={(period) => setSelected({ week: data.week, period })} onShop={(id, patch) => void shop(id, patch)} />
     </FoodPage>
   );
 }

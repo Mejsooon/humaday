@@ -27,10 +27,10 @@ import {
   type Recipe,
   type Training,
 } from "./model";
-import type { EntryRow } from "./schemas";
 import { PURCHASE_DAYS } from "./shopping";
 
 type Db = SupabaseClient<Database>;
+type EntryRow = Omit<Database["public"]["Tables"]["food_entries"]["Row"], "user_id">;
 const PAGE_SIZE = 1000;
 
 async function all<T>(page: (start: number, end: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
@@ -68,7 +68,7 @@ export const toProduct = (p: Database["public"]["Tables"]["food_products"]["Row"
   createdAt: p.created_at,
 });
 
-export const toEntry = (e: Omit<EntryRow, "meal" | "status"> & { meal: string; status: string }): Entry => ({
+export const toEntry = (e: EntryRow): Entry => ({
   id: e.id,
   date: e.date,
   meal: e.meal as Meal,

@@ -2,13 +2,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 
-import type { LimitKind } from "@/features/plan/limits";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 import { FOOD_LIBRARY } from "./library";
 
 export const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
-export type Saved<U> = { ok: true; undo: U } | { ok: false; message: string; limit?: LimitKind };
 
 export async function authenticate() {
   const supabase = await createClient();

@@ -5,9 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { router, toast, recipes, products, entryRows } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), replace: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
-  recipes: { saveRecipe: vi.fn(), undoSaveRecipe: vi.fn(), toggleFavorite: vi.fn(), deleteRecipe: vi.fn(), undoDeleteRecipe: vi.fn() },
-  products: { saveProduct: vi.fn(), undoSaveProduct: vi.fn(), deleteProduct: vi.fn(), restoreProduct: vi.fn() },
-  entryRows: { changeEntries: vi.fn(), undoEntries: vi.fn(), setShopping: vi.fn(), undoShopping: vi.fn() },
+  recipes: { saveRecipe: vi.fn(), toggleFavorite: vi.fn(), deleteRecipe: vi.fn() },
+  products: { saveProduct: vi.fn(), deleteProduct: vi.fn(), restoreProduct: vi.fn() },
+  entryRows: { changeEntries: vi.fn(), setShopping: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
@@ -29,16 +29,13 @@ vi.setConfig({ testTimeout: 20_000 });
 beforeEach(() => {
   clearSaves();
   vi.resetAllMocks();
-  recipes.saveRecipe.mockResolvedValue({ ok: true, id: "n1", undo: { id: "n1", before: null } });
-  recipes.deleteRecipe.mockResolvedValue({ ok: true, undo: { id: "kur", entries: [] }, removed: 5 });
-  recipes.undoDeleteRecipe.mockResolvedValue({ ok: true });
-  recipes.undoSaveRecipe.mockResolvedValue({ ok: true });
+  recipes.saveRecipe.mockResolvedValue({ ok: true, id: "n1" });
+  recipes.deleteRecipe.mockResolvedValue({ ok: true });
   recipes.toggleFavorite.mockResolvedValue({ ok: true });
-  products.saveProduct.mockResolvedValue({ ok: true, id: "np", recipes: 0, undo: { id: "np", before: null } });
+  products.saveProduct.mockResolvedValue({ ok: true, id: "np" });
   products.deleteProduct.mockResolvedValue({ ok: true });
-  products.undoSaveProduct.mockResolvedValue({ ok: true });
   products.restoreProduct.mockResolvedValue({ ok: true });
-  entryRows.changeEntries.mockResolvedValue({ ok: true, undo: { upsert: [], remove: [] } });
+  entryRows.changeEntries.mockResolvedValue({ ok: true });
 });
 
 const show = (changes: Partial<FoodData> = {}, params: { openRecipe?: string; openNew?: boolean } = {}) => ({
@@ -47,7 +44,6 @@ const show = (changes: Partial<FoodData> = {}, params: { openRecipe?: string; op
 });
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const dialog = (name: string) => within(screen.getByRole("dialog", { name }));
-const undo = () => (toast.mock.lastCall![1] as { action: { onClick: () => Promise<void> } }).action.onClick();
 
 describe("Products", () => {
   it("\"ryz\" finds \"Ryż\"", async () => {
@@ -91,9 +87,6 @@ describe("Products", () => {
     await user.click(d.getByRole("button", { name: "Zapisz produkt" }));
     expect(products.saveProduct).toHaveBeenCalledWith(null, { name: "Ser testowy", unit: "g", kcal: 170, p: 10, f: 10, c: 10, measure: "plaster", weight: 20.5 }, expect.any(String));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    await undo();
-    expect(products.undoSaveProduct).toHaveBeenCalledWith({ id: "np", before: null });
   });
 
   it("a new product shows before the answer, goes away after an error, and \"Ponów\" sends the same id", async () => {
@@ -127,7 +120,7 @@ describe("Products", () => {
     const recipe = createRecipe({ name: "Omlet", meal: "br", timeMin: 5, servings: 1, steps: [], items: [] });
     await act(async () => {});
     expect(recipes.saveRecipe).not.toHaveBeenCalled();
-    await act(async () => answer({ ok: true, id: "np", undo: { id: "np", before: null } }));
+    await act(async () => answer({ ok: true, id: "np" }));
     expect(await recipe).toMatchObject({ ok: true, id: "n1" });
   });
 
@@ -155,14 +148,11 @@ describe("Products", () => {
     expect(products.saveProduct).not.toHaveBeenCalled();
   });
 
-  it("an unused own product deletes with \"Cofnij\"", async () => {
+  it("an unused own product deletes without a question or a message", async () => {
     const { user } = show({ recipes: [], entries: [] });
     await user.click(button("Edytuj: Banan"));
     await user.click(dialog("Edytuj produkt").getByRole("button", { name: "Usuń produkt" }));
     expect(products.deleteProduct).toHaveBeenCalledWith("p-ban");
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    await undo();
-    expect(products.restoreProduct).toHaveBeenCalledWith("p-ban");
   });
 });
 
@@ -198,8 +188,6 @@ describe("Recipe", () => {
     await user.click(d.getByRole("button", { name: "Zapisz przepis" }));
     expect(recipes.saveRecipe).toHaveBeenCalledWith(null, expect.objectContaining({ name: "Omlet", timeMin: 12, servings: 1, items: [expect.objectContaining({ qty: 80, inMeasure: false })] }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await undo();
-    expect(recipes.undoSaveRecipe).toHaveBeenCalledWith({ id: "n1", before: null });
   });
 
   it("a new product returns to the ingredients, and the typed recipe stays", async () => {
@@ -236,17 +224,17 @@ describe("Recipe", () => {
     expect(recipes.saveRecipe).toHaveBeenCalledWith("jaj", { name, meal, servings, steps, items, timeMin: 15 });
   });
 
-  it("deleting says how many entries left the plan, and can be undone", async () => {
+  it("deleting a planned recipe asks, and only the confirm sends it", async () => {
     const { user } = show({}, { openRecipe: "kur" });
     await user.click(button("Więcej akcji przepisu"));
     await user.click(screen.getByRole("menuitem", { name: "Usuń" }));
-    expect(screen.queryByRole("button", { name: "Kurczak teriyaki z ryżem" })).not.toBeInTheDocument();
+    const question = within(screen.getByRole("alertdialog", { name: "Usunąć przepis „Kurczak teriyaki z ryżem”?" }));
+    expect(question.getByText(/Z planu na stałe zniknie|Z planu na stałe znikną/)).toBeInTheDocument();
+    expect(recipes.deleteRecipe).not.toHaveBeenCalled();
+    await user.click(question.getByRole("button", { name: "Usuń przepis" }));
     expect(recipes.deleteRecipe).toHaveBeenCalledWith("kur");
-    await waitFor(() => expect(toast.mock.lastCall![0]).toBe("Usunięto przepis: Kurczak teriyaki z ryżem · z planu zniknęło 5 pozycji"));
+    expect(screen.queryByRole("button", { name: "Kurczak teriyaki z ryżem" })).not.toBeInTheDocument();
     expect(router.replace).toHaveBeenCalledWith("/odzywianie/przepisy", { scroll: false });
-    await undo();
-    expect(recipes.undoDeleteRecipe).toHaveBeenCalledWith({ id: "kur", entries: [] });
-    expect(await screen.findByRole("button", { name: "Kurczak teriyaki z ryżem" })).toBeInTheDocument();
   });
 
   it("an edit closes the dialog and shows before the answer, and an error takes it back", async () => {

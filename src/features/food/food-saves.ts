@@ -1,13 +1,14 @@
 // Saves of Food: the change shows at once on every Food screen and the save runs in the background. One queue for all
 // of it, because the parts need each other: a new product goes to the plate or a recipe, and a deleted recipe takes its
 // planned meals along. So a new product does not set `creates`: its refusal would drop unrelated later changes.
+import { toast } from "sonner";
+
 import type { ActionResult } from "@/lib/action-result";
-import { plPlural } from "@/features/sport/model";
-import { afterSaves, save, savedToast, useSaves } from "@/lib/saves";
+import { afterSaves, save, useSaves } from "@/lib/saves";
 import { guessAisle } from "./library";
 import type { FoodData, Product, Recipe } from "./model";
-import { deleteProduct, restoreProduct, saveProduct, undoSaveProduct } from "./product-actions";
-import { deleteRecipe, saveRecipe, toggleFavorite, undoDeleteRecipe, undoSaveRecipe, type RecipeSaveUndo } from "./recipe-actions";
+import { deleteProduct, saveProduct } from "./product-actions";
+import { deleteRecipe, saveRecipe, toggleFavorite } from "./recipe-actions";
 import type { ProductInput, RecipeInput } from "./schemas";
 
 const SCOPE = "food";
@@ -48,11 +49,7 @@ export function saveProductChange(product: Product | null, input: ProductInput):
     aisle: product?.aisle ?? guessAisle(input.name),
     createdAt: product?.createdAt ?? new Date().toISOString(),
   };
-  void saveFood(putProduct(toProduct(id, input, rest)), () => saveProduct(product?.id ?? null, input, newId), ({ undo, recipes = 0 }) =>
-    savedToast(product ? `Zapisano produkt: ${input.name}${recipes ? ` · przeliczone przepisy: ${recipes}` : ""}` : `Dodano produkt: ${input.name}`, () =>
-      saveFood(undo.before ? putProduct(toProduct(undo.id, undo.before, rest)) : dropProduct(undo.id), () => undoSaveProduct(undo)),
-    ),
-  );
+  void saveFood(putProduct(toProduct(id, input, rest)), () => saveProduct(product?.id ?? null, input, newId));
   return id;
 }
 
@@ -60,10 +57,8 @@ export function removeProduct(product: Product) {
   void saveFood(
     (d) => ({ ...dropProduct(product.id)(d), gone: { ...d.gone, products: [...d.gone.products.filter((p) => p.id !== product.id), product] } }),
     () => deleteProduct(product.id),
-    () =>
-      savedToast(product.libraryKey ? `Usunięto Twoją wersję produktu: ${product.name} · wraca wersja z biblioteki` : `Usunięto produkt: ${product.name}`, () =>
-        saveFood(putProduct(product), () => restoreProduct(product.id)),
-      ),
+    // The product stays on the list, so the screen does not show what is gone
+    () => product.libraryKey && toast(`Usunięto Twoją wersję produktu: ${product.name} · wraca wersja z biblioteki`),
   );
 }
 
@@ -71,7 +66,7 @@ export function removeProduct(product: Product) {
 
 const patchRecipe = (id: string, patch: Partial<Recipe>): Change => (d) => ({ ...d, recipes: d.recipes.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
 
-const isPlanned = (d: FoodData, recipeId: string) => (e: FoodData["entries"][number]) => e.recipeId === recipeId && e.status !== "eaten" && e.date >= d.today;
+export const isPlanned = (d: FoodData, recipeId: string) => (e: FoodData["entries"][number]) => e.recipeId === recipeId && e.status !== "eaten" && e.date >= d.today;
 const dropRecipe = (id: string): Change => (d) => {
   const planned = isPlanned(d, id);
   return {
@@ -84,31 +79,9 @@ const dropRecipe = (id: string): Change => (d) => {
 
 // The database gives a new recipe its id, so the dialog waits for the answer. A product still on its way goes first.
 export const createRecipe = (input: RecipeInput) => afterSaves(SCOPE, () => saveRecipe(null, input));
-export const recipeSavedToast = (text: string, undo: RecipeSaveUndo) =>
-  savedToast(text, () => saveFood(undo.before ? patchRecipe(undo.id, undo.before) : dropRecipe(undo.id), () => undoSaveRecipe(undo)));
 
-export const saveRecipeChange = (id: string, input: RecipeInput, text: string) =>
-  void saveFood(patchRecipe(id, input), () => saveRecipe(id, input), ({ undo }) => recipeSavedToast(text, undo));
+export const saveRecipeChange = (id: string, input: RecipeInput) => void saveFood(patchRecipe(id, input), () => saveRecipe(id, input));
 
-export function flipFavorite({ id, name, favorite }: Recipe) {
-  const flip = (on: boolean) => [patchRecipe(id, { favorite: on }), () => toggleFavorite(id, on)] as const;
-  void saveFood(...flip(!favorite), () => savedToast(favorite ? `Usunięto z ulubionych: ${name}` : `Dodano do ulubionych: ${name}`, () => saveFood(...flip(favorite))));
-}
+export const flipFavorite = ({ id, favorite }: Recipe) => void saveFood(patchRecipe(id, { favorite: !favorite }), () => toggleFavorite(id, !favorite));
 
-// `data` = what the screen shows, so the planned meals can come back at once
-export function removeRecipe(recipe: Recipe, data: FoodData) {
-  const { id, name } = recipe;
-  const planned = data.entries.filter(isPlanned(data, id));
-  const putBack: Change = (d) => ({
-    ...d,
-    recipes: d.recipes.some((r) => r.id === id) ? d.recipes : [...d.recipes, recipe],
-    gone: { ...d.gone, recipes: d.gone.recipes.filter((r) => r.id !== id) },
-    entries: [...d.entries, ...planned.filter((e) => !d.entries.some((x) => x.id === e.id))],
-  });
-  void saveFood(dropRecipe(id), () => deleteRecipe(id), ({ undo, removed = 0 }) =>
-    savedToast(
-      `Usunięto przepis: ${name}${removed ? ` · z planu ${plPlural(removed, "zniknęła", "zniknęły", "zniknęło").split(" ")[1]} ${plPlural(removed, "pozycja", "pozycje", "pozycji")}` : ""}`,
-      undo && (() => saveFood(putBack, () => undoDeleteRecipe(undo))),
-    ),
-  );
-}
+export const removeRecipe = (id: string) => void saveFood(dropRecipe(id), () => deleteRecipe(id));

@@ -76,7 +76,7 @@ export function AddMealDialog({
   need: number;
   left: number;
   start: { meal: Meal; tab: Kind };
-  onAdd: (op: EntryOp, text: string) => void;
+  onAdd: (op: EntryOp) => void;
   onClose: () => void;
 }) {
   const [meal, setMeal] = useState(start.meal);
@@ -156,11 +156,7 @@ export function AddMealDialog({
   }
   function add() {
     if (!preview || remaining === null || qty === null) return setTried(true);
-    const what = !product ? `„${preview.name}”` : `${preview.name} ${measureQty !== null && product.measure ? measureText(measureQty, product.measure) : `${fmt(qty)} ${product.unit}`}`;
-    onAdd(
-      { op: "add", date: data.today, meal, ...(tab === "recipe" ? { recipeId: selected } : { productId: selected, measureQty }), qty },
-      `${what} na ${mealOf(meal).acc} · ${remaining >= 0 ? `zostanie ${fmt(remaining)}` : `ponad o ${fmt(-remaining)}`} kcal`,
-    );
+    onAdd({ op: "add", date: data.today, meal, ...(tab === "recipe" ? { recipeId: selected } : { productId: selected, measureQty }), qty });
   }
 
   return (

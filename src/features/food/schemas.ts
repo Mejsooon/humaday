@@ -24,19 +24,6 @@ export const opsSchema = z
   .min(1)
   .max(200);
 
-// A full food_entries row without user_id; "Cofnij" writes it back
-const snap = z.number().min(0).max(100_000);
-const row = z.object({
-  id: z.uuid(), date: day, meal: mealLabel, position: z.number().int(), recipe_id: z.uuid().nullable(), product_id: z.uuid().nullable(), qty: snap, measure_qty: snap.nullable(),
-  status: z.enum(["plan", "eaten", "skipped"]), eaten_at: z.string().nullable(), snap_name: z.string().nullable(), snap_kcal: snap.nullable(), snap_protein: snap.nullable(),
-  snap_fat: snap.nullable(), snap_carbs: snap.nullable(), created_at: z.string(),
-});
-export type EntryRow = z.infer<typeof row>;
-export const entriesUndoSchema = z.object({ upsert: z.array(row).max(1000), remove: z.array(z.uuid()).max(1000) });
-export type EntriesUndo = z.infer<typeof entriesUndoSchema>;
-export const recipeUndoSchema = z.object({ id: z.uuid(), entries: z.array(row).max(1000) });
-export type RecipeUndo = z.infer<typeof recipeUndoSchema>;
-
 export const shoppingSchema = z.object({ atHome: z.boolean().optional(), boughtQty: z.number().finite().min(0).max(1_000_000).optional() });
 
 export const MAX_ITEMS = 50;

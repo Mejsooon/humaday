@@ -2,20 +2,16 @@
 
 import { refreshApp } from "@/lib/refresh-app";
 import type { ActionResult } from "@/lib/action-result";
-import { SAVE_ERROR, authenticate, rowState, type Saved } from "./food-db";
+import { SAVE_ERROR, authenticate, rowState } from "./food-db";
 import { FOOD_LIBRARY, guessAisle } from "./library";
-import { toProduct } from "./load-food";
 import { idSchema, productInputSchema, type ProductInput } from "./schemas";
 
 const PRODUCT_NOT_FOUND = "Nie znaleziono produktu.";
 const NAME_TAKEN = "Ten produkt już jest w bazie.";
 
-// Previous values; null = the row was created in this action (a new product or the first change of a library one)
-export type ProductSaveUndo = { id: string; before: ProductInput | null };
-
-// id: null = new, "lib:<key>" = edited library product, uuid = own. `recipes`: how many recipes were recomputed.
+// id: null = new, "lib:<key>" = edited library product, uuid = own.
 // newId: the id of a new row when the caller has to know it before the save.
-export async function saveProduct(selected: string | null, input: ProductInput, newId?: string): Promise<Saved<ProductSaveUndo> & { id?: string; recipes?: number }> {
+export async function saveProduct(selected: string | null, input: ProductInput, newId?: string): Promise<ActionResult & { id?: string }> {
   const { supabase, userId } = await authenticate();
   const parsed = productInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
@@ -32,7 +28,7 @@ export async function saveProduct(selected: string | null, input: ProductInput, 
     // Under this id = a repeated save whose first answer was lost
     if (data && data.id === newId) {
       refreshApp();
-      return { ok: true, id: data.id, recipes: 0, undo: { id: data.id, before: null } };
+      return { ok: true, id: data.id };
     }
     if (data) id = data.id;
   }
@@ -51,21 +47,21 @@ export async function saveProduct(selected: string | null, input: ProductInput, 
       const saved = newId === undefined ? "none" : await rowState(supabase, userId, "food_products", newId);
       if (newId !== undefined && saved === "live") {
         refreshApp();
-        return { ok: true, id: newId, recipes: 0, undo: { id: newId, before: null } };
+        return { ok: true, id: newId };
       }
       if (saved === "error") return { ok: false, message: SAVE_ERROR };
       if (error.message.includes("row_limit")) return { ok: false, message: "Możesz mieć najwyżej 2000 własnych produktów." };
       return { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
     }
     refreshApp();
-    return { ok: true, id: data.id, recipes: 0, undo: { id: data.id, before: null } };
+    return { ok: true, id: data.id };
   }
 
   if (!idSchema.safeParse(id).success) return { ok: false, message: PRODUCT_NOT_FOUND };
   const [previousRes, usageRes] = await Promise.all([
     supabase.from("food_products").select("*").eq("id", id).eq("user_id", userId).is("deleted_at", null).maybeSingle(),
     // Recipes in the Trash too: after a restore an ingredient in a measure must have its weight
-    supabase.from("food_recipe_items").select("in_measure, food_recipes!inner(deleted_at)").eq("product_id", id).eq("user_id", userId).range(0, 999),
+    supabase.from("food_recipe_items").select("in_measure").eq("product_id", id).eq("user_id", userId).range(0, 999),
   ]);
   if (previousRes.error || usageRes.error) return { ok: false, message: SAVE_ERROR };
   if (!previousRes.data) return { ok: false, message: PRODUCT_NOT_FOUND };
@@ -78,23 +74,7 @@ export async function saveProduct(selected: string | null, input: ProductInput, 
     .eq("user_id", userId);
   if (error) return { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
   refreshApp();
-  const previous = toProduct(previousRes.data);
-  return {
-    ok: true,
-    id,
-    recipes: usageRes.data.filter((u) => !u.food_recipes.deleted_at).length,
-    undo: { id, before: { name: previous.name, unit: previous.unit, ...previous.per100, measure: previous.measure, weight: previous.weight, aisle: previous.aisle } },
-  };
-}
-
-export async function undoSaveProduct(u: ProductSaveUndo): Promise<ActionResult> {
-  if (u.before) {
-    const result = await saveProduct(u.id, u.before);
-    return result.ok ? { ok: true } : result;
-  }
-  const result = await deleteProduct(u.id);
-  // Not found = a repeated undo
-  return result.ok || result.message === PRODUCT_NOT_FOUND ? deleteProductForever(u.id) : result;
+  return { ok: true, id };
 }
 
 export async function deleteProduct(id: string): Promise<ActionResult> {

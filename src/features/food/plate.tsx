@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { Plus, Sparkle, X } from "lucide-react";
 
+import { useConfirm } from "@/components/controls";
 import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,7 +34,7 @@ export function Plate({
   index: FoodIndex;
   target: DayTarget;
   totals: DayTotals;
-  save: (ops: EntryOp[], text: string) => Promise<boolean>;
+  save: (ops: EntryOp[]) => Promise<boolean>;
   // One serving straight onto the plate
   onAddRecipe: (r: Recipe, meal: Meal) => void;
   // The "Dodaj posiłek" dialog; without a meal it picks the first free one
@@ -43,7 +44,9 @@ export function Plate({
   const missingProtein = target.p === null ? 0 : Math.max(0, target.p - totals.total.p);
   const firstEmpty = MEALS.find((m) => !mealEntries(data.entries, data.today, m.key).length)?.key;
 
-  function row(e: Entry, genitive: string) {
+  const { confirm, confirmDialog } = useConfirm();
+
+  function row(e: Entry) {
     const v = entryValue(e, index);
     const eaten = e.status === "eaten";
     const product = e.productId ? index.products.get(e.productId) : undefined;
@@ -56,9 +59,7 @@ export function Plate({
             aria-label={label}
             title={label}
             className="block size-[22px] cursor-pointer after:-inset-2.5 bg-white hover:border-[#3f7350] data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350] *:data-[slot=checkbox-indicator]:animate-[rh-pop_.3s_ease-out]"
-            onCheckedChange={() =>
-              void save([{ op: "status", id: e.id, status: eaten ? "plan" : "eaten" }], eaten ? `Cofnięto „zjedzone”: ${v.name}` : `„${v.name}” zjedzone · +${fmt(v.kcal)} kcal`)
-            }
+            onCheckedChange={() => void save([{ op: "status", id: e.id, status: eaten ? "plan" : "eaten" }])}
           />
         </td>
         <td className={cn(TD, "pl-0")}>
@@ -88,7 +89,14 @@ export function Plate({
             aria-label={`Usuń z dziś: ${v.name}`}
             title="Usuń"
             className="ml-auto flex rounded-[6px] text-muted-foreground hover:bg-black/[.04] hover:text-[#b42318]"
-            onClick={() => void save([{ op: "remove", id: e.id }], `Usunięto ${genitive}: ${v.name}`)}
+            onClick={() =>
+              confirm({
+                title: `Usunąć posiłek „${v.name}”?`,
+                description: "Zniknie na stałe z dzisiejszego dnia.",
+                confirmLabel: "Usuń posiłek",
+                onConfirm: () => void save([{ op: "remove", id: e.id }]),
+              })
+            }
           >
             <X aria-hidden="true" className="size-[15px]" />
           </Button>
@@ -166,7 +174,7 @@ export function Plate({
                   </div>
                 </td>
               </tr>
-              {entryRows.map((e) => row(e, `${m.key === "br" ? "ze" : "z"} ${m.gen}`))}
+              {entryRows.map(row)}
               {/* An account without recipes: invite once, at the first empty meal */}
               {isEmpty && (data.recipes.length > 0 || m.key === firstEmpty) && (
                 <tr>
@@ -226,6 +234,7 @@ export function Plate({
           Dodaj posiłek →
         </button>
       </p>
+      {confirmDialog}
     </SectionCard>
   );
 }

@@ -18,7 +18,7 @@ import { changeEntries } from "./entry-actions";
 import { refreshGoalAfterWeight, saveFoodGoal } from "./goal-actions";
 import { NEW_DAY, type Entry, type Product, type Recipe } from "./model";
 import { deleteProduct, saveProduct } from "./product-actions";
-import { deleteRecipe, saveRecipe, undoDeleteRecipe } from "./recipe-actions";
+import { deleteRecipe, restoreRecipe, saveRecipe } from "./recipe-actions";
 import type { ProductInput, RecipeInput } from "./schemas";
 
 const ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
@@ -47,7 +47,7 @@ describe("plate", () => {
   });
 
   it("the server computes the eaten snapshot", async () => {
-    expect(await changeEntries([{ op: "status", id: ENTRY, status: "eaten" }])).toEqual({ ok: true, undo: { upsert: [], remove: [NEW_ID] } });
+    expect(await changeEntries([{ op: "status", id: ENTRY, status: "eaten" }])).toEqual({ ok: true });
     expect(rpc.mock.calls[0][1].p_upsert).toEqual([expect.objectContaining({ id: ENTRY, status: "eaten", snap_name: "Ryż z bananem", snap_kcal: 350, snap_carbs: 78 })]);
   });
 
@@ -59,9 +59,9 @@ describe("plate", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("a repeated save, whose first answer was lost, changes nothing more and can still be undone", async () => {
+  it("a repeated save, whose first answer was lost, changes nothing more", async () => {
     rpc.mockResolvedValue({ data: { before: [], added: [] }, error: null });
-    expect(await changeEntries([{ op: "add", newId: ENTRY, date: "2026-11-17", meal: "lu", recipeId: LUNCH, qty: 1 }])).toEqual({ ok: true, undo: { upsert: [], remove: [ENTRY] } });
+    expect(await changeEntries([{ op: "add", newId: ENTRY, date: "2026-11-17", meal: "lu", recipeId: LUNCH, qty: 1 }])).toEqual({ ok: true });
     expect((await changeEntries([{ op: "remove", id: uuid(99) }])).ok).toBe(true);
     for (const [, args] of rpc.mock.calls) expect(args).toEqual({ p_upsert: [], p_delete: [] });
   });
@@ -86,7 +86,7 @@ describe("plate", () => {
 
 describe("recipe, product and goals", () => {
   it("recipe: measure within 1–2000 g, no repeated ingredients", async () => {
-    expect(await saveRecipe(null, recipe)).toMatchObject({ ok: true, id: NEW_ID, undo: { before: null } });
+    expect(await saveRecipe(null, recipe)).toEqual({ ok: true, id: NEW_ID });
     expect(rpc.mock.calls[0][1]).toMatchObject({ p_id: null, p_recipe: { name: "Nowy" }, p_items: [{ product_id: BANANA, qty: 2, in_measure: true }] });
     expect((await saveRecipe(null, { ...recipe, items: [{ productId: BANANA, qty: 20, inMeasure: true }] })).ok).toBe(false);
     expect((await saveRecipe(null, { ...recipe, items: [{ productId: RICE, qty: 2, inMeasure: true }] })).ok).toBe(false);
@@ -114,7 +114,7 @@ describe("recipe, product and goals", () => {
       return table;
     };
     const table = products({ deleted_at: null });
-    expect(await saveProduct(null, product, NEW_ID)).toEqual({ ok: true, id: NEW_ID, recipes: 0, undo: { id: NEW_ID, before: null } });
+    expect(await saveProduct(null, product, NEW_ID)).toEqual({ ok: true, id: NEW_ID});
     expect(table.eq).toHaveBeenCalledWith("user_id", "u1");
     products(null);
     expect(await saveProduct(null, product, NEW_ID)).toEqual({ ok: false, message: "Ten produkt już jest w bazie." });
@@ -122,27 +122,27 @@ describe("recipe, product and goals", () => {
     expect(await saveProduct(null, product, NEW_ID)).toEqual({ ok: false, message: ERROR });
   });
 
-  it("a repeated delete or undo of a delete is done, and a failed read is an error, not \"not found\"", async () => {
+  it("a repeated delete or restore is done, and a failed read is an error, not \"not found\"", async () => {
     rpc.mockResolvedValue({ data: null, error: { code: "P0002", message: "" } });
     from.mockReturnValue(fakeTable({ single: { deleted_at: "2026-11-17T10:00:00Z" } }));
     expect(await deleteProduct(BANANA)).toEqual({ ok: true });
     expect(await deleteRecipe(LUNCH)).toEqual({ ok: true });
     from.mockReturnValue(fakeTable({ single: { deleted_at: null } }));
-    expect(await undoDeleteRecipe({ id: LUNCH, entries: [] })).toEqual({ ok: true });
+    expect(await restoreRecipe(LUNCH)).toEqual({ ok: true });
     from.mockReturnValue(fakeTable({ error: { message: "" } }));
-    for (const result of [await deleteProduct(BANANA), await deleteRecipe(LUNCH), await undoDeleteRecipe({ id: LUNCH, entries: [] })]) expect(result).toEqual({ ok: false, message: ERROR });
+    for (const result of [await deleteProduct(BANANA), await deleteRecipe(LUNCH), await restoreRecipe(LUNCH)]) expect(result).toEqual({ ok: false, message: ERROR });
     from.mockReturnValue(fakeTable());
     for (const result of [await deleteProduct(BANANA), await deleteRecipe(LUNCH)]) expect(result).toMatchObject({ ok: false, message: expect.stringMatching(/^Nie znaleziono/) });
   });
 
-  it("product: the chosen aisle wins over the guessed one, and the undo brings back the old one", async () => {
+  it("product: the chosen aisle wins over the guessed one", async () => {
     const row = { id: BANANA, name: "Banan", unit: "g", kcal: 90, protein: 1, fat: 0, carbs: 22, measure: null, measure_weight: null, aisle: "warzywa", library_key: null, created_at: "" };
     const products = fakeTable({ single: row });
     from.mockImplementation((name: string) => (name === "food_products" ? products : fakeTable({ data: [] })));
     await saveProduct(null, product);
     await saveProduct(null, { ...product, aisle: "inne" });
     expect(products.insert.mock.calls.map(([saved]: [{ aisle: string }]) => saved.aisle)).toEqual(["nabial", "inne"]);
-    expect(await saveProduct(BANANA, { ...product, name: "Banan", aisle: "inne" })).toMatchObject({ undo: { before: { aisle: "warzywa" } } });
+    await saveProduct(BANANA, { ...product, name: "Banan", aisle: "inne" });
     expect(products.update).toHaveBeenCalledWith(expect.objectContaining({ aisle: "inne" }));
   });
 
