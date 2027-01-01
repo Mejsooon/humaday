@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Program na komputer: połącz AI</title>
 <script src="./support.js"></script>
-<script src="/_blob/f99a0de1204fd0c1c145d66cf246d003"></script>
+<script src="/_blob/8d742b2c9e63d0966f2abcf3e2d3c0e6"></script>
 </head>
 <body>
 <x-dc>
@@ -97,8 +97,7 @@ html,body{margin:0;min-height:100%}
 .ob .cbx[aria-invalid="true"]{border-color:#d92d20;box-shadow:0 0 0 3px rgba(217,45,32,.12)}
 .ob .ckr{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:18px}
 .ob .ferr{font-size:12.5px;line-height:17px;color:#b42318}
-.ob .pv{position:relative;min-width:0;background:#d6e7ee;overflow:hidden}
-.ob .pv canvas{position:absolute;inset:0;width:100%;height:100%}
+.ob .pv{position:relative;min-width:0;background:#CFE0EE;overflow:hidden}
 @media (prefers-reduced-motion:reduce){.ob-in,.ob .stp .on i{animation:none}.ob .cn-m svg{transition:none}}
 </style>
 </helmet>
@@ -165,7 +164,7 @@ html,body{margin:0;min-height:100%}
     </div>
     <div class="ob-nav"><sc-if value="{{canBack}}" hint-placeholder-val="{{true}}"><button type="button" class="btn g" onClick="{{back}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>{{backT}}</button></sc-if><span class="sp"></span><sc-if value="{{canPass}}" hint-placeholder-val="{{true}}"><a href="CMOnboardingDone.dc.html" class="btn g">Pomiń na razie</a></sc-if><sc-if value="{{isDone}}" hint-placeholder-val="{{false}}"><sc-if value="{{first}}" hint-placeholder-val="{{true}}"><a href="CMOnboardingDone.dc.html" class="btn">Zacznij dzień</a></sc-if><a href="{{chatHref}}" class="btn p">{{chatT}}</a></sc-if><sc-if value="{{canSkip}}" hint-placeholder-val="{{true}}"><button type="button" class="btn p" disabled="{{nextOff}}" onClick="{{next}}">{{nextT}}</button></sc-if></div>
   </main>
-  <aside class="pv" aria-hidden="true"><canvas id="ai-cv"></canvas></aside>
+  <aside class="pv" aria-hidden="true"><div class="hl" id="ai-lu"></div></aside>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"select","options":["pick","age","under","missing","wait","telemetry","access","done"],"default":"pick"},"ai":{"editor":"select","options":["ChatGPT","Claude","Gemini"],"default":"ChatGPT"},"chosen":{"editor":"boolean","default":false},"open":{"editor":"boolean","default":false},"from":{"editor":"select","options":["","settings","assistant"],"default":""},"$preview":{"width":1440,"height":900}}'>
@@ -193,31 +192,15 @@ const FROM = { settings: { t: 'Wróć do Ustawień', h: 'CMDesktopAISettings.dc.
 class Component extends DCLogic {
   componentDidMount() { if (!this._live) { this._live = true; this.draw(); } }
   componentWillUnmount() { this._live = false; cancelAnimationFrame(this._raf); clearTimeout(this.t); }
-  // krajobraz z logowania i mały asystent, który patrzy zza wzgórza na formularz
+  // malowany asystent z logowania patrzy na formularz (rysuje wspólny skrypt HL)
   draw() {
-    const calm = matchMedia('(prefers-reduced-motion: reduce)');
-    let drift = 0, last = performance.now() / 1000;
-    const frame = () => {
-      if (!this._live) return; this._raf = requestAnimationFrame(frame);
-      const cv = document.getElementById('ai-cv'); if (!cv || !window.HD) return;
-      const W = cv.parentElement.clientWidth, H = cv.parentElement.clientHeight; if (!W || !H) return;
-      const t = performance.now() / 1000, still = calm.matches, q = Math.min(2, devicePixelRatio || 1), w = Math.round(W * q), h = Math.round(H * q);
-      if (!still) drift += Math.min(.05, t - last) * 4; last = t;
-      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      const g = cv.getContext('2d'), K = 3.6, base = Math.round(H * .86), x = W / 2 - 13 * K, happy = this._sc === 'done';
-      g.setTransform(q, 0, 0, q, 0, 0);
-      HD.paint(g, HD.scene(2, W, H, { hz: .6, u: 1, sunX: .8, sunR: 48, lift: 1.25, drift }));
-      HD.paint(g, HD.figure(x, base - 45 * K + (still ? 0 : Math.sin(t * 1.7) * 1.5), K, { eye: happy ? [0, 0] : [-2.4, .4], hand: happy ? 1 : 0, shut: !still && t % 4.4 < .13 }));
-      const L = HD.look(2), half = W / 2 + 20, hill = (y, r) => `M${W / 2 - half} ${y + half * half / r}Q${W / 2} ${y - half * half / r} ${W / 2 + half} ${y + half * half / r}`;
-      HD.paint(g, [{ d: hill(base, 3600) + `V${H + 200}H-20Z`, f: L.hill[3] }].concat([0, 1, 2, 3, 4, 5].map((i) => ({ d: hill(base + i * (15 + i * 2), 3600 + i * 400), s: L.line, w: i ? 1.3 : 2.4, o: i ? .46 - .04 * i : 1 }))));
-    };
+    const frame = () => { if (!this._live) return; this._raf = requestAnimationFrame(frame); const el = document.getElementById('ai-lu'); if (el && window.HL && this._lu) HL.draw(el, this._lu); };
     frame();
   }
   renderVals() {
     const S = this.state || {}, P = this.props || {}, set = (o) => this.setState(o), sc = S.sc || P.screen || 'pick';
     // adres mówi, skąd ktoś przyszedł, które AI łączy i co ma już połączone: #settings-Gemini-ChatGPT
     const [hf, ha, ...hl0] = location.hash.slice(1).split('-'), hash = !!P.from && !!FROM[hf], ai = [S.ai, hash && ha, P.ai].find((n) => AI[n]) || 'ChatGPT', A = AI[ai], W = WAIT[ai];
-    this._sc = sc;
     const from = P.from ? hash ? hf : P.from : '', set2 = from === 'settings', linked = (hash ? hl0 : set2 ? ['ChatGPT'] : []).filter((n) => AI[n] && n !== ai), more = linked.length > 0, home = from ? FROM[from].h + (set2 ? '#' + (linked.join('-') || 'none') : '') : '';
     // zgoda na dane jest jedna: przy kolejnym AI ten krok znika
     const last = more ? 'done' : 'access', noGpt = linked.includes('ChatGPT');
@@ -226,6 +209,7 @@ class Component extends DCLogic {
     // w prototypie logowanie „udaje się” samo po chwili od kliknięcia
     const wait = (o) => { go('wait', o); this.t = setTimeout(() => this.setState({ sc: (o.ai || ai) === 'Gemini' ? 'telemetry' : last }), 2600); };
     const pre = P.chosen === true || P.chosen === 'true' || (P.screen === 'done' && !S.sc) || more, R = S.R || (pre ? ['cal', 'pro', 'hab', 'mon'] : []), C = S.C || (pre ? ['cal', 'pro', 'mon'] : []), hc = S.hc === undefined ? pre : S.hc;
+    this._lu = Object.assign({ tlo: '#CFE0EE', kiw: [sc, S.ai, S.age, R.length, C.length, hc, !!S.tc].join() }, { age: { tlo: '#DCD3EF' }, under: { tlo: '#F4CBC6', poza: 'smutny' }, missing: { tlo: '#F8D2BC', poza: 'mysli' }, wait: { tlo: '#DCD3EF', poza: 'mysli' }, telemetry: { tlo: '#DCD3EF' }, access: { tlo: '#FCE1A6' }, done: { tlo: '#CBE0BC', poza: 'hura' } }[sc]);
     // rozwinięcia: „Co to znaczy?” i „Pokaż moduły”
     const open = P.open === true || P.open === 'true', io = S.io === undefined ? open : S.io, mo = S.mo === undefined ? open : S.mo;
     const flip = (l, k) => l.includes(k) ? l.filter((x) => x !== k) : l.concat([k]), full = MODS.every((m) => R.includes(m[0])), hl = MODS.filter((m) => m[3] && R.includes(m[0]));

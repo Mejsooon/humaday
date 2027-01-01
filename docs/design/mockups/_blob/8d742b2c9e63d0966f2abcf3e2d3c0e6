@@ -1,0 +1,78 @@
+// Humaday: malowany asystent obok formularzy. HL.draw(el, c) co klatkę; rysuje się w pustym elemencie `el`, stoi za białym stołem (`.hl-stol` obok).
+// c: tlo (kolor), poza (patrzy, spi, mysli, smutny, hura, list, oczy, zerka), zly, kiw (zmiana = skinienie), radosc (zmiana = podskok), okno (selektor okna, zza którego wygląda), stop
+var HL = (() => {
+  const P = '/_blob/', IMG = { tulow: P + '5fa15772f2a42f7aa15dbf0b9b2204df', glowa: P + 'ddd4c8fdaf9f9af812646a4f18a5bb1e', oko: P + 'eeaf6a87978a29523d2820a18648539b' };
+  const CSS = `.hl{position:absolute;inset:0;overflow:hidden;transition:background-color .8s ease}
+.hl-l{position:absolute;left:50%;width:var(--w);aspect-ratio:840/1235;margin-left:calc(var(--w)/-2);bottom:var(--b);transition:width .5s,bottom .5s,margin .5s}
+.hl-l div,.hl-l img,.hl-l svg{position:absolute}
+.hl-r,.hl-g,.hl-h{inset:0}.hl-r{transform-origin:50% 74%}.hl-g,.hl-h{transform-origin:50% 59%}
+.hl-g{transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.hl-l .hl-w{left:0;top:0;width:100%;max-width:none}
+.hl-o{top:21.73%;left:30.83%;width:13.05%;height:17.82%;transition:transform .25s cubic-bezier(.3,.9,.4,1),opacity .1s}
+.hl-o+.hl-o{left:60.66%}
+.hl-o img{width:100%;height:100%;max-width:none;animation:hl-mruga 4.6s 1.4s infinite}
+.hl-s{left:30.83%;top:32%;width:42.9%;height:auto;overflow:visible;fill:none;stroke:#101411;stroke-width:3.4;stroke-linecap:round}
+.hl-s path{opacity:0;transition:opacity .1s}
+.hl-z{right:-9%;top:-2%;width:24%;height:auto;overflow:visible;fill:none;stroke:#5A54A4;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .3s}
+.hl.noc .hl-z{stroke:#FFE08A}.hl-z path{stroke-dasharray:1;stroke-dashoffset:1}
+.hl-k{left:88%;top:3%;width:23%;height:auto;overflow:visible;fill:none;stroke:#101411;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.hl-l:is([data-p=patrzy],[data-p=zerka]) .hl-o{transform:translate(calc(var(--ex,0)*52%),calc(var(--ey,0)*40%))}
+.hl-l[data-p=patrzy] .hl-g{transform:translateY(calc(var(--ey,0)*1.4%)) rotate(calc(var(--ex,0)*4deg))}
+.hl-l:is([data-p=spi],[data-p=oczy]) .hl-o,.hl-l[data-p=zerka] .hl-o+.hl-o{opacity:0;transform:translateY(20%) scaleY(.06);transition:transform .3s,opacity .1s .22s}
+.hl-l:is([data-p=spi],[data-p=oczy]) .hl-s path,.hl-l[data-p=zerka] .hl-s path+path{opacity:1;transition-delay:.2s}
+.hl-l[data-p=oczy] .hl-g{transform:translateY(1.2%) rotate(5deg)}
+.hl-l[data-p=zerka] .hl-g{transform:translateY(.8%) rotate(-5deg)}
+.hl-l[data-p=spi] .hl-g{transform:translateY(1.6%) rotate(6deg)}
+.hl-l[data-p=spi] .hl-h{animation:hl-oddech 3.4s ease-in-out infinite}
+.hl-l[data-p=spi] .hl-z{opacity:1}.hl-l[data-p=spi] .hl-z path{animation:hl-pisze .5s .7s ease-out forwards}
+.hl-l[data-p=spi] .hl-z path:nth-child(2){animation-delay:1.1s}.hl-l[data-p=spi] .hl-z path:nth-child(3){animation-delay:1.5s}
+.hl-l[data-p=mysli] .hl-g{transform:rotate(-7deg)}.hl-l[data-p=mysli] .hl-o{transform:translate(34%,-30%)}
+.hl-l[data-p=smutny] .hl-g{transform:translateY(3.4%) rotate(-3deg)}.hl-l[data-p=smutny] .hl-o{transform:translate(-22%,40%) scaleY(.86)}
+.hl-l[data-p=list] .hl-g{transform:rotate(5deg)}.hl-l[data-p=list] .hl-o{transform:translate(46%,-34%)}
+.hl-l[data-p=list] .hl-k{opacity:1;animation:hl-leci 1.5s cubic-bezier(.3,.7,.3,1) both}
+.hl-l[data-p=hura] .hl-o{opacity:0}.hl-l[data-p=hura] .hl-s path{opacity:1}.hl-l[data-p=hura] .hl-s{transform:translateY(-10%) scaleY(-1.25)}
+.hl-l[data-p=hura] .hl-r{animation:hl-skok 1.2s cubic-bezier(.35,0,.4,1) 2}
+.hl-l.nie .hl-h{animation:hl-nie .8s ease-in-out 1}.hl-l.kiw .hl-h{animation:hl-kiwa .5s ease-in-out 1}
+@keyframes hl-mruga{0%,93%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+@keyframes hl-oddech{50%{transform:translateY(-.9%) scale(1.012)}}
+@keyframes hl-pisze{to{stroke-dashoffset:0}}
+@keyframes hl-leci{0%{transform:translate(-470%,120%) rotate(-24deg);opacity:0}12%{opacity:1}55%{transform:translate(-190%,-40%) rotate(4deg)}100%{transform:none}}
+@keyframes hl-skok{0%,100%{transform:none}12%{transform:scale(1.03,.96)}34%{transform:translateY(-5.5%) scale(.98,1.02)}54%{transform:scale(1.03,.97)}68%{transform:translateY(-2%)}80%{transform:scale(1.01,.99)}}
+@keyframes hl-nie{20%{transform:translateX(-3%) rotate(-5deg)}45%{transform:translateX(3%) rotate(5deg)}70%{transform:translateX(-2%) rotate(-3deg)}}
+@keyframes hl-kiwa{45%{transform:translateY(3%) rotate(-1deg)}}
+.hl.stoi,.hl.stoi *{transition:none!important;animation:none!important}.hl.stoi .hl-z path{stroke-dashoffset:0}
+.hl-stol{position:relative;z-index:1;background:#fff}
+.hl-stol::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 20' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 20V9C150 3 290 5 470 8S820 15 1010 9s310-7 430 1V20z'/%3E%3C/svg%3E") 0 0/100% 100%}`;
+  const HTML = `<div class="hl-l" data-p="patrzy"><div class="hl-r"><img class="hl-w" src="${IMG.tulow}" alt=""><div class="hl-g"><div class="hl-h"><img class="hl-w" src="${IMG.glowa}" alt=""><div class="hl-o"><img src="${IMG.oko}" alt=""></div><div class="hl-o"><img src="${IMG.oko}" alt=""></div><svg class="hl-s" viewBox="0 0 129 20"><path d="M5 5Q19 15 34 5"/><path d="M95 5Q110 15 124 5"/></svg></div></div></div><svg class="hl-z" viewBox="0 0 120 110"><path pathLength="1" d="M6,79L26,76.4L7.2,98.4L27.2,96"/><path pathLength="1" d="M38,45L64,43.92L39.56,72.52L65.56,69.4"/><path pathLength="1" d="M76,7L110,3.28L78.04,40.68L112.04,36.6"/></svg><svg class="hl-k" viewBox="0 0 120 90"><path fill="#fff" d="M24 17C52 14 84 13 112 11C114 32 115 52 113 74C86 77 56 78 29 80C26 60 25 38 24 17Z"/><path d="M25 18C42 32 56 42 69 48C83 38 97 26 111 12M2 34C7 33 11 33 15 32M0 52C6 51 11 51 17 50M6 69C10 68 14 68 18 67"/></svg></div>`;
+  const og = (v) => Math.max(-1, Math.min(1, v)), ciemny = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return r * .3 + g * .59 + b * .11 < 120; };
+  const cichy = matchMedia('(prefers-reduced-motion: reduce)'), ctx = document.createElement('canvas').getContext('2d');
+  let mysz = null; addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') mysz = [e.clientX, e.clientY]; });
+  const raz = (L, k) => { L.classList.remove('nie', 'kiw'); void L.offsetWidth; L.classList.add(k); };
+  // gdzie kończy się tekst w polu: tam patrzą oczy
+  const kursor = (i) => { const s = getComputedStyle(i), r = i.getBoundingClientRect(), z = r.width / i.offsetWidth || 1; ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; return [r.left + Math.min(r.width, (parseFloat(s.paddingLeft) + ctx.measureText(i.value).width) * z), r.top + r.height / 2]; };
+  const draw = (el, c) => {
+    const bok = el.parentElement, W = bok.clientWidth, H = bok.clientHeight; if (!W || !H) return;
+    let m = el._hl;
+    if (!m || !el.firstChild) {
+      if (!document.getElementById('hl-css')) { const s = document.createElement('style'); s.id = 'hl-css'; s.textContent = CSS; document.head.appendChild(s); }
+      el.innerHTML = HTML; m = el._hl = { L: el.firstChild, k: '', o: '', kiw: c.kiw, radosc: c.radosc, zly: false, do: 0 };
+    }
+    const L = m.L, t = performance.now();
+    if (c.radosc !== m.radosc) { m.radosc = c.radosc; if (c.radosc) m.do = t + 2500; }
+    if (c.kiw !== m.kiw) { m.kiw = c.kiw; raz(L, 'kiw'); }
+    if (!!c.zly !== m.zly) { m.zly = !!c.zly; if (m.zly) raz(L, 'nie'); }
+    const a = document.activeElement, pole = a && a.matches('input:not([type=checkbox])') && bok.parentElement.contains(a) ? a : null;
+    let poza = c.poza || 'patrzy';
+    if (pole && !c.zly) poza = pole.closest('.pw') ? (pole.type === 'text' ? 'zerka' : 'oczy') : 'patrzy';
+    if (t < m.do) poza = 'hura';
+    const tlo = t < m.do ? '#CBE0BC' : pole && !c.zly && pole.closest('.pw') && c.haslo ? c.haslo : c.tlo;
+    const okno = c.okno && bok.querySelector(c.okno), st = bok.querySelector('.hl-stol'), stol = okno ? H - okno.offsetTop : st ? st.offsetHeight : 0, w = Math.round(Math.min(W * .76, (H - stol - (okno ? 28 : 64)) / 1.088, 620)), b = Math.round(stol - w * 1.47 * .26);
+    const k = [poza, tlo, w, b, cichy.matches || c.stop].join();
+    if (k !== m.k) { m.k = k; L.dataset.p = poza; el.style.backgroundColor = tlo; el.classList.toggle('noc', ciemny(tlo)); el.classList.toggle('stoi', !!(cichy.matches || c.stop)); L.style.setProperty('--w', w + 'px'); L.style.setProperty('--b', b + 'px'); }
+    if (poza !== 'patrzy' && poza !== 'zerka') return;
+    const cel = pole ? kursor(pole) : mysz; let x = -.45, y = .25;
+    if (cel) { const r = el.getBoundingClientRect(), z = r.width / W || 1, cx = r.left + r.width / 2, cy = r.bottom - (b + w * 1.47 * .69) * z; x = og((cel[0] - cx) / (W * z * (pole ? .95 : .7))); y = og((cel[1] - cy) / (H * z * .42)); }
+    const o = x.toFixed(2) + ',' + y.toFixed(2); if (o !== m.o) { m.o = o; L.style.setProperty('--ex', x.toFixed(2)); L.style.setProperty('--ey', y.toFixed(2)); }
+  };
+  return { draw };
+})();
