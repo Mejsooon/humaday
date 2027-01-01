@@ -34,7 +34,9 @@ export const sourceReader = ({ env, readContext, checkAccess, weightKg, sources,
   const [always, listed] = await Promise.all([own.always?.(env) ?? [], own.list(env, filter, allowed)]);
   const isSearch = listed.length === 0 && Object.values(filter).some(Boolean) && (ROW_SOURCES as readonly SourceKey[]).includes(module);
   const showWorkouts = allowed.includes("sport");
-  const { contexts: [context], rows: found = [], notes = [] } = await readContext([module], isSearch ? { source: module as (typeof ROW_SOURCES)[number], ...filter, showWorkouts } : undefined);
+  // How training affects sleep needs both consents, and then sport counts as read too
+  const withSport = module === "sleep" && !Object.values(filter).some(Boolean) && showWorkouts && env.mayUse?.("sport");
+  const { contexts: [context], rows: found = [], notes = [] } = await readContext(withSport ? [module, "sport"] : [module], isSearch ? { source: module as (typeof ROW_SOURCES)[number], ...filter, showWorkouts } : undefined);
   done?.();
   // It can be among the sources without a count: seen on the way of another read
   if (!sources.includes(module)) sources.push(module);

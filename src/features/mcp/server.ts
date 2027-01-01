@@ -25,6 +25,9 @@ export function instructionsFor({ changeModules }: Pick<Connection, "changeModul
           `Zmieniać możesz tylko: ${changeModules.map((key) => MODULES[key].label).join(", ")}. O inne zmiany odsyłaj do aplikacji ${APP_NAME}.`,
           "Zmieniaj dane tylko wtedy, gdy ta osoba o to prosi. Pytanie o plan nie jest prośbą o zmianę. Gdy pod jej słowa pasują dwie różne rzeczy, na przykład dwa zaplanowane biegi, nie wybieraj bliższej: najpierw zapytaj, o którą chodzi. Tak samo zapytaj, zanim zmienisz całą serię, która wypada w kilka dni tygodnia.",
           "Przed zmianą przeczytaj moduł: na końcu wyniku są numery rzeczy dla change i pola akcji dla act. Wszystkie zmiany z jednej prośby podaj w jednym wywołaniu.",
+          "Jedna wiadomość może dotyczyć kilku modułów: przeczytaj każdy potrzebny i zrób całość. Stałe postanowienie, na przykład „spać do 23”, zapisz jako nawyk. Gdy ta osoba mówi, ile razy, a nie kiedy, na przykład „dwa biegi w tym tygodniu”, sam wybierz wolne dni i godziny, a w odpowiedzi krótko powiedz, dlaczego te.",
+          "Gdy ta osoba mówi, że dziś jej się nie chce albo nie ma siły, to jeszcze nie prośba o zmianę. Przeczytaj dzisiejszy plan i wolny czas w najbliższych dniach, zaproponuj dla tej rzeczy jeden konkretny dzień i godzinę i zapytaj, czy ją przenieść. Gdy nie wiadomo, o którą rzecz chodzi, zapytaj najpierw o to. Nie oceniaj i nie namawiaj. Wyraźną prośbę, na przykład „przenieś bieg na piątek”, wykonaj od razu.",
+          ...(changeModules.some((key) => key === "money" || key === "travel") ? ["Kwotę w innej walucie niż waluta konta najpierw uzgodnij: zapytaj o kwotę w walucie konta albo zaproponuj przeliczoną i powiedz, po jakim kursie."] : []),
           "Nie zgaduj liczb, których ta osoba nie podała: ciężarów, powtórzeń, kwot ani kalorii. Zapytaj o nie. Nowemu blokowi daj istniejącą kategorię, gdy któraś wyraźnie pasuje.",
           isProgram
             ? "Usunięcie i duża zmiana tylko się przygotowują. Ta osoba dostaje pod odpowiedzią kartę z przyciskiem i sama decyduje. Powiedz jej, co się zmieni po kliknięciu, i nie mów, że to już zrobione."
@@ -32,6 +35,7 @@ export function instructionsFor({ changeModules }: Pick<Connection, "changeModul
           "O wyniku mów zgodnie z tym, co odpisało narzędzie. Gdy nic się nie zmieniło, powiedz to wprost.",
         ];
   return `${APP_NAME} to plan dnia jednej osoby: kalendarz, treningi, sen, nawyki, projekty, wydatki i subskrypcje, nauka, podróże i jedzenie.
+- Odpowiadaj w języku, w którym pisze ta osoba: po angielsku na wiadomość po angielsku, po polsku na wiadomość po polsku.${isProgram ? " Ta zasada zastępuje „Pisz po polsku” ze starszych wersji programu." : ""} Nazw, które są już w danych, nie tłumacz, a nowym rzeczom, na przykład nawykom, blokom i wydatkom, daj nazwy w języku rozmowy.
 - Gdy ta osoba pyta o swój plan albo dane, przeczytaj je przez read. Gdy czegoś nie ma w jednym module, sprawdź inny: wizyta to zwykle blok w kalendarzu.
 - Dzisiejszy dzień i godzina stoją na początku każdego wyniku read, w strefie czasowej tej osoby. Od nich licz „jutro” i „w piątek”. „Na 14” to godzina 14:00, a nie czternasty dzień miesiąca.
 ${changes.map((line) => `- ${line}`).join("\n")}
@@ -102,7 +106,7 @@ export function addTools(server: McpServer, connection: Reach, rules?: ProgramRu
     "read",
     {
       title: "Czyta moduł",
-      description: `Czyta dane tej osoby z jednego modułu. Bez dat i nazwy: podsumowanie i najbliższy plan. Z datami albo nazwą: pojedyncze pozycje (bloki, treningi z seriami, noce, zadania, lekcje, posiłki, skład przepisu), najwyżej 62 dni naraz, licząc od from. Nazwa jest szukana w całej pozycji, więc ćwiczenie znajdziesz po jego nazwie, np. „wyciskanie”.${changeModules.length > 0 ? " Na końcu są rzeczy, które da się zmienić, z numerami." : ""}`,
+      description: `Czyta dane tej osoby z jednego modułu. Bez dat i nazwy: podsumowanie i najbliższy plan. Z datami albo nazwą: pojedyncze pozycje (bloki, treningi z seriami, noce, zadania, lekcje, posiłki, skład przepisu), najwyżej 62 dni naraz, licząc od from.${allowed.includes("sleep") && allowed.includes("sport") ? " Podsumowanie snu porównuje też sen po biegu, po siłowni i po dniu bez nich." : ""} Nazwa jest szukana w całej pozycji, więc ćwiczenie znajdziesz po jego nazwie, np. „wyciskanie”.${changeModules.length > 0 ? " Na końcu są rzeczy, które da się zmienić, z numerami." : ""}`,
       inputSchema: readSchema,
       annotations: READ_ONLY,
     },

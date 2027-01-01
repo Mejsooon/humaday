@@ -9,19 +9,25 @@ export type SleepInsight =
   | { state: "ready"; habit: Habit; withMin: number; withoutMin: number; withN: number; withoutN: number; diffMin: number; nights: number };
 
 export const MIN_NIGHTS = 10;
-const MIN_GROUP = 3;
-const MIN_DIFF = 10;
+export const MIN_GROUP = 3;
+export const MIN_DIFF = 10;
 const WINDOW = 30;
 
-const average = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
+export const average = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
 
-export function sleepInsight(habits: Habit[], checks: Checks, logs: SleepLog[], today: IsoDate): SleepInsight {
+// Length by the wake-up date, only of nights that have one
+export function nightsInWindow(logs: SleepLog[], today: IsoDate): Map<IsoDate, number> {
   const from = addDays(today, -(WINDOW - 1));
   const nights = new Map<IsoDate, number>();
   for (const l of logs) {
     const min = sleepMinutes(l.sleptAt, l.wokeAt);
     if (l.date >= from && l.date <= today && min !== null && !nights.has(l.date)) nights.set(l.date, min);
   }
+  return nights;
+}
+
+export function sleepInsight(habits: Habit[], checks: Checks, logs: SleepLog[], today: IsoDate): SleepInsight {
+  const nights = nightsInWindow(logs, today);
   if (nights.size < MIN_NIGHTS) return { state: "collecting", nights: nights.size };
 
   let best: Extract<SleepInsight, { state: "ready" }> | null = null;
