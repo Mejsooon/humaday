@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { useConfirm } from "@/components/controls";
 import { Button } from "@/components/ui/button";
 import {
   uploadAvatar,
@@ -77,6 +78,7 @@ export function AvatarRow({
     }
   }
 
+  const { confirm, confirmDialog } = useConfirm();
   async function remove() {
     if (working) return;
     setWorking(true);
@@ -136,7 +138,14 @@ export function AvatarRow({
         <Button
           variant="ghost"
           disabled={working}
-          onClick={remove}
+          onClick={() =>
+            confirm({
+              title: "Usunąć zdjęcie profilowe?",
+              description: "Zniknie na stałe. Zamiast niego pokażemy inicjał.",
+              confirmLabel: "Usuń zdjęcie",
+              onConfirm: remove,
+            })
+          }
           className={`${BTN_S} text-[#b42318] hover:text-[#b42318]`}
         >
           Usuń
@@ -158,6 +167,7 @@ export function AvatarRow({
         aria-label="Wybierz zdjęcie profilowe"
         onChange={pickFile}
       />
+      {confirmDialog}
     </div>
   );
 }

@@ -33,15 +33,6 @@ export async function restoreTrashItem(id: string): Promise<ActionResult> {
   return { ok: true };
 }
 
-export async function trashBlock(id: string): Promise<ActionResult> {
-  const { supabase } = await requireUser();
-  if (!idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
-  const { error } = await supabase.rpc("trash_block", { p_id: id });
-  if (error) return { ok: false, message: SAVE_ERROR };
-  refreshApp();
-  return { ok: true };
-}
-
 export async function deleteTrashItem(id: string): Promise<ActionResult> {
   const { supabase, userId } = await requireUser();
   if (!idSchema.safeParse(id).success) return { ok: false, message: NOT_IN_TRASH };
@@ -98,19 +89,11 @@ export async function deleteTransactionForever(id: string): Promise<ActionResult
 }
 
 // The restore log for the "Przywrócone" count; its error does not break the restore
-export async function noteRestore(title: string): Promise<{ id: string | null }> {
+export async function noteRestore(title: string): Promise<void> {
   const { supabase, userId } = await requireUser();
   const name = z.string().trim().min(1).safeParse(title);
-  if (!name.success) return { id: null };
-  const { data } = await supabase.from("trash_restores").insert({ user_id: userId, title: name.data.slice(0, 300) }).select("id").maybeSingle();
-  refreshApp();
-  return { id: data?.id ?? null };
-}
-
-export async function forgetRestore(id: string): Promise<void> {
-  const { supabase, userId } = await requireUser();
-  if (!idSchema.safeParse(id).success) return;
-  await supabase.from("trash_restores").delete().eq("id", id).eq("user_id", userId);
+  if (!name.success) return;
+  await supabase.from("trash_restores").insert({ user_id: userId, title: name.data.slice(0, 300) });
   refreshApp();
 }
 
