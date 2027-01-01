@@ -95,7 +95,7 @@ test.describe("Learn", () => {
     expect(await inDatabase()).toEqual(["Atomic Habits", "Clean Code", "Diuna"]);
   });
 
-  test("book \"Czytam\": +10, \"Skończyłem\" raises the challenge, \"Cofnij\" takes it back", async ({ page }, info) => {
+  test("book \"Czytam\": +10, \"Skończyłem\" raises the challenge, also after a reload", async ({ page }, info) => {
     await createAccount(page, info.project.name);
     await page.goto("/nauka");
     const challenge = (count: number) => page.getByRole("region", { name: new RegExp(`Wyzwanie \\d{4} · ${count} z 12 książek`) });
@@ -130,17 +130,11 @@ test.describe("Learn", () => {
     await finishSaved;
     await expect(card).toHaveCount(0);
     await expect(challenge(1)).toBeVisible();
-
-    const undone = waitForSave(page);
-    await page.getByRole("button", { name: "Cofnij", exact: true }).click();
-    await undone;
-    await expect(challenge(0)).toBeVisible();
     await page.reload();
-    await expect(challenge(0)).toBeVisible();
-    await expect(currentPage).toHaveValue("110");
+    await expect(challenge(1)).toBeVisible();
   });
 
-  test("course with a list and blocks: a block in the calendar, a lesson in the week on both screens, completion removes the future block, \"Cofnij\" brings it back", async ({
+  test("course with a list and blocks: a block in the calendar, a lesson in the week on both screens, completion removes the future block", async ({
     page,
   }, info) => {
     test.slow();
@@ -173,7 +167,6 @@ test.describe("Learn", () => {
     await added;
     await expect(dialog).toBeHidden();
 
-    // The calendar in a second tab: the toast with "Cofnij" stays in the first one
     const calendarPage = await page.context().newPage();
     const block = calendarPage.getByRole("button", { name: new RegExp(`^Kryptografia, ${tomorrowName} 10:00.*cykliczny$`, "i") });
     const emptyDay = calendarPage.locator("#tresc").getByTestId(`column-${tomorrow}`);
@@ -199,25 +192,11 @@ test.describe("Learn", () => {
     const completionSaved = waitForSave(page);
     await lesson.click();
     await completionSaved;
-    const completedToast = toast(page, "Ukończono kurs „Kryptografia”");
-    await expect(completedToast).toContainText("przyszłe bloki usunięte");
+    await expect(toast(page, "Ukończono kurs „Kryptografia”")).toContainText("przyszłe bloki usunięte");
     await expect(week).toContainText("1:30");
-    // The mouse over the toast stops its clock, so "Cofnij" waits for the calendar
-    await completedToast.hover();
     await calendarPage.reload();
     await expect(emptyDay).toBeVisible();
     await expect(block).toHaveCount(0);
-
-    const undone = waitForSave(page);
-    await completedToast.getByRole("button", { name: "Cofnij", exact: true }).click();
-    await undone;
-    await expect(week).toContainText("1:00");
-    await expect(lesson).toBeVisible();
-    await calendarPage.reload();
-    await expect(block).toBeVisible();
-    // The whole series comes back, not just one day
-    await calendarPage.goto(`/kalendarz?widok=dzien&data=${shiftDate(tomorrow, 7)}`);
-    await expect(block).toBeVisible();
   });
 
   test("course term: added in the panel, visible at the top of the day in the calendar, the popover opens the course", async ({ page }, info) => {

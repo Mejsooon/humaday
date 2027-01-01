@@ -225,7 +225,7 @@ test.describe("habits and sleep (web)", () => {
       .click();
     await page.getByRole("menuitem", { name: "Usuń nawyk…" }).click();
     const dialog = page.getByRole("alertdialog", {
-      name: "Usunąć „Do usunięcia”?",
+      name: "Usunąć nawyk „Do usunięcia”?",
     });
     const deleted = waitForSave(page);
     await dialog.getByRole("button", { name: "Usuń nawyk", exact: true }).click();

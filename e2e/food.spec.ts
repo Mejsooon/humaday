@@ -6,7 +6,6 @@ import { adminClient } from "./helpers/account";
 import { shiftDate } from "./helpers/habits";
 import { createNoonAccount } from "./helpers/projects";
 
-const toast = (page: Page, text: string | RegExp) => page.locator("[data-sonner-toast]").filter({ hasText: text });
 const readout = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 
 // A recipe with one product through the admin API: 350 kcal per serving
@@ -41,7 +40,6 @@ test.describe("Food", () => {
     }
     await dialog.getByRole("button", { name: "Dalej" }).click();
     await dialog.getByRole("button", { name: "Zapisz przepis" }).click();
-    await expect(toast(page, "Ryż z bananem")).toBeVisible();
     await expect(dialog).toBeHidden();
 
     await page.goto("/odzywianie");
@@ -61,11 +59,14 @@ test.describe("Food", () => {
     await page.keyboard.press("Escape");
 
     const eaten = page.getByRole("checkbox", { name: "Zjedz: Ryż z bananem" });
+    const eatenSaved = waitForSave(page);
     await eaten.click();
-    await expect(page.getByRole("checkbox", { name: "Cofnij „zjedzone”: Ryż z bananem" })).toBeChecked();
+    const uneat = page.getByRole("checkbox", { name: "Cofnij „zjedzone”: Ryż z bananem" });
+    await expect(uneat).toBeChecked();
+    await eatenSaved;
     await expect(readout(page, "Białko")).not.toContainText(/^Białko0[\s\u00a0]/);
     const undone = waitForSave(page);
-    await toast(page, "zjedzone").getByRole("button", { name: "Cofnij" }).click();
+    await uneat.click();
     await undone;
     await expect(eaten).not.toBeChecked();
 
@@ -92,7 +93,7 @@ test.describe("Food", () => {
       .toEqual([{ status: "eaten", snap_name: "Zupa testowa", snap_kcal: 700 }]);
   });
 
-  test("plan: copied week, shopping list and deleting a recipe with \"Cofnij\"", async ({ page }, info) => {
+  test("plan: copied week, shopping list and deleting a planned recipe", async ({ page }, info) => {
     test.slow();
     const { userId, today } = await createNoonAccount(page, info.project.name);
     const { recipeId } = await seedRecipe(userId, "Gulasz", "lu");
@@ -101,7 +102,6 @@ test.describe("Food", () => {
 
     await page.goto("/odzywianie/plan?tydzien=1");
     await page.getByRole("button", { name: "Skopiuj poprzedni tydzień" }).click();
-    await expect(toast(page, /Skopiowano z .*: 1 posiłek/)).toBeVisible();
     await expect(page.locator("#shopping-list").getByRole("checkbox", { name: "Kupione: Gulasz — składnik" })).toBeVisible();
     await expect(page.locator("#shopping-list").getByText("150 g")).toBeVisible();
     const countEntries = async () => (await adminClient().from("food_entries").select("id", { count: "exact", head: true }).eq("user_id", userId)).count;
@@ -110,10 +110,10 @@ test.describe("Food", () => {
     await page.goto(`/odzywianie/przepisy?przepis=${recipeId}`);
     await page.getByRole("button", { name: "Więcej akcji przepisu" }).click();
     await page.getByRole("menuitem", { name: "Usuń" }).click();
-    const deletedToast = toast(page, /Gulasz/);
-    await expect(deletedToast).toBeVisible();
+    const question = page.getByRole("alertdialog", { name: "Usunąć przepis „Gulasz”?" });
+    await expect(question).toContainText("Z planu na stałe znikną 2 niezjedzone posiłki.");
+    expect(await countEntries()).toBe(2);
+    await question.getByRole("button", { name: "Usuń przepis" }).click();
     await expect.poll(countEntries).toBe(0);
-    await deletedToast.getByRole("button", { name: "Cofnij" }).click();
-    await expect.poll(countEntries).toBe(2);
   });
 });

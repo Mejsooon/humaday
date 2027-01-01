@@ -3,7 +3,7 @@ import { expect, test } from "./helpers/test";
 
 import { adminClient } from "./helpers/account";
 import { shiftDate } from "./helpers/habits";
-import { clickSlot, createCalendarAccount, TUESDAY } from "./helpers/calendar";
+import { clickSlot, createCalendarAccount, TUESDAY, waitForSave } from "./helpers/calendar";
 import { createNoonAccount, seedProject } from "./helpers/projects";
 
 // Holds every save in the browser until `release`, so a test never depends on how slow the save is. With `fail` the
@@ -124,6 +124,7 @@ test.describe("saves in the background", () => {
     const saves = await holdSaves(page);
     await page.getByRole("button", { name: "Więcej: Lizbona" }).click();
     await page.getByRole("menuitem", { name: "Usuń wyjazd" }).click();
+    await page.getByRole("alertdialog", { name: "Usunąć podróż „Lizbona”?" }).getByRole("button", { name: "Usuń podróż" }).click();
     await expectTabOpensDuringSave(page, saves);
     await expect.poll(async () => ((await rowOf("trips", userId, "deleted_at")) as unknown as { deleted_at: string | null }).deleted_at).not.toBeNull();
   });
@@ -211,8 +212,9 @@ test.describe("saves in the background", () => {
     await expect.poll(saves.held).toBe(1);
     saves.loseAnswer();
     const failure = toast(page, "Nie udało się zapisać");
+    const repeated = waitForSave(page);
     await failure.getByRole("button", { name: "Ponów" }).click();
-    await expect(toast(page, "Dodano „Algebra”")).toBeVisible();
+    await repeated;
     expect(await blocksOf(userId)).toHaveLength(1);
     await expect(block(page, "Algebra")).toHaveCount(1);
   });
@@ -277,8 +279,9 @@ test.describe("saves in the background", () => {
     saves.loseAnswer();
     const failure = toast(page, "Nie udało się zapisać");
     await expect(failure).toBeVisible();
+    const repeated = waitForSave(page);
     await failure.getByRole("button", { name: "Ponów" }).click();
-    await expect(toast(page, "Biedronka")).toBeVisible();
+    await repeated;
     expect(await expenses()).toEqual([{ description: "Biedronka", amount: 24.5 }]);
     await page.locator('a[href="/wydatki"]:visible').first().click();
     await expect(row).toHaveCount(1);

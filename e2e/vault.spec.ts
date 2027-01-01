@@ -74,7 +74,7 @@ test.describe("vault", () => {
   test.use({ actionTimeout: 10_000 });
   test.skip(!process.env.E2E_SUPABASE, "needs a local Supabase");
 
-  test("passwords: setup, adding, viewing, editing with \"Cofnij\", copying, locking and unlocking, with no passwords in requests", async ({
+  test("passwords: setup, adding, viewing, editing, copying, locking and unlocking, with no passwords in requests", async ({
     page,
   }, info) => {
     // PBKDF2 with 600,000 iterations ×3 (setup, wrong and right password) + saves
@@ -195,16 +195,6 @@ test.describe("vault", () => {
     await details.getByRole("button", { name: "Pokaż hasło", exact: true }).click();
     await expect(newVisiblePassword).toBeVisible();
 
-    // "Cofnij" restores the previous ciphertext
-    await page
-      .locator("[data-sonner-toast]")
-      .filter({ hasText: `Zapisano „${service}”` })
-      .getByRole("button", { name: "Cofnij" })
-      .click();
-    await expect(newVisiblePassword).toHaveCount(0);
-    await details.getByRole("button", { name: "Pokaż hasło", exact: true }).click();
-    await expect(visiblePassword).toBeVisible();
-
     // The access history recorded the view, the copy and the change on this device: without passwords and names
     await details.getByRole("button", { name: /^Historia/ }).click();
     const accessHistory = page.getByRole("dialog", { name: "Historia" });
@@ -225,7 +215,7 @@ test.describe("vault", () => {
 
     // Search works by service and login; a query equal to a secret does not find the entry
     const searchInput = page.getByRole("textbox", { name: "Szukaj serwisu lub loginu" });
-    for (const query of [password, note, "nie-ma-takiego-serwisu"]) {
+    for (const query of [generated, note, "nie-ma-takiego-serwisu"]) {
       await searchInput.fill(query);
       await expect(row).toHaveCount(0);
     }
@@ -235,7 +225,7 @@ test.describe("vault", () => {
 
     // "Zablokuj teraz" with the password and the note visible: secrets, the table and entry names leave the DOM, and
     // only the number of entries stays under the card
-    await expect(visiblePassword).toBeVisible();
+    await expect(newVisiblePassword).toBeVisible();
     await details.getByRole("button", { name: "Pokaż notatkę", exact: true }).click();
     await expect(visibleNote).toBeVisible();
     await bar.getByRole("button", { name: "Zablokuj teraz" }).click();
@@ -266,7 +256,7 @@ test.describe("vault", () => {
     // After unlocking the entry comes back, the secrets are hidden again, and search narrows by name
     await expect(row).toHaveCount(1);
     await expect(page.getByRole("region", { name: "Raport bezpieczeństwa" }).getByText("sejf w dobrej formie", { exact: true })).toBeVisible();
-    await expect(page.getByText(password)).toHaveCount(0);
+    await expect(page.getByText(generated)).toHaveCount(0);
     await expect(page.getByText(note)).toHaveCount(0);
     await searchInput.fill("nie-ma-takiego-serwisu");
     await expect(row).toHaveCount(0);
@@ -274,7 +264,7 @@ test.describe("vault", () => {
     await expect(row).toHaveCount(1);
 
     await details.getByRole("button", { name: "Pokaż hasło", exact: true }).click();
-    await expect(visiblePassword).toBeVisible();
+    await expect(newVisiblePassword).toBeVisible();
 
     // No request of the whole test carried any of the passwords; also check that something was caught at all
     expect(requests.filter((request) => request.method === "POST").length).toBeGreaterThan(0);

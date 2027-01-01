@@ -122,7 +122,7 @@ export async function seedProjectBlock(
   return id;
 }
 
-// Whole rows of everything a project save touches: "Cofnij" must give back exactly the same, with versions
+// Whole rows of everything a project save touches: a refused save must leave exactly the same, with versions
 const TABLES = ["project_areas", "projects", "project_milestones", "project_tasks", "project_log", "project_blocks", "blocks", "block_exceptions", "block_statuses", "tasks"];
 export async function projectsSnapshot(userId: string): Promise<Record<string, string[]>> {
   const rows = await Promise.all(

@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
 
 import { waitForSave, seedBlock } from "./helpers/calendar";
@@ -7,7 +6,6 @@ import { shiftDate } from "./helpers/habits";
 import { createNoonAccount, pickDate } from "./helpers/projects";
 import { trashRow } from "./helpers/pages";
 
-const toast = (page: Page, text: string | RegExp) => page.locator("[data-sonner-toast]").filter({ hasText: text });
 const dayMonth = (date: string) => `${date.slice(8)}.${date.slice(5, 7)}`;
 
 test.describe("Travel", () => {
@@ -87,8 +85,10 @@ test.describe("Travel", () => {
     await bookingDialog.getByRole("textbox", { name: "Cena" }).fill("80");
     await bookingDialog.getByRole("radio", { name: "za grupę" }).click();
     await expect(bookingDialog.getByRole("radio", { name: "Opłacona" })).toBeChecked();
+    const booked = waitForSave(page);
     await bookingDialog.getByRole("button", { name: "Dodaj rezerwację" }).click();
     await expect(bookingDialog).toBeHidden();
+    await booked;
 
     // The real amount of a point joins the paid booking in the budget
     const left = page.getByRole("group", { name: "Wolne w budżecie", exact: true });
@@ -96,8 +96,9 @@ test.describe("Travel", () => {
     await day2.getByRole("checkbox", { name: "Oznacz jako zapłacone: Spacer po Alfamie" }).click();
     const payment = page.getByRole("dialog", { name: "Oznacz jako zapłacone: Spacer po Alfamie" });
     await payment.getByRole("textbox", { name: "Ile zapłacono" }).fill("20");
+    const paid = waitForSave(page);
     await payment.getByRole("button", { name: "Zapisz" }).click();
-    await expect(toast(page, "Zapłacone: Spacer po Alfamie")).toBeVisible();
+    await paid;
     await expect(left).toContainText(/2\s?900\szł/);
     await page.reload();
     await expect(left).toContainText(/2\s?900\szł/);
@@ -119,7 +120,9 @@ test.describe("Travel", () => {
     await page.goto("/podroze");
     await page.getByRole("button", { name: "Więcej: Lizbona" }).click();
     await page.getByRole("menuitem", { name: "Usuń wyjazd" }).click();
-    await expect(toast(page, "Wyjazd „Lizbona” w Koszu razem z zapłatami")).toBeVisible();
+    const deleted = waitForSave(page);
+    await page.getByRole("alertdialog", { name: "Usunąć podróż „Lizbona”?" }).getByRole("button", { name: "Usuń podróż" }).click();
+    await deleted;
     expect(await loadSkipped()).toEqual([]);
     await checkCalendar(false);
 

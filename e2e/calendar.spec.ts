@@ -169,7 +169,7 @@ test.describe("calendar (web)", () => {
     ).not.toBeChecked();
   });
 
-  test("deleting a one-off block: it disappears at once without a dialog, \"Cofnij\" within 5 s brings it back with its tasks, and it stays in the database", async ({
+  test("deleting a one-off block: it disappears at once without a question, and it is gone from the database", async ({
     page,
   }, info) => {
     const { userId } = await createCalendarAccount(page, info.project.name);
@@ -181,37 +181,9 @@ test.describe("calendar (web)", () => {
     await page.getByRole("dialog", { name: "Szczegóły bloku" }).getByRole("button", { name: "Usuń", exact: true }).click();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(block(page, "Fryzjer")).toBeHidden();
-    await expect(page.getByText("Usunięto „Fryzjer”")).toBeVisible();
-    // The focus moves to "Cofnij", so Enter undoes the deletion
-    await expect(page.getByRole("button", { name: "Cofnij" })).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(block(page, "Fryzjer")).toBeVisible();
-    await block(page, "Fryzjer").click();
-    await expect(
-      page.getByRole("dialog", { name: "Szczegóły bloku" }).getByRole("checkbox", { name: "Umówić kolor" }),
-    ).toBeVisible();
-    // Nothing is deleted once the countdown ends
-    await page.waitForTimeout(5500);
-    const { data } = await adminClient().from("blocks").select("id").eq("user_id", userId).eq("title", "Fryzjer");
-    expect(data).toHaveLength(1);
-  });
-
-  test("deleting a block without undo: after 5 s it is gone from the database", async ({
-    page,
-  }, info) => {
-    const { userId } = await createCalendarAccount(page, info.project.name);
-    await seedBlock(userId, { title: "Zakupy", date: TUESDAY, startMin: 600 });
-    await page.goto(WEEK_URL);
-
-    await block(page, "Zakupy").click();
-    await page.getByRole("dialog", { name: "Szczegóły bloku" }).getByRole("button", { name: "Usuń", exact: true }).click();
-    await expect(block(page, "Zakupy")).toBeHidden();
     await expect
-      .poll(async () => {
-        const { data } = await adminClient().from("blocks").select("id").eq("user_id", userId).eq("title", "Zakupy");
-        return data ?? [];
-      }, { timeout: 15_000 })
-      .toHaveLength(0);
+      .poll(async () => (await adminClient().from("blocks").select("id").eq("user_id", userId)).data)
+      .toEqual([]);
   });
 
   test("the calendar fills the window: the page does not scroll, only the grid does", async ({

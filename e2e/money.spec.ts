@@ -11,7 +11,7 @@ test.describe("Expenses and subscriptions", () => {
   test.use({ actionTimeout: 10_000 });
   test.skip(!process.env.E2E_SUPABASE, "needs a local Supabase");
 
-  test("an expense is in the list and the sum of the month, \"Cofnij\" takes it back", async ({ page }, info) => {
+  test("an expense is in the list and the sum of the month, and deleting takes it away without a question", async ({ page }, info) => {
     await createAccount(page, info.project.name);
     await page.goto("/pieniadze");
     await expect(page).toHaveURL(/\/wydatki$/);
@@ -27,16 +27,17 @@ test.describe("Expenses and subscriptions", () => {
     await expect(row).toContainText("24,50");
     await expect(month).toContainText("24,50");
 
-    const undone = waitForSave(page);
-    await page.getByRole("button", { name: "Cofnij", exact: true }).click();
-    await undone;
+    const deleted = waitForSave(page);
+    await page.getByRole("button", { name: "Akcje: Biedronka" }).click();
+    await page.getByRole("menuitem", { name: "Usuń" }).click();
+    await deleted;
     await expect(row).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("heading", { name: /^Wydatki/, level: 1 })).toBeVisible();
     await expect(row).toHaveCount(0);
   });
 
-  test("a new subscription is in the list and the sum, \"Cofnij\" takes it back", async ({ page }, info) => {
+  test("a new subscription is in the list and the sum, also after a reload", async ({ page }, info) => {
     await createAccount(page, info.project.name);
     // The former address leads here
     await page.goto("/pieniadze/subskrypcje");
@@ -56,12 +57,8 @@ test.describe("Expenses and subscriptions", () => {
     await expect(row).toContainText("43,00");
     await expect(monthly).toContainText("43,00");
 
-    const undone = waitForSave(page);
-    await page.getByRole("button", { name: "Cofnij", exact: true }).click();
-    await undone;
-    await expect(row).toHaveCount(0);
     await page.reload();
-    await expect(row).toHaveCount(0);
+    await expect(row).toContainText("43,00");
   });
 
   test("today's renewal is saved once and counts in the month once, also after a reload", async ({ page }, info) => {
