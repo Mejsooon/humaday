@@ -71,7 +71,15 @@ export function DocEditor({ initial, small, host, onChange, onTop, apiRef, ariaL
 
   const [question, setQuestion] = useState<{ removed: Removed; cut: boolean; remove: () => void } | null>(null);
   const cutting = useRef(false);
-  useEffect(() => askBeforeDeleting(editor, (removed, remove) => setQuestion({ removed, cut: cutting.current, remove })), [editor]);
+  useEffect(
+    () =>
+      askBeforeDeleting(
+        editor,
+        (removed, remove) => setQuestion({ removed, cut: cutting.current, remove }),
+        () => toast.error("Tu nie można upuścić bazy ani podstrony. Bazę przeniesiesz przez „Przenieś do…” w menu bloku.", { id: "pages-block" }),
+      ),
+    [editor],
+  );
 
   const firstTextBlock = () => {
     for (const b of eachBlock(editor.document as DocBlock[])) if (isTextBlock(b.type)) return b.id;

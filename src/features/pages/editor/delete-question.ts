@@ -29,14 +29,26 @@ function removedRefs(before: Doc, after: Doc): Removed | null {
   return databases.length || pages.length ? { blocks: Math.max(missing(old.ids, now.ids).length, databases.length + pages.length), databases, pages } : null;
 }
 
+// After a drop BlockNote removes the dragged blocks from the editor they came from, in a timer of 0 ms
+let dropRefused = false;
+
 // Holds such a change back; `remove` applies it. Undo and redo repeat what the person already decided, and changes
 // outside the undo history come from the app itself. Not `getChanges`: it throws for new blocks that have no id yet.
-export function askBeforeDeleting(editor: Editor, ask: (removed: Removed, remove: () => void) => void) {
+// A database or a subpage dropped from another editor (the page and an open row) is refused and `onRefused` says so: the
+// drop would copy it here before the other editor asks about deleting it.
+export function askBeforeDeleting(editor: Editor, ask: (removed: Removed, remove: () => void) => void, onRefused: () => void) {
   let confirmed: unknown = null;
   return editor.onBeforeChange(({ tr }) => {
+    if (tr.getMeta("uiEvent") === "drop" && removedRefs(tr.doc, tr.before)) {
+      dropRefused = true;
+      setTimeout(() => (dropRefused = false), 100);
+      onRefused();
+      return false;
+    }
     if (tr === confirmed || !tr.docChanged || tr.getMeta("addToHistory") === false || tr.getMeta("history$")) return;
     const removed = removedRefs(tr.before, tr.doc);
     if (!removed) return;
+    if (dropRefused) return false;
     ask(removed, () => {
       // The document changed under the question: this step no longer fits it
       if (!tr.before.eq(editor.prosemirrorState.doc)) return;

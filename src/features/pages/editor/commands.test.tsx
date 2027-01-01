@@ -35,7 +35,7 @@ it("deletes several blocks with their nested ones, and Ctrl+Z puts every one in 
 it("a deleted database or subpage waits for an answer, ordinary blocks, moves and undo do not", () => {
   const { ed, tree } = start(text("a"), database, text("b", [page]));
   const ask = vi.fn();
-  askBeforeDeleting(ed, ask);
+  askBeforeDeleting(ed, ask, vi.fn());
   remove(ed, ["a"]);
   moveBlocks(ed, ["db"], "b", "after");
   expect([tree(), ask.mock.calls.length]).toEqual(["b(pg) db", 0]);
@@ -55,7 +55,7 @@ it("a deleted database or subpage waits for an answer, ordinary blocks, moves an
 it("typing over, deleting or cutting a text selection with a database inside asks too, and a stale answer does nothing", () => {
   const { ed, tree } = start(text("a"), database, text("b"));
   const ask = vi.fn();
-  askBeforeDeleting(ed, ask);
+  askBeforeDeleting(ed, ask, vi.fn());
   ed.setSelection("a", "b");
   const view = ed.prosemirrorView;
   view.dispatch(view.state.tr.insertText("x"));
@@ -63,6 +63,22 @@ it("typing over, deleting or cutting a text selection with a database inside ask
   ed.insertBlocks([text("new")] as never, "b", "after");
   ask.mock.calls[0][1]();
   expect(tree()).toBe("a db b new");
+});
+
+it("a database dropped from another editor is refused there and stays in its own without a question", async () => {
+  const from = start(text("a"), database);
+  const to = start(text("b"));
+  const [ask, refused] = [vi.fn(), vi.fn()];
+  askBeforeDeleting(from.ed, ask, refused);
+  askBeforeDeleting(to.ed, ask, refused);
+  const view = to.ed.prosemirrorView;
+  const dropped = from.ed.prosemirrorState.doc.firstChild!.lastChild!.toJSON();
+  view.dispatch(view.state.tr.insert(1, view.state.schema.nodeFromJSON(dropped)).setMeta("uiEvent", "drop"));
+  remove(from.ed, ["db"]);
+  expect([from.tree(), to.tree(), ask.mock.calls.length, refused.mock.calls.length]).toEqual(["a db", "b", 0, 1]);
+  await new Promise((ok) => setTimeout(ok, 120));
+  remove(from.ed, ["db"]);
+  expect(ask).toHaveBeenCalledOnce();
 });
 
 it("the question names the database with its rows, and a cut says that pasting brings it back", () => {
