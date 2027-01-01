@@ -25,6 +25,7 @@ import { HealthProvider } from "@/features/health/health-gate";
 import { clearSaves } from "@/lib/saves";
 import { HabitsView } from "./habits-view";
 import type { HabitsPageData } from "./load-habits";
+import type { Training } from "./training-insight";
 import type { Habit } from "./model";
 
 const makeHabit = (id: string, name: string, changes: Partial<Habit> = {}): Habit => ({
@@ -61,8 +62,8 @@ function pageData(changes: Partial<HabitsPageData> = {}): HabitsPageData {
   };
 }
 
-const show = (d = pageData(), openOnLoad: "nawyk" | "czytanie" | "sen" | null = null) =>
-  render(<HabitsView data={d} initialTab={null} openOnLoad={openOnLoad} />);
+const show = (d = pageData(), openOnLoad: "nawyk" | "czytanie" | "sen" | null = null, trainings: Training[] = []) =>
+  render(<HabitsView data={d} trainings={trainings} initialTab={null} openOnLoad={openOnLoad} />);
 const row = (name: string) => screen.getByRole("row", { name: new RegExp(name) });
 const field = (name: string) => within(row(name)).getByRole("checkbox");
 const day = (name: string, date: string) => within(row(name)).getByRole("button", { name: new RegExp(`^${date}:`) });
@@ -308,10 +309,10 @@ describe("row menu and dialogs", () => {
   it("`?nowy=` opens a dialog, also in a running view, and clears the address keeping tab", () => {
     const { rerender } = show();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    rerender(<HabitsView data={pageData()} initialTab={null} openOnLoad="nawyk" />);
+    rerender(<HabitsView trainings={[]} data={pageData()} initialTab={null} openOnLoad="nawyk" />);
     expect(screen.getByRole("dialog", { name: "Jaki nawyk?" })).toBeInTheDocument();
     expect(router.replace).toHaveBeenCalledWith("/nawyki");
-    rerender(<HabitsView data={pageData()} initialTab="sen" openOnLoad="sen" />);
+    rerender(<HabitsView trainings={[]} data={pageData()} initialTab="sen" openOnLoad="sen" />);
     expect(screen.getByRole("dialog", { name: "Od której do której?" })).toBeInTheDocument();
     expect(router.replace).toHaveBeenLastCalledWith("/nawyki?tab=sen");
   });
@@ -406,6 +407,18 @@ describe("sleep, insight and empty state", () => {
     expect(screen.getByRole("button", { name: "Noc na 17.11: 7:00 h snu" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Pora" }));
     isClean();
+  });
+
+  it("training and sleep: shown also without a habit insight, and says honestly which way it goes", async () => {
+    const dates = Array.from({ length: 12 }, (_, i) => `2026-11-${String(17 - i).padStart(2, "0")}`);
+    // The run was on the evening before each of the four shortest nights
+    const sleepLogs = dates.map((date, i) => night(date, i < 4 ? "06:00" : "07:00"));
+    const runs: Training[] = ["16", "15", "14", "13"].map((d) => ({ kind: "run", date: `2026-11-${d}`, planned: false }));
+    show(pageData({ sleepLogs, checks: [] }), null, [...runs, { kind: "gym", date: "2026-11-10", planned: false }]);
+    await openInsight();
+    const panel = within(screen.getByRole("dialog", { name: "Wniosek" }));
+    expect(panel.getByText(/Po bieganiu \(4 noce\) śpisz średnio o 1 h krócej niż po dniach bez treningu \(7 nocy\)/)).toBeInTheDocument();
+    expect(panel.getByText("Siłownia: na razie 1 noc po treningu. Porównamy od 3.")).toBeInTheDocument();
   });
 
   it("the undo after a reminder brings back the old time", async () => {
@@ -525,7 +538,7 @@ describe("sleep, insight and empty state", () => {
 it("mentions no sleep on the empty screen without the consent to health data", () => {
   render(
     <HealthProvider value={false}>
-      <HabitsView data={pageData({ habits: [], checks: [], todayCount: 0 })} initialTab={null} openOnLoad={null} />
+      <HabitsView trainings={[]} data={pageData({ habits: [], checks: [], todayCount: 0 })} initialTab={null} openOnLoad={null} />
     </HealthProvider>,
   );
   expect(screen.getByText("Heatmapa nawyków")).toBeInTheDocument();
