@@ -14,7 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DIALOG_CHIP } from "@/features/learn/genres-dialog";
-import { addRow, deleteRow, updateRow } from "@/features/pages/actions";
+import { addRow, updateRow } from "@/features/pages/actions";
 import { ROW_CHANGED } from "@/features/pages/messages";
 import { DESCRIPTION } from "@/features/projects/add-project-dialog";
 import { plPlural } from "@/features/sport/model";
@@ -26,12 +26,11 @@ import type { Fingerprint } from "./analysis";
 import { CategoryField, focusUnsavedCategory, LABEL, NEW_CATEGORY_ID } from "./category-field";
 import { generatePassword } from "./generator";
 import { score, SCORE_COLORS, SCORE_LABELS, type Check, type Entry, type FieldIds, type PasswordsData } from "./model";
-import type { useEntryToast } from "./use-entry-toast";
 
 export type PasswordForm = { service: string; login: string; url: string; password: string; note: string; categoryId: string; tfa: boolean };
 // Decrypted values of the entry from the moment of opening: "" = none, null = cannot be read
 export type Stored = { password: string | null; note: string | null };
-// An entry after a save or "Cofnij", before it arrives from the server; `replaced` is the version it took the place of
+// An entry after a save, before it arrives from the server; `replaced` is the version it took the place of
 export type SavedEntry = { replaced: string; entry: Entry };
 
 export const GENERATOR = { length: 18, upper: true, digits: true, symbols: true };
@@ -62,16 +61,6 @@ function withValues(e: Entry, f: FieldIds, v: Record<string, unknown>, version: 
   return { ...e, ...Object.fromEntries(changed), version };
 }
 
-// The undo functions are made outside the component, because the toast library keeps them long after the dialog closes
-// and the vault locks, and a function from inside save() would keep the plain password and note with them. Only
-// ciphertexts may be passed here.
-const undoAdd = (id: string, version?: string) => () => deleteRow(id, version);
-const undoEdit = (entry: Entry, f: FieldIds, previous: Record<string, unknown>, onEntry: (saved: SavedEntry) => void) => async () => {
-  const result = await updateRow(entry.id, previous, { expected: entry.version, strict: true });
-  if (result.ok) onEntry({ replaced: entry.version, entry: withValues(entry, f, previous, result.updatedAt) });
-  return result;
-};
-
 export function PasswordDialog({
   data,
   entry,
@@ -83,7 +72,6 @@ export function PasswordDialog({
   notice,
   print,
   checks,
-  notify,
   onSaving,
   onClose,
   onSaved,
@@ -104,12 +92,11 @@ export function PasswordDialog({
   // null = the report is still being computed
   print: Fingerprint | null;
   checks: Record<string, Check>;
-  notify: ReturnType<typeof useEntryToast>;
   // A save in progress, also after the dialog is gone
   onSaving: (saving: Promise<unknown>) => void;
   onClose: () => void;
   onSaved: (id: string) => void;
-  // Stays in "Cofnij" after the dialog closes, so it must not hold plain text
+  // Stays on the screen after the dialog closes, so it must not hold plain text
   onEntry: (saved: SavedEntry) => void;
 }) {
   const router = useRouter();
@@ -205,23 +192,14 @@ export function PasswordDialog({
     if (focusUnsavedCategory()) return;
 
     const { fields: f } = data;
-    // New values and those that "Cofnij" restores
     const values: Record<string, unknown> = {};
-    const previous: Record<string, unknown> = {};
     for (const k of ["service", "login", "url"] as const) {
       const text = form[k].trim();
       if (entry && (form[k] === entry[k] || text === entry[k])) continue;
       values[f[k]] = text;
-      previous[f[k]] = entry?.[k];
     }
-    if (form.categoryId !== entry?.categoryId) {
-      values[f.category] = form.categoryId;
-      previous[f.category] = entry?.categoryId;
-    }
-    if (form.tfa !== entry?.tfa) {
-      values[f.tfa] = form.tfa;
-      previous[f.tfa] = entry?.tfa;
-    }
+    if (form.categoryId !== entry?.categoryId) values[f.category] = form.categoryId;
+    if (form.tfa !== entry?.tfa) values[f.tfa] = form.tfa;
     const noteChanged = !entry || form.note !== (stored.note ?? "");
     if (entry && Object.keys(values).length === 0 && !passwordChanged && !noteChanged) return close();
 
@@ -233,16 +211,8 @@ export function PasswordDialog({
       if (passwordChanged) {
         values[f.password] = password;
         values[f.changed] = todayIso(data.timezone);
-        // The server does not take back a value that is not a ciphertext
-        if (entry && entry.password !== "broken") {
-          previous[f.password] = entry.password;
-          previous[f.changed] = entry.changed;
-        }
       }
-      if (noteChanged) {
-        values[f.note] = note;
-        if (entry && entry.note !== "broken") previous[f.note] = entry.note;
-      }
+      if (noteChanged) values[f.note] = note;
       if (entry) {
         const result = await updateRow(entry.id, values, { expected: version ?? entry.version, strict: true });
         return result.ok ? { ok: true as const, id: entry.id, version: result.updatedAt } : result;
@@ -282,15 +252,10 @@ export function PasswordDialog({
     }
 
     void saveDraft(null);
-    const name = form.service.trim() || "Bez nazwy";
     if (entry) {
       if (passwordChanged && userId) logAccess(userId, entry.id, "changed");
       const replaced = version ?? entry.version;
-      const savedEntry = withValues(entry, f, values, result.version ?? replaced);
-      onEntry({ replaced, entry: savedEntry });
-      notify(`Zapisano „${name}”`, "Zapisano wpis", Object.keys(previous).length === 0 ? undefined : undoEdit(savedEntry, f, previous, onEntry));
-    } else {
-      notify(`Dodano „${name}” do sejfu`, "Dodano wpis do sejfu", undoAdd(result.id, result.version));
+      onEntry({ replaced, entry: withValues(entry, f, values, result.version ?? replaced) });
     }
     onSaved(result.id);
   }

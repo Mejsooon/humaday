@@ -11,7 +11,7 @@ import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
-import { deleteRow, restoreRow } from "@/features/pages/actions";
+import { deleteRow } from "@/features/pages/actions";
 import { SAVE_ERROR } from "@/features/sport/sport-dialog";
 import { lockTimeLabel } from "@/features/vault/settings";
 import { useSecretClipboard } from "@/features/vault/use-secret-clipboard";
@@ -54,8 +54,7 @@ export function PasswordsView({ data: serverData }: { data: PasswordsData }) {
 
   // Entries saved in this window, before they arrive from the server: without them "Edytuj" right after a save would
   // take the old version. Successive saves of one entry are chained by version, and another version from the server
-  // wins. A reducer, because `addSaved` goes into "Cofnij" in a toast: it is a stable React function, not an arrow
-  // function from a render with the plain `dialog`.
+  // wins.
   const [savedEntries, addSaved] = useReducer(append, []);
   const currentEntries = useMemo(
     () => (savedEntries.length === 0 ? serverData.entries : serverData.entries.map((e) => savedEntries.reduce((result, saved) => (saved.entry.id === result.id && saved.replaced === result.version ? saved.entry : result), e))),
@@ -183,7 +182,6 @@ export function PasswordsView({ data: serverData }: { data: PasswordsData }) {
       const result = await deleteRow(e.id, e.version).catch(() => null);
       if (result?.ok) {
         setSelectedId((id) => (id === e.id ? null : id));
-        showToast(`Usunięto „${e.service || "Bez nazwy"}” z sejfu`, "Usunięto wpis z sejfu", () => restoreRow(e.id, result.updatedAt));
       } else {
         toast.error(result?.message ?? SAVE_ERROR);
       }
@@ -386,7 +384,6 @@ export function PasswordsView({ data: serverData }: { data: PasswordsData }) {
           notice={dialog.notice}
           print={current?.result?.print ?? null}
           checks={checks}
-          notify={showToast}
           onSaving={(p) => {
             pendingSaves.current = Promise.all([pendingSaves.current, p]);
           }}

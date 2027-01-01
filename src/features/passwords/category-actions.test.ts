@@ -11,10 +11,9 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ refresh }));
 
-import { deleteCategory, saveCategory, undoDeleteCategory } from "./category-actions";
+import { deleteCategory, saveCategory} from "./category-actions";
 
 const error = (message: string) => ({ data: null, error: { message } });
-const UNDO = { option: { id: "c1", label: "Studia", color: "" }, index: 1, to: "c2", was_default: false, rows: ["r1"] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -35,10 +34,6 @@ describe("saveCategory", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("a rename returns the previous name", async () => {
-    expect(await saveCategory({ id: "c1", name: "Uczelnia" })).toEqual({ ok: true, id: "c1", before: { id: "c1", name: "Studia" } });
-  });
-
   it("an empty or too long name does not reach the database", async () => {
     expect(await saveCategory({ id: null, name: " \n " })).toEqual({ ok: false, message: "Wpisz nazwę kategorii." });
     expect((await saveCategory({ id: null, name: "x".repeat(31) })).ok).toBe(false);
@@ -52,16 +47,15 @@ describe("saveCategory", () => {
     expect(await saveCategory({ id: null, name: "Praca" })).toEqual({ ok: false, message: "Taka kategoria już jest." });
     rpc.mockResolvedValue(error("boom SEKRET"));
     expect(JSON.stringify(await saveCategory({ id: null, name: "Praca" }))).not.toContain("SEKRET");
-    rpc.mockClear();
+    rpc.mockResolvedValue(error("category_not_found"));
     expect(await saveCategory({ id: "inna", name: "x" })).toEqual({ ok: false, message: "Nie znaleziono kategorii." });
-    expect(rpc).not.toHaveBeenCalled();
   });
 });
 
 describe("deleteCategory", () => {
-  it("returns the data for undo", async () => {
-    rpc.mockResolvedValue({ data: UNDO, error: null });
-    expect(await deleteCategory("c1", "c2")).toEqual({ ok: true, undo: UNDO });
+  it("moves the passwords to the chosen category", async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    expect(await deleteCategory("c1", "c2")).toEqual({ ok: true });
     expect(rpc).toHaveBeenCalledWith("delete_password_category", { p_id: "c1", p_to: "c2" });
   });
 
@@ -78,24 +72,5 @@ describe("deleteCategory", () => {
   ])("%s", async (code, message) => {
     rpc.mockResolvedValue(error(code));
     expect(await deleteCategory("c1", null)).toEqual({ ok: false, message });
-  });
-});
-
-describe("undoDeleteCategory", () => {
-  it("undoes the removal", async () => {
-    rpc.mockResolvedValue({ data: null, error: null });
-    expect(await undoDeleteCategory(UNDO)).toEqual({ ok: true });
-    expect(rpc).toHaveBeenCalledWith("undo_delete_password_category", { p_undo: UNDO });
-  });
-
-  it("data of a wrong shape does not reach the database", async () => {
-    expect((await undoDeleteCategory({ option: { id: "c1" } })).ok).toBe(false);
-    expect((await undoDeleteCategory(null)).ok).toBe(false);
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it("a name taken in the meantime has its own message", async () => {
-    rpc.mockResolvedValue(error("category_taken"));
-    expect(await undoDeleteCategory(UNDO)).toEqual({ ok: false, message: "Nie można cofnąć: taka kategoria już jest." });
   });
 });

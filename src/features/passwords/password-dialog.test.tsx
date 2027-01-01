@@ -155,7 +155,7 @@ describe("new entry", () => {
     expect(actions.addRow).not.toHaveBeenCalled();
   });
 
-  it("double \"Dodaj do sejfu\": one entry, the password to the letter, all fields; \"Cofnij\" removes it with the saved version", async () => {
+  it("double \"Dodaj do sejfu\": one entry, the password to the letter, all fields", async () => {
     await show();
     await openAdd();
     await fillAll();
@@ -175,9 +175,6 @@ describe("new entry", () => {
     expectNoPlainText(NEW_PASSWORD);
     expect(vault.draft.current).toBeNull();
 
-    expect(toast.mock.lastCall![0]).toBe("Dodano „Notion” do sejfu");
-    await act(() => toast.mock.lastCall![1].action.onClick());
-    expect(actions.deleteRow).toHaveBeenCalledExactlyOnceWith("nowy", "v-nowy");
   });
 
   it("what is typed during a save does not enter the dialog, and an error keeps the content and allows a retry", async () => {
@@ -383,7 +380,7 @@ describe("editing", () => {
     expect(actions.updateRow).toHaveBeenCalledOnce();
   });
 
-  it("sends only changed fields with the version, and \"Cofnij\" the old ciphertexts with the saved version", async () => {
+  it("sends only changed fields with the version", async () => {
     await show();
     await openEdit();
     expect(await stepField("Hasło")).toHaveValue(OLD_PASSWORD);
@@ -399,9 +396,6 @@ describe("editing", () => {
     expectNoPlainText(NEW_PASSWORD, OLD_PASSWORD, "tajna notatka");
     expect(readAccessLog("u1", "gh").map((item) => item.kind)).toEqual(["changed"]);
 
-    expect(toast.mock.lastCall![0]).toBe("Zapisano „GitHub”");
-    await act(() => toast.mock.lastCall![1].action.onClick());
-    expect(actions.updateRow).toHaveBeenLastCalledWith("gh", { "f-p": entry.password, "f-n": entry.note, "f-z": "2026-10-02" }, { expected: "v-2", strict: true });
   });
 
   it("a change of the service alone leaves the password, date and history alone; without changes sends nothing", async () => {
@@ -450,12 +444,9 @@ describe("editing", () => {
     await click("Zapisz");
     await waitFor(() => expect(actions.updateRow).toHaveBeenCalledTimes(2));
     expect(Object.keys(actions.updateRow.mock.lastCall![1]).sort()).toEqual(["f-n", "f-p", "f-z"]);
-    // The garbage under the password cannot be sent back; the unreadable ciphertext of the note can
-    await act(() => toast.mock.lastCall![1].action.onClick());
-    expect(actions.updateRow.mock.lastCall![1]).toEqual({ "f-n": foreign });
   });
 
-  it("\"Edytuj\" right after a save and after \"Cofnij\", before the data refreshes: new values and the new version", async () => {
+  it("\"Edytuj\" right after a save, before the data refreshes: new values and the new version", async () => {
     await show();
     await openEdit();
     await fill("Hasło", NEW_PASSWORD);
@@ -470,13 +461,6 @@ describe("editing", () => {
     await click("Zapisz");
     expect(actions.updateRow).toHaveBeenLastCalledWith("gh", { "f-l": "inny" }, { expected: "v-2", strict: true });
 
-    actions.updateRow.mockResolvedValue({ ok: true, updatedAt: "v-4" });
-    await act(() => toast.mock.lastCall![1].action.onClick());
-    await openEdit();
-    expect(await stepField("Login")).toHaveValue("mejson");
-    await fill("Adres", "x.pl");
-    await click("Zapisz");
-    expect(actions.updateRow).toHaveBeenLastCalledWith("gh", { "f-u": "x.pl" }, { expected: "v-4", strict: true });
   });
 
   it("a version from the server wins over the one remembered after a save", async () => {
@@ -763,7 +747,7 @@ describe("draft", () => {
     expect(await stepField("Hasło")).toHaveValue(NEW_PASSWORD);
   });
 
-  it("a lock during a save: after success the dialog does not return and the message does not give the name", async () => {
+  it("a lock during a save: after success the dialog does not return and no message gives the name", async () => {
     let end!: (result: unknown) => void;
     actions.addRow.mockReturnValueOnce(new Promise((r) => (end = r)));
     await show();
@@ -778,7 +762,7 @@ describe("draft", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await lock();
     await act(async () => end({ ok: true, row: { id: "nowy", updatedAt: "v-nowy" } }));
-    expect(toast.mock.lastCall![0]).toBe("Dodano wpis do sejfu");
+    expect(toast.mock.calls.flat().join()).not.toContain("Notion");
     expect(vault.draft.current).toBeNull();
     await unlock();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

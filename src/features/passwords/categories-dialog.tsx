@@ -1,6 +1,5 @@
 "use client";
 
-// Category names are not secret, but must not stay on the screen after a lock, so messages go through useEntryToast.
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -12,10 +11,9 @@ import { DIALOG_CHIP } from "@/features/learn/genres-dialog";
 import { plPlural } from "@/features/sport/model";
 import { SAVE_ERROR, FLD, SportDialog } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
-import { deleteCategory, saveCategory, undoDeleteCategory } from "./category-actions";
+import { deleteCategory } from "./category-actions";
 import { CategoryForm, LABEL } from "./category-field";
 import type { Category, PasswordsData } from "./model";
-import { useEntryToast } from "./use-entry-toast";
 
 const ICON_BUTTON = "rounded-md text-muted-foreground hover:bg-[#f4f4f5]";
 const passwordCount = (n: number) => plPlural(n, "hasło", "hasła", "haseł");
@@ -29,7 +27,6 @@ export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClo
   const [move, setMove] = useState<{ category: Category; to: string } | null>(null);
   const [pending, setPending] = useState(false);
   const router = useRouter();
-  const showToast = useEntryToast();
   const inProgress = useRef(new Set<string>());
 
   const countIn = (id: string) => data.entries.filter((e) => e.categoryId === id).length;
@@ -44,23 +41,13 @@ export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClo
     setClosedForm(openForm);
   }
 
-  function handleSaved(c: Category, before?: Category) {
-    close();
-    showToast(
-      `${before ? "Zapisano" : "Dodano"} kategorię „${c.name}”`,
-      `${before ? "Zapisano" : "Dodano"} kategorię`,
-      () => (before ? saveCategory(before) : deleteCategory(c.id, null)),
-    );
-  }
-
   async function remove(c: Category, to: Category | null) {
     if (inProgress.current.has(c.id)) return;
     inProgress.current.add(c.id);
-    const n = countIn(c.id);
     setPending(true);
     const result = await deleteCategory(c.id, to?.id ?? null).catch(() => null);
     setPending(false);
-    // After a successful removal the row is about to disappear, so it stays blocked until "Cofnij"
+    // After a successful removal the row is about to disappear, so it stays blocked
     if (!result?.ok) {
       inProgress.current.delete(c.id);
       toast.error(result?.message ?? SAVE_ERROR);
@@ -68,17 +55,6 @@ export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClo
       return router.refresh();
     }
     setMove(null);
-    const { undo } = result;
-    showToast(
-      `Usunięto kategorię „${c.name}”${to ? ` · ${passwordCount(n)} w „${to.name}”` : ""}`,
-      "Usunięto kategorię",
-      undo === undefined
-        ? undefined
-        : () => {
-            inProgress.current.delete(c.id);
-            return undoDeleteCategory(undo);
-          },
-    );
   }
 
   const others = move ? data.categories.filter((c) => c.id !== move.category.id) : [];
@@ -145,7 +121,7 @@ export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClo
                 <li key={c.id} className="border-t border-black/[.07] first:border-t-0">
                   {openForm === c.id ? (
                     <div className="py-2">
-                      <CategoryForm categories={data.categories} category={c} onSaved={handleSaved} onCancel={close} />
+                      <CategoryForm categories={data.categories} category={c} onSaved={close} onCancel={close} />
                     </div>
                   ) : (
                     <div className="flex min-h-14 items-center gap-2.5">
@@ -185,7 +161,7 @@ export function CategoriesDialog({ data, onClose }: { data: PasswordsData; onClo
               );
             })}
           </ul>
-          {openForm === "new" && <CategoryForm categories={data.categories} category={null} onSaved={handleSaved} onCancel={close} />}
+          {openForm === "new" && <CategoryForm categories={data.categories} category={null} onSaved={close} onCancel={close} />}
           {openForm === null && (
             <Button
               size="sm"

@@ -33,8 +33,7 @@ export function CategoryForm({
   categories: Category[];
   // null = new
   category: Category | null;
-  // before: the name from before the change, for "Cofnij"
-  onSaved: (c: Category, before?: Category) => void;
+  onSaved: (c: Category) => void;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(category?.name ?? "");
@@ -60,7 +59,7 @@ export function CategoryForm({
     if (!result) return;
     if (!result.ok) return setServerError(result.message);
     const id = category?.id ?? ("id" in result ? result.id : undefined);
-    if (id !== undefined) onSaved({ id, name: typed }, "before" in result ? result.before : undefined);
+    if (id !== undefined) onSaved({ id, name: typed });
   }
 
   return (
