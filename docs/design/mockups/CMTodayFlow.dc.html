@@ -505,8 +505,6 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .ban-i i{width:8px;height:8px;border-radius:3px}
 .ban-i b{font-weight:500}
 .ban-i span{font-size:12px;color:#6b6b73}
-.ban-i.on span{color:#2f5239}
-.ban-i .btn[aria-pressed="true"]{background:rgba(63,115,80,.08);border-color:rgba(63,115,80,.35);color:#2f5239}
 .lg-ask{display:none;align-items:center;gap:8px;margin:0 0 14px;padding:8px 8px 8px 12px;border:1px solid rgba(208,138,42,.35);border-radius:8px;background:rgba(208,138,42,.07);font-size:13px;color:#7a5a06}
 .lg-ask span{flex:1}
 .lg-r.ask .lg-ask{display:flex}
@@ -955,7 +953,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           <sc-if value="{{banOn}}" hint-placeholder-val="{{false}}"><div class="{{banC}}"><sc-if value="{{banSky}}" hint-placeholder-val="{{false}}"><div class="{{banSky}}" aria-hidden="true"></div></sc-if>
             <div class="ban-h"><div class="ban-t"><span class="kk">{{banK}}</span><b>{{banH}}</b><p>{{banP}}</p></div>
               <div class="ban-a"><sc-if value="{{banSum}}" hint-placeholder-val="{{true}}"><button type="button" class="btn p" onClick="{{toastSum}}">Podsumuj dzień</button></sc-if><sc-if value="{{banFree}}" hint-placeholder-val="{{false}}"><a href="CMBlockDialog.dc.html" class="btn p">Dodaj blok</a><button type="button" class="btn" onClick="{{tpl}}">Z szablonu dnia</button></sc-if></div></div>
-            <sc-if value="{{banFree}}" hint-placeholder-val="{{false}}"><span class="kk ban-k">Podpowiedzi na dziś</span><ul class="ban-l"><sc-for list="{{freeS}}" as="f" hint-placeholder-count="3"><li class="{{f.c}}"><i style="{{f.dot}}"></i><b>{{f.t}}</b><span class="mono">{{f.m}}</span><button type="button" class="btn s" aria-pressed="{{f.p}}" onClick="{{f.go}}">{{f.bt}}</button></li></sc-for></ul></sc-if>
+            <sc-if value="{{banFree}}" hint-placeholder-val="{{false}}"><span class="kk ban-k">Podpowiedzi na dziś</span><ul class="ban-l"><sc-for list="{{freeS}}" as="f" hint-placeholder-count="3"><li class="ban-i"><i style="{{f.dot}}"></i><b>{{f.t}}</b><span class="mono">{{f.m}}</span><button type="button" class="btn s" onClick="{{f.go}}">Na dziś</button></li></sc-for></ul></sc-if>
           </div></sc-if>
           <sc-if value="{{popAny}}" hint-placeholder-val="{{false}}"><span class="lg-scrim" aria-hidden="true" onClick="{{closePops}}"></span></sc-if>
           <ol class="lg" aria-label="Plan dnia w kolejności godzin">
@@ -1462,8 +1460,8 @@ class Component extends DCLogic {
     // belka na górze przebiegu: wieczór i dzień wolny
     const fBan = MODE === 'free' && !BL.length, eBan = MODE === 'evening';
     const tpOn = st.tpO !== undefined ? st.tpO : PR.open === 'template', tpS = st.tps || [true, true, true, true], tpN = tpS.filter(Boolean).length;
-    const freeS = FREE.map(([t, c, a, b, m], k) => ({ c: 'ban-i' + (fsel[k] ? ' on' : ''), t, dot: 'background:' + C[c], m: fsel[k] ? 'dodane na dziś · ' + fmt(a) + '–' + fmt(b) : m, p: fsel[k] ? 'true' : 'false', bt: fsel[k] ? 'Dodane' : 'Na dziś',
-      go: () => act({ fs: Object.assign({}, fsel, { [k]: !fsel[k] }) }, fsel[k] ? '„' + t + '” usunięte z dziś' : '„' + t + '” na dziś, ' + fmt(a) + '–' + fmt(b)) }));
+    const freeS = FREE.map(([t, c, a, b, m], k) => ({ t, dot: 'background:' + C[c], m,
+      go: () => act({ fs: Object.assign({}, fsel, { [k]: true }) }, '„' + t + '” na dziś, ' + fmt(a) + '–' + fmt(b)) }));
     const modeVals = {
       CLK, M, mvOn: !!mvS && !st.sl, slOn: !!st.sl, closeSl: () => set({ sl: null }),
       slItem: st.sl ? (() => { const x = binfo(st.sl.k); return { t: x.t, d: st.sl.k === 'y' ? 16 : 17, s: x.a, e: x.a + x.dur, now: NOW, at: st.sl.at }; })() : null,
