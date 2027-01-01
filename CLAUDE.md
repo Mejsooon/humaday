@@ -59,7 +59,7 @@ Web zostaje tylko na laptopa: widoków poniżej 800 px, makiet telefonu w `docs/
   - **Jeśli tak:** decyzję Mejsona wpisz od razu i powiedz o tym w rozmowie jednym zdaniem. Własny pomysł oznacz **[propozycja]** i zapytaj o zgodę.
   - **Jeśli nie** (poprawki, wygląd, refaktoryzacja, testy): nic nie zmieniaj i o tym nie pisz.
   - **Gdzie leży:** tylko w głównym folderze repo (pierwszy wiersz `git worktree list`), poza gitem, bo repo jest publiczne. Nie commituj go i nie przepisuj jego treści do commitów ani pull requestów. Jeśli pliku nie ma, powiedz o tym i nie twórz nowego.
-- **Styl na zewnątrz:** pliki `.agents/` leżą w głównym folderze repo, poza gitem, a plansze w artefakcie „Humaday Branding” (`447c3e32-34cd-4cf4-8524-234c4ff5e957`). Przed stroną, postem, reklamą i kampanią przeczytaj `.agents/styl-strony.md`, obejrzyj plansze 01–18 i żywą stronę. Przed filmem i rolką przeczytaj `.agents/styl-filmow.md`. Aplikacja ma własne, cichsze zasady: tam wiążące są makiety.
+- **Styl na zewnątrz:** pliki `.agents/` leżą w głównym folderze repo, poza gitem, a plansze w artefakcie „Humaday Branding” (`447c3e32-34cd-4cf4-8524-234c4ff5e957`). Przed stroną, postem, reklamą i kampanią przeczytaj `.agents/styl-strony.md`, obejrzyj plansze 01–26 i żywą stronę. Przed filmem i rolką przeczytaj `.agents/styl-filmow.md`. Aplikacja ma własne, cichsze zasady: tam wiążące są makiety.
 - **Na koniec etapu** daj Mejsonowi listę „Do decyzji”: rzeczy do potwierdzenia i decyzje podjęte po drodze, każdą z kosztem pomyłki.
 
 ## Technika
