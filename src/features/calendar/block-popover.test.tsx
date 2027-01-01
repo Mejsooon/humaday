@@ -16,13 +16,12 @@ vi.mock("@/features/tasks/actions", () => ({
   deleteTask,
 }));
 vi.mock("@/features/habits/actions", () => ({ setHabitProgress: vi.fn() }));
-const { setBlockTasks, undoBlockTasks, loadBlockTaskOptions, toastInfo } = vi.hoisted(() => ({
+const { setBlockTasks, loadBlockTaskOptions, toastInfo } = vi.hoisted(() => ({
   setBlockTasks: vi.fn(),
-  undoBlockTasks: vi.fn(),
   loadBlockTaskOptions: vi.fn(),
   toastInfo: vi.fn(),
 }));
-vi.mock("@/features/projects/block-tasks", () => ({ setBlockTasks, undoBlockTasks, loadBlockTaskOptions }));
+vi.mock("@/features/projects/block-tasks", () => ({ setBlockTasks, loadBlockTaskOptions }));
 vi.mock("sonner", () => ({ toast: Object.assign(toastInfo, { error: toastError }) }));
 
 import type { HabitBlockItem } from "@/features/habits/block-items";
@@ -287,6 +286,7 @@ describe("BlockPopover", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Usuń zadanie Szablony" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Usuń zadanie" }));
     await waitFor(() =>
       expect(screen.getByText("Szablony")).toBeInTheDocument(),
     );
@@ -303,24 +303,20 @@ describe("BlockPopover", () => {
   describe("project tasks", () => {
     const project = { id: "p1", title: "rhytm v3", status: "wip" as const, color: 0, origin: "calendar" as const };
     const option = (id: string, title: string, moves = false) => ({ id, title, milestone: "Makiety", sub: "", moves });
-    const UNDO = { inserted: ["n1"], moved: [], deleted: [] };
     beforeEach(() => {
       loadBlockTaskOptions.mockResolvedValue({ ok: true, options: [option("z1", "Wykresy"), option("z2", "Projekty", true)], pinned: [], today: "2026-11-17", nowMin: 0 });
-      setBlockTasks.mockResolvedValue({ ok: true, added: 2, moved: 1, undo: UNDO });
-      undoBlockTasks.mockResolvedValue({ ok: true });
+      setBlockTasks.mockResolvedValue({ ok: true, added: 2, moved: 1 });
     });
 
-    it("\"Dodaj z projektu\" pins the selected ones, reports the moved ones and offers Undo", async () => {
+    it("\"Dodaj z projektu\" pins the selected ones", async () => {
       renderUi({ project, status: "planned" });
       await userEvent.click(screen.getByRole("button", { name: "Dodaj z projektu" }));
       await userEvent.click(await screen.findByRole("checkbox", { name: "Wykresy" }));
       await userEvent.click(screen.getByRole("checkbox", { name: "Projekty" }));
       await userEvent.click(screen.getByRole("button", { name: "Dodaj 2 zadania" }));
       expect(setBlockTasks).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", taskIds: ["z1", "z2"], mode: "add" });
-      await waitFor(() => expect(toastInfo).toHaveBeenCalledWith("Przypięto 2 zadania do „rhytm — kod” · z innego bloku: 1", expect.anything()));
-      expect(screen.queryByRole("group", { name: "Dodaj z projektu" })).toBeNull();
-      await act(async () => toastInfo.mock.calls[0][1].action.onClick());
-      expect(undoBlockTasks).toHaveBeenCalledWith(UNDO);
+      await waitFor(() => expect(screen.queryByRole("group", { name: "Dodaj z projektu" })).toBeNull());
+      expect(toastInfo).not.toHaveBeenCalled();
     });
 
     it("no button without a project, with a finished project or after the block", () => {
@@ -334,7 +330,7 @@ describe("BlockPopover", () => {
       expect(screen.queryByRole("button", { name: "Dodaj z projektu" })).toBeNull();
     });
 
-    it("unpinning keeps the task in the project and can be undone", async () => {
+    it("unpinning keeps the task in the project", async () => {
       renderUi({
         project,
         projectTasks: new Map([["z9", { milestone: "Telefon", project }]]),
@@ -343,17 +339,17 @@ describe("BlockPopover", () => {
       expect(screen.getByText("z projektu · Telefon")).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Odepnij od bloku: Wykresy" }));
       expect(deleteTask).toHaveBeenCalledWith({ id: "t9" });
-      await waitFor(() => expect(toastInfo).toHaveBeenCalledWith("Odpięto „Wykresy”, zadanie zostaje w projekcie", expect.anything()));
-      await act(async () => toastInfo.mock.calls[0][1].action.onClick());
-      expect(undoBlockTasks).toHaveBeenCalledWith(expect.objectContaining({ deleted: [expect.objectContaining({ id: "t9", project_task_id: "z9", block_id: "b1" })] }));
     });
   });
 
-  it("× deletes a task", async () => {
+  it("× asks and deletes a task only after the answer", async () => {
     renderUi();
     await userEvent.click(
       screen.getByRole("button", { name: "Usuń zadanie Szablony" }),
     );
+    expect(screen.getByRole("alertdialog", { name: "Usunąć zadanie „Szablony”?" })).toBeInTheDocument();
+    expect(deleteTask).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Usuń zadanie" }));
     expect(screen.queryByText("Szablony")).not.toBeInTheDocument();
     expect(deleteTask).toHaveBeenCalledWith({ id: "t2" });
   });

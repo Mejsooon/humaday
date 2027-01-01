@@ -1,9 +1,8 @@
 "use client";
 
 // Blocks from the same weekday 7 days earlier, all selected by default. Inserting creates one-off blocks today
-// (insertFromTemplate), and "Cofnij" in the toast deletes them.
+// (insertFromTemplate).
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { toast } from "sonner";
@@ -11,7 +10,6 @@ import { toast } from "sonner";
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { changeOccurrence } from "@/features/calendar/actions";
 import type { CategoryRow } from "@/features/calendar/load-calendar";
 import { weekdayOf } from "@/features/calendar/view-range";
 import { formatClockTime } from "@/lib/time/timezones";
@@ -39,7 +37,6 @@ export function TemplateDialog({
   weekdayName: string;
   onClose: () => void;
 }) {
-  const router = useRouter();
   const [selected, setSelected] = useState<string[]>(() => items.map((i) => i.blockId + i.date));
   const [submitting, setSubmitting] = useState(false);
   const time = (min: number) => formatClockTime(Math.floor(min / 60) % 24, min % 60, clock);
@@ -60,20 +57,6 @@ export function TemplateDialog({
       return;
     }
     onClose();
-    toast(`Wstawiono ${blocksCountLabel(result.ids.length)} z szablonu „${weekdayName}”`, {
-      duration: 6000,
-      action: {
-        label: "Cofnij",
-        onClick: () =>
-          void Promise.all(
-            result.ids.map((id) => changeOccurrence({ blockId: id, date: today, scope: "this", delete: true, discard: true }).catch(() => null)),
-          ).then((results) => {
-            if (results.every((x) => x?.ok)) return;
-            toast.error(SAVE_ERROR);
-            router.refresh();
-          }),
-      },
-    });
   }
 
   return (

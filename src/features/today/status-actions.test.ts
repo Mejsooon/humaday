@@ -29,10 +29,8 @@ import {
   finishBlock,
   insertFromTemplate,
   moveOccurrence,
-  restoreOccurrence,
   saveDaySummary,
   setBlockStatus,
-  undoFinishBlock,
   
 } from "./status-actions";
 
@@ -40,7 +38,6 @@ const B1 = "b1000000-0000-4000-8000-000000000001";
 const B2 = "b2000000-0000-4000-8000-000000000002";
 const NEW_BLOCK = "b9000000-0000-4000-8000-000000000009";
 const PROJECT = "a1000000-0000-4000-8000-000000000001";
-const ZP = "a7000000-0000-4000-8000-000000000001";
 
 const series = {
   id: B1,
@@ -485,7 +482,6 @@ describe("saveDaySummary", () => {
 });
 
 const B3 = "b3000000-0000-4000-8000-000000000003";
-const T1 = "71000000-0000-4000-8000-000000000001";
 const T2 = "72000000-0000-4000-8000-000000000002";
 const T3 = "73000000-0000-4000-8000-000000000003";
 const task = (id: string, done: boolean) => ({
@@ -501,69 +497,32 @@ const NO_STATUS = { status: null, reason: null, decided_at: null, moves: 0, move
 describe("finishBlock", () => {
   beforeEach(() => {
     tables.block_statuses = fakeTable({ single: NO_STATUS });
-    tables.tasks = fakeTable({ data: [task(T1, true), task(T2, false), task(T3, false)] });
+    tables.tasks = fakeTable({ data: [task(T2, false), task(T3, false)] });
     // B3 = tomorrow's target block (a moved occurrence: key 12-09, day 12-10)
     loadOccurrence.mockImplementation(async (_s: unknown, id: string, date: string) =>
       id === B3 ? { ...occurrence("2026-12-10", 600), occurrence: { ...occurrence("2026-12-10", 600).occurrence, key: `${B3}:${date}`, blockId: B3 } } : occurrence("2026-12-08", 480),
     );
   });
 
-  it("partial + move open tasks → the status, tasks to the target, data for the undo", async () => {
+  it("partial + move open tasks → the status, tasks to the target", async () => {
     const result = await finishBlock({
       blockId: B1,
       date: "2026-12-08",
       status: "partial",
       rest: { kind: "move", to: { blockId: B3, date: "2026-12-09" } },
     });
-    expect(result).toEqual({
-      ok: true,
-      moved: 2,
-      undo: {
-        status: { status: null, reason: null, decidedAt: null, moves: 0, movedAt: null },
-        movedIds: [T2, T3],
-        dueDate: "2026-12-08",
-        deleted: [],
-        pinned: null,
-      },
-    });
+    expect(result).toEqual({ ok: true });
     expect(tables.block_statuses.upsert).toHaveBeenCalledWith(expect.objectContaining({ status: "partial" }), expect.anything());
     expect(tables.tasks.update).toHaveBeenCalledWith({ block_id: B3, occurrence_date: "2026-12-09", due_date: "2026-12-10" });
+    expect(tables.tasks.eq).toHaveBeenCalledWith("done", false);
     expect(tables.tasks.in).toHaveBeenCalledWith("id", [T2, T3]);
   });
 
-  it("remove from the plan → tasks deleted, full rows in undo", async () => {
+  it("remove from the plan → tasks deleted", async () => {
     const result = await finishBlock({ blockId: B1, date: "2026-12-08", status: "done", rest: { kind: "delete" } });
-    expect(result.ok && result.undo.deleted).toEqual([task(T2, false), task(T3, false)]);
+    expect(result).toEqual({ ok: true });
     expect(tables.tasks.delete).toHaveBeenCalled();
     expect(tables.tasks.in).toHaveBeenCalledWith("id", [T2, T3]);
-  });
-
-  it("a deleted project task → undo remembers the link", async () => {
-    tables.tasks = fakeTable({ data: [{ ...task(T2, false), project_task_id: ZP }] });
-    const result = await finishBlock({ blockId: B1, date: "2026-12-08", status: "done", rest: { kind: "delete" } });
-    expect(tables.tasks.select).toHaveBeenCalledWith(expect.stringContaining("project_task_id"));
-    expect(result.ok && result.undo.deleted[0].project_task_id).toBe(ZP);
-  });
-
-  it("a project task moved to a block without a project → undo remembers the block to unlink", async () => {
-    const finishWithMove = () =>
-      finishBlock({ blockId: B1, date: "2026-12-08", status: "partial", rest: { kind: "move", to: { blockId: B3, date: "2026-12-09" } } });
-    tables.tasks = fakeTable({ data: [{ ...task(T2, false), project_task_id: ZP }] });
-    const withoutProject = await finishWithMove();
-    expect(withoutProject.ok && withoutProject.undo.pinned).toBe(B3);
-    // The target already has a project: it keeps it
-    tables.project_blocks = fakeTable({ single: { block_id: B3 } });
-    const withProject = await finishWithMove();
-    expect(withProject.ok && withProject.undo.pinned).toBeNull();
-  });
-
-  it("the target's project unknown (read error) → nothing saved", async () => {
-    tables.tasks = fakeTable({ data: [{ ...task(T2, false), project_task_id: ZP }] });
-    tables.project_blocks = fakeTable({ error: { message: "x" } });
-    const result = await finishBlock({ blockId: B1, date: "2026-12-08", status: "partial", rest: { kind: "move", to: { blockId: B3, date: "2026-12-09" } } });
-    expect(result.ok).toBe(false);
-    expect(tables.block_statuses.upsert).not.toHaveBeenCalled();
-    expect(tables.tasks.update).not.toHaveBeenCalled();
   });
 
   it("the block has not started yet → error, tasks untouched", async () => {
@@ -608,119 +567,8 @@ describe("finishBlock", () => {
   });
 });
 
-describe("undoFinishBlock", () => {
-  it("restores the status, moves the tasks back and inserts the deleted ones with the same id", async () => {
-    const result = await undoFinishBlock({
-      blockId: B1,
-      date: "2026-12-08",
-      undo: {
-        status: { status: "missed", reason: "tired", decidedAt: "2026-12-08T09:00:00Z", moves: 1, movedAt: null },
-        movedIds: [T2],
-        dueDate: "2026-12-08",
-        deleted: [task(T3, false)],
-      },
-    });
-    expect(result).toEqual({ ok: true });
-    expect(tables.block_statuses.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "missed", reason: "tired", decided_at: "2026-12-08T09:00:00Z" }),
-      expect.anything(),
-    );
-    expect(tables.tasks.update).toHaveBeenCalledWith({ block_id: B1, occurrence_date: "2026-12-08", due_date: "2026-12-08" });
-    expect(tables.tasks.insert).toHaveBeenCalledWith([
-      { ...task(T3, false), user_id: "u1", block_id: B1, occurrence_date: "2026-12-08" },
-    ]);
-  });
-
-  it("a task from the client comes back as open, and a bad title rejects everything", async () => {
-    const undo = { status: null, movedIds: [], dueDate: "2026-12-08", deleted: [task(T3, true)] };
-    expect(await undoFinishBlock({ blockId: B1, date: "2026-12-08", undo })).toEqual({ ok: true });
-    expect(tables.tasks.insert).toHaveBeenCalledWith([
-      expect.objectContaining({ id: T3, done: false, done_at: null }),
-    ]);
-    tables.tasks.insert.mockClear();
-    const invalid = { ...undo, deleted: [{ ...task(T3, false), title: "x".repeat(201) }] };
-    expect((await undoFinishBlock({ blockId: B1, date: "2026-12-08", undo: invalid })).ok).toBe(false);
-    expect(tables.tasks.insert).not.toHaveBeenCalled();
-  });
-});
-
-describe("undoFinishBlock: project", () => {
-  const runUndo = (undo: Partial<Parameters<typeof undoFinishBlock>[0]["undo"]>) =>
-    undoFinishBlock({ blockId: B1, date: "2026-12-08", undo: { status: null, movedIds: [], dueDate: "2026-12-08", deleted: [], ...undo } });
-
-  it("a deleted task comes back with its link, a linked block stays linked", async () => {
-    tables.project_blocks = fakeTable({ single: { block_id: B1 } });
-    expect(await runUndo({ deleted: [{ ...task(T3, false), project_task_id: ZP }] })).toEqual({ ok: true });
-    expect(tables.tasks.insert).toHaveBeenCalledWith([expect.objectContaining({ id: T3, project_task_id: ZP })]);
-    expect(tables.project_blocks.delete).not.toHaveBeenCalled();
-  });
-
-  it("unlinks a target linked by the moved task, but not a block whose project was chosen later", async () => {
-    tables.project_blocks = fakeTable({ single: { block_id: B1 } });
-    expect(await runUndo({ movedIds: [T2], pinned: B3 })).toEqual({ ok: true });
-    expect(tables.project_blocks.delete).toHaveBeenCalled();
-    expect(tables.project_blocks.in).toHaveBeenCalledWith("block_id", [B3]);
-    expect(tables.project_blocks.eq).toHaveBeenCalledWith("origin", "calendar");
-  });
-
-  it("a block unlinked by hand earlier stays without a project although the project task comes back", async () => {
-    expect(await runUndo({ deleted: [{ ...task(T3, false), project_task_id: ZP }] })).toEqual({ ok: true });
-    expect(tables.project_blocks.in).toHaveBeenCalledWith("block_id", [B1]);
-  });
-
-  it("an unlink error is visible", async () => {
-    tables.project_blocks = fakeTable({ single: { block_id: B1 } });
-    tables.project_blocks.delete = vi.fn(() => fakeTable({ error: { message: "x" } }));
-    expect((await runUndo({ movedIds: [T2], pinned: B3 })).ok).toBe(false);
-  });
-});
-
-describe("restoreOccurrence", () => {
-  it("a one-off block moved to tomorrow → comes back (also into the past), the status under the old key", async () => {
-    loadOccurrence.mockResolvedValue(occurrence("2026-12-09", 600, false));
-    const result = await restoreOccurrence({
-      blockId: B1,
-      date: "2026-12-09",
-      to: { date: "2026-12-07", startMin: 480, durationMin: 60 },
-      status: { status: "missed", reason: null, decidedAt: "2026-12-07T10:00:00Z", moves: 0, movedAt: null },
-    });
-    expect(result).toEqual({ ok: true });
-    expect(changeOccurrence).toHaveBeenCalledWith({
-      blockId: B1,
-      date: "2026-12-09",
-      scope: "this",
-      patch: { date: "2026-12-07", startMin: 480, durationMin: 60 },
-      undo: true,
-    });
-    expect(tables.block_statuses.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ occurrence_date: "2026-12-07", status: "missed", moves: 0 }),
-      expect.anything(),
-    );
-    expect(tables.block_statuses.delete).toHaveBeenCalled();
-    expect(tables.block_statuses.eq).toHaveBeenCalledWith("occurrence_date", "2026-12-09");
-    // The project stays as it is
-    expect(from).not.toHaveBeenCalledWith("project_blocks");
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it("a one-off block that is back already (second try) → only the status", async () => {
-    loadOccurrence.mockImplementation(async (_s: unknown, _id: string, date: string) => (date === "2026-12-07" ? occurrence("2026-12-07", 480, false) : null));
-    const result = await restoreOccurrence({ blockId: B1, date: "2026-12-09", to: { date: "2026-12-07", startMin: 480, durationMin: 60 }, status: null });
-    expect(result).toEqual({ ok: true });
-    expect(changeOccurrence).not.toHaveBeenCalled();
-    expect(tables.block_statuses.upsert).toHaveBeenCalledWith(expect.objectContaining({ occurrence_date: "2026-12-07" }), expect.anything());
-  });
-
-  it("the same slot, no status → changes nothing", async () => {
-    const result = await restoreOccurrence({ blockId: B1, date: "2026-12-08", to: { date: "2026-12-08", startMin: 480, durationMin: 60 } });
-    expect(result).toEqual({ ok: true });
-    expect(changeOccurrence).not.toHaveBeenCalled();
-    expect(tables.block_statuses.upsert).not.toHaveBeenCalled();
-  });
-});
-
 describe("insertFromTemplate", () => {
-  it("one-off blocks today at the same times, without tasks; returns ids", async () => {
+  it("one-off blocks today at the same times, without tasks", async () => {
     tables.blocks = fakeTable({ data: [{ id: NEW_BLOCK }, { id: B3 }] });
     loadOccurrence.mockImplementation(async (_s: unknown, id: string, date: string) =>
       id === B2 ? { ...occurrence(date, 900), occurrence: { ...occurrence(date, 900).occurrence, title: "Bieg", categoryId: null } } : occurrence(date, 480),
@@ -731,7 +579,7 @@ describe("insertFromTemplate", () => {
         { blockId: B2, date: "2026-12-01" },
       ],
     });
-    expect(result).toEqual({ ok: true, ids: [NEW_BLOCK, B3] });
+    expect(result).toEqual({ ok: true });
     expect(tables.blocks.insert).toHaveBeenCalledWith([
       expect.objectContaining({ title: "Nauka", start_local: "2026-12-08T08:00:00", recurrence: null, duration_min: 60 }),
       expect.objectContaining({ title: "Bieg", category_id: null, start_local: "2026-12-08T15:00:00" }),

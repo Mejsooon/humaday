@@ -3,13 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const { actions, toast } = vi.hoisted(() => ({
-  actions: { payBooking: vi.fn(), toggleItem: vi.fn(), addTripExpense: vi.fn(), payPoint: vi.fn(), undoTrip: vi.fn() },
+  actions: { payBooking: vi.fn(), toggleItem: vi.fn(), addTripExpense: vi.fn(), payPoint: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("@/features/travel/actions", () => ({
-  addItem: vi.fn(), deleteBooking: vi.fn(), deletePoint: vi.fn(), deleteTrip: vi.fn(), restoreTrip: vi.fn(), deleteTripExpense: vi.fn(), markPackingSeen: vi.fn(), movePoint: vi.fn(), refundBooking: vi.fn(), saveBooking: vi.fn(), savePoint: vi.fn(),
+  addItem: vi.fn(), deleteBooking: vi.fn(), deletePoint: vi.fn(), deleteTrip: vi.fn(), deleteTripExpense: vi.fn(), markPackingSeen: vi.fn(), movePoint: vi.fn(), refundBooking: vi.fn(), saveBooking: vi.fn(), savePoint: vi.fn(),
   setBookingCalendar: vi.fn(), setPointCalendar: vi.fn(), uncheckItems: vi.fn(), updateTrip: vi.fn(), ...actions,
 }));
 
@@ -27,7 +27,7 @@ const spaced = (t: string) => t.replace(/\s/g, "\\s");
 beforeEach(() => {
   clearSaves();
   vi.resetAllMocks();
-  for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true, undo: { trip: "before" } });
+  for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true });
 });
 afterEach(() => void vi.useRealTimers());
 const renderCard = (now: string, data = lisbon()) => {
@@ -36,10 +36,10 @@ const renderCard = (now: string, data = lisbon()) => {
   return render(<Card trip={trip} nowMin={trip.trip.nowMin} />);
 };
 
-it("before the trip: payment from the card and \"Cofnij\", the rest leads to the trip", async () => {
+it("before the trip: payment from the card, the rest leads to the trip", async () => {
   // The save is in progress, so the state right after the click is visible
   let finishSave!: () => void;
-  actions.payBooking.mockImplementation(() => new Promise((ok) => (finishSave = () => ok({ ok: true, undo: { trip: "before" } }))));
+  actions.payBooking.mockImplementation(() => new Promise((ok) => (finishSave = () => ok({ ok: true }))));
   renderCard(THREE_DAYS_BEFORE);
   const panelButton = screen.getByRole("button", { name: "Lizbona za 3 dni" });
   await userEvent.click(panelButton);
@@ -51,7 +51,7 @@ it("before the trip: payment from the card and \"Cofnij\", the rest leads to the
   expect(actions.payBooking).toHaveBeenCalledWith("lis", "lis-casa");
   expect(screen.getByText(/^620\szł opłacone$/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Opłacone: Casa Alfama" })).toHaveFocus();
-  // A second click does nothing: only "Cofnij" reverts the payment
+  // A second click does nothing
   await userEvent.click(screen.getByRole("button", { name: "Opłacone: Casa Alfama" }));
   expect(actions.payBooking).toHaveBeenCalledTimes(1);
   // The paid row stays after the block is closed and opened again
@@ -61,11 +61,6 @@ it("before the trip: payment from the card and \"Cofnij\", the rest leads to the
   expect(screen.getByRole("button", { name: "Opłacone: Casa Alfama" })).toBeInTheDocument();
 
   finishSave();
-  await vi.waitFor(() => expect(toast).toHaveBeenCalled());
-  const [message, options] = toast.mock.calls[0];
-  expect(message).toMatch(/^Opłacone: Casa Alfama, 620\szł$/);
-  options.action.onClick();
-  await vi.waitFor(() => expect(actions.undoTrip).toHaveBeenCalledWith({ trip: "before" }));
 });
 
 it("departure day: the nearest flight with its code, and items to pack checked in place", async () => {

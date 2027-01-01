@@ -16,22 +16,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { setBlockTasks, undoBlockTasks, type BlockTasksUndo } from "@/features/projects/block-tasks";
+import { setBlockTasks } from "@/features/projects/block-tasks";
 import type { NewCategory } from "@/features/categories/category-dialog";
 import type { ProjectOption } from "@/features/projects/load-projects";
 import type { StartInsight } from "@/features/today/insight-model";
-import type { ActionResult } from "@/lib/action-result";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { changeOccurrence, createBlock } from "./actions";
-import { addBlock, changeBlock, changeBlockLater, type BlockChange } from "./block-change";
+import { addBlock, changeBlock, type BlockChange } from "./block-change";
 import { saveBlock } from "./block-saves";
 import { loadBlockInsight } from "./insight-actions";
 import type { BlockProject, CalendarData, CategoryRow } from "./load-calendar";
 import { NewCategoryDialog } from "./new-category-dialog";
 import type { BlockRow, Recurrence } from "./occurrences";
 import { LIST, OPTION, SELECT_FIELD, ProjectField } from "./project-field";
-import { ProjectTaskField, useTaskOptions, tasksText } from "./project-task-list";
+import { ProjectTaskField, useTaskOptions } from "./project-task-list";
 import { describeRecurrence, repeatsText } from "./recurrence-text";
 import { createBlockSchema } from "./schemas";
 import { ScopeDialog } from "./scope-dialog";
@@ -96,17 +95,6 @@ function fromTime(value: string): number {
   return h * 60 + m;
 }
 
-// "Ponów" of an undo that failed halfway: the tasks are already back, and putting them back again would fail
-function undoTasksOnce(undo: BlockTasksUndo | undefined) {
-  let undone = undo === undefined;
-  return async (): Promise<ActionResult> => {
-    if (undone || !undo) return { ok: true };
-    const result = await undoBlockTasks(undo);
-    undone = result.ok;
-    return result;
-  };
-}
-
 export function BlockDialog({
   mode,
   initial,
@@ -119,7 +107,7 @@ export function BlockDialog({
   onCategoryCreated,
   onSaved,
   onCancel,
-  onUndone,
+  shownDays,
 }: {
   mode: "create" | "edit";
   initial: BlockDialogInitial;
@@ -133,7 +121,8 @@ export function BlockDialog({
   onCategoryCreated?: (category: NewCategory) => void;
   onSaved: () => void;
   onCancel: () => void;
-  onUndone?: () => void;
+  // The days of the screen behind the dialog
+  shownDays: { from: IsoDate; to: IsoDate };
 }) {
   const [step, setStep] = useState<"form" | "scope">("form");
   const [categoryOpen, setCategoryOpen] = useState(false);
@@ -262,15 +251,19 @@ export function BlockDialog({
     remind !== initial.remind ||
     repeatChanged;
 
-  // null = there was nothing to change
-  async function saveTasks(blockId: string, day: IsoDate): Promise<{ count: number; undo: BlockTasksUndo } | null> {
+  async function saveTasks(blockId: string, day: IsoDate) {
     // A new day or repetition deletes the lists of the days that fell out: pinned tasks move to the new occurrence
     const assign = !blockOver && (tasksChanged || (pinned.length > 0 && (repeatChanged || (recurring && date !== initial.date))));
-    if (!assign && !(projectChanged && initial.blockId && initial.project)) return null;
+    if (!assign && !(projectChanged && initial.blockId && initial.project)) return;
     const result = await setBlockTasks({ blockId, date: day, taskIds: assign ? tasks : pinned, mode: "set" }).catch(() => null);
-    if (result?.ok) return { count: result.added, undo: result.undo };
-    toast.error(`Blok zapisany, ale zadania z projektu nie. ${result?.message ?? ""}`.trim());
-    return null;
+    if (!result?.ok) toast.error(`Blok zapisany, ale zadania z projektu nie. ${result?.message ?? ""}`.trim());
+  }
+
+  // Only what the screen behind the dialog cannot show: a block in a hidden category or on a day outside of it
+  function announce(text: string) {
+    const hiddenCategory = categories.find((c) => c.id === categoryId && c.hidden);
+    if (hiddenCategory) toast(`Blok zapisany w ukrytej kategorii „${hiddenCategory.name}”.`);
+    else if (date < shownDays.from || date > shownDays.to) toast(text);
   }
 
   function saveEdit(scope: Scope) {
@@ -285,21 +278,6 @@ export function BlockDialog({
     if (startMin !== initial.startMin) patch.startMin = startMin;
     if (durationMin !== initial.durationMin) patch.durationMin = durationMin;
     if (repeatChanged) patch.recurrence = recurrence;
-
-    // Undo only where reversing is simple: a one-off block without a repetition change, and "only this" (an exception).
-    // "Following" and "all" split the series or delete tasks of occurrences outside it, so they cannot be undone.
-    const canUndo = (!recurring && !repeatChanged) || (recurring && scope === "this");
-    const undoPatch: BlockPatch = {};
-    if (patch.title !== undefined) undoPatch.title = initial.title;
-    if (patch.categoryId !== undefined) undoPatch.categoryId = initial.categoryId;
-    if (patch.project !== undefined) undoPatch.project = initial.project ? { id: initial.project.id, origin: initial.project.origin } : null;
-    if (patch.note !== undefined) undoPatch.note = initial.note;
-    if (patch.remind !== undefined) undoPatch.remind = initial.remind;
-    if (patch.date !== undefined) undoPatch.date = initial.date;
-    if (patch.startMin !== undefined) undoPatch.startMin = initial.startMin;
-    if (patch.durationMin !== undefined) undoPatch.durationMin = initial.durationMin;
-    // A moved one-off block has its occurrence under the new date, an exception under the original one
-    const savedDate = recurring ? (initial.occurrenceDate ?? initial.date) : date;
 
     if (savingRef.current) return;
     setError("");
@@ -342,7 +320,6 @@ export function BlockDialog({
       ({ change, splits, startDay } = planned);
     }
     savingRef.current = true;
-    let pinResult: Awaited<ReturnType<typeof saveTasks>> = null;
     void saveBlock({
       blockId,
       change,
@@ -352,64 +329,12 @@ export function BlockDialog({
           ? { ok: true }
           : await changeOccurrence({ blockId: id, date: originalDate, scope, patch, currentDay: true, startDay });
         // "Following" moves this occurrence to the new series, and a change of day or repetition changes its date
-        if (result.ok) pinResult = await saveTasks(result.id ?? id, result.date ?? originalDate);
+        if (result.ok) await saveTasks(result.id ?? id, result.date ?? originalDate);
         return result;
       },
-      onSaved: announceEdit,
+      onSaved: () => announce(`„${title.trim()}” · ${dayText(date)} ${timeText(startMin)}`),
     });
     onSaved();
-
-    function announceEdit() {
-      // A hidden category hides the block from the calendar, so say where it went
-      const hiddenCategory = categories.find((c) => c.id === categoryId && c.hidden);
-      const scopeText = {
-        this: `tylko ${dayText(originalDate)}`,
-        following: `od ${Number(originalDate.slice(8))} ${MONTHS_SHORT[Number(originalDate.slice(5, 7)) - 1]}`,
-        all: "wszystkie wystąpienia",
-      }[scope];
-      const pinned = pinResult;
-      const undoTasks = undoTasksOnce(pinned?.undo);
-      toast(
-        hiddenCategory
-          ? `Blok zapisany w ukrytej kategorii „${hiddenCategory.name}”.`
-          : `Zapisano „${title.trim()}”${recurring ? ` · ${scopeText}` : ""}`,
-        // One toast id per block: a new edit replaces the previous toast, so an old Undo cannot overwrite a newer change.
-        // Sonner merges the data of toasts with the same id, so no Undo has to be an explicit `action: undefined`
-        // (otherwise the old one would stay).
-        {
-          id: `edit-block-${blockId}`,
-          ...(canUndo && (Object.keys(undoPatch).length > 0 || pinned)
-            ? {
-                action: {
-                  label: "Cofnij",
-                  onClick: () =>
-                    void saveBlock({
-                      blockId,
-                      change: undoChange(),
-                      send: async (id) => {
-                        // Tasks first: their rows remember the date the block is on now
-                        const tasksUndone = pinned ? await undoTasks() : { ok: true as const };
-                        if (!tasksUndone.ok || Object.keys(undoPatch).length === 0) return tasksUndone;
-                        return changeOccurrence({ blockId: id, date: savedDate, scope: recurring ? "this" : "all", patch: undoPatch, undo: true, currentDay: true });
-                      },
-                      onSaved: onUndone,
-                    }),
-                },
-              }
-            : { action: undefined }),
-        },
-      );
-    }
-
-    function undoChange(): BlockChange {
-      if (Object.keys(undoPatch).length === 0) return (d) => d;
-      return changeBlockLater({
-        occurrence: { key: `${blockId}:${savedDate}`, blockId, date, startMin, durationMin, title: title.trim(), categoryId, note, remind, recurring, recurrence: initial.recurrence, modified: recurring },
-        scope: recurring ? "this" : "all",
-        patch: undoPatch,
-        project: initial.project,
-      });
-    }
   }
 
   function save() {
@@ -441,46 +366,16 @@ export function BlockDialog({
       return;
     }
     savingRef.current = true;
-    // Undo deletes the whole new block (a series from its first day)
-    const seriesStart = normalizeSeriesStart(date, recurrence);
-    let pinResult: Awaited<ReturnType<typeof saveTasks>> = null;
     void saveBlock({
       blockId: id,
       creates: true,
       change: addBlock(id, fields, project && { ...project, origin }),
       send: async () => {
         const result = await createBlock({ ...fields, project: project ? { id: project.id, origin } : undefined });
-        if (result.ok) pinResult = await saveTasks(id, seriesStart);
+        if (result.ok) await saveTasks(id, normalizeSeriesStart(date, recurrence));
         return result;
       },
-      onSaved: () => {
-        const hiddenCategory = categories.find((c) => c.id === categoryId && c.hidden);
-        const pinned = pinResult;
-        const undoTasks = undoTasksOnce(pinned?.undo);
-        toast(
-          hiddenCategory
-            ? `Blok zapisany w ukrytej kategorii „${hiddenCategory.name}”.`
-            : `Dodano „${title.trim()}” · ${dayText(date)} ${timeText(startMin)}${recurrence ? " · powtarza się" : ""}${project ? ` · ${project.title}` : ""}${pinned ? ` · ${tasksText(pinned.count)}` : ""}`,
-          {
-            // The same id as for an edit: a later edit replaces this toast, a drag or a delete hides it
-            id: `edit-block-${id}`,
-            action: {
-              label: "Cofnij",
-              onClick: () =>
-                void saveBlock({
-                  blockId: id,
-                  change: (d) => ({ ...d, blocks: d.blocks.filter((b) => b.id !== id) }),
-                  send: async () => {
-                    // Moved tasks return to their blocks before this one disappears together with its list
-                    const tasksUndone = pinned ? await undoTasks() : { ok: true as const };
-                    return tasksUndone.ok ? changeOccurrence({ blockId: id, date: seriesStart, scope: "all", delete: true, discard: true, currentDay: true }) : tasksUndone;
-                  },
-                  onSaved: onUndone,
-                }),
-            },
-          },
-        );
-      },
+      onSaved: () => announce(`Dodano „${title.trim()}” · ${dayText(date)} ${timeText(startMin)}`),
     });
     onSaved();
   }

@@ -1,7 +1,7 @@
 "use client";
 
 // The trip on Today: a block under a button beside the title from 7 days before the trip, a card above the day flow on
-// trip days. Payment, packing and expenses are saved in place, with "Cofnij" in the toast.
+// trip days. Payment, packing and expenses are saved in place.
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Check, Plane } from "lucide-react";
@@ -64,13 +64,13 @@ function useTripCard(trip: TodayTripData, nowMin: number) {
           s={done ? `${money(todo.left)} opłacone` : `${money(todo.left)}${dueText}`}
           done={done}
           label={done ? `Opłacone: ${bookingName(title)}` : `Oznacz jako opłacone: ${bookingName(title)}`}
-          // Only "Cofnij" in the toast reverts a payment: unchecking would also take away an earlier advance
+          // No unchecking here: it would also take away an earlier advance. The booking in the trip can change a payment
           onToggle={
             done
               ? undefined
               : () => {
                   remember(todo);
-                  save.payBooking(todo.booking.id, `Opłacone: ${bookingName(title)}, ${money(todo.left)}`);
+                  save.payBooking(todo.booking.id);
                 }
           }
         />
@@ -86,7 +86,7 @@ function useTripCard(trip: TodayTripData, nowMin: number) {
           label={`${done ? "Cofnij" : "Odhacz"}: Spakuj: ${title}`}
           onToggle={() => {
             remember(todo);
-            save.toggleItem(todo.item.id, !done, done ? `Spakuj: ${title} · cofnięte` : `${title} · spakowane`);
+            save.toggleItem(todo.item.id, !done);
           }}
         />
       );
@@ -302,16 +302,13 @@ export function TripDayCard({ trip, nowMin }: { trip: TodayTripData; nowMin: num
               // At the destination it may already be tomorrow, which cannot be saved
               const { today: profileToday } = localClock(timezone, new Date());
               const date = trip.trip.today < profileToday ? trip.trip.today : profileToday;
-              save.payPoint(planned, { id: crypto.randomUUID(), amount, date }, `Zapłacone: ${planned.title}, ${money(amount)}`);
+              save.payPoint(planned, { id: crypto.randomUUID(), amount, date });
             }}
             onAdd={(description, amount) => {
               // At the destination it may still be yesterday: the expense then goes to the day on the screen. Tomorrow
               // of the profile cannot be saved
               const { today } = trip.trip;
-              save.addExpense(
-                { id: crypto.randomUUID(), description, amount, ...(today < localClock(timezone, new Date()).today && { date: today }) },
-                `${description} · ${money(amount)} w wydatkach wyjazdu`,
-              );
+              save.addExpense({ id: crypto.randomUUID(), description, amount, ...(today < localClock(timezone, new Date()).today && { date: today }) });
             }}
           />
         )}

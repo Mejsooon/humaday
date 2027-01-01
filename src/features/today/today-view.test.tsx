@@ -17,19 +17,13 @@ const {
   moveOccurrence,
   saveDaySummary,
   finishBlock,
-  undoFinishBlock,
-  restoreOccurrence,
   insertFromTemplate,
   toast,
   changeEntries,
-  undoEntries,
 } = vi.hoisted(() => ({
   changeEntries: vi.fn(),
-  undoEntries: vi.fn(),
-  restoreOccurrence: vi.fn(),
   insertFromTemplate: vi.fn(),
   finishBlock: vi.fn(),
-  undoFinishBlock: vi.fn(),
   setBlockStatus: vi.fn(),
   moveOccurrence: vi.fn(),
   saveDaySummary: vi.fn(),
@@ -52,7 +46,7 @@ vi.mock("@/features/calendar/actions", () => ({
 }));
 vi.mock("@/features/categories/actions", () => ({ createCategory }));
 vi.mock("@/features/travel/actions", () => ({}));
-vi.mock("@/features/food/entry-actions", () => ({ changeEntries, undoEntries }));
+vi.mock("@/features/food/entry-actions", () => ({ changeEntries }));
 vi.mock("@/features/tasks/actions", () => ({
   toggleTask,
   addTask: vi.fn(),
@@ -70,8 +64,6 @@ vi.mock("./status-actions", () => ({
   moveOccurrence,
   saveDaySummary,
   finishBlock,
-  undoFinishBlock,
-  restoreOccurrence,
   insertFromTemplate,
 }));
 vi.mock("@/features/sport/gym-actions", async (original) => ({ ...(await original<object>()), openGymLog }));
@@ -363,19 +355,13 @@ describe("TodayView — day flow", () => {
     expect(row(/^Nauka/)).not.toHaveAttribute("aria-hidden");
   });
 
-  it("✓ on yesterday's block saves done and shows a toast with \"Cofnij\", which restores the previous status", async () => {
+  it("✓ on yesterday's block saves done", async () => {
     setBlockStatus.mockResolvedValue({ ok: true });
     render(<TodayView data={fullDay()} name="Mejson" />);
     await userEvent.click(screen.getByRole("button", { name: "Zrobione: Wykład — Systemy operacyjne" }));
     expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "w1", date: "2026-11-16", status: "done", reason: null, currentDay: true });
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith("Wykład — Systemy operacyjne (wczoraj) · zrobione", expect.anything()),
-    );
     // Yesterday's row disappears at once (optimistically)
     expect(screen.queryByRole("button", { name: "Zrobione: Wykład — Systemy operacyjne" })).not.toBeInTheDocument();
-    const clickUndo = toast.mock.calls[0][1].action.onClick as () => void;
-    act(() => clickUndo());
-    expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "w1", date: "2026-11-16", status: null, reason: null, currentDay: true });
   });
 
   it("a click on the name expands the block's tasks (one open at a time), checking calls toggleTask", async () => {
@@ -401,10 +387,8 @@ describe("TodayView — day flow", () => {
     expect(screen.getByRole("button", { name: "Odznacz: Fiszki" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("\"Zakończ\" with an open task: the dialog, \"Przenieś na jutro\" and \"Częściowo\" → finishBlock; \"Cofnij\" → undoFinishBlock", async () => {
-    const undo = { status: null, movedIds: ["r-b"], dueDate: "2026-11-17", deleted: [] };
-    finishBlock.mockResolvedValue({ ok: true, moved: 1, undo });
-    undoFinishBlock.mockResolvedValue({ ok: true });
+  it("\"Zakończ\" with an open task: the dialog, \"Przenieś na jutro\" and \"Częściowo\" → finishBlock", async () => {
+    finishBlock.mockResolvedValue({ ok: true, moved: 1 });
     const d = fullDay();
     // The same block tomorrow: the target of "Przenieś na jutro"
     d.occurrences.push(occurrence("r1", "2026-11-18", 10 * 60, 60, "Bieg 10 km", "sport"));
@@ -425,17 +409,10 @@ describe("TodayView — day flow", () => {
       status: "partial",
       rest: { kind: "move", to: { blockId: "r1", date: "2026-11-18" } },
     });
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith("Bieg 10 km · częściowo zrobiony · 1 zadanie → jutro", expect.anything()),
-    );
-    const clickUndo = toast.mock.calls.at(-1)![1].action.onClick as () => void;
-    act(() => clickUndo());
-    expect(undoFinishBlock).toHaveBeenCalledWith({ blockId: "r1", date: "2026-11-17", undo });
   });
 
   it("an error saving the block status: a toast with \"Ponów\", which calls the action again", async () => {
-    const undo = { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] };
-    finishBlock.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true, moved: 0, undo });
+    finishBlock.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true, moved: 0 });
     const d = fullDay();
     d.tasks = [task("r-a", "r1", "2026-11-17", "Rozgrzewka", true, 1)];
     render(<TodayView data={d} name="Mejson" />);
@@ -444,13 +421,11 @@ describe("TodayView — day flow", () => {
     const retry = toast.error.mock.calls.at(-1)![1].action.onClick as () => void;
     act(() => retry());
     await waitFor(() => expect(finishBlock).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Bieg 10 km · zrobione, 40 min przed czasem", expect.anything()));
   });
 
   it("a check error in the \"Zakończyć…?\" dialog: \"Ponów\" completes the checks and ends the block", async () => {
-    const undo = { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] };
     toggleTask.mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
-    finishBlock.mockResolvedValue({ ok: true, moved: 0, undo });
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
     const d = fullDay();
     d.tasks = [task("r-a", "r1", "2026-11-17", "Rozgrzewka", false, 1), task("r-b", "r1", "2026-11-17", "Bieg", false, 2)];
     render(<TodayView data={d} name="Mejson" />);
@@ -466,11 +441,9 @@ describe("TodayView — day flow", () => {
     expect(toggleTask).toHaveBeenCalledTimes(3);
   });
 
-  it("a task checked in the \"Zakończyć…?\" dialog is saved before finishBlock, and \"Cofnij\" unchecks it", async () => {
-    const undo = { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] };
+  it("a task checked in the \"Zakończyć…?\" dialog is saved before finishBlock", async () => {
     toggleTask.mockResolvedValue({ ok: true });
-    finishBlock.mockResolvedValue({ ok: true, moved: 0, undo });
-    undoFinishBlock.mockResolvedValue({ ok: true });
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
     const d = fullDay();
     d.tasks = [task("r-a", "r1", "2026-11-17", "Rozgrzewka", false, 1)];
     render(<TodayView data={d} name="Mejson" />);
@@ -484,24 +457,16 @@ describe("TodayView — day flow", () => {
     await waitFor(() =>
       expect(finishBlock).toHaveBeenCalledWith({ blockId: "r1", date: "2026-11-17", status: "done", rest: null }),
     );
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Bieg 10 km · zrobiony", expect.anything()));
-    const clickUndo = toast.mock.calls.at(-1)![1].action.onClick as () => void;
-    act(() => clickUndo());
-    expect(toggleTask).toHaveBeenLastCalledWith({ id: "r-a", done: false });
-    expect(undoFinishBlock).toHaveBeenCalledWith({ blockId: "r1", date: "2026-11-17", undo });
   });
 
   it("\"Zakończ\" with all tasks done ends the block at once as done", async () => {
-    finishBlock.mockResolvedValue({ ok: true, moved: 0, undo: { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] } });
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
     const d = fullDay();
     d.tasks = [task("r-a", "r1", "2026-11-17", "Rozgrzewka", true, 1)];
     render(<TodayView data={d} name="Mejson" />);
     await userEvent.click(screen.getByRole("button", { name: "Zakończ" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(finishBlock).toHaveBeenCalledWith({ blockId: "r1", date: "2026-11-17", status: "done", rest: null });
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith("Bieg 10 km · zrobione, 40 min przed czasem", expect.anything()),
-    );
   });
 
   it("checking a habit with a time in the table calls setHabitCheck", async () => {
@@ -556,11 +521,6 @@ describe("TodayView — day flow", () => {
   });
 });
 
-function undoLast() {
-  const withAction = toast.mock.calls.filter((c: unknown[]) => (c[1] as { action?: unknown } | undefined)?.action).at(-1);
-  return (withAction![1] as { action: { onClick: () => unknown } }).action.onClick();
-}
-
 describe("TodayView — modes", () => {
   it("end of a block: the \"Sugestia\" panel, \"Później\" hides it and leaves \"potwierdź później\"", async () => {
     const d = todayData();
@@ -569,26 +529,19 @@ describe("TodayView — modes", () => {
     render(<TodayView data={d} name="Mejson" />);
     expect(screen.getByText("Sugestia: zrobiony.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Później" }));
-    expect(toast).toHaveBeenCalledWith("Później zapytamy ponownie", { duration: 6000 });
+    expect(toast).toHaveBeenCalledWith("Później zapytamy ponownie");
     expect(screen.queryByRole("button", { name: "Później" })).not.toBeInTheDocument();
     expect(screen.getByText("potwierdź później")).toBeInTheDocument();
   });
 
-  it("free day: \"Cofnij\" in the toast after \"Na dziś\" undoes the move", async () => {
+  it("free day: \"Na dziś\" moves the block", async () => {
     moveOccurrence.mockResolvedValue({ ok: true });
-    restoreOccurrence.mockResolvedValue({ ok: true });
     const d = todayData();
     d.statusSince = "2026-11-01";
     d.occurrences = [occurrence("b1", "2026-11-18", 18 * 60, 60, "Bieg 10 km")];
     render(<TodayView data={d} name="Mejson" />);
     await userEvent.click(screen.getByRole("button", { name: "Na dziś" }));
     expect(moveOccurrence).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-18", to: { date: "2026-11-17", startMin: 18 * 60 }, scope: "all", newId: expect.any(String), currentDay: true });
-    await act(async () => {
-      await undoLast();
-    });
-    expect(restoreOccurrence).toHaveBeenCalledWith(
-      expect.objectContaining({ blockId: "b1", date: "2026-11-17", to: { date: "2026-11-18", startMin: 18 * 60, durationMin: 60 } }),
-    );
   });
 
   it("a block planned for today: no \"Wolny dzień\" banner", () => {
@@ -610,34 +563,6 @@ describe("TodayView — modes", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Odznacz: Wykład" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Wstaw (1)" }));
     expect(insertFromTemplate).toHaveBeenCalledWith({ items: [{ blockId: "a", date: "2026-11-10" }] });
-    expect(toast).toHaveBeenCalledWith("Wstawiono 1 blok z szablonu „Wtorek”", expect.objectContaining({ duration: 6000 }));
-    // "Cofnij" deletes exactly the inserted blocks
-    changeOccurrence.mockResolvedValue({ ok: true });
-    await act(async () => undoLast());
-    expect(changeOccurrence).toHaveBeenCalledTimes(1);
-    expect(changeOccurrence).toHaveBeenCalledWith({ blockId: "x1", date: "2026-11-17", scope: "this", delete: true, discard: true });
-  });
-
-  it("\"Podsumuj dzień\" with a move: \"Cofnij\" restores the slot and the previous status", async () => {
-    saveDaySummary.mockResolvedValue({ ok: true });
-    restoreOccurrence.mockResolvedValue({ ok: true });
-    setBlockStatus.mockResolvedValue({ ok: true });
-    const d = fullDay();
-    const prev = { blockId: "w1", date: "2026-11-16", status: null, reason: null, moves: 1, movedAt: "2026-11-15T10:00:00Z", decidedAt: null };
-    d.statuses = [prev];
-    render(<TodayView data={d} name="Mejson" />);
-    await userEvent.click(screen.getByRole("button", { name: /^Podsumuj dzień/ }));
-    const dialog = screen.getByRole("dialog", { name: "Podsumuj dzień" });
-    await userEvent.click(within(within(dialog).getByRole("radiogroup", { name: "Status: Wykład — Systemy operacyjne" })).getByRole("radio", { name: "Przenieś" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: /^Zapisz/ }));
-    const moved = saveDaySummary.mock.calls[0][0].items.find((i: { blockId: string }) => i.blockId === "w1");
-    await act(async () => undoLast());
-    expect(restoreOccurrence).toHaveBeenCalledWith({
-      blockId: "w1",
-      date: moved.to.date,
-      to: { date: "2026-11-16", startMin: 9 * 60, durationMin: 90 },
-      status: { status: null, reason: null, decidedAt: null, moves: 1, movedAt: "2026-11-15T10:00:00Z" },
-    });
   });
 
   describe("meals in \"Podsumuj dzień\"", () => {
@@ -645,8 +570,7 @@ describe("TodayView — modes", () => {
     function evening() {
       saveDaySummary.mockResolvedValue({ ok: true });
       setBlockStatus.mockResolvedValue({ ok: true });
-      changeEntries.mockResolvedValue({ ok: true, undo: { upsert: [], remove: [] } });
-      undoEntries.mockResolvedValue({ ok: true });
+      changeEntries.mockResolvedValue({ ok: true });
       const d = fullDay();
       d.nowMin = 22 * 60;
       d.meals = [{ id: "m1", meal: "Kolacja", name: "Sałatka", kcal: 378 }];
@@ -659,15 +583,11 @@ describe("TodayView — modes", () => {
       await userEvent.click(screen.getByRole("button", { name: /^Zapisz \(/ }));
     }
 
-    it("saved in one call next to the blocks; \"Cofnij\" undoes both", async () => {
+    it("saved in one call next to the blocks", async () => {
       render(<TodayView data={evening()} name="Mejson" />);
       await save();
       expect(changeEntries).toHaveBeenCalledExactlyOnceWith([{ op: "status", id: "m1", status: "eaten" }]);
       expect(saveDaySummary).toHaveBeenCalledOnce();
-      expect(toast.mock.calls.at(-1)![0]).toMatch(/zrobione, posiłki zjedzone: 1$/);
-      await act(async () => undoLast());
-      expect(undoEntries).toHaveBeenCalledWith({ upsert: [], remove: [] });
-      expect(setBlockStatus).toHaveBeenCalled();
     });
 
     it("blocks failed: the meals stay saved, \"Ponów\" sends only the blocks", async () => {
@@ -676,10 +596,6 @@ describe("TodayView — modes", () => {
       render(<TodayView data={d} name="Mejson" />);
       await save();
       expect(screen.queryByRole("dialog", { name: "Podsumuj dzień" })).toBeNull();
-      setBlockStatus.mockClear();
-      await act(async () => undoLast());
-      expect(undoEntries).toHaveBeenCalled();
-      expect(setBlockStatus).not.toHaveBeenCalled();
       saveDaySummary.mockResolvedValue({ ok: true });
       await act(async () => vi.mocked(toast.error).mock.calls[0][1]!.action.onClick());
       expect(saveDaySummary).toHaveBeenCalledTimes(2);
@@ -692,24 +608,6 @@ describe("TodayView — modes", () => {
       render(<TodayView data={d} name="Mejson" />);
       await userEvent.click(screen.getByRole("button", { name: /^Podsumuj dzień/ }));
       expect(screen.queryByText("Posiłki do potwierdzenia")).not.toBeInTheDocument();
-    });
-  });
-
-  it("moving a whole block from \"Zostaw albo przenieś\": \"Cofnij\" goes back to the old slot", async () => {
-    moveOccurrence.mockResolvedValue({ ok: true });
-    restoreOccurrence.mockResolvedValue({ ok: true });
-    render(<TodayView data={fullDay()} name="Mejson" />);
-    await userEvent.click(screen.getByRole("button", { name: "Niezrobione: Wykład — Systemy operacyjne" }));
-    const dialog = screen.getByRole("dialog", { name: "Wykład — Systemy operacyjne — niezrobione?" });
-    await userEvent.click(within(dialog).getByRole("button", { name: /^Przenieś na / }));
-    const { to } = moveOccurrence.mock.calls[0][0];
-    expect(moveOccurrence.mock.calls[0][0]).toMatchObject({ blockId: "w1", date: "2026-11-16", scope: "all" });
-    await act(async () => undoLast());
-    expect(restoreOccurrence).toHaveBeenCalledWith({
-      blockId: "w1",
-      date: to.date,
-      to: { date: "2026-11-16", startMin: 9 * 60, durationMin: 90 },
-      status: null,
     });
   });
 });
@@ -726,7 +624,7 @@ describe("TodayView — confirming blocks by the settings", () => {
     return d;
   }
 
-  it("the last task of a running routine → the block is done with a toast; \"Cofnij\" removes the status", async () => {
+  it("the last task of a running routine → the block is done", async () => {
     toggleTask.mockResolvedValue({ ok: true });
     setBlockStatus.mockResolvedValue({ ok: true });
     render(<TodayView data={withRoutine(true)} name="Mejson" />);
@@ -735,12 +633,6 @@ describe("TodayView — confirming blocks by the settings", () => {
     await waitFor(() =>
       expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "r1", date: "2026-11-17", status: "done", reason: null, currentDay: true }),
     );
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith("Bieg 10 km · zrobione automatycznie", expect.anything()),
-    );
-    const clickUndo = toast.mock.calls.find((c) => c[0] === "Bieg 10 km · zrobione automatycznie")![1].action.onClick as () => void;
-    act(() => clickUndo());
-    expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "r1", date: "2026-11-17", status: null, reason: null, currentDay: true });
   });
 
   it("unchecking a task after an automatic routine also removes the block status", async () => {
@@ -759,7 +651,7 @@ describe("TodayView — confirming blocks by the settings", () => {
     );
   });
 
-  it("unchecking before the done save returns: the status is removed, without the routine toast", async () => {
+  it("unchecking before the done save returns: the status is removed", async () => {
     toggleTask.mockResolvedValue({ ok: true });
     let release!: (result: { ok: boolean }) => void;
     setBlockStatus
@@ -776,25 +668,21 @@ describe("TodayView — confirming blocks by the settings", () => {
     await waitFor(() =>
       expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "r1", date: "2026-11-17", status: null, reason: null, currentDay: true }),
     );
-    expect(toast).not.toHaveBeenCalledWith("Bieg 10 km · zrobione automatycznie", expect.anything());
   });
 
-  it("an error saving the automatic status → \"Ponów\" saves and shows a toast with \"Cofnij\"", async () => {
+  it("an error saving the automatic status → \"Ponów\" saves", async () => {
     toggleTask.mockResolvedValue({ ok: true });
     setBlockStatus.mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
     render(<TodayView data={withRoutine(true)} name="Mejson" />);
     await userEvent.click(screen.getByRole("button", { name: "Odhacz: Bieg" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(toast).not.toHaveBeenCalledWith("Bieg 10 km · zrobione automatycznie", expect.anything());
     const retry = toast.error.mock.calls.at(-1)![1].action.onClick as () => void;
     act(() => retry());
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith("Bieg 10 km · zrobione automatycznie", expect.anything()),
-    );
+    await waitFor(() => expect(setBlockStatus).toHaveBeenCalledTimes(2));
     expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "r1", date: "2026-11-17", status: "done", reason: null, currentDay: true });
   });
 
-  it("yesterday's routine to confirm: a toast with \"(wczoraj)\" added", async () => {
+  it("yesterday's routine to confirm is done too", async () => {
     toggleTask.mockResolvedValue({ ok: true });
     setBlockStatus.mockResolvedValue({ ok: true });
     const d = fullDay();
@@ -805,7 +693,7 @@ describe("TodayView — confirming blocks by the settings", () => {
     if (lectureButton.getAttribute("aria-expanded") !== "true") await userEvent.click(lectureButton);
     await userEvent.click(screen.getByRole("button", { name: "Odhacz: Notatki" }));
     await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith("Wykład — Systemy operacyjne (wczoraj) · zrobione automatycznie", expect.anything()),
+      expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "w1", date: "2026-11-16", status: "done", reason: null, currentDay: true }),
     );
   });
 
@@ -898,8 +786,7 @@ describe("TodayView — habits in blocks", () => {
   });
 
   it("tasks 2/2 and an open habit: \"Zakończ\" ends the block without an error", async () => {
-    const undo = { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] };
-    finishBlock.mockResolvedValue({ ok: true, moved: 0, undo });
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
     const d = withHabit();
     d.tasks = [task("t-a", "ru", "2026-11-17", "Śniadanie", true, 1), task("t-b", "ru", "2026-11-17", "Plan", true, 2)];
     render(<TodayView data={d} name="Mejson" />);
@@ -913,13 +800,11 @@ describe("TodayView — habits in blocks", () => {
     expect(toggleTask).not.toHaveBeenCalled();
   });
 
-  it("a habit checked in the dialog is saved before finishBlock, and \"Cofnij\" gives back the previous amount", async () => {
-    const undo = { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] };
+  it("a habit checked in the dialog is saved before finishBlock", async () => {
     let finishSave!: (result: { ok: boolean }) => void;
     setHabitCheck.mockImplementation(() => new Promise((r) => (finishSave = r)));
     setHabitProgress.mockResolvedValue({ ok: true });
-    finishBlock.mockResolvedValue({ ok: true, moved: 0, undo });
-    undoFinishBlock.mockResolvedValue({ ok: true });
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
     const d = withHabit({ goalQty: 2, goalUnit: "l" });
     d.tasks = [task("t-a", "ru", "2026-11-17", "Śniadanie", true, 1)];
     d.progress = [{ habitId: "h1", date: "2026-11-17", qty: 1.5 }];
@@ -932,54 +817,38 @@ describe("TodayView — habits in blocks", () => {
     expect(finishBlock).not.toHaveBeenCalled();
     await act(async () => finishSave({ ok: true }));
     expect(finishBlock).toHaveBeenCalledWith({ blockId: "ru", date: "2026-11-17", status: "done", rest: null });
-    await act(async () => undoLast());
-    expect(setHabitProgress).toHaveBeenCalledExactlyOnceWith("h1", "2026-11-17", 1.5);
-    expect(undoFinishBlock).toHaveBeenCalled();
   });
 
-  it("a block of one habit checks it when confirmed or finished; \"Cofnij\" takes back both", async () => {
-    const undo = { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] };
+  it("a block of one habit checks it when confirmed or finished", async () => {
     setHabitCheck.mockResolvedValue({ ok: true });
     setBlockStatus.mockResolvedValue({ ok: true });
-    finishBlock.mockResolvedValue({ ok: true, moved: 0, undo });
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
     render(<TodayView data={withHabit()} name="Mejson" />);
     await userEvent.click(within(rows()[0]).getByRole("button", { name: "Zrobione: Rutyna" }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Rutyna (wczoraj) · zrobione, nawyk też", expect.anything()));
     expect(setHabitCheck).toHaveBeenLastCalledWith("h1", "2026-11-16", true);
-    await act(async () => undoLast());
-    expect(setHabitCheck).toHaveBeenLastCalledWith("h1", "2026-11-16", false);
-    expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "ru", date: "2026-11-16", status: null, reason: null, currentDay: true });
     await userEvent.click(screen.getByRole("button", { name: "Zakończ" }));
     await waitFor(() => expect(finishBlock).toHaveBeenCalledWith({ blockId: "ru", date: "2026-11-17", status: "done", rest: null }));
     expect(setHabitCheck).toHaveBeenLastCalledWith("h1", "2026-11-17", true);
   });
 
-  it("4 of 10 pages: finishing or confirming the block leaves the habit alone, and so does \"Cofnij\"", async () => {
-    const undo = { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] };
+  it("4 of 10 pages: finishing or confirming the block leaves the habit alone", async () => {
     setBlockStatus.mockResolvedValue({ ok: true });
-    finishBlock.mockResolvedValue({ ok: true, moved: 0, undo });
-    undoFinishBlock.mockResolvedValue({ ok: true });
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
     const d = withHabit({ goalQty: 10, goalUnit: "stron" });
     d.progress = ["2026-11-16", "2026-11-17"].map((date) => ({ habitId: "h1", date, qty: 4 }));
     render(<TodayView data={d} name="Mejson" />);
     await userEvent.click(within(rows()[0]).getByRole("button", { name: "Zrobione: Rutyna" }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Rutyna (wczoraj) · zrobione", expect.anything()));
-    await act(async () => undoLast());
-    expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "ru", date: "2026-11-16", status: null, reason: null, currentDay: true });
 
     await userEvent.click(screen.getByRole("button", { name: "Zakończ" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(finishBlock).toHaveBeenCalledWith({ blockId: "ru", date: "2026-11-17", status: "done", rest: null }));
-    await waitFor(() => expect(toast).toHaveBeenLastCalledWith(expect.stringMatching(/^Rutyna · zrobione, (?!nawyk)/), expect.anything()));
-    await act(async () => undoLast());
-    expect(undoFinishBlock).toHaveBeenCalledOnce();
     expect(setHabitCheck).not.toHaveBeenCalled();
     expect(setHabitProgress).not.toHaveBeenCalled();
   });
 
   it("10 of 10 pages: the block counts the habit as done", async () => {
     setHabitCheck.mockResolvedValue({ ok: true });
-    finishBlock.mockResolvedValue({ ok: true, moved: 0, undo: { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] } });
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
     const d = withHabit({ goalQty: 10, goalUnit: "stron" });
     d.progress = [{ habitId: "h1", date: "2026-11-17", qty: 10 }];
     render(<TodayView data={d} name="Mejson" />);
@@ -991,7 +860,7 @@ describe("TodayView — habits in blocks", () => {
   it("a second \"Zakończ\" before the habit is saved does not finish the block twice", async () => {
     let finishSave!: (result: { ok: boolean }) => void;
     setHabitCheck.mockImplementation(() => new Promise((r) => (finishSave = r)));
-    finishBlock.mockResolvedValue({ ok: true, moved: 0, undo: { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] } });
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
     render(<TodayView data={withHabit()} name="Mejson" />);
     await userEvent.click(screen.getByRole("button", { name: "Zakończ" }));
     await userEvent.click(screen.getAllByRole("button", { name: "Zakończ" })[0]);
@@ -1005,8 +874,7 @@ describe("TodayView — habits in blocks", () => {
     setBlockStatus.mockResolvedValue({ ok: true });
     render(<TodayView data={withHabit()} name="Mejson" />);
     await userEvent.click(habitsTable().getByRole("button", { name: "Odhacz: Czytanie" }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Rutyna · zrobione automatycznie", expect.anything()));
-    expect(setBlockStatus).toHaveBeenCalledExactlyOnceWith({ blockId: "ru", date: "2026-11-17", status: "done", reason: null, currentDay: true });
+    await waitFor(() => expect(setBlockStatus).toHaveBeenCalledExactlyOnceWith({ blockId: "ru", date: "2026-11-17", status: "done", reason: null, currentDay: true }));
     await userEvent.click(habitsTable().getByRole("button", { name: "Odznacz: Czytanie" }));
     await waitFor(() =>
       expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "ru", date: "2026-11-17", status: null, reason: null, currentDay: true }),
@@ -1076,7 +944,6 @@ describe("TodayView — habits in blocks", () => {
 
   const retryLast = () => act(async () => toast.error.mock.calls.at(-1)![1].action.onClick());
   const STATUS = { blockId: "ru", date: "2026-11-17", reason: null, currentDay: true };
-  const UNDO = { status: null, movedIds: [], dueDate: "2026-11-17", deleted: [] };
 
   it.each(["zadanie pierwsze", "nawyk pierwszy"])(
     "the last two items at once, the task save fails (%s returns): the routine completes only after \"Ponów\"",
@@ -1119,11 +986,9 @@ describe("TodayView — habits in blocks", () => {
     await waitFor(() => expect(setBlockStatus).toHaveBeenLastCalledWith({ ...STATUS, status: null }));
   });
 
-  it("the dialog: only the habit checked, the task for tomorrow; \"Cofnij\" unchecks the habit and undoes the finish", async () => {
+  it("the dialog: only the habit checked, the task for tomorrow", async () => {
     setHabitCheck.mockResolvedValue({ ok: true });
-    const undo = { ...UNDO, movedIds: ["t-a"] };
-    finishBlock.mockResolvedValue({ ok: true, moved: 1, undo });
-    undoFinishBlock.mockResolvedValue({ ok: true });
+    finishBlock.mockResolvedValue({ ok: true, moved: 1 });
     const d = withHabit();
     d.occurrences.push({ ...occurrence("ru", "2026-11-18", 10 * 60, 60, "Rutyna"), recurring: true });
     d.tasks = [task("t-a", "ru", "2026-11-17", "Śniadanie", false, 1)];
@@ -1141,17 +1006,13 @@ describe("TodayView — habits in blocks", () => {
       }),
     );
     expect(setHabitCheck).toHaveBeenCalledExactlyOnceWith("h1", "2026-11-17", true);
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Rutyna · częściowo zrobiony · 1 zadanie → jutro", expect.anything()));
-    await act(async () => undoLast());
-    expect(setHabitCheck).toHaveBeenLastCalledWith("h1", "2026-11-17", false);
-    expect(undoFinishBlock).toHaveBeenCalledWith({ blockId: "ru", date: "2026-11-17", undo });
     expect(toggleTask).not.toHaveBeenCalled();
   });
 
   // A dialog with a checked habit whose save fails
   async function finishWithError() {
     setHabitCheck.mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
-    finishBlock.mockResolvedValue({ ok: true, moved: 0, undo: UNDO });
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
     const d = withHabit();
     d.tasks = [task("t-a", "ru", "2026-11-17", "Śniadanie", true, 1)];
     render(<TodayView data={d} name="Mejson" />);

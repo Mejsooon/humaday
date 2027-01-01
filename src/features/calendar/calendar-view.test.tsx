@@ -24,7 +24,6 @@ const {
   saveCalendarSettings,
   setBlockStatus,
   moveOccurrence,
-  restoreOccurrence,
   loadMoveBusy,
   loadSlotBusy,
   sessions,
@@ -39,10 +38,9 @@ const {
   setPointCalendar: vi.fn(),
   loadMoveBusy: vi.fn(),
   loadSlotBusy: vi.fn(),
-  sessions: { duplicateSession: vi.fn(), moveSession: vi.fn(), undoSession: vi.fn() },
+  sessions: { duplicateSession: vi.fn(), moveSession: vi.fn() },
   setBlockStatus: vi.fn(),
   moveOccurrence: vi.fn(),
-  restoreOccurrence: vi.fn(),
   toastShow: vi.fn(),
   toastDismiss: vi.fn(),
   updateField: vi.fn(),
@@ -66,10 +64,10 @@ vi.mock("@/features/sport/session-actions", () => sessions);
 vi.mock("@/features/habits/actions", () => ({ setHabitCheck, setHabitProgress }));
 vi.mock("@/features/pages/actions", () => ({ updateField }));
 vi.mock("@/features/travel/actions", () => ({
-  movePoint: vi.fn(), restoreSkipped: vi.fn(), setBookingCalendar: vi.fn(), setPointCalendar, undoTrip: vi.fn(), addItem: vi.fn(), addTripExpense: vi.fn(), deleteBooking: vi.fn(), deletePoint: vi.fn(), deleteTripExpense: vi.fn(),
+  movePoint: vi.fn(), restoreSkipped: vi.fn(), setBookingCalendar: vi.fn(), setPointCalendar, addItem: vi.fn(), addTripExpense: vi.fn(), deleteBooking: vi.fn(), deletePoint: vi.fn(), deleteTripExpense: vi.fn(),
   markPackingSeen: vi.fn(), payBooking: vi.fn(), refundBooking: vi.fn(), saveBooking: vi.fn(), savePoint: vi.fn(), toggleItem: vi.fn(), uncheckItems: vi.fn(), updateTrip: vi.fn(),
 }));
-vi.mock("@/features/today/status-actions", () => ({ setBlockStatus, moveOccurrence, restoreOccurrence }));
+vi.mock("@/features/today/status-actions", () => ({ setBlockStatus, moveOccurrence}));
 vi.mock("@/features/tasks/actions", () => ({
   addTask: vi.fn(),
   toggleTask,
@@ -443,28 +441,6 @@ describe("CalendarView", () => {
     );
   });
 
-  it("Undo in the toast after adding a block deletes it and refreshes the grid at once", async () => {
-    createBlock.mockResolvedValue({ ok: true, id: "b9" });
-    changeOccurrence.mockResolvedValue({ ok: true });
-    renderUi();
-    await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
-    const dialog = await screen.findByRole("dialog", { name: "Nowy blok" });
-    await userEvent.type(within(dialog).getByLabelText("Tytuł"), "Algebra");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Dodaj blok" }));
-    await waitFor(() =>
-      expect(toastShow).toHaveBeenCalledWith(
-        expect.stringMatching(/^Dodano „Algebra”/),
-        expect.anything(),
-      ),
-    );
-    const options = toastShow.mock.calls.find((c) => String(c[0]).startsWith("Dodano"))![1];
-    options.action.onClick();
-    expect(changeOccurrence).toHaveBeenCalledWith(
-      expect.objectContaining({ blockId: createBlock.mock.calls[0][0].id, scope: "all", delete: true }),
-    );
-    await waitFor(() => expect(refresh).toHaveBeenCalled());
-  });
-
   it("Cancel and ✕ close the block dialog without changing the address", async () => {
     renderUi();
     await userEvent.click(
@@ -514,16 +490,13 @@ describe("CalendarView", () => {
     );
   }
 
-  it("\"Usuń\" in the popover of a one-off block: no dialog, the block disappears at once, the action runs only when the view closes (flush) or after 5 s", async () => {
+  it("\"Usuń\" in the popover of a one-off block: no question, the block disappears and the delete is sent at once", async () => {
     changeOccurrence.mockResolvedValue({ ok: true });
-    const { unmount } = renderUi();
+    renderUi();
     await deleteAlgebra();
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.queryByRole("dialog", { name: "Szczegóły bloku" })).toBeNull();
-    expect(changeOccurrence).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /^Algebra/ })).not.toBeInTheDocument();
-    expect(toastShow).toHaveBeenCalledWith("Usunięto „Algebra”", expect.objectContaining({ duration: 5000 }));
-    unmount();
     expect(changeOccurrence).toHaveBeenCalledWith({
       blockId: "b1",
       date: "2026-11-18",
@@ -533,27 +506,11 @@ describe("CalendarView", () => {
     });
   });
 
-  it("deleting a one-off block hides the Undo of its earlier edit", async () => {
+  it("a failed delete brings the block back", async () => {
+    changeOccurrence.mockResolvedValue({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." });
     renderUi();
     await deleteAlgebra();
-    expect(toastDismiss).toHaveBeenCalledWith("edit-block-b1");
-  });
-
-  it("Undo in the toast restores the block with its tasks and calls no action", async () => {
-    const withTask = calendarData();
-    withTask.tasks = [
-      { id: "t1", user_id: "u1", title: "Zadanie 7", done: false, done_at: null, due_date: "2026-11-18", block_id: "b1", occurrence_date: "2026-11-18", position: 0, created_at: null, project_task_id: null },
-    ];
-    const { unmount } = renderUi(withTask);
-    await deleteAlgebra();
-    expect(screen.queryByRole("button", { name: /^Algebra/ })).toBeNull();
-    act(() => toastShow.mock.calls[0][1].action.onClick());
-    await userEvent.click(screen.getByRole("button", { name: /^Algebra/ }));
-    expect(
-      within(screen.getByRole("dialog", { name: "Szczegóły bloku" })).getByRole("checkbox", { name: "Zadanie 7" }),
-    ).toBeInTheDocument();
-    unmount();
-    expect(changeOccurrence).not.toHaveBeenCalled();
+    expect(await screen.findByRole("button", { name: /^Algebra/ })).toBeInTheDocument();
   });
 });
 
@@ -648,7 +605,7 @@ describe("CalendarView — dragging", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("dragging a one-off block saves the time and shows a toast whose Undo restores the previous one", async () => {
+  it("dragging a one-off block saves the time", async () => {
     changeOccurrence.mockResolvedValue({ ok: true });
     renderUi();
     dragTo(
@@ -662,50 +619,6 @@ describe("CalendarView — dragging", () => {
       scope: "all",
       patch: { date: "2026-11-19", startMin: 540 },
       currentDay: true,
-    });
-    await waitFor(() =>
-      expect(toastShow).toHaveBeenCalledWith(
-        "„Algebra” przeniesiony na czw. 09:00",
-        expect.objectContaining({ action: expect.objectContaining({ label: "Cofnij" }) }),
-      ),
-    );
-    const options = toastShow.mock.calls.find((c) => String(c[0]).includes("przeniesiony"))![1];
-    act(() => options.action.onClick());
-    expect(changeOccurrence).toHaveBeenLastCalledWith({
-      blockId: "b1",
-      date: "2026-11-19",
-      scope: "all",
-      patch: { date: "2026-11-18", startMin: 480 },
-      currentDay: true,
-      undo: true,
-    });
-    expect(screen.getByTestId("block-b1:2026-11-18").style.top).toBe("512px");
-  });
-
-  it("Undo after refreshed server data still restores the original time", async () => {
-    changeOccurrence.mockResolvedValue({ ok: true });
-    const { rerender } = renderUi();
-    dragTo(
-      screen.getByRole("button", { name: /^Algebra/ }),
-      { x: WEDNESDAY_X, y: 522 },
-      { x: WEDNESDAY_X + 100, y: 522 + 64 },
-    );
-    await waitFor(() => expect(toastShow).toHaveBeenCalled());
-    // router.refresh() brings new data: the block is already on Thursday 09:00
-    const refreshed = calendarData();
-    refreshed.blocks[0] = { ...refreshed.blocks[0], start_local: "2026-11-19T09:00:00" };
-    rerender(
-      <CalendarView view="tydzien" date="2026-11-18" today="2026-11-17" nowMinutes={600} data={refreshed} />,
-    );
-    const options = toastShow.mock.calls.find((c) => String(c[0]).includes("przeniesiony"))![1];
-    act(() => options.action.onClick());
-    expect(changeOccurrence).toHaveBeenLastCalledWith({
-      blockId: "b1",
-      date: "2026-11-19",
-      scope: "all",
-      patch: { date: "2026-11-18", startMin: 480 },
-      currentDay: true,
-      undo: true,
     });
   });
 
@@ -721,7 +634,6 @@ describe("CalendarView — dragging", () => {
       { x: WEDNESDAY_X, y: 522 },
       { x: WEDNESDAY_X + 100, y: 522 },
     );
-    await waitFor(() => expect(toastShow).toHaveBeenCalled());
     await userEvent.click(within(screen.getByTestId("block-b1:2026-11-19")).getAllByRole("button")[0]);
     const popover = screen.getByRole("dialog", { name: "Szczegóły bloku" });
     expect(within(popover).getByText("Zrobione")).toBeInTheDocument();
@@ -771,32 +683,6 @@ describe("CalendarView — dragging", () => {
       scope: "all",
       patch: { durationMin: 120 },
       currentDay: true,
-    });
-  });
-
-  it("resizing a one-off block: a toast with the new end time, Undo restores the duration", async () => {
-    changeOccurrence.mockResolvedValue({ ok: true });
-    renderUi();
-    dragTo(
-      screen.getByTestId("resize-handle-b1:2026-11-18"),
-      { x: WEDNESDAY_X, y: 584 },
-      { x: WEDNESDAY_X, y: 584 + 64 },
-    );
-    await waitFor(() =>
-      expect(toastShow).toHaveBeenCalledWith(
-        "„Algebra” do 10:00",
-        expect.objectContaining({ action: expect.objectContaining({ label: "Cofnij" }) }),
-      ),
-    );
-    const options = toastShow.mock.calls.find((c) => c[0] === "„Algebra” do 10:00")![1];
-    act(() => options.action.onClick());
-    expect(changeOccurrence).toHaveBeenLastCalledWith({
-      blockId: "b1",
-      date: "2026-11-18",
-      scope: "all",
-      patch: { durationMin: 60 },
-      currentDay: true,
-      undo: true,
     });
   });
 
@@ -1622,7 +1508,7 @@ describe("CalendarView: subscription renewals", () => {
     expect(updateField).not.toHaveBeenCalled();
   });
 
-  it("\"Ukryj odnowienia\" in the popover turns the layer off, and Undo in the toast brings it back", async () => {
+  it("\"Ukryj odnowienia\" in the popover turns the layer off", async () => {
     saveCalendarSettings.mockResolvedValue({ ok: true });
     renderWithRenewal();
     await userEvent.click(screen.getByRole("button", { name: "Netflix · 43,00 zł" }));
@@ -1633,11 +1519,6 @@ describe("CalendarView: subscription renewals", () => {
     expect(screen.queryByText("Netflix · 43,00 zł")).toBeNull();
     expect(screen.queryByRole("dialog", { name: "Odnowienie Netflix" })).toBeNull();
     expect(layerSwitch("Odnowienia")).toHaveAttribute("aria-checked", "false");
-    expect(toastShow).toHaveBeenCalledWith("Ukryto warstwę „Odnowienia”", expect.anything());
-    await act(async () => toastShow.mock.calls[0][1].action.onClick());
-    expect(saveCalendarSettings).toHaveBeenLastCalledWith({ showRenewals: true });
-    expect(screen.getByRole("button", { name: "Netflix · 43,00 zł" })).toBeInTheDocument();
-    expect(layerSwitch("Odnowienia")).toHaveAttribute("aria-checked", "true");
   });
 
   it("an error saving a layer reverts the change and shows a message", async () => {
@@ -1766,7 +1647,7 @@ describe("CalendarView: Pages dates", () => {
       <CalendarView view="tydzien" date="2026-11-18" today="2026-11-17" nowMinutes={600} data={calendarData()} pageDates={[pageDate("r1", "Krzesło")]} {...props} />,
     );
 
-  it("\"Ukryj daty ze Stron\" hides the layer and saves it on the account, and Undo restores it", async () => {
+  it("\"Ukryj daty ze Stron\" hides the layer and saves it on the account", async () => {
     saveCalendarSettings.mockResolvedValue({ ok: true });
     renderUi();
     await userEvent.click(within(screen.getByTestId("all-day-2026-11-20")).getByRole("button", { name: "Krzesło" }));
@@ -1777,11 +1658,7 @@ describe("CalendarView: Pages dates", () => {
     expect(screen.queryByRole("button", { name: "Krzesło" })).toBeNull();
     expect(screen.queryByRole("dialog", { name: "Data ze Stron Krzesło" })).toBeNull();
     expect(layerSwitch("Strony")).toHaveAttribute("aria-checked", "false");
-    expect(toastShow).toHaveBeenCalledWith("Ukryto warstwę „Strony”", expect.anything());
     await waitFor(() => expect(layerSwitch("Strony")).toHaveFocus());
-    await act(async () => toastShow.mock.calls[0][1].action.onClick());
-    expect(saveCalendarSettings).toHaveBeenLastCalledWith({ showPages: true });
-    expect(screen.getByRole("button", { name: "Krzesło" })).toBeInTheDocument();
   });
 
   it("agenda: the all-day row opens the same popover", async () => {
@@ -1809,18 +1686,14 @@ describe("CalendarView — status in the block popover", () => {
     d.blocks = [{ ...block("b1", "Algebra", "c1"), start_local: "2026-11-17T08:00:00" }];
     return d;
   }
-  const undoOf = (text: string) =>
-    toastShow.mock.calls.find((c) => String(c[0]).includes(text))![1].action.onClick;
-
   beforeEach(() => {
     setBlockStatus.mockResolvedValue({ ok: true });
     moveOccurrence.mockResolvedValue({ ok: true });
-    restoreOccurrence.mockResolvedValue({ ok: true });
     loadMoveBusy.mockResolvedValue({ ok: true, busy: [] });
     loadSlotBusy.mockResolvedValue({ ok: true, busy: [] });
   });
 
-  it("\"Duplikuj\" makes a one-off copy with the block's own tasks to do again, and Undo deletes it", async () => {
+  it("\"Duplikuj\" makes a one-off copy with the block's own tasks to do again", async () => {
     const d = pendingData();
     d.blocks[0] = { ...d.blocks[0], start_local: "2026-11-10T08:00:00", recurrence: { freq: "weekly" } } as never;
     const makeTask = (id: string, position: number, projectTask: string | null) => ({
@@ -1838,10 +1711,7 @@ describe("CalendarView — status in the block popover", () => {
     expect(createBlock).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Algebra", date: "2026-11-18", startMin: 480, durationMin: 60, recurrence: null, tasks: ["Pierwsze", "Drugie"] }),
     );
-    await waitFor(() => expect(toastShow).toHaveBeenCalledWith("Skopiowano „Algebra” na śr. 18.11, 08:00", expect.anything()));
     expect(screen.queryByRole("dialog", { name: "Duplikuj „Algebra”" })).toBeNull();
-    await act(async () => undoOf("Skopiowano")());
-    expect(changeOccurrence).toHaveBeenCalledWith({ blockId: createBlock.mock.calls[0][0].id, date: "2026-11-18", scope: "all", delete: true, discard: true, currentDay: true });
   });
 
   it("\"Przenieś\" changes the day and the time; a taken slot only warns", async () => {
@@ -1860,7 +1730,6 @@ describe("CalendarView — status in the block popover", () => {
     expect(dialog.getByRole("status")).toHaveTextContent("Masz już „Fizyka” (16:30–17:30). Możesz zapisać mimo to.");
     await userEvent.click(dialog.getByRole("button", { name: "Przenieś na czw. 19.11, 16:40" }));
     expect(moveOccurrence).toHaveBeenCalledWith(expect.objectContaining({ blockId: "b1", to: { date: "2026-11-19", startMin: 1000 }, scope: "all" }));
-    await waitFor(() => expect(toastShow).toHaveBeenCalledWith("„Algebra” przeniesiony na czw. 19.11, 16:40", expect.anything()));
   });
 
   it("a wrong time blocks saving", async () => {
@@ -1878,7 +1747,7 @@ describe("CalendarView — status in the block popover", () => {
     }
   });
 
-  it("\"Do potwierdzenia\": \"Zrobione\" saves the status and Undo removes it", async () => {
+  it("\"Do potwierdzenia\": \"Zrobione\" saves the status", async () => {
     renderUi(pendingData());
     await userEvent.click(screen.getByRole("button", { name: /^Algebra/ }));
     const popover = screen.getByRole("dialog", { name: "Szczegóły bloku" });
@@ -1886,10 +1755,6 @@ describe("CalendarView — status in the block popover", () => {
     await userEvent.click(within(popover).getByRole("button", { name: "Zrobione" }));
     expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", status: "done", reason: null, currentDay: true });
     expect(within(popover).queryByRole("button", { name: "Niezrobione" })).not.toBeInTheDocument();
-    await waitFor(() => expect(toastShow).toHaveBeenCalledWith("„Algebra” — zrobione", expect.anything()));
-    await act(async () => undoOf("zrobione")());
-    expect(setBlockStatus).toHaveBeenLastCalledWith({ blockId: "b1", date: "2026-11-17", status: null, reason: null, currentDay: true });
-    expect(within(popover).getByRole("button", { name: "Niezrobione" })).toBeInTheDocument();
   });
 
   it("\"Niezrobione\" opens the move dialog; \"Zostaw\" saves missed with a reason", async () => {
@@ -1903,10 +1768,9 @@ describe("CalendarView — status in the block popover", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Zostaw jako niezrobiony" }));
     expect(setBlockStatus).toHaveBeenCalledWith({ blockId: "b1", date: "2026-11-17", status: "missed", reason: "tired", currentDay: true });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Algebra — niezrobione?" })).not.toBeInTheDocument());
-    expect(toastShow).toHaveBeenCalledWith("„Algebra” niezrobione · zmęczenie", expect.anything());
   });
 
-  it("moving from the dialog calls moveOccurrence and Undo restores the time", async () => {
+  it("moving from the dialog calls moveOccurrence", async () => {
     renderUi(pendingData());
     await userEvent.click(screen.getByRole("button", { name: /^Algebra/ }));
     await userEvent.click(screen.getByRole("button", { name: "Niezrobione" }));
@@ -1915,19 +1779,9 @@ describe("CalendarView — status in the block popover", () => {
     expect(moveOccurrence).toHaveBeenCalledWith(
       expect.objectContaining({ blockId: "b1", date: "2026-11-17", scope: "all" }),
     );
-    await waitFor(() => expect(toastShow).toHaveBeenCalledWith(expect.stringContaining("przeniesiony na"), expect.anything()));
-    await act(async () => undoOf("przeniesiony na")());
-    // A moved one-off block has a key with the new date; it returns to 17 Nov 08:00 with the old status
-    const target = moveOccurrence.mock.calls[0][0].to;
-    expect(restoreOccurrence).toHaveBeenCalledWith({
-      blockId: "b1",
-      date: target.date,
-      to: { date: "2026-11-17", startMin: 480, durationMin: 60 },
-      status: null,
-    });
   });
 
-  it("a series with some tasks done: \"Tylko niezrobione\" calls moveOccurrence with the rest scope and without Undo", async () => {
+  it("a series with some tasks done: \"Tylko niezrobione\" calls moveOccurrence with the rest scope", async () => {
     const d = pendingData();
     d.blocks[0] = { ...d.blocks[0], start_local: "2026-11-10T08:00:00", recurrence: { freq: "weekly" } } as never;
     const makeTask = (id: string, done: boolean) => ({
@@ -1944,9 +1798,6 @@ describe("CalendarView — status in the block popover", () => {
     expect(moveOccurrence).toHaveBeenCalledWith(
       expect.objectContaining({ blockId: "b1", date: "2026-11-17", scope: "rest" }),
     );
-    await waitFor(() => expect(toastShow).toHaveBeenCalledWith(expect.stringContaining("przeniesiony na"), expect.anything()));
-    const options = toastShow.mock.calls.find((c) => String(c[0]).includes("przeniesiony na"))![1];
-    expect(options.action).toBeUndefined();
   });
 
   it("suggestions avoid the busy times from the server (outside the view and in hidden categories)", async () => {

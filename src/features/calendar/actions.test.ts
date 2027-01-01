@@ -402,14 +402,12 @@ describe("changeOccurrence", () => {
     );
   });
 
-  it("all + delete → the block goes to the Trash; discard → deleted at once", async () => {
+  it("all + delete → the block goes to the Trash", async () => {
     const removal = { blockId: "b1000000-0000-4000-8000-000000000001", date: "2026-11-10", scope: "all" as const, delete: true };
     rpc.mockResolvedValueOnce({ data: null, error: null });
     expect((await changeOccurrence(removal)).ok).toBe(true);
     expect(rpc).toHaveBeenCalledWith("trash_block", { p_id: removal.blockId });
     expect(tables.blocks.delete).not.toHaveBeenCalled();
-    await changeOccurrence({ ...removal, discard: true });
-    expect(tables.blocks.delete).toHaveBeenCalled();
   });
 
   it("the result says where the edited occurrence is now", async () => {
@@ -878,15 +876,8 @@ describe("changeOccurrence — counting what is put off", () => {
     ["another hour", oneOff, { scope: "all" as const, patch: { date: "2026-12-08", startMin: 600 } }],
     ["a whole series", weekly, { scope: "all" as const, patch: { date: "2026-12-10" } }],
     ["a block that becomes a series", oneOff, { scope: "all" as const, patch: { date: "2026-12-10", recurrence: { freq: "weekly" as const } } }],
-    ["an undo to a later day", oneOff, { scope: "all" as const, patch: { date: "2026-12-10" }, undo: true }],
   ])("%s does not count", async (_, single, input) => {
     expect(await move(single, input)).toEqual({ counted: [], updated: [] });
-  });
-
-  it("an undo takes one back, never below zero", async () => {
-    const undo = { scope: "all" as const, patch: { date: "2026-12-07" }, undo: true };
-    expect(await move(oneOff, undo)).toEqual({ counted: [], updated: [{ moves: 1 }] });
-    expect(await move(oneOff, undo, 0)).toEqual({ counted: [], updated: [] });
   });
 });
 

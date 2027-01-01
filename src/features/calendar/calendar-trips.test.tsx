@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { actions, changeOccurrence, toast, refresh } = vi.hoisted(() => ({
-  actions: { movePoint: vi.fn(), restoreSkipped: vi.fn(), setBookingCalendar: vi.fn(), setPointCalendar: vi.fn(), undoTrip: vi.fn() },
+  actions: { movePoint: vi.fn(), restoreSkipped: vi.fn(), setBookingCalendar: vi.fn(), setPointCalendar: vi.fn() },
   changeOccurrence: vi.fn(),
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   refresh: vi.fn(),
@@ -13,7 +13,7 @@ vi.mock("./actions", () => ({ createBlock: vi.fn(), changeOccurrence, loadMoveBu
 vi.mock("./settings-actions", () => ({ saveCalendarSettings: vi.fn() }));
 vi.mock("@/features/categories/actions", () => ({ setCategoryHidden: vi.fn(), createCategory: vi.fn() }));
 vi.mock("@/features/habits/actions", () => ({ setHabitCheck: vi.fn(), setHabitProgress: vi.fn() }));
-vi.mock("@/features/today/status-actions", () => ({ setBlockStatus: vi.fn(), moveOccurrence: vi.fn(), restoreOccurrence: vi.fn() }));
+vi.mock("@/features/today/status-actions", () => ({ setBlockStatus: vi.fn(), moveOccurrence: vi.fn() }));
 vi.mock("@/features/tasks/actions", () => ({ addTask: vi.fn(), toggleTask: vi.fn(), deleteTask: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh }) }));
@@ -50,16 +50,15 @@ function tripData(trip: TripData = lisbon()): CalendarData {
 }
 const calendar = (data = tripData(), p: Partial<Parameters<typeof CalendarView>[0]> = {}) => <CalendarView view="tydzien" date={FRIDAY} today="2026-11-17" nowMinutes={600} data={data} {...p} />;
 const entryButton = (name: RegExp) => screen.getByRole("button", { name });
-const undoLast = () => toast.mock.lastCall?.[1].action.onClick();
 
 beforeEach(() => {
   clearSaves();
   vi.clearAllMocks();
-  for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true, undo: { state: "before" } });
+  for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true });
 });
 
 describe("trip entries", () => {
-  it("\"Usuń z Kalendarza\" hides the point, and Undo restores the trip", async () => {
+  it("\"Usuń z Kalendarza\" hides the point, and a toast tells where it stays", async () => {
     const user = userEvent.setup();
     render(calendar());
     await user.click(entryButton(/^Pałac Pena/));
@@ -69,8 +68,6 @@ describe("trip entries", () => {
     expect(screen.queryByRole("button", { name: /^Pałac Pena/ })).toBeNull();
     expect(actions.setPointCalendar).toHaveBeenCalledWith("lis", "lis-p8", false);
     await waitFor(() => expect(toast).toHaveBeenCalled());
-    await undoLast();
-    expect(actions.undoTrip).toHaveBeenCalledWith({ state: "before" });
   });
 
   it("a failed save keeps the point in the calendar", async () => {
@@ -118,7 +115,7 @@ describe("trip entries", () => {
 });
 
 describe("skipped items", () => {
-  it("are shown from the bar popover; \"Przywróć\" saves and can be undone", async () => {
+  it("are shown from the bar popover; \"Przywróć\" saves", async () => {
     const user = userEvent.setup();
     render(calendar());
     expect(entryButton(SUNDAY_READING)).toBeInTheDocument();
@@ -128,9 +125,6 @@ describe("skipped items", () => {
     await user.click(entryButton(/^Siłownia — klatka.*Pominięty/));
     await user.click(screen.getByRole("button", { name: "Przywróć" }));
     expect(actions.restoreSkipped).toHaveBeenCalledWith("lis", `t:t-klatka:${FRIDAY}`);
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("„Siłownia — klatka” wraca do planu · pt. 12.02", expect.anything()));
-    await undoLast();
-    expect(actions.undoTrip).toHaveBeenCalled();
     await user.click(entryButton(/^Wyjazd Lizbona/));
     await user.click(screen.getByRole("button", { name: "Ukryj pominięte" }));
     expect(screen.queryByRole("button", { name: /Pominięty/ })).toBeNull();
@@ -161,9 +155,6 @@ describe("dragging", () => {
     dragTo(entryButton(/^Pałac Pena/), [6, 740], [5, 800]);
     expect(entryButton(/^Pałac Pena, Sobota 13:00–16:00/)).toBeInTheDocument();
     await waitFor(() => expect(actions.movePoint).toHaveBeenCalledWith("lis", "lis-p8", { day: 2, startMin: 780, endMin: 960 }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("„Pałac Pena” · sob. 13:00–16:00 · w planie wyjazdu też", expect.anything()));
-    await undoLast();
-    expect(actions.undoTrip).toHaveBeenCalledWith({ state: "before" });
   });
 
   it("the bottom edge changes the duration of a point", async () => {

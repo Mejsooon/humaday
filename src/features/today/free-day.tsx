@@ -1,14 +1,12 @@
 "use client";
 
-// The mode banners above "Przebieg dnia": evening and free day. The free day saves its changes itself and shows toasts
-// with "Cofnij".
+// The mode banners above "Przebieg dnia": evening and free day. The free day saves its changes itself.
 import { useState } from "react";
-import { toast } from "sonner";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { LandscapeStrip } from "@/components/brand/landscape-strip";
 import { Button } from "@/components/ui/button";
-import { changeOccurrence, createBlock } from "@/features/calendar/actions";
+import { createBlock } from "@/features/calendar/actions";
 import { addBlock } from "@/features/calendar/block-change";
 import { saveBlock } from "@/features/calendar/block-saves";
 import type { CategoryRow } from "@/features/calendar/load-calendar";
@@ -93,7 +91,7 @@ export function FreeDayBanner({
   templates: ReturnType<typeof templateBlocks>;
   weekdayName: string;
   onAdd: () => void;
-  onMove: (b: TodayBlock, to: { date: IsoDate; startMin: number }, text: string) => void;
+  onMove: (b: TodayBlock, to: { date: IsoDate; startMin: number }) => void;
 }) {
   const [suggestions] = useState(() =>
     todaySuggestions({ blocks, habits, checks, weekStart, today, nowMin }).map((s) => ({
@@ -112,24 +110,15 @@ export function FreeDayBanner({
     return category ? (PASTEL[category.color.toLowerCase()] ?? "#c4c4cc") : "#c4c4cc";
   };
 
-  // The banner disappears with the first block, so the undo is only in the toast
   function moveToToday({ s, b }: (typeof suggestions)[number]) {
-    const text = `„${s.title}” na dziś, ${time(s.startMin)}–${time(s.startMin + s.durationMin)}`;
-    if (s.block && b) return onMove(b, { date: today, startMin: s.startMin }, text);
+    if (s.block && b) return onMove(b, { date: today, startMin: s.startMin });
     const id = crypto.randomUUID();
     const fields = { id, title: s.title, categoryId: null, date: today, startMin: s.startMin, durationMin: s.durationMin, recurrence: null, note: "", remind: true };
-    const undo = () =>
-      void saveBlock({
-        blockId: id,
-        change: (d) => ({ ...d, blocks: d.blocks.filter((x) => x.id !== id) }),
-        send: () => changeOccurrence({ blockId: id, date: today, scope: "all", delete: true, discard: true, currentDay: true }),
-      });
     void saveBlock({
       blockId: id,
       creates: true,
       change: addBlock(id, fields),
       send: () => createBlock(fields),
-      onSaved: () => toast(text, { duration: 6000, action: { label: "Cofnij", onClick: undo } }),
     });
   }
 
