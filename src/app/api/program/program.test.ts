@@ -257,6 +257,15 @@ describe("a conversation", () => {
     expect(JSON.stringify((await start({ kind: "again", conversationId })).body.history)).not.toContain("Fryzjer");
   });
 
+  it("keeps the names of files after the question, without them in the title", async () => {
+    const named = (words: string, names: string[]) => `${words}\n\n[Dołączone pliki: ${names.map((name) => `"${name}"`).join(", ")}]`;
+    const text = named("Co z tego mam oddać?", ["sylabus.pdf"]);
+    expect((await start({ text, files: [{ name: "sylabus.pdf", type: "text/plain", data: "tajne" }] })).body).toMatchObject({ title: "Co z tego mam oddać?", text });
+    expect(JSON.stringify(db.tables)).not.toContain("tajne");
+    expect((await start({ text: named("a".repeat(3000), Array(10).fill("b".repeat(80))) })).status).toBe(200);
+    for (const tooLong of [named("a".repeat(3001), ["b"]), named("a", ["b".repeat(81)]), named("a", Array(11).fill("b"))]) expect(await start({ text: tooLong })).toEqual({ status: 413, body: { code: "too-long" } });
+  });
+
   it("has a limit of the question, of the body and of the history", async () => {
     expect(await start({ text: "a".repeat(3001) })).toEqual({ status: 413, body: { code: "too-long" } });
     expect(await start({ text: "a".repeat(40_000) })).toEqual({ status: 413, body: { code: "too-long" } });

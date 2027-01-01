@@ -21,9 +21,14 @@ import { formatDuration } from "./text";
 // In Habits the design shortens Monday to "pn.", in Sport to "pon."
 const nightShort = (d: IsoDate) => shortDay(d).replace("pon.", "pn.");
 // The texts of the fields; both hours are empty for a night saved only with its length
-type Entry = Pick<SleepLog, "feeling" | "tags" | "note" | "wakeups"> & { sleptAt: string; wokeAt: string };
+type Entry = Pick<SleepLog, "feeling" | "tags" | "note" | "wakeups"> & {
+  sleptAt: string;
+  wokeAt: string;
+  // The text of the length field; null = the night is entered with hours
+  length: string | null;
+};
 // wakeups null = an old entry without their number: 0 shows, but saving does not make it up
-const NEW_ENTRY: Entry = { sleptAt: "23:30", wokeAt: "07:00", feeling: null, tags: [], note: null, wakeups: 0 };
+const NEW_ENTRY: Entry = { sleptAt: "23:30", wokeAt: "07:00", length: null, feeling: null, tags: [], note: null, wakeups: 0 };
 const CIRCUMFERENCE = 2 * Math.PI * 46;
 const QUARTER = "rounded-[8px] border-[#e4e4e7] px-0 text-xs font-normal text-[#52525b] shadow-none hover:bg-[#f4f4f5]";
 
@@ -50,8 +55,8 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
   const savedEntry = logs.find((l) => l.date === date);
   // Unsaved changes per night, as long as the dialog is open
   const [drafts, setDrafts] = useState<Partial<Record<IsoDate, Entry>>>({});
-  const entry: Entry = drafts[date] ?? (savedEntry ? { ...savedEntry, sleptAt: savedEntry.sleptAt ?? "", wokeAt: savedEntry.wokeAt ?? "" } : NEW_ENTRY);
-  const { sleptAt, wokeAt, feeling, tags, wakeups, note } = entry;
+  const entry: Entry = drafts[date] ?? (savedEntry ? { ...savedEntry, sleptAt: savedEntry.sleptAt ?? "", wokeAt: savedEntry.wokeAt ?? "", length: savedEntry.minutes === null ? null : formatDuration(savedEntry.minutes) } : NEW_ENTRY);
+  const { sleptAt, wokeAt, length, feeling, tags, wakeups, note } = entry;
   const change = (patch: Partial<Entry>) => setDrafts((s) => ({ ...s, [date]: { ...entry, ...patch } }));
   // A time error is announced only after an attempt to save, not while typing
   const [tried, setTried] = useState(false);
@@ -73,13 +78,15 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
 
   const sleptMin = parseHour(sleptAt);
   const wokeMin = parseHour(wokeAt);
-  // A length saved without hours stays until somebody types the hours
-  const keptMinutes = !sleptAt.trim() && !wokeAt.trim() ? (savedEntry?.minutes ?? null) : null;
-  const minutes = keptMinutes ?? (sleptMin !== null && wokeMin !== null ? sleepMinutes(hhmm(sleptMin), hhmm(wokeMin)) : null);
+  // 0:00 is not a length
+  const lengthMin = length === null ? null : parseHour(length) || null;
+  const minutes = length !== null ? lengthMin : sleptMin !== null && wokeMin !== null ? sleepMinutes(hhmm(sleptMin), hhmm(wokeMin)) : null;
   const missingMinutes = goalMin - (minutes ?? 0);
   const timeError =
     minutes !== null
       ? ""
+      : length !== null
+        ? "Wpisz długość snu, np. 7:00."
       : sleptMin === null || wokeMin === null
         ? "Wpisz godziny w formacie GG:MM, np. 23:30."
         : "Godziny zaśnięcia i pobudki muszą się różnić.";
@@ -92,12 +99,18 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
     return { d, m: d === date ? minutes : l ? nightMinutes(l) : null };
   });
 
-  const fields = [
-    { label: "Zaśnięcie", text: sleptAt, min: sleptMin, set: (t: string) => change({ sleptAt: t }) },
-    { label: "Pobudka", text: wokeAt, min: wokeMin, set: (t: string) => change({ wokeAt: t }) },
-  ];
+  // Around midnight for an hour; a length stops at its ends
+  const shiftHour = (min: number, by: number) => hhmm((min + by + 1440) % 1440);
+  const shiftLength = (min: number, by: number) => (min + by > 0 && min + by < 1440 ? formatDuration(min + by) : null);
+  const fields =
+    length === null
+      ? [
+          { label: "Zaśnięcie", text: sleptAt, min: sleptMin, set: (t: string) => change({ sleptAt: t }), shift: shiftHour, less: "wcześniej", more: "później", placeholder: "gg:mm" },
+          { label: "Pobudka", text: wokeAt, min: wokeMin, set: (t: string) => change({ wokeAt: t }), shift: shiftHour, less: "wcześniej", more: "później", placeholder: "gg:mm" },
+        ]
+      : [{ label: "Ile trwał sen", text: length, min: lengthMin, set: (t: string) => change({ length: t }), shift: shiftLength, less: "mniej", more: "więcej", placeholder: "g:mm" }];
 
-  const focusBadTime = () => document.getElementById(sleptMin === null ? "sleep-Zaśnięcie" : "sleep-Pobudka")?.focus();
+  const focusBadTime = () => document.getElementById(`sleep-${length !== null ? "Ile trwał sen" : sleptMin === null ? "Zaśnięcie" : "Pobudka"}`)?.focus();
   function next() {
     setTried(true);
     if (minutes === null) return focusBadTime();
@@ -114,17 +127,13 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
   function save() {
     setTried(true);
     const time: NightTime | null =
-      keptMinutes !== null
-        ? { sleptAt: null, wokeAt: null, minutes: keptMinutes }
+      lengthMin !== null
+        ? { sleptAt: null, wokeAt: null, minutes: lengthMin }
         : sleptMin !== null && wokeMin !== null
           ? { sleptAt: hhmm(sleptMin), wokeAt: hhmm(wokeMin), minutes: null }
           : null;
     if (time === null || minutes === null) return focusBadTime();
-    saveSleep(
-      savedEntry ?? null,
-      { date, ...time, feeling, tags, note: note?.trim() ? note : null, wakeups },
-      `Zapisano sen: ${formatDuration(minutes)} h, ${nightShort(date)}`,
-    );
+    saveSleep({ date, ...time, feeling, tags, note: note?.trim() ? note : null, wakeups });
     onOpenChange(false);
   }
 
@@ -141,13 +150,33 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
         </ToggleGroup>
       </div>
 
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        aria-label="Co wpisujesz"
+        className="flex-none"
+        value={length === null ? "hours" : "length"}
+        onValueChange={(v) => {
+          if (!v) return;
+          setTried(false);
+          change({ length: v === "hours" ? null : formatDuration(minutes ?? 420) });
+        }}
+      >
+        <ToggleGroupItem value="hours" className={SEGMENT}>
+          Godziny
+        </ToggleGroupItem>
+        <ToggleGroupItem value="length" className={SEGMENT}>
+          Sama długość
+        </ToggleGroupItem>
+      </ToggleGroup>
+
       <div className="grid flex-none grid-cols-[minmax(0,1fr)_112px] items-center gap-6">
         <div className="flex flex-col gap-4">
           {fields.map((field) => (
             <div key={field.label} className={FLD}>
               <span className={LABEL}>
                 {field.label}
-                {clock === "12" && field.min !== null && (
+                {clock === "12" && length === null && field.min !== null && (
                   <span className="ml-2 tracking-normal text-[#52525b]">{formatClockTime(Math.floor(field.min / 60), field.min % 60, clock)}</span>
                 )}
               </span>
@@ -155,9 +184,9 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
                 <Button
                   variant="outline"
                   className={QUARTER}
-                  aria-label={`${field.label}: 15 minut wcześniej`}
-                  disabled={field.min === null}
-                  onClick={() => field.min !== null && field.set(hhmm((field.min + 1425) % 1440))}
+                  aria-label={`${field.label}: 15 minut ${field.less}`}
+                  disabled={field.min === null || field.shift(field.min, -15) === null}
+                  onClick={() => field.min !== null && field.set(field.shift(field.min, -15) ?? field.text)}
                 >
                   −15
                 </Button>
@@ -165,10 +194,10 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
                   id={`sleep-${field.label}`}
                   aria-label={field.label}
                   className={cn(INPUT, "text-center font-sans text-[15px] font-semibold")}
-                  placeholder="gg:mm"
+                  placeholder={field.placeholder}
                   autoComplete="off"
                   value={field.text}
-                  aria-invalid={field.min === null && keptMinutes === null}
+                  aria-invalid={field.min === null}
                   onChange={(e) => {
                     setTried(false);
                     field.set(e.target.value);
@@ -177,9 +206,9 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
                 <Button
                   variant="outline"
                   className={QUARTER}
-                  aria-label={`${field.label}: 15 minut później`}
-                  disabled={field.min === null}
-                  onClick={() => field.min !== null && field.set(hhmm((field.min + 15) % 1440))}
+                  aria-label={`${field.label}: 15 minut ${field.more}`}
+                  disabled={field.min === null || field.shift(field.min, 15) === null}
+                  onClick={() => field.min !== null && field.set(field.shift(field.min, 15) ?? field.text)}
                 >
                   +15
                 </Button>
@@ -244,7 +273,9 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
           )}
         >
           {minutes === null
-            ? "uzupełnij godziny"
+            ? length === null
+              ? "uzupełnij godziny"
+              : "uzupełnij długość"
             : missingMinutes > 0
               ? `${formatDuration(missingMinutes)} h do celu`
               : `cel ${goalMin % 60 === 0 ? goalMin / 60 : formatDuration(goalMin)} h osiągnięty`}
@@ -326,9 +357,9 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
         kick="wpis snu"
         step={step}
         of={2}
-        title={step === 1 ? "Od której do której?" : "Jak się spało?"}
+        title={step === 2 ? "Jak się spało?" : length === null ? "Od której do której?" : "Ile trwał sen?"}
         sub={savedEntry ? "Ta noc ma już wpis, więc go zmienisz." : undefined}
-        crumbs={step === 2 && minutes !== null ? [`${sleptMin !== null && wokeMin !== null ? `${clockText(sleptMin)}–${clockText(wokeMin)}, ` : ""}${formatDuration(minutes)} h`] : []}
+        crumbs={step === 2 && minutes !== null ? [`${length === null && sleptMin !== null && wokeMin !== null ? `${clockText(sleptMin)}–${clockText(wokeMin)}, ` : ""}${formatDuration(minutes)} h`] : []}
         pending={false}
         onStep={(n) => {
           setTried(false);

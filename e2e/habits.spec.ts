@@ -204,6 +204,17 @@ test.describe("habits and sleep (web)", () => {
     expect(entries).toHaveLength(1);
     expect(entries[0].date).toBe(warsawToday());
     expect(entries[0].slept_at.slice(0, 5)).toBe("23:00");
+
+    // The same night can keep only its length
+    await night.getByRole("button", { name: "Edytuj wpis" }).click();
+    await editDialog.getByRole("radio", { name: "Sama długość" }).click();
+    await editDialog.getByLabel("Ile trwał sen", { exact: true }).fill("6:45");
+    const shortened = waitForSave(page);
+    await editDialog.getByRole("button", { name: "Zapisz zmiany", exact: true }).click();
+    await shortened;
+    await page.reload();
+    await expect(night).toContainText("Wpisana sama długość, bez godzin.");
+    await expect(night).toContainText("6:45h");
   });
 
   test("deleting a habit in its details: back to the list, and the habit is gone also after a reload", async ({

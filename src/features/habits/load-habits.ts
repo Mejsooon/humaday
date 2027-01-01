@@ -19,6 +19,7 @@ import {
   type ScheduleVersion,
 } from "./model";
 import type { SleepLog } from "./sleep";
+import type { Training } from "./training-insight";
 
 type HabitRow = Database["public"]["Tables"]["habits"]["Row"];
 type ScheduleRow = Database["public"]["Tables"]["habit_schedules"]["Row"];
@@ -361,6 +362,23 @@ export async function loadHabitsPage(
     sleepLogs: mapSleepLogs((sleepRes.data ?? []) as SleepRow[]),
     progress: [...checkedQty(checkRows.filter((c) => c.date >= weekFrom), habits), ...progress],
   };
+}
+
+// Runs and gym sessions since the evening before the first night of the insight
+export async function loadTrainings(supabase: SupabaseClient<Database>, userId: string, today: IsoDate): Promise<Training[]> {
+  const { data, error } = await supabase
+    .from("sport_sessions")
+    .select("type, start_local, completed, runs(duration_s)")
+    .eq("user_id", userId)
+    .eq("draft", false)
+    .in("type", ["run", "gym"])
+    .gte("start_local", addDays(today, -30));
+  if (error) throw new Error(error.message);
+  return data.map((s) => ({
+    kind: s.type === "run" ? "run" : "gym",
+    date: s.start_local.slice(0, 10),
+    planned: s.type === "run" ? s.runs?.duration_s == null : !s.completed,
+  }));
 }
 
 // null when the habit is missing or belongs to someone else

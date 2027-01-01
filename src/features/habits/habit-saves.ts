@@ -102,9 +102,7 @@ export function removeNote({ id }: Note) {
   void save({ scope: HABITS_SCOPE, key: id, change: withoutNote(id), send: () => deleteHabitNote(id) });
 }
 
-// `before` and `text` served the undo that is gone; sleep-dialog.tsx still passes them
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function saveSleep(before: SleepLog | null, log: SleepLog, text: string) {
+export function saveSleep(log: SleepLog) {
   void save({
     scope: HABITS_SCOPE,
     key: `sleep|${log.date}`,
