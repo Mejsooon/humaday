@@ -2,7 +2,7 @@
 // a failed save removes only its own change, and new server data does not lose unsaved ones.
 import type * as pageActions from "./actions";
 import type * as docActions from "./doc-actions";
-import { docWithout, refTracker, stamp, type DocBlock } from "./doc-model";
+import { docWithout, refTracker, stamp, type DocBlock, type MoveAnswer } from "./doc-model";
 import type { LoadedDatabase } from "./load-page";
 import type { RowMove } from "./row-move";
 import { MOVE_UNSAVED, SAVE_ERROR, TOO_MANY_OPTIONS, TOO_MANY_ROWS } from "./messages";
@@ -631,7 +631,7 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       recompute();
     },
     // As in the page document (doc-store), for a database in the body of a row
-    async detach<R extends { ok: boolean }>(rowId: string, ref: string, move: (version: number) => Promise<(R & { ok: false }) | { ok: true; version: number } | null>) {
+    async detach(rowId: string, ref: string, move: (version: number) => Promise<MoveAnswer>): Promise<MoveAnswer> {
       flushBody();
       heldRow = rowId;
       const job = queue.then(() => {

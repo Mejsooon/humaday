@@ -98,10 +98,13 @@ it("an icon for a row that is gone, and a database whose row is in the trash", a
 
 it("moving a database sends both versions; every refusal says why and refreshes nothing", async () => {
   tables.pages = fakeTable({ single: { body_version: 7 } });
-  rpc.mockResolvedValue({ data: 5, error: null });
-  expect(await moveDatabaseToPage(id(2), id(1), 4)).toEqual({ ok: true, version: 5 });
+  const block = { id: "b", type: "database" };
+  rpc.mockResolvedValue({ data: { version: 5, target_version: 8, block }, error: null });
+  expect(await moveDatabaseToPage(id(2), id(1), 4)).toEqual({ ok: true, version: 5, target: { version: 8, block } });
   expect(rpc).toHaveBeenCalledWith("move_page_database", { p_id: id(2), p_page_id: id(1), p_version: 4, p_target_version: 7 });
-  expect(refresh).toHaveBeenCalledTimes(1);
+  await moveDatabaseToPage(id(2), id(1), 4, 6);
+  expect(rpc).toHaveBeenLastCalledWith("move_page_database", { p_id: id(2), p_page_id: id(1), p_version: 4, p_target_version: 6 });
+  refresh.mockClear();
   const messages = new Set<string>();
   const errors = [{ message: "body_conflict" }, { code: "P0002", message: "target_missing" }, { message: "same_place" }, { message: "target_inside" }, { code: "P0002", message: "Nie znaleziono bazy" }, { code: "23514", message: "check" }, { message: "x" }];
   for (const error of errors) {
@@ -110,7 +113,7 @@ it("moving a database sends both versions; every refusal says why and refreshes 
     messages.add(result.ok ? "" : result.message);
   }
   expect([messages.size, messages.has("")]).toEqual([errors.length, false]);
-  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(refresh).not.toHaveBeenCalled();
 });
 
 it("moving rows: missing columns come back as a question, and the answer goes with the list the person saw", async () => {

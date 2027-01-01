@@ -16,7 +16,7 @@ vi.mock("./doc-actions", () => actions);
 
 import { suggestMapping } from "./csv";
 import { createDatabaseStore } from "./database-store";
-import type { DocBlock } from "./doc-model";
+import type { DocBlock, MoveAnswer } from "./doc-model";
 import { draftOf, emptyDraft, importPlan, newView, visibleTree } from "./page-model";
 import { TODAY, filmsDatabase, emptyDatabase, shoppingDatabase } from "./test-data";
 
@@ -455,13 +455,13 @@ it("a database moved out of a row body: later typing neither writes its block ba
   const data = shoppingDatabase();
   Object.assign(data.rows.find((r) => r.id === "c")!, { body: withBlock("a"), bodyVersion: 1 });
   const e = start(data);
-  let answer: (v: { ok: true; version: number }) => void = () => {};
-  const done = e.engine.detach("c", "inner", () => new Promise<{ ok: true; version: number }>((ok) => (answer = ok)));
+  let answer: (v: MoveAnswer) => void = () => {};
+  const done = e.engine.detach("c", "inner", () => new Promise<MoveAnswer>((ok) => (answer = ok)));
   await settle();
   e.s.setBody("c", withBlock("b"));
   await pause();
   expect(actions.saveRowBody).not.toHaveBeenCalled();
-  answer({ ok: true, version: 2 });
+  answer({ ok: true, version: 2, target: { version: 1, block: { id: "x", type: "database" } } });
   await done;
   expect(row(e, "c")!.body).toEqual(content("b"));
   await pause();

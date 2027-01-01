@@ -122,7 +122,12 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
 
     function add(db: LoadedDatabase, rowId: string | null, ready?: Promise<boolean>) {
       if (rowId) rows.set(db.id, rowId);
-      const reload = rowId ? () => void loadRow(rowId) : () => refreshPage();
+      // Read each time: a database can move from a row to the page
+      const reload = () => {
+        const holder = rows.get(db.id);
+        if (holder) void loadRow(holder);
+        else refreshPage();
+      };
       engines.set(db.id, createDatabaseStore(db, data.today, reload, ready));
     }
     // Set after the render, because the router lives in the component
@@ -194,7 +199,7 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
       }
       registry.bump();
     }
-    // One at a time; without an answer it is unknown whether it moved, so fresh data decides
+    // One at a time; without an answer, or with only a general error, it is unknown whether it moved, so fresh data decides
     let moving = false;
     async function moveOnce(action: () => Promise<{ ok: boolean; message?: string; limit?: LimitKind } | null>): Promise<boolean> {
       if (moving) return false;
@@ -202,7 +207,7 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
       const result = await action().catch(() => null);
       moving = false;
       if (result?.ok) return true;
-      if (!result)
+      if (!result || result.message === MOVE_FAILED)
         void whenOnline().then(() => {
           refreshPage();
           for (const rowId of new Set(rows.values())) void loadRow(rowId);
@@ -219,19 +224,20 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
           const moved = withNested(id);
           const rowId = rows.get(id) ?? null;
           const toThisPage = pageId === data.page.id;
-          // Its own page gets a block too, and text typed there must not lose to it
-          if (rowId && toThisPage) {
-            doc.flush();
-            await doc.idle();
-          }
-          if (!(await saved(moved)) || (rowId && toThisPage && doc.unsaved())) return { ok: false, message: MOVE_UNSAVED };
-          const send = (version: number) => moveDatabaseToPage(id, pageId, version);
+          if (!(await saved(moved))) return { ok: false, message: MOVE_UNSAVED };
           const holder = [...engines.values()].find((s) => s.get().rows.some((r) => r.id === rowId));
-          const result = rowId ? ((await holder?.detach(rowId, id, send)) ?? null) : await doc.detach(id, send);
+          const detach = async (targetVersion?: number) => {
+            const send = (version: number) => moveDatabaseToPage(id, pageId, version, targetVersion);
+            return rowId ? ((await holder?.detach(rowId, id, send)) ?? null) : doc.detach(id, send);
+          };
+          // Its own page gets the block too, next to what is being typed there
+          const result = rowId && toThisPage ? await doc.attach(detach) : await detach();
           if (!result?.ok) return result;
-          // On this page it comes back with fresh data, now as a database of the page
-          forget(toThisPage ? [id] : moved);
-          if (toThisPage) refreshPage();
+          if (toThisPage) {
+            rows.delete(id);
+            registry.bump();
+            refreshPage();
+          } else forget(moved);
           return result;
         }),
       moveRows: (from: string, to: string, ids: string[], choice: { add: boolean; missing: MissingColumn[] } | undefined, onMissing: (missing: MissingColumn[]) => void) =>

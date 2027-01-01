@@ -161,9 +161,10 @@ $$;
 
 -- p_version: of the document the database is in now (a page, or a row when it lies in one). p_target_version: of the
 -- target page. Both grow, so a tab with the older content gets body_conflict instead of writing the block back.
--- Returns the new version of the document it left.
+-- Returns {version, target_version, block}: the new version of the document it left and of the target page, and the block
+-- added there, for a tab that has the target open.
 create function public.move_page_database(p_id uuid, p_page_id uuid, p_version int, p_target_version int)
-returns int
+returns jsonb
 language plpgsql
 security invoker
 set search_path = ''
@@ -174,6 +175,9 @@ declare
   v_source public.pages;
   v_row public.page_rows;
   v_version int;
+  v_new_block jsonb := jsonb_build_object(
+    'id', gen_random_uuid(), 'type', 'database', 'props', jsonb_build_object('ref', p_id, 'from', ''), 'children', '[]'::jsonb
+  );
 begin
   select * into v_block from public.page_blocks as b where b.id = p_id and b.user_id = auth.uid();
   if not found then
@@ -211,6 +215,11 @@ begin
     or p_version is distinct from (case when v_block.row_id is null then v_source.body_version else v_row.body_version end) then
     raise exception 'body_conflict';
   end if;
+  -- The limits of the app (MAX_DOC_BLOCKS, MAX_PAGE_BYTES), lower than the ones of the table: above them the target could
+  -- no longer be saved
+  if jsonb_array_length(v_target.body || v_new_block) > 2000 or octet_length((v_target.body || v_new_block)::text) > 1000000 then
+    raise exception 'target_full' using errcode = '23514';
+  end if;
 
   if v_block.row_id is null then
     update public.pages as p
@@ -225,10 +234,7 @@ begin
   end if;
   -- null stays null: reading such a page adds its databases at the end
   update public.pages as p
-  set body = public.page_doc_without(p.body, p_id) || jsonb_build_array(jsonb_build_object(
-      'id', gen_random_uuid(), 'type', 'database', 'props', jsonb_build_object('ref', p_id, 'from', ''), 'children', '[]'::jsonb
-    )),
-    body_version = p.body_version + 1
+  set body = public.page_doc_without(p.body, p_id) || jsonb_build_array(v_new_block), body_version = p.body_version + 1
   where p.id = p_page_id;
 
   perform set_config('rhytm.moving_database', p_id::text, true);
@@ -240,7 +246,7 @@ begin
   perform public.page_rows_contents_follow(
     (select array_agg(r.id) from public.page_rows as r where r.block_id = p_id and r.user_id = auth.uid()), p_page_id
   );
-  return v_version;
+  return jsonb_build_object('version', v_version, 'target_version', p_target_version + 1, 'block', v_new_block);
 end;
 $$;
 
@@ -258,6 +264,7 @@ as $$
 declare
   v_to public.page_blocks;
   v_all uuid[];
+  v_tree uuid[];
   v_map jsonb;
   v_missing jsonb;
   v_field record;
@@ -272,6 +279,10 @@ begin
   if p_from = p_to then
     raise exception 'same_place';
   end if;
+  -- Pages first, as in move_page_database: two moves at once wait instead of blocking each other
+  perform 1 from public.pages as p
+  where p.user_id = auth.uid() and p.id in (select b.page_id from public.page_blocks as b where b.id in (p_from, p_to))
+  order by p.id for update;
   perform 1 from public.page_blocks as b
   where b.id in (p_from, p_to) and b.user_id = auth.uid()
   order by b.id for update;
@@ -293,10 +304,21 @@ begin
   ) < (select count(distinct x.id) from unnest(p_ids) as x (id)) then
     raise exception 'row_missing' using errcode = 'P0002';
   end if;
-  -- Subrows from the trash too: they return under their row
-  perform 1 from public.page_rows as r where r.parent_id = any (p_ids) order by r.id for update;
-  select array_agg(r.id) into v_all
-  from public.page_rows as r where (r.id = any (p_ids) or r.parent_id = any (p_ids)) and r.block_id = p_from;
+  -- Subrows at every level and from the trash too: they return under their row. Read again after locking, because one may
+  -- have been added meanwhile.
+  v_all := p_ids;
+  loop
+    with recursive tree as (
+      select r.id from public.page_rows as r where r.id = any (p_ids)
+      union
+      select r.id from tree as t join public.page_rows as r on r.parent_id = t.id
+    )
+    select array_agg(t.id) into v_tree from tree as t;
+    exit when v_tree <@ v_all;
+    v_all := v_tree;
+    perform 1 from public.page_rows as r where r.id = any (v_all) order by r.id for update;
+  end loop;
+  v_all := v_tree;
   if exists (select 1 from public.page_place_above(v_to.page_id, v_to.row_id) as a where a.row_id = any (v_all)) then
     raise exception 'target_inside';
   end if;
@@ -391,8 +413,17 @@ begin
     where f.id = v_field.target_id and coalesce(f.config -> 'options', '[]'::jsonb) <> v_options;
   end loop;
 
+  -- A value that is no option of its column (the option was deleted) stays behind: in the target its id could mean
+  -- something else.
   -- One statement: the key (parent_id, block_id) is checked at its end, when a row and its subrows are all there
   select coalesce(max(r.position), -1) into v_position from public.page_rows as r where r.block_id = p_to;
+  with recursive tree as (
+    select r.id, r.position, r.id as root_id, r.position as root_position, 0 as depth
+    from public.page_rows as r where r.id = any (v_all) and (r.parent_id is null or r.parent_id <> all (v_all))
+    union all
+    select r.id, r.position, t.root_id, t.root_position, t.depth + 1
+    from tree as t join public.page_rows as r on r.parent_id = t.id
+  )
   update public.page_rows as r
   set block_id = p_to,
     parent_id = case when r.parent_id = any (v_all) then r.parent_id end,
@@ -400,15 +431,12 @@ begin
     values = (r.values - (select array_agg(f.id::text) from public.page_fields as f where f.block_id = p_from))
       || coalesce((
         select jsonb_object_agg(v_map ->> k.key, coalesce(v_option_map -> k.key -> (k.value #>> '{}'), k.value))
-        from jsonb_each(r.values) as k where v_map ? k.key
+        from jsonb_each(r.values) as k join public.page_fields as f on f.id::text = k.key and f.block_id = p_from
+        where v_map ? k.key
+          and (f.is_title or f.type not in ('select', 'status') or f.config -> 'options' @> jsonb_build_array(jsonb_build_object('id', k.value)))
       ), '{}'::jsonb)
   from (
-    select x.id, row_number() over (
-      order by coalesce(t.position, x.position), coalesce(t.id, x.id), t.id is not null, x.position, x.id
-    ) as nr
-    from public.page_rows as x
-    left join public.page_rows as t on t.id = x.parent_id and t.id = any (v_all)
-    where x.id = any (v_all)
+    select t.id, row_number() over (order by t.root_position, t.root_id, t.depth, t.position, t.id) as nr from tree as t
   ) as n
   where r.id = n.id;
   perform public.page_rows_contents_follow(v_all, v_to.page_id);

@@ -1,5 +1,5 @@
 begin;
-select plan(73);
+select plan(82);
 
 -- Ids: a… pages, b… databases, f… columns, e… rows, d… document blocks; the end is the number.
 -- A: page a1 with database b1 (row e1 with child e2 and a trashed child e9, row e3) and b4; inside e1 database b2,
@@ -112,11 +112,13 @@ select pg_temp.login('a');
 select throws_ok($$select public.move_page_database(pg_temp.i('b', 1), pg_temp.i('a', 8), 5, 0)$$, 'P0002', 'target_missing', 'A does not put one on a page of B');
 select is(pg_temp.everything(), current_setting('test.before'), 'after the refusals everything is as before');
 
--- A failure in the middle: the document of the target is too long
-update public.pages set body = (select jsonb_agg(pg_temp.text_block('t' || n.nr)) from generate_series(1, 2500) as n (nr)) where id = pg_temp.i('a', 2);
+-- The app saves at most 2000 blocks and 1 MB
+update public.pages set body = (select jsonb_agg(pg_temp.text_block('t' || n.nr)) from generate_series(1, 2000) as n (nr)) where id = pg_temp.i('a', 2);
 select set_config('test.before', pg_temp.everything(), true);
-select throws_ok($$select public.move_page_database(pg_temp.i('b', 1), pg_temp.i('a', 2), 5, 2)$$, '23514', null, 'a full target page');
+select throws_ok($$select public.move_page_database(pg_temp.i('b', 1), pg_temp.i('a', 2), 5, 2)$$, '23514', 'target_full', 'a full target page');
 select is(pg_temp.everything(), current_setting('test.before'), 'and the source keeps its block');
+update public.pages set body = jsonb_build_array(pg_temp.text_block(repeat('ą', 499950))) where id = pg_temp.i('a', 2);
+select throws_ok($$select public.move_page_database(pg_temp.i('b', 1), pg_temp.i('a', 2), 5, 2)$$, '23514', 'target_full', 'or one with very long text');
 update public.pages set body = jsonb_build_array(pg_temp.text_block('t')) where id = pg_temp.i('a', 2);
 
 -- ---------- A database to another page ----------
@@ -124,7 +126,8 @@ select set_config('test.rows', (select string_agg(r.id::text || r.values::text |
 select set_config('test.result', public.move_page_database(pg_temp.i('b', 1), pg_temp.i('a', 2), 5, 2)::text, true);
 select is(pg_temp.page_shape(1), 'x(y) b4 z', 'the block is gone, what was nested in it stays');
 select is(pg_temp.page_shape(2), 't b1', 'and stands at the end of the target');
-select is(current_setting('test.result')::int, 6, 'the result is the new version of the document it left');
+select is(current_setting('test.result')::jsonb, jsonb_build_object('version', 6, 'target_version', 3, 'block', (select p.body -> -1 from public.pages as p where p.id = pg_temp.i('a', 2))),
+  'the result has both new versions and the added block');
 select results_eq($$select pg_temp.version(1), pg_temp.version(2)$$, $$values (6, 3)$$, 'both versions grow');
 select is(pg_temp.places(), 'a4>a2/e1 b1>a2 b2>a2/e1 b3>a2/e4 b4>a1 b6>a2/e1!', 'nested databases and the subpage go along, from the trash too');
 select is((select string_agg(r.id::text || r.values::text || r.body::text || r.icon || coalesce(r.parent_id::text, ''), '|' order by r.id) from public.page_rows as r), current_setting('test.rows'), 'rows, content, images and icons are untouched');
@@ -145,12 +148,15 @@ select set_config('test.result', public.move_page_database(pg_temp.i('b', 2), pg
 select is(pg_temp.places(), 'a4>a2/e1 b1>a2 b2>a2 b3>a2/e4 b4>a1 b6>a2/e1!', 'the database left the row');
 select is(pg_temp.page_shape(2), 't b1 b2', 'the page has its block');
 select results_eq($$select pg_temp.shape(r.body), r.body_version from public.page_rows as r where r.id = pg_temp.i('e', 1)$$, $$values ('image'::text, 4)$$, 'the row does not, and its image stays');
-select is(current_setting('test.result')::int, 4, 'the result is the version of the row');
+select is(current_setting('test.result')::jsonb - 'block', '{"version":4,"target_version":4}'::jsonb, 'the result has the versions of the row and of the page');
 
 -- Pages from before documents keep null and still get a new version
 update public.pages set body = null, body_version = 0 where id = pg_temp.i('a', 1);
 select lives_ok($$select public.move_page_database(pg_temp.i('b', 4), pg_temp.i('a', 5), 0, 0)$$, 'between two pages without a document');
 select results_eq($$select p.body, p.body_version from public.pages as p where p.id in (pg_temp.i('a', 1), pg_temp.i('a', 5))$$, $$values (null::jsonb, 1), (null::jsonb, 1)$$, 'null stays null');
+update public.pages set body = (select jsonb_agg(pg_temp.text_block('t' || n.nr)) from generate_series(1, 1999) as n (nr)) where id = pg_temp.i('a', 1);
+select lives_ok($$select public.move_page_database(pg_temp.i('b', 4), pg_temp.i('a', 1), 1, 1)$$, 'the last block that fits');
+select public.move_page_database(pg_temp.i('b', 4), pg_temp.i('a', 5), 2, 2);
 
 -- Deleting the page that lost it does not take it along
 update public.pages set deleted_at = now() where id = pg_temp.i('a', 1);
@@ -242,6 +248,31 @@ select is((select f.config from public.page_fields as f where f.block_id = pg_te
 update public.page_rows set values = values || '{"f0000000-0000-0000-0000-000000000015":"Note"}' where id = pg_temp.i('e', 14);
 select is(pg_temp.move(array[14], pg_temp.move(array[14]) -> 'missing', false) ->> 'moved', '1', 'agreeing to lose exactly this');
 select is(pg_temp.named(14), '{"Name":"Desk"}'::jsonb, 'moves the rest');
+
+-- Deeper levels exist only through the trash: row 22 had a trashed child 23 before it went under 21, and so did 25
+insert into public.page_rows (id, block_id, parent_id, position, deleted_at) values
+  (pg_temp.i('e', 21), pg_temp.i('b', 7), null, 21, null), (pg_temp.i('e', 22), pg_temp.i('b', 7), null, 22, null),
+  (pg_temp.i('e', 23), pg_temp.i('b', 7), pg_temp.i('e', 22), 23, now()),
+  (pg_temp.i('e', 24), pg_temp.i('b', 7), null, 24, null), (pg_temp.i('e', 25), pg_temp.i('b', 7), null, 25, null),
+  (pg_temp.i('e', 26), pg_temp.i('b', 7), pg_temp.i('e', 25), 26, now());
+update public.page_rows set parent_id = pg_temp.i('e', 21) where id = pg_temp.i('e', 22);
+update public.page_rows set parent_id = pg_temp.i('e', 24) where id = pg_temp.i('e', 25);
+update public.page_rows set deleted_at = null where id = pg_temp.i('e', 26);
+create function pg_temp.tree(p_from int, p_to int) returns text language sql as $$
+  select string_agg(right(r.block_id::text, 1) || ':' || right(r.id::text, 2) || coalesce('<' || right(r.parent_id::text, 2), '') || case when r.deleted_at is null then '' else '!' end, ' ' order by r.position)
+  from public.page_rows as r where r.id between pg_temp.i('e', p_from) and pg_temp.i('e', p_to) $$;
+select is(pg_temp.move(array[21]), '{"moved":3}'::jsonb, 'a trashed grandchild goes along');
+select is(pg_temp.tree(21, 23), '8:21 8:22<21 8:23<22!', 'under its own row');
+update public.page_rows set deleted_at = null where id = pg_temp.i('e', 23);
+select is(pg_temp.tree(21, 23), '8:21 8:22<21 8:23<21', 'and can be restored there');
+select is(pg_temp.move(array[24]), '{"moved":3}'::jsonb, 'one restored before the move');
+select is(pg_temp.tree(24, 26), '8:24 8:25<24 8:26<24', 'goes as an ordinary subrow');
+
+-- x1 is an option of the target only: here it is left over from a deleted option
+insert into public.page_rows (id, block_id, values, position) values
+  (pg_temp.i('e', 27), pg_temp.i('b', 7), '{"f0000000-0000-0000-0000-000000000010":"Shelf","f0000000-0000-0000-0000-000000000012":"x1","f0000000-0000-0000-0000-000000000013":"gone"}', 27);
+select is(pg_temp.move(array[27]), '{"moved":1}'::jsonb, 'a row with leftover option ids');
+select is(pg_temp.named(27), '{"Name":"Shelf"}'::jsonb, 'does not turn them into options of the target');
 
 select * from finish();
 rollback;

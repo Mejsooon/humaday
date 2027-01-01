@@ -3731,7 +3731,7 @@ export type Database = {
       };
       move_page_database: {
         Args: { p_id: string; p_page_id: string; p_target_version: number; p_version: number };
-        Returns: number;
+        Returns: Json;
       };
       move_rows_to_database: {
         Args: { p_add?: boolean; p_from: string; p_ids: string[]; p_missing?: Json | null; p_to: string };

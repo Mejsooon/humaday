@@ -2,7 +2,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const { refresh, cloneDatabase, createDatabase, moveDatabaseToPage, moveRowsToDatabase, setRowValues, toast } = vi.hoisted(() => ({
+const { openRowContent, refresh, cloneDatabase, createDatabase, moveDatabaseToPage, moveRowsToDatabase, setRowValues, toast } = vi.hoisted(() => ({
+  openRowContent: vi.fn(),
   refresh: vi.fn(),
   cloneDatabase: vi.fn(),
   createDatabase: vi.fn(),
@@ -13,10 +14,11 @@ const { refresh, cloneDatabase, createDatabase, moveDatabaseToPage, moveRowsToDa
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 vi.mock("./actions", () => ({ setFavorite: vi.fn(), setRowValues }));
-vi.mock("./doc-actions", () => ({ cloneDatabase, createDatabase, moveDatabaseToPage, moveRowsToDatabase, createSubpage: vi.fn(), openRowContent: vi.fn(), savePageBody: vi.fn(async () => ({ ok: true, version: 2 })), updatePage: vi.fn() }));
+vi.mock("./doc-actions", () => ({ cloneDatabase, createDatabase, moveDatabaseToPage, moveRowsToDatabase, createSubpage: vi.fn(), openRowContent, savePageBody: vi.fn(async () => ({ ok: true, version: 2 })), updatePage: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 import type { LoadedPage } from "./load-page";
+import { MOVE_FAILED } from "./messages";
 import { PageProvider, usePageContext } from "./page-context";
 import { DATABASE_FAILED } from "./page-event";
 import { filmsDatabase, pageWith, shoppingDatabase } from "./test-data";
@@ -63,7 +65,7 @@ it("a database that was not created tells the editor to remove its block", async
 it("a database moves only after its cells are saved, then leaves the page with its panel", async () => {
   const order: string[] = [];
   setRowValues.mockImplementation(async () => (order.push("cell"), { ok: true }));
-  moveDatabaseToPage.mockImplementation(async () => (order.push("move"), { ok: true, version: 9 }));
+  moveDatabaseToPage.mockImplementation(async () => (order.push("move"), { ok: true, version: 9, target: { version: 1, block: {} } }));
   const { result } = renderContext();
   act(() => result.current.openRow({ databaseId: database.id, rowId: "c" }));
   act(() => void result.current.engine(database.id)!.actions.setCell("c", "price", 5));
@@ -73,6 +75,28 @@ it("a database moves only after its cells are saved, then leaves the page with i
   expect(result.current.panel).toEqual([]);
   expect(JSON.stringify(result.current.doc.get().doc)).not.toContain(`"${database.id}"`);
   expect(toast).toHaveBeenCalledWith("Przeniesiono bazę na stronę „Plan”");
+});
+
+it("a database moved from a row to its own page stands there once, next to text typed meanwhile", async () => {
+  const inner = filmsDatabase();
+  const block = (id: string) => ({ id, type: "database", props: { ref: inner.id } });
+  const row = { ...database.rows[0], body: [block("in-row")], bodyVersion: 4 };
+  data = pageWith({ ...database, rows: [row, ...database.rows.slice(1)] });
+  openRowContent.mockResolvedValue({ ok: true, databases: [inner], pages: [] });
+  const { result } = renderContext();
+  await act(async () => void (await result.current.loadRow(row.id)));
+  expect(result.current.isOnPage(inner.id)).toBe(false);
+  const typed = { id: "typed", type: "paragraph", content: "typed" };
+  moveDatabaseToPage.mockImplementation(async () => {
+    result.current.doc.setDoc([...result.current.doc.get().doc, typed]);
+    return { ok: true, version: 5, target: { version: data.version + 1, block: block("on-page") } };
+  });
+  await act(async () => expect(await result.current.moveDatabase(inner.id, { id: data.page.id, title: "Dom" })).toBe(true));
+  expect(moveDatabaseToPage).toHaveBeenCalledWith(inner.id, data.page.id, 4, data.version);
+  expect(result.current.doc.get().doc.slice(-2)).toEqual([typed, block("on-page")]);
+  expect(result.current.engine(database.id)!.get().rows.find((r) => r.id === row.id)!.body).toEqual([]);
+  expect(result.current.engine(inner.id)?.get().rows).toHaveLength(inner.rows.length);
+  expect(result.current.isOnPage(inner.id)).toBe(true);
 });
 
 it("a refused or lost move keeps the database on the page", async () => {
@@ -86,7 +110,11 @@ it("a refused or lost move keeps the database on the page", async () => {
     expect(result.current.doc.get().doc).toBe(before);
   }
   expect(toast.error).toHaveBeenCalledTimes(2);
-  await waitFor(() => expect(refresh).toHaveBeenCalled());
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+  // The general error does not say whether the database moved
+  moveDatabaseToPage.mockResolvedValue({ ok: false, message: MOVE_FAILED });
+  await act(async () => expect(await result.current.moveDatabase(database.id, { id: "p2", title: "Plan" })).toBe(false));
+  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
   vi.unstubAllGlobals();
 });
 

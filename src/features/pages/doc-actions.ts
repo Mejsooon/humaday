@@ -7,7 +7,7 @@ import { z } from "zod";
 import { limitResult, type LimitKind } from "@/features/plan/limits";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database";
-import type { DocBlock } from "./doc-model";
+import type { DocBlock, MoveAnswer } from "./doc-model";
 import { normalizeValue } from "./fields";
 import type { CellValue, PageField } from "./fields";
 import { NOT_MOVED } from "./catalog";
@@ -243,25 +243,27 @@ export async function listMoveDatabases(): Promise<{ ok: true; databases: MoveDa
   };
 }
 
-// version: of the document the database stands in now (page or row)
-export async function moveDatabaseToPage(id: string, pageId: string, version: number): Promise<{ ok: true; version: number } | Failure> {
+// version: of the document the database stands in now (page or row). targetVersion: of the target page when this screen
+// shows it, so that a change from another tab is not skipped over.
+export async function moveDatabaseToPage(id: string, pageId: string, version: number, targetVersion?: number): Promise<Exclude<MoveAnswer, null>> {
   const { supabase, user } = await signedIn();
-  if (!idSchema.safeParse(id).success || !idSchema.safeParse(pageId).success || !Number.isInteger(version)) return { ok: false, message: MOVE_FAILED };
+  if (!idSchema.safeParse(id).success || !idSchema.safeParse(pageId).success || ![version, targetVersion ?? 0].every(Number.isInteger)) return { ok: false, message: MOVE_FAILED };
   const { data: target, error: readError } = await supabase.from("pages").select("body_version").eq("id", pageId).eq("user_id", user.id).is("deleted_at", null).maybeSingle();
   if (readError) return { ok: false, message: MOVE_FAILED };
   if (!target) return { ok: false, message: PAGE_GONE };
-  const { data, error } = await supabase.rpc("move_page_database", { p_id: id, p_page_id: pageId, p_version: version, p_target_version: target.body_version });
-  if (error || typeof data !== "number") {
-    if (error?.message === "body_conflict") return { ok: false, message: MOVE_CHANGED };
-    if (error?.message === "target_missing") return { ok: false, message: PAGE_GONE };
-    if (error?.message === "same_place") return { ok: false, message: "Ta baza już jest na tej stronie." };
-    if (error?.message === "target_inside") return { ok: false, message: "Ta strona leży w wierszu tej bazy. Wybierz inną." };
-    if (error?.code === "P0002") return { ok: false, message: DATABASE_GONE };
-    if (error?.code === "23514") return { ok: false, message: "Na wybranej stronie nie ma już miejsca. Wybierz inną." };
+  const { data, error } = await supabase.rpc("move_page_database", { p_id: id, p_page_id: pageId, p_version: version, p_target_version: targetVersion ?? target.body_version });
+  if (error) {
+    if (error.message === "body_conflict") return { ok: false, message: MOVE_CHANGED };
+    if (error.message === "target_missing") return { ok: false, message: PAGE_GONE };
+    if (error.message === "same_place") return { ok: false, message: "Ta baza już jest na tej stronie." };
+    if (error.message === "target_inside") return { ok: false, message: "Ta strona leży w wierszu tej bazy. Wybierz inną." };
+    if (error.code === "P0002") return { ok: false, message: DATABASE_GONE };
+    if (error.code === "23514") return { ok: false, message: "Na wybranej stronie nie ma już miejsca. Wybierz inną." };
     return limitResult(error) ?? { ok: false, message: MOVE_FAILED };
   }
   refreshApp();
-  return { ok: true, version: data };
+  const moved = data as { version: number; target_version: number; block: DocBlock };
+  return { ok: true, version: moved.version, target: { version: moved.target_version, block: moved.block } };
 }
 
 // Without `choice` rows move only when all their data has a column in the target; otherwise `missing` says what does
