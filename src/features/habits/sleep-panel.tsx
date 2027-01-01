@@ -70,7 +70,9 @@ function LastNight({
             {minutes === null ? "—" : formatDuration(minutes)}
             {minutes !== null && <small className="ml-1 text-xs font-normal tracking-normal text-muted-foreground">h</small>}
           </b>
-          {log.sleptAt !== null && (
+          {log.sleptAt === null ? (
+            <p className="m-0 mt-4 text-sm leading-5 text-[#52525b]">Wpisana sama długość, bez godzin.</p>
+          ) : (
             <div className="grid grid-cols-[auto_1fr_auto] items-end gap-3 pt-[29px]">
               <div>
                 <span className="block text-[13px] leading-5 text-[#52525b]">Zasnąłem</span>
