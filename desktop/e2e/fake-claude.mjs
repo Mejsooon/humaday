@@ -25,11 +25,14 @@ if (args[0] === "auth") {
   // The person did not finish in the browser
   else wait();
 } else {
-  let question = "";
-  for await (const line of createInterface({ input: process.stdin })) question = JSON.parse(line).message.content;
+  let content = "";
+  for await (const line of createInterface({ input: process.stdin })) content = JSON.parse(line).message.content;
+  // With files it is a list, and the question comes last
+  const files = Array.isArray(content) ? content.slice(0, -1) : undefined;
+  const question = files ? content.at(-1).text : content;
   // A program that it starts itself has to end with it
   const helper = process.platform === "win32" && question.includes("wait") ? spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" }).pid : undefined;
-  record({ question, helper });
+  record({ question, files, helper });
 
   const configured = args.includes("--mcp-config") ? JSON.parse(args[args.indexOf("--mcp-config") + 1]).mcpServers.humaday : null;
   const send = async (method, params, id = 1) => {

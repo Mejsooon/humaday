@@ -10,11 +10,11 @@ import { expect, test } from "./helpers/test";
 test.use({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 RhytmDesktop/0.8.0" });
 test.skip(!process.env.E2E_SUPABASE, "needs a local Supabase");
 
-// "dodaj <title> <date>" and "usuń <title>" use the tools, "czytaj" reads the calendar, anything else only answers
+// "dodaj <title> <date>" and "usuń <title>" use the tools, "czytaj" reads the calendar, files are read back, anything else only answers
 async function addBridge(page: Page) {
   await page.addInitScript(() => {
     if (window.top !== window) return;
-    type Question = { messageId: string; text: string; history: { role: string; text: string }[] };
+    type Question = { messageId: string; text: string; files?: { name: string; data: string }[]; history: { role: string; text: string }[] };
     let messageId = "";
     const call = async (name: string, input: object) => {
       const response = await fetch("/api/program/mcp", {
@@ -28,12 +28,14 @@ async function addBridge(page: Page) {
       return JSON.parse(line).result.content[0].text as string;
     };
     const ai = {
+      files: true,
       check: async () => "ready",
       signIn: async () => "ready",
       stop: async () => {},
       onEvent: () => () => {},
       async ask(question: Question) {
         messageId = question.messageId;
+        if (question.files) return { ok: true, text: `Mam ${question.files.map(({ name, data }) => `${name} (${data.length})`).join(", ")}.` };
         const [verb, title, date] = question.text.split(" ");
         if (verb === "dodaj") return { ok: true, text: await call("change", { changes: [{ kind: "add_block", title, date, start: "13:00", minutes: 60 }] }) };
         if (verb === "czytaj") return { ok: true, text: (await call("read", { module: "calendar" })).slice(0, 200) };
@@ -77,6 +79,19 @@ test("connects Claude, changes the plan in a conversation and deletes only with 
   await page.getByRole("button", { name: "Brak czasu" }).click();
   await expect(page.getByText("Jasne.", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/asystent\/[0-9a-f-]{36}$/);
+
+  // A file goes to the program, and the server gets and keeps only its name
+  const sent: string[] = [];
+  page.on("request", (request) => void sent.push(request.postData() ?? ""));
+  await page.locator("input[type=file]").setInputFiles({ name: "notatki.txt", mimeType: "text/plain", buffer: Buffer.from("kolokwium") });
+  await expect(page.getByRole("list", { name: "Pliki do wysłania" })).toContainText("notatki.txt");
+  await ask(page, "Kiedy?");
+  await expect(page.getByText("Mam notatki.txt (9).", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Dołączone pliki" })).toContainText("notatki.txt");
+  await expect(page.getByText("Kiedy?", { exact: true })).toBeVisible();
+  expect(sent.join("\n")).toContain("notatki.txt");
+  expect(sent.join("\n")).not.toContain("kolokwium");
 
   // A change is done at once and can be undone
   await ask(page, `dodaj Ankieta ${tomorrow}`);

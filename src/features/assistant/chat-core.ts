@@ -1,6 +1,7 @@
 // The conversations as the screen has them, the same in the browser and in the phone app: no React, no Next, and what
 // differs between the two comes in as the host.
 import type { IsoDate } from "@/components/controls/calendar-math";
+import { joinFiles, splitNames, withNames, type Attachment } from "@/features/desktop-ai/attachments";
 import type { AiTrouble } from "@/lib/desktop";
 import type * as Actions from "./actions";
 import { spoken } from "./changes/card-texts";
@@ -22,8 +23,8 @@ import { MAX_NOTE_SECONDS } from "./voice/wav";
 // app; the text of an unsaved one is only here.
 export type ChatMessage = Message & { failure?: { code: "provider" | "source" | "credit"; refunded: boolean }; steps?: LiveStep[]; trouble?: AiTrouble; unsaved?: true };
 export type ChatConversation = { title: string; sources: SourceKey[]; messages: ChatMessage[]; changes: ChangeView[] } & ChatNotes;
-// editing: the question that this text will replace. voice: how many seconds of it were dictated
-export type Draft = { text: string; editing: string | null; voice?: number };
+// editing: the question that this text will replace. voice: how many seconds of it were dictated. files: only in the desktop app
+export type Draft = { text: string; editing: string | null; voice?: number; files?: Attachment[] };
 // null ids: the server has not confirmed the question yet
 export type RunningAnswer = { conversationId: string | null; messageId: string | null };
 
@@ -232,10 +233,10 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     if (!state.conversations[id] && !state.entries.some((e) => e.id === id)) return set({ failedLoads: { ...state.failedLoads, [id]: true } });
     set({ entries: state.entries.filter((e) => e.id !== id), conversations: without(state.conversations, id) });
     showError(MISSING);
-    const { text, voice } = draftOf(id);
+    const { text, voice, files } = draftOf(id);
     const isOpen = state.openId === id;
-    const moves = text && (isOpen || !draftOf(NEW).text);
-    set({ drafts: { ...without(state.drafts, id), ...(moves && { [NEW]: { ...NO_DRAFT, text, voice } }) }, ...(isOpen && { openId: null }) });
+    const moves = (text || files?.length) && (isOpen || !draftOf(NEW).text);
+    set({ drafts: { ...without(state.drafts, id), ...(moves && { [NEW]: { ...NO_DRAFT, text, voice, files } }) }, ...(isOpen && { openId: null }) });
     if (!isOpen) return;
     if (visible) address?.replace(home);
   }
@@ -382,7 +383,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
         ...(isFirst && { newSources: [] }),
         ...(isFirst && onScreen && { openId: id }),
       });
-      toTop({ id, title, sources: conversation.sources, lastMessageAt: new Date().toISOString(), preview: `Ty: ${messages.at(-2)!.text}`, isNew: false, returnsOn: returnDayOf(returns, today) });
+      toTop({ id, title, sources: conversation.sources, lastMessageAt: new Date().toISOString(), preview: `Ty: ${splitNames(messages.at(-2)!.text).text}`, isNew: false, returnsOn: returnDayOf(returns, today) });
       // Not router.replace: the answer has to survive the new address
       if (isFirst && onScreen) address?.replace(`${home}/${id}`);
       if (current.stopRequested) void stopNow(id, messageId);
@@ -449,7 +450,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       conversations: {
         ...state.conversations,
         [key]: {
-          title: before?.title ?? text,
+          title: before?.title ?? splitNames(text).text,
           sources: before?.sources ?? state.newSources,
           loadedAt: Date.now(),
           changes: before?.changes ?? [],
@@ -467,7 +468,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       run = null;
       const now = draftOf(key);
       const returned: Record<Question["from"], Draft> = {
-        field: { text: now.text ? `${text}\n${now.text}` : text, editing: draft.editing, voice: (draft.voice ?? 0) + (now.voice ?? 0) || undefined },
+        field: { text: now.text ? `${splitNames(text).text}\n${now.text}` : splitNames(text).text, editing: draft.editing, files: draft.files ? joinFiles(draft.files.filter(({ file }) => file), now.files ?? []) : now.files, voice: (draft.voice ?? 0) + (now.voice ?? 0) || undefined },
         // What was typed stays; the suggestion takes only an empty field
         suggestion: { ...now, text: now.text || (now.editing ? "" : text) },
         again: now,
@@ -712,6 +713,8 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       const draft = draftOf(viewKey());
       setDraft(viewKey(), { ...draft, text, voice: text.trim() ? draft.voice : undefined });
     },
+    draftFiles: () => draftOf(viewKey()).files ?? [],
+    setDraftFiles: (files: Attachment[]) => setDraft(viewKey(), { ...draftOf(viewKey()), files }),
     // Without a text (nothing was heard) only the cost counts
     addVoice(text: string, seconds: number, usd: number) {
       set({ usage: { ...state.usage, spent: state.usage.spent + usd } });
@@ -727,9 +730,11 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
     // suggestion: sent at once instead of the typed text. about: the place on the screen a new conversation starts from
     send(suggestion?: string, about?: AskAbout) {
       const key = viewKey();
-      const { text: typed, editing, voice: dictated } = draftOf(key);
-      const text = (suggestion ?? typed).trim();
-      if (!text || text.length > MAX_QUESTION_CHARS || state.running) return;
+      const { text: typed, editing, voice: dictated, files: added = [] } = draftOf(key);
+      const words = (suggestion ?? typed).trim();
+      if (!words || words.length > MAX_QUESTION_CHARS || state.running) return;
+      const files = suggestion === undefined ? added.flatMap(({ file }) => file ?? []) : [];
+      const text = withNames(words, files.map(({ name }) => name));
       // Still loading, or it could not be loaded: its history is not known
       if (key !== NEW && !state.conversations[key]) return;
       const messages = state.conversations[key]?.messages ?? [];
@@ -741,7 +746,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       const note = suggestion === undefined && dictated ? { voice: Math.min(dictated, MAX_NOTE_SECONDS) } : {};
       void ask(key, {
         from: suggestion === undefined ? "field" : "suggestion",
-        body: { kind: "new", ...(key !== NEW ? { conversationId: key } : about && { about }), ...(key === NEW && messages.length > 0 && { greeted: true }), text, sources: sourcesOf(key), ...note },
+        body: { kind: "new", ...(key !== NEW ? { conversationId: key } : about && { about }), ...(key === NEW && messages.length > 0 && { greeted: true }), text, sources: sourcesOf(key), ...note, ...(files.length > 0 && { files }) },
         // The server deletes failed answers too
         messages: [...messages.filter(staysIn(key)), { ...local("user", text), ...note }],
       });

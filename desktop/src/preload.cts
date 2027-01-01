@@ -15,6 +15,7 @@ ipcRenderer.on("ai-event", (_event, event: AiEvent) => aiListeners.forEach((list
 const ai: AiBridge = {
   check: (ai) => ipcRenderer.invoke("ai-check", ai),
   signIn: (ai) => ipcRenderer.invoke("ai-sign-in", ai),
+  files: true,
   ask: (question) => ipcRenderer.invoke("ai-ask", question),
   stop: () => ipcRenderer.invoke("ai-stop"),
   onEvent(listener) {

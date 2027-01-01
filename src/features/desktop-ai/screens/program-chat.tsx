@@ -18,14 +18,17 @@ import type { ConversationSummary } from "@/features/assistant/load-conversation
 import { currentText } from "@/features/assistant/step-lines";
 import { useAssistantChat, windowAddress, type AssistantChat } from "@/features/assistant/use-assistant-chat";
 import type { AiBridge } from "@/lib/desktop";
+import { kindOfName, splitNames } from "../attachments";
 import { FIRST_TITLE } from "../greeting";
-import { CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, settled } from "../program-host";
+import { areFilesGone, CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, settled } from "../program-host";
 import { CLAUDE } from "./ai-info";
 import { AiTile } from "./ai-tile";
 import { ConversationsPopover } from "./conversations-popover";
+import { FileChips } from "./file-chips";
 import { ProgramComposer } from "./program-composer";
 import { PILL, ProgramMessage } from "./program-message";
 import { useAiBridgeOrLeave } from "./use-ai-bridge";
+import { useDraftFiles } from "./use-draft-files";
 
 const TITLE = "Asystent";
 // The program is listed there with the connected apps
@@ -95,6 +98,7 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
   const { openId, conversation, entries, greet, receive } = chat;
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const focusField = () => fieldRef.current?.focus();
+  const files = useDraftFiles(chat, bridge.files === true, focusField);
   const [deleting, setDeleting] = useState<ConversationSummary | null>(null);
   // Next keeps the left screen in <Activity>, and a question about deleting must not wait there
   useLayoutEffect(() => () => setDeleting(null), []);
@@ -148,7 +152,13 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
           </>
         }
       />
-      <section aria-label={title} className="flex min-h-0 flex-1 flex-col">
+      <section aria-label={title} {...files.dropArea} className="relative flex min-h-0 flex-1 flex-col">
+        {files.isOver && (
+          <div className="pointer-events-none absolute inset-0 z-30 m-3 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-brand bg-[rgba(246,250,247,.94)] text-center text-[#2f5239]">
+            <b className="text-base leading-6 font-semibold">Upuść pliki tutaj</b>
+            <span className="text-[13.5px] leading-5 text-[#52525b]">Zdjęcia, PDF, Word, Excel i tekst. Do 10 plików, każdy do 10 MB.</span>
+          </div>
+        )}
         {conversation ? (
           <Messages conversation={conversation} chat={chat} clock={clock} bridge={bridge} canAsk={canAsk} focusField={focusField} />
         ) : openId ? (
@@ -171,7 +181,7 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
             <p className="m-0 max-w-[420px] text-sm leading-5 text-muted-foreground">{`${ai.name} sam dobierze dane z tego, na co pozwalasz. Możesz też poprosić o zmianę w planie.`}</p>
           </div>
         )}
-        <ProgramComposer chat={chat} ai={ai} fieldRef={fieldRef} canAsk={canAsk}>
+        <ProgramComposer chat={chat} ai={ai} fieldRef={fieldRef} canAsk={canAsk} files={files}>
           {isFresh && !isFirst && <Pills label="Podpowiedzi" texts={SUGGESTIONS} chat={chat} canAsk={canAsk} focusField={focusField} />}
         </ProgramComposer>
       </section>
@@ -214,6 +224,16 @@ const Pills = ({ label, texts, chat, canAsk, focusField, className = "" }: { lab
   </div>
 );
 
+function Question({ saved }: { saved: string }) {
+  const { text, names } = splitNames(saved);
+  return (
+    <div className="flex max-w-[80%] flex-col items-end gap-1.5 self-end">
+      {names.length > 0 && <FileChips label="Dołączone pliki" files={names.map((name, i) => ({ id: String(i), name, note: kindOfName(name) }))} className="justify-end" />}
+      <Bubble>{text}</Bubble>
+    </div>
+  );
+}
+
 function Messages({ conversation: { messages, changes }, chat, clock, bridge, canAsk, focusField }: { conversation: ChatConversation; chat: AssistantChat; clock: ChatClock; bridge: AiBridge; canAsk: boolean; focusField: () => void }) {
   const { openId, running } = chat;
   const boxRef = useRef<HTMLDivElement>(null);
@@ -247,9 +267,7 @@ function Messages({ conversation: { messages, changes }, chat, clock, bridge, ca
             <div key={message.id} className="flex flex-col gap-[22px]">
               {(i === 0 || localDate(messages[i - 1].createdAt, clock.timezone) !== localDate(message.createdAt, clock.timezone)) && <div className="self-center text-xs leading-5 text-muted-foreground">{dayTitle(message.createdAt, clock)}</div>}
               {message.role === "user" ? (
-                <div className="flex max-w-[80%] self-end">
-                  <Bubble>{message.text}</Bubble>
-                </div>
+                <Question saved={message.text} />
               ) : (
                 <ProgramMessage
                   message={message}
@@ -260,6 +278,7 @@ function Messages({ conversation: { messages, changes }, chat, clock, bridge, ca
                   clock={clock}
                   isLast={i === messages.length - 1}
                   canAsk={canAsk}
+                  filesGone={areFilesGone(openId, messages)}
                   onRetry={() => {
                     chat.retry();
                     focusField();

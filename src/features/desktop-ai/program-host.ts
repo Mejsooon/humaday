@@ -3,8 +3,9 @@
 import * as actions from "@/features/assistant/actions";
 import type { ChatConversation, ChatEvent, ChatHost, ChatMessage, LoadedChat } from "@/features/assistant/chat-core";
 import type { AssistantUsage, ConversationSummary } from "@/features/assistant/load-conversations";
-import type { AiBridge, AiEnd } from "@/lib/desktop";
+import type { AiBridge, AiEnd, AiFile } from "@/lib/desktop";
 import type { AiInfo } from "./screens/ai-info";
+import { splitNames } from "./attachments";
 import { PROGRAM_HEADER, type AnswerBody, type AnswerReply, type QuestionBody, type QuestionReply } from "./protocol";
 
 export const PROGRAM_HOME = "/asystent";
@@ -33,6 +34,11 @@ let current: Asked | null = null;
 let stopping = Promise.resolve();
 // Answers that this window writes or has saved. Read as pending, they were only read too early.
 const own = new Set<string>();
+
+// The files of the last question, only here and only until it is answered, so that "Spróbuj ponownie" sends them again
+let kept: { conversationId: string; text: string; files: AiFile[] } | null = null;
+// After a reload, for example: the saved question has only the names
+export const areFilesGone = (conversationId: string | null, messages: ChatMessage[]) => kept?.conversationId !== conversationId && splitNames(messages.findLast((m) => m.role === "user")?.text ?? "").names.length > 0;
 
 function stopCurrent(bridge: AiBridge): Promise<void> {
   if (current && !current.isOver) {
@@ -72,7 +78,7 @@ async function save(body: AnswerBody): Promise<AnswerReply | null> {
 }
 
 export function programHost({ bridge, ai, refresh, openConnect, address, showError, showNote }: { bridge: AiBridge; ai: AiInfo; openConnect: () => void } & Pick<ChatHost, "refresh" | "address" | "showError" | "showNote">): ChatHost {
-  async function answer({ conversationId, title, userMessageId, messageId, text, history }: QuestionReply, asked: Asked, send: (event: ChatEvent) => void) {
+  async function answer({ conversationId, title, userMessageId, messageId, text, history }: QuestionReply, asked: Asked, isAgain: boolean, send: (event: ChatEvent) => void) {
     own.add(messageId);
     send({ t: "start", conversationId, title, userMessageId, messageId, used: 0, max: 0 });
     let steps = 0;
@@ -93,9 +99,12 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
         send(event.t === "delta" ? { t: "delta", text: event.text } : { t: "replace", text: event.text });
       }
     });
-    const end: AiEnd = asked.stopped ? { ok: false, reason: "stopped", text: "" } : await bridge.ask({ ai: ai.key, messageId, text, history }).catch(() => ({ ok: false, reason: "failed", text: "" }) as const);
+    // An answer without the files would look as if they had been read
+    const isLost = isAgain && !kept && splitNames(text).names.length > 0;
+    const end: AiEnd = asked.stopped || isLost ? { ok: false, reason: asked.stopped ? "stopped" : "failed", text: "" } : await bridge.ask({ ai: ai.key, messageId, text, history, ...(kept && { files: kept.files }) }).catch(() => ({ ok: false, reason: "failed", text: "" }) as const);
     unsubscribe();
     const reason = end.ok ? null : end.reason;
+    if (reason === null || reason === "stopped") kept = null;
     const status = reason === null ? "done" : reason === "stopped" ? "stopped" : "error";
     const written = status === "stopped" ? cutText(end.text) : end.text;
     const saved = await save({ messageId, text: written, status });
@@ -118,7 +127,7 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
       };
       current = asked;
       await older;
-      const { kind, conversationId, text = "", greeted } = question as { kind: string; conversationId?: string; text?: string; greeted?: true };
+      const { kind, conversationId, text = "", greeted, files } = question as { kind: string; conversationId?: string; text?: string; greeted?: true; files?: AiFile[] };
       let response: Response;
       let opened: QuestionReply;
       try {
@@ -129,6 +138,9 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
           return response;
         }
         opened = (await response.json()) as QuestionReply;
+        if (kind === "new") kept = files ? { conversationId: opened.conversationId, text: opened.text, files } : null;
+        // Another window can have asked something else there since
+        else if (kept?.conversationId !== opened.conversationId || kept.text !== opened.text) kept = null;
       } catch (error) {
         end();
         throw error;
@@ -136,7 +148,7 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
       const encoder = new TextEncoder();
       const body = new ReadableStream<Uint8Array>({
         async start(controller) {
-          await answer(opened, asked, (event) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))).finally(end);
+          await answer(opened, asked, kind === "again", (event) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))).finally(end);
           controller.close();
         },
       });
@@ -161,7 +173,13 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
       const loaded = await read<ConversationSummary[]>(API);
       return loaded && loaded !== "missing" ? { conversations: loaded.value, serverNow: loaded.serverNow } : null;
     },
-    actions,
+    actions: {
+      ...actions,
+      deleteConversation(id) {
+        if (kept?.conversationId === id) kept = null;
+        return actions.deleteConversation(id);
+      },
+    },
     showError,
     showNote,
     refresh,
