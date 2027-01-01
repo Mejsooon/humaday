@@ -37,10 +37,10 @@ function MoveFrame({ title, text, submit, disabled, pending, onSubmit, children 
         </div>
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-3.5">{children}</div>
         <div className="flex flex-none justify-end gap-2 border-t border-[#f0f0f2] px-5 py-3.5">
-          <Button variant="outline" disabled={pending} onClick={() => askMove(null)}>
+          <Button variant="outline" className="h-9" disabled={pending} onClick={() => askMove(null)}>
             Anuluj
           </Button>
-          <Button disabled={disabled || pending} onClick={onSubmit}>
+          <Button className="h-9" disabled={disabled || pending} onClick={onSubmit}>
             {submit}
           </Button>
         </div>
@@ -124,7 +124,7 @@ function Picker({ request }: { request: MoveRequest }) {
           Nic nie pasuje
         </p>
       ) : (
-        <RadioGroup.Root aria-label={label} aria-busy={!targets} value={chosen} onValueChange={setChosen} disabled={pending} className="-mx-2 flex max-h-[264px] min-h-10 flex-col gap-0.5 overflow-auto p-0.5">
+        <RadioGroup.Root aria-label={label} aria-busy={!targets} value={chosen} onValueChange={setChosen} disabled={pending} className="-mx-2.5 flex max-h-[264px] min-h-10 flex-col gap-0.5 overflow-auto p-0.5">
           {shown.map((t) => (
             <RadioGroup.Item
               key={t.id}
