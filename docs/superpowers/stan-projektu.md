@@ -26,7 +26,7 @@ Ostatnia aktualizacja: 2026-12-30 (Claude w programie, część 1 na gałęzi; m
 - Makiety „Dziś”, Kalendarza i Sportu z większymi odstępami (wariant A, zaakceptowane 30.12, na kanwie, PR 318) oraz pozostałych działów. Kod przeniesiony w trzech paczkach, każda scalana po zielonym CI (zgoda Mejsona z 30.12). Paczka 1 (na `main`, PR 320): części wspólne, Dziś, Kalendarz, Nawyki i sen, Sport. Paczka 2 (na `main`, PR 321): Wydatki, Odżywianie, Nauka. Paczka 3 (na `main`, PR 322): Projekty, Podróże, Hasła, Ustawienia, Kosz. Strony zostają bez zmian (decyzja Mejsona z 30.12).
 - Wygląd z 31.12 (na produkcji, PR 324–327): grafitowy główny przycisk, nowe czarne logo (słońce z dwoma kręgami), nagłówki w Public Sans jak na stronie. Kanwa ma to samo. Ikona zainstalowanej aplikacji bez zmian. Ekran braku sieci w programie dostanie to z następnym wydaniem.
 - Ekran zgód `/polacz` (na produkcji od 31.12, PR 329, bez migracji): „Odczyt” i „Modyfikacja”, większe odstępy, szczegóły rozwijane, zgoda w wersji 3. Claude trzeba połączyć jeszcze raz.
-- „Co AI może zobaczyć?” w programie w tym samym układzie: kod na `feat/program-access-form`, czeka na „scal do main”. Zgoda w wersji 2, więc dane w programie trzeba wybrać jeszcze raz. Bez migracji.
+- „Co AI może zobaczyć?” w programie w tym samym układzie: na produkcji od 31.12 (PR 336). Zgoda w wersji 2, więc dane w programie trzeba wybrać jeszcze raz. Bez migracji.
 - `docs/strona-asystent-plany` (PR 144): dzienniki strony, filmów i rolek z innych rozmów. Nie zamykać ani nie usuwać, bo tych wpisów nie ma w `main`. Scalenie wymaga połączenia dzienników z 19 i 21–23.12.
 - `docs/makiety-dzis-2212`: makiety telefonu i ich dziennik, osobna rozmowa.
 
