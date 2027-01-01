@@ -1,7 +1,7 @@
 "use client";
 
 // The whole state lives here: clock, dialogs, address parameters and saves; every change of a workout is visible at
-// once and has a toast with undo
+// once
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,28 +9,27 @@ import { ClipboardList, Dumbbell, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import { MONTHS, type IsoDate } from "@/components/controls/calendar-math";
+import { useConfirm } from "@/components/controls";
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button as UiButton } from "@/components/ui/button";
 import { minutesNow } from "@/features/calendar/load-calendar";
 import { SlotDialog } from "@/features/calendar/slot-dialog";
-import { slotText, type Slot } from "@/features/calendar/slot-model";
-import { useDeferredDelete } from "@/features/calendar/use-deferred-delete";
+import { type Slot } from "@/features/calendar/slot-model";
 import { addDays, isoWeekNumber } from "@/features/calendar/view-range";
 import { openSearch } from "@/features/search/open-search";
-import { afterSaves } from "@/lib/saves";
+import { afterSaves, finishSaves } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { activityKinds } from "./activities";
 import { ActivityDialog } from "./activity-dialog";
 import { ActivitySteps } from "./activity-steps";
-import { cancelGymLog, openGymLog } from "./gym-actions";
+import { openGymLog } from "./gym-actions";
 import type { SportData } from "./load-sport";
 import { takeSportAsk } from "./link-request";
 import { MissedDialog } from "./missed-dialog";
-import { hhmm, parseHour, plPlural, SKIP_REASONS, sportItemHref, sportStatus, type RunKind, type SkipReason, type SportItem } from "./model";
+import { hhmm, parseHour, sportItemHref, sportStatus, type RunKind, type SkipReason, type SportItem } from "./model";
 import { runContext } from "./overview-model";
-import { extendText } from "./extend-run";
 import { PlanDialog } from "./plan-dialog";
 import { PlanSteps } from "./plan-steps";
 import { RunDialog } from "./run-dialog";
@@ -43,13 +42,15 @@ import { SportHistory } from "./sport-history";
 import { SportOwn } from "./sport-own";
 import { RecordsPanel, UpcomingPanel } from "./sport-panels";
 import {
+  afterDiscard,
   copyWorkout,
+  deleteQuestion,
   deleteWorkouts,
+  discardDraft,
   extendWorkout,
   missWorkout,
   moveWorkout,
   restoreWorkout,
-  sessionKey,
   useSportSaves,
   workoutKey,
   workoutSaved,
@@ -58,13 +59,11 @@ import { SportTime } from "./sport-time";
 import { SportWeek, type PlanPrefill } from "./sport-week";
 import { monthReadouts, ownReadouts, ownSummary, sportKpis } from "./stats-model";
 import { useSportClock } from "./use-sport-clock";
-import { shortDay, isOwn, ownSport, ownSports, planDay, weekModel, weekRange, type ExtendableRun } from "./week-model";
+import { isOwn, ownSport, ownSports, planDay, weekModel, weekRange, } from "./week-model";
 
 const BTN = "border-black/10 bg-white hover:bg-[#f6f6f6] hover:text-foreground has-[>svg]:px-4";
 const BTN_S = "border-black/10 bg-white px-3 hover:bg-[#f6f6f6] hover:text-foreground";
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
-
-type Deletion = { id: string; items: SportItem[]; draftId?: string };
 
 export function SportView({
   data: server,
@@ -85,7 +84,7 @@ export function SportView({
   runId?: string | null;
   // `?nowy=bieg&data&godzina`: dialog of a new run (null in a field = today / now)
   newRun?: { date: IsoDate | null; start: string | null } | null;
-  // `?usun={key}`: deletion from another screen; here the workout disappears, with undo in the toast
+  // `?usun={key}`: deletion from another screen, which has already asked; here the workout disappears
   deleteKey?: string | null;
   // `?plan={day}&od&do&szablon&trening`: back from the template editor to the plan dialog with the same schedule;
   // `?plan={day}&rodzaj&km`: "Zaplanuj ten bieg" from Today
@@ -98,36 +97,12 @@ export function SportView({
 
   const clock = useSportClock({ today, nowMin: data.nowMin, timezone });
 
-  const workouts = data.items;
+  const { confirm, confirmDialog } = useConfirm();
+  const items = useMemo(() => data.items.filter((i) => i.key !== deleteKey), [data.items, deleteKey]);
 
-  // The workout disappears at once, the server gets the deletion after 6 s or when the screen is left
-  const deferred = useDeferredDelete<Deletion>({
-    delayMs: 6000,
-    commit: async ({ items, draftId }) => {
-      const result = await (draftId ? cancelGymLog(draftId) : deleteWorkouts(items)).catch(() => null);
-      // Some may have been deleted
-      if (!result?.ok) router.refresh();
-      return result ?? { ok: false, message: "" };
-    },
-  });
-  const { flush } = deferred;
-  const hidden = useMemo(
-    () => new Set([...deferred.hidden.flatMap((j) => j.items.flatMap((i) => [i.key, sessionKey(i)])), ...(deleteKey ? [deleteKey] : [])]),
-    // `workouts`: with fresh data a changed occurrence comes back under the key of its session
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [deferred.hidden, deleteKey, workouts],
-  );
-  const items = useMemo(() => workouts.filter((i) => !hidden.has(i.key)), [workouts, hidden]);
-
-  // Without the sets of workouts being deleted, so that they do not count for records
   const details = useMemo(
-    () => ({
-      exercises: data.exercises,
-      setsHistory: data.setsHistory.filter((s) => !hidden.has(`s:${s.sessionId}`)),
-      templates: data.templates,
-      profile,
-    }),
-    [data.exercises, data.setsHistory, data.templates, profile, hidden],
+    () => ({ exercises: data.exercises, setsHistory: data.setsHistory, templates: data.templates, profile }),
+    [data.exercises, data.setsHistory, data.templates, profile],
   );
   // Own sport (without running and gym in the settings): the week, side blocks and numbers show only this sport; the
   // history has the "Wszystkie" tab
@@ -180,16 +155,18 @@ export function SportView({
     router.replace(href, { scroll: false });
   }, [selectedKey, items, month, router]);
 
-  function remove(list: SportItem[]) {
-    const [i] = list;
-    deferred.schedule(
-      { id: list.map((x) => x.key).join(), items: list },
-      list.length === 1 ? `Usunięto „${i.title}” · ${shortDay(i.date)}` : `Usunięto ${plPlural(list.length, "trening", "treningi", "treningów")}`,
-    );
+  // `onConfirm` runs once the answer is yes, before the workouts disappear
+  function askDelete(list: SportItem[], onConfirm?: () => void) {
+    confirm({
+      ...deleteQuestion(list),
+      onConfirm: () => {
+        onConfirm?.();
+        deleteWorkouts(list);
+      },
+    });
   }
 
-  // `?usun=`: one deferred deletion and a clean address. After the current step, because in development React runs
-  // effects twice, and unmounting performs deferred deletions at once. The workout may be gone (refreshed address).
+  // `?usun=`: one deletion and a clean address. The workout may be gone (refreshed address).
   const handledDelete = useRef<string | null>(null);
   useEffect(() => {
     if (deleteKey === null) {
@@ -197,15 +174,10 @@ export function SportView({
       return;
     }
     if (handledDelete.current === deleteKey) return;
-    const t = window.setTimeout(() => {
-      handledDelete.current = deleteKey;
-      const item = data.items.find((i) => i.key === deleteKey);
-      if (takeSportAsk(`usun:${deleteKey}`) && item) remove([item]);
-      router.replace(`/sport?miesiac=${month}`, { scroll: false });
-    });
-    return () => window.clearTimeout(t);
-    // remove only calls the stable `schedule`
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    handledDelete.current = deleteKey;
+    const item = data.items.find((i) => i.key === deleteKey);
+    if (takeSportAsk(`usun:${deleteKey}`) && item) deleteWorkouts([item]);
+    router.replace(`/sport?miesiac=${month}`, { scroll: false });
   }, [deleteKey, data.items, month, router]);
 
   // The run dialog follows from the address; closing clears the address (the month stays) and hides the dialog at once
@@ -286,19 +258,17 @@ export function SportView({
 
   // Protects from a second log after a double click
   const opening = useRef(false);
-  async function goToLog(action: () => Promise<{ ok: boolean; id?: string; message?: string; superseded?: boolean }>) {
+  async function goToLog(action: Parameters<typeof afterDiscard>[0]) {
     if (opening.current) return;
     opening.current = true;
-    // Deferred deletions first: a discarded draft of this workout would come back as this log and disappear when the
-    // screen changes
-    if (!(await flush())) {
-      opening.current = false;
-      return;
-    }
-    const result = await action().catch(() => null);
+    // Deletions on their way first: a discarded draft of this workout would come back as this log and disappear
+    const result = await afterDiscard(async () => {
+      await finishSaves();
+      return action();
+    }).catch(() => null);
     opening.current = false;
     if (result?.ok && result.id) router.push(`/sport/trening/${result.id}`);
-    else if (!result?.superseded) toast.error(result?.message ?? SAVE_ERROR);
+    else if (!(result && "superseded" in result)) toast.error(result && !result.ok ? result.message : SAVE_ERROR);
   }
 
   // `?nowy=silownia`: open the log once and replace the address with the workout screen (going back does not open
@@ -334,18 +304,18 @@ export function SportView({
         });
         return;
       }
-      // A failed deletion has already shown its message
-      const result = (await flush()) ? await openGymLog({ date: newDate, start: newStart }).catch(() => null) : undefined;
+      await finishSaves();
+      const result = await openGymLog({ date: newDate, start: newStart }).catch(() => null);
       if (result?.ok && result.id) {
         router.replace(`/sport/trening/${result.id}`);
         return;
       }
-      if (result !== undefined) toast.error(result && !result.ok ? result.message : SAVE_ERROR);
+      toast.error(result && !result.ok ? result.message : SAVE_ERROR);
       router.replace(`/sport?miesiac=${month}`);
     })();
-    // goToLog only calls the stable `flush` and `router`
+    // goToLog only calls the stable `router`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newDate, newStart, newPlan, newKind, month, router, flush]);
+  }, [newDate, newStart, newPlan, newKind, month, router]);
 
   // Dialog of another sport (item: null = new workout, `date` = its day instead of today) and of a run result
   const [activity, setActivity] = useState<{ item: SportItem | null; date?: IsoDate } | null>(null);
@@ -431,27 +401,24 @@ export function SportView({
     (focusTargets.find((k) => k.dataset.workout === dialogItem.current) ?? dialogCard.current?.querySelector<HTMLElement>("section"))?.focus();
   }
   function leaveMissed(i: SportItem, reason: SkipReason | null) {
-    missWorkout(i, reason, `„${i.title}” niezrobiony${reason ? ` · ${SKIP_REASONS[reason].toLowerCase()}` : ""}`, flush);
+    missWorkout(i, reason);
     // A template occurrence comes back from the server as a session with a new key, so its tile is about to disappear
     if (!i.sessionId) dialogItem.current = null;
     setMissed(null);
   }
-  async function saveSlot({ item: i, duplicate }: { item: SportItem; duplicate: boolean }, to: Slot) {
-    const when = slotText(to, profile.clock);
-    if (duplicate) copyWorkout(i, to, `Skopiowano „${i.title}” na ${when}`, flush);
-    else moveWorkout(i, to, `„${i.title}” przeniesiony na ${when}`, flush);
+  function saveSlot({ item: i, duplicate }: { item: SportItem; duplicate: boolean }, to: Slot) {
+    if (duplicate) copyWorkout(i, to, month);
+    else moveWorkout(i, to, month);
     if (!duplicate && !i.sessionId) dialogItem.current = null;
     setPicking(null);
   }
-  const skip = (i: SportItem) => missWorkout(i, null, `Pominięto „${i.title}” · ${shortDay(i.date)}`, flush);
-  const restore = (i: SportItem) => restoreWorkout(i, `Przywrócono „${i.title}”`, flush);
-  const extend = (i: ExtendableRun, km: number) => extendWorkout(i, km, extendText(i, km, week.goals), flush);
+  const skip = (i: SportItem) => missWorkout(i, null);
 
-  const runProps = { today, profile, ...runContext(items, profile, today, editedRun?.key), flush };
+  const runProps = { today, profile, ...runContext(items, profile, today, editedRun?.key), shown: month };
 
   // New account: nothing saved, no unfinished log and no template (a template alone gives the regular screen)
-  const draft = data.draft && !deferred.hidden.some((j) => j.draftId === data.draft?.id) ? data.draft : null;
-  const isNewAccount = workouts.length === 0 && data.templates.length === 0 && data.draft === null;
+  const { draft } = data;
+  const isNewAccount = data.items.length === 0 && data.templates.length === 0 && data.draft === null;
 
   return (
     <div data-testid="web-sport" className="flex min-w-0 flex-col">
@@ -516,7 +483,14 @@ export function SportView({
             <UiButton
               variant="ghost"
               size="sm"
-              onClick={() => deferred.schedule({ id: `draft:${draft.id}`, items: [], draftId: draft.id }, `Odrzucono wpis „${draft.title}”`)}
+              onClick={() =>
+                confirm({
+                  title: `Odrzucić wpis „${draft.title}”?`,
+                  description: "Zniknie na stałe razem z wpisanymi seriami.",
+                  confirmLabel: "Odrzuć wpis",
+                  onConfirm: () => discardDraft(draft.id),
+                })
+              }
             >
               Odrzuć
             </UiButton>
@@ -548,11 +522,11 @@ export function SportView({
                 onMove={(item) => pickSlot(item, false)}
                 onDuplicate={(item) => pickSlot(item, true)}
                 onSkip={skip}
-                onRestore={restore}
+                onRestore={restoreWorkout}
                 onResult={enterResult}
                 onOpen={openItem}
                 onPlan={openPlan}
-                onExtend={extend}
+                onExtend={extendWorkout}
               />
             </div>
             <div className={cn("[animation-delay:120ms]", ENTRANCE)}>
@@ -580,18 +554,19 @@ export function SportView({
                 onSelect={setSelected}
                 onAdd={addOnDay}
                 onOpen={openItem}
-                onDelete={(list) => {
-                  remove(list);
-                  // The button disappears together with the row or popover
-                  history.current?.querySelector<HTMLElement>("section")?.focus({ preventScroll: true });
-                }}
+                onDelete={(list) =>
+                  askDelete(list, () => {
+                    // The button disappears together with the row or popover; after the dialog has given the focus back
+                    window.setTimeout(() => history.current?.querySelector<HTMLElement>("section")?.focus({ preventScroll: true }));
+                  })
+                }
                 onResult={enterResult}
                 onReschedule={edit}
                 onSkip={skip}
                 onMissed={(item) => askMissed(item, history)}
                 onMove={(item) => pickSlot(item, false, history)}
                 onDuplicate={(item) => pickSlot(item, true, history)}
-                onRestore={restore}
+                onRestore={restoreWorkout}
               />
             </div>
           </>
@@ -619,20 +594,19 @@ export function SportView({
           nowMin={clock.nowMin}
           clock={profile.clock}
           weekStart={profile.weekStart}
-          onPick={(to) => saveSlot(picking, to)}
+          onPick={async (to) => saveSlot(picking, to)}
           onClose={() => setPicking(null)}
           onCloseAutoFocus={returnFocus}
         />
       )}
       {plan?.item && (
-        <PlanDialog prefill={{ ...plan, item: plan.item }} data={data} flush={flush} onDelete={(i) => remove([i])} onClose={() => openPlan(null)} />
+        <PlanDialog prefill={{ ...plan, item: plan.item }} data={data} onDelete={(i) => askDelete([i], () => openPlan(null))} onClose={() => openPlan(null)} />
       )}
       {plan && !plan.item && (
         <PlanSteps
           prefill={plan}
           data={{ ...data, items, nowMin: clock.nowMin }}
           ownSport={own?.name}
-          flush={flush}
           onLogNow={(templateId) => void goToLog(() => openGymLog({ date: today, templateId: templateId ?? undefined }))}
           onClose={() => openPlan(null)}
         />
@@ -652,7 +626,7 @@ export function SportView({
             onClose={closeRun}
           />
         ) : urlDialog?.result ? (
-          <RunResultDialog key={runKey} item={editedRun} mode="save" data={{ ...data, items }} flush={flush} onClose={closeRun} />
+          <RunResultDialog key={runKey} item={editedRun} mode="save" data={{ ...data, items }} onClose={closeRun} />
         ) : (
           <RunDialog
             key={runKey}
@@ -663,7 +637,7 @@ export function SportView({
             onClose={closeRun}
           />
         ))}
-      {runResult && <RunResultDialog item={runResult.item} mode={runResult.mode} data={{ ...data, items }} flush={flush} onClose={() => setRunResult(null)} />}
+      {runResult && <RunResultDialog item={runResult.item} mode={runResult.mode} data={{ ...data, items }} onClose={() => setRunResult(null)} />}
       {activity && !activity.item && (
         <ActivitySteps
           date={activity.date ?? today}
@@ -672,7 +646,7 @@ export function SportView({
           profile={profile}
           kinds={data.activityKinds}
           items={items}
-          flush={flush}
+          shown={month}
           onClose={() => setActivity(null)}
         />
       )}
@@ -685,14 +659,12 @@ export function SportView({
           today={today}
           profile={profile}
           kinds={data.activityKinds}
-          flush={flush}
-          onDelete={(i) => {
-            setActivity(null);
-            remove([i]);
-          }}
+          shown={month}
+          onDelete={(i) => askDelete([i], () => setActivity(null))}
           onClose={() => setActivity(null)}
         />
       )}
+      {confirmDialog}
     </div>
   );
 }

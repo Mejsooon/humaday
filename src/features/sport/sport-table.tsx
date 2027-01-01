@@ -92,10 +92,7 @@ export function SportTable({
             size="sm"
             variant="outline"
             className="border-black/10 text-[#b42318] hover:text-[#b42318]"
-            onClick={() => {
-              onDelete(selectedItems);
-              onSelect(new Set());
-            }}
+            onClick={() => onDelete(selectedItems)}
           >
             Usuń zaznaczone
           </Button>

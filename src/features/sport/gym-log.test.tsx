@@ -35,7 +35,6 @@ const BENCH_NAME = "Wyciskanie na ławce";
 const field = (setNo: number | string, what: string) => screen.getByRole("textbox", { name: `${BENCH_NAME}, seria ${setNo}, ${what}` });
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const dialog = (name: string) => screen.getByRole("dialog", { name });
-const undo = () => act(async () => toast.mock.calls.at(-1)![1].action.onClick());
 
 const planPush = [BENCH_PRESS, DIPS].map((exercise_id, i) => ({
   id: `i${i}`, user_id: "u1", template_id: TEMPLATE_PUSH, exercise_id, position: i + 1, sets_count: 3, reps_text: "8", rest_s: 90,
@@ -140,22 +139,15 @@ describe("sets", () => {
     expect(actions.updateSet.mock.calls.map(([, p]) => p.set_type)).toEqual(["W", "D", "F", "N"]);
   });
 
-  it("a removed exercise comes back with its sets after \"Cofnij\"", async () => {
-    render(<GymView data={draftData()} />);
-    await userEvent.click(button(`Opcje ćwiczenia ${BENCH_NAME}`));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Usuń z treningu" }));
-    expect(screen.queryByRole("region", { name: BENCH_NAME })).toBeNull();
-    await undo();
-    expect(field(3, "ciężar")).toHaveValue("72,5");
-    expect(actions.deleteSets).not.toHaveBeenCalled();
-  });
-
   it("a removed exercise leaves the database before the workout is saved", async () => {
     const d = draftData();
     d.sets = d.sets.map((s) => (s.exercise_id === DIPS ? { ...s, reps: 10 } : s));
     render(<GymView data={d} />);
     await userEvent.click(button(`Opcje ćwiczenia ${BENCH_NAME}`));
     await userEvent.click(screen.getByRole("menuitem", { name: "Usuń z treningu" }));
+    expect(actions.deleteSets).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Usuń ćwiczenie" }));
+    expect(screen.queryByRole("region", { name: BENCH_NAME })).toBeNull();
     await userEvent.click((await openFinish()).getByRole("button", { name: "Zapisz trening" }));
     await waitFor(() => expect(gym.saveGymLog).toHaveBeenCalled());
     expect(actions.deleteSets).toHaveBeenCalledWith(["w1", "w2", "w3", "w4"]);

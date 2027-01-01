@@ -70,7 +70,7 @@ export function RunDialog({
   profile,
   week = null,
   avgPaceS = null,
-  flush,
+  shown,
   onClose,
 }: {
   item: SportItem;
@@ -83,7 +83,7 @@ export function RunDialog({
   // Average pace (s/km) of recent runs for the badge at the pace
   avgPaceS?: number | null;
   // Deferred deletions go before the save
-  flush?: () => Promise<boolean>;
+  shown: string;
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<RunKind>(item.runKind ?? "easy");
@@ -154,12 +154,7 @@ export function RunDialog({
     if (!form.ok || (!noDuration && day > today) || noRating) return;
     const issue = runInputSchema.safeParse({ ...form.input, id: undefined }).error?.issues[0];
     if (issue) return setRejected({ field: issue.path[0] as keyof RunInput, message: issue.message });
-    const kmText = km !== null ? ` ${formatNumber(km)} km` : "";
-    changeRun(item, form.input, profile.weightKg, {
-      text: runResult ? `Zapisano bieg${kmText} · ${formatPace(runResult.s / runResult.km)} /km` : `Zaplanowano bieg${kmText}`,
-      undoable: item.planned && runResult !== null,
-      flush,
-    });
+    changeRun(item, form.input, profile.weightKg, shown);
     onClose();
   }
 

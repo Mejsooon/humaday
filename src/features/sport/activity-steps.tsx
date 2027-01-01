@@ -48,7 +48,7 @@ export function ActivitySteps({
   profile,
   kinds,
   items,
-  flush,
+  shown,
   onClose,
 }: {
   date: IsoDate;
@@ -59,7 +59,7 @@ export function ActivitySteps({
   // Dots at days that already have something saved
   items: SportItem[];
   // Deferred deletions go before the save
-  flush?: () => Promise<boolean>;
+  shown: string;
   onClose: () => void;
 }) {
   const [step, setStep] = useState(1);
@@ -141,7 +141,7 @@ export function ActivitySteps({
     };
     const problem = inputError(activityInputSchema, input);
     if (problem) return setError(problem);
-    addActivity(input, selected.met, profile.weightKg, { text: `Zapisano „${selected.name}” · ${shortDay(day)}`, flush });
+    addActivity(input, selected.met, profile.weightKg, { shown });
     onClose();
   }
 

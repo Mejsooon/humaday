@@ -15,7 +15,7 @@ import { activityInputSchema } from "./schemas";
 import { DateField, FERR, FLD, LBL, INPUT, RpeScale, SportDialog } from "./sport-dialog";
 import { inputError } from "@/lib/input-error";
 import { changeActivity } from "./sport-saves";
-import { shortDay, formatNumber } from "./week-model";
+import { formatNumber } from "./week-model";
 
 const GYM_WIDE =
   "h-10 w-full justify-start gap-2 rounded-[10px] border border-[#e4e4e7] bg-white px-2.5 text-[13px] font-medium text-[#18181b] hover:border-[#c4c4cc] hover:bg-white hover:text-[#18181b] focus-visible:ring-0 focus-visible:shadow-focus data-[state=on]:border-[#18181b] data-[state=on]:bg-white data-[state=on]:shadow-[0_0_0_1px_#18181b]";
@@ -27,7 +27,7 @@ export function ActivityDialog({
   today,
   profile,
   kinds,
-  flush,
+  shown,
   onClose,
   onDelete,
 }: {
@@ -39,7 +39,7 @@ export function ActivityDialog({
   profile: SportProfile;
   kinds: ActivityKindRow[];
   // Deferred deletions go before the save
-  flush?: () => Promise<boolean>;
+  shown: string;
   onClose: () => void;
   onDelete?: (item: SportItem) => void;
 }) {
@@ -91,7 +91,7 @@ export function ActivityDialog({
     };
     const problem = inputError(activityInputSchema, input);
     if (problem) return setError({ field: null, text: problem });
-    changeActivity(item, input, known?.met ?? 5, profile.weightKg, { text: `Zapisano „${name}” · ${shortDay(day)}`, undoable: item.planned, flush });
+    changeActivity(item, input, known?.met ?? 5, profile.weightKg, shown);
     onClose();
   }
 

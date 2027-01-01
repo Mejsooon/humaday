@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,7 +16,7 @@ const { actions, gym, sessions, router, toast } = vi.hoisted(() => ({
     deleteTemplate: vi.fn(),
   },
   gym: { openGymLog: vi.fn(), saveGymLog: vi.fn(), cancelGymLog: vi.fn(), switchDraftTemplate: vi.fn() },
-  sessions: { undoSession: vi.fn(), deleteItems: vi.fn(), duplicateSession: vi.fn() },
+  sessions: { deleteItems: vi.fn(), duplicateSession: vi.fn() },
   router: { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() }),
 }));
@@ -64,10 +64,11 @@ beforeEach(() => {
 });
 
 describe("workout summary", () => {
-  // The undo lives on the Sport screen (sport-view.test), so here it is only leaving with the address
   it("\"Usuń trening\" goes to the Sport screen with the workout key, without a server call", async () => {
     render(<GymSummary data={finishedData()} onEdit={() => {}} />);
     await pickInMenu(/Usuń trening/);
+    expect(router.push).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Usuń trening" }));
     expect(router.push).toHaveBeenCalledWith(`/sport?miesiac=2026-11&usun=s:${SESSION}`);
     expect(sessions.deleteItems).not.toHaveBeenCalled();
   });
@@ -83,9 +84,6 @@ describe("workout summary", () => {
     await userEvent.click(dialog.getByRole("button", { name: /^Duplikuj na .*18:30$/ }));
     expect(sessions.duplicateSession).toHaveBeenCalledWith({ sessionId: SESSION }, expect.any(String), "18:30", expect.any(String));
     expect(router.push).not.toHaveBeenCalled();
-    expect(toast.mock.calls.at(-1)![0]).toContain("Skopiowano „Push” na");
-    await act(async () => toast.mock.calls.at(-1)![1].action.onClick());
-    expect(sessions.undoSession).toHaveBeenCalledWith(NEW, null);
   });
 
   it("the first workout has no comparison and no badge", () => {
@@ -177,12 +175,10 @@ describe("workout summary", () => {
     expect(router.push).toHaveBeenCalledWith("/sport/trening/nowy");
   });
 
-  it("\"Zapisz jako szablon\" saves a template and can be undone", async () => {
+  it("\"Zapisz jako szablon\" saves a template", async () => {
     render(<GymSummary data={finishedData()} onEdit={() => {}} />);
     await pickInMenu(/Zapisz jako szablon/);
     expect(actions.saveSessionAsTemplate).toHaveBeenCalledWith(SESSION, "Push (19.11)");
-    await act(async () => toast.mock.calls.at(-1)![1].action.onClick());
-    expect(actions.deleteTemplate).toHaveBeenCalledWith(NEW);
   });
 
   it("\"Edytuj\" opens the log of a finished workout", async () => {

@@ -28,7 +28,6 @@ function data(changes: Partial<ExercisesData> = {}): ExercisesData {
 }
 const row = (name: string) => screen.getByRole("row", { name });
 const openOptions = async (name: string) => userEvent.click(screen.getByRole("button", { name: `Opcje: ${name}` }));
-const undo = () => act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -46,14 +45,12 @@ describe("ExercisesView", () => {
     expect(within(row("Deska")).queryByRole("link")).toBeNull();
   });
 
-  it("a used exercise can only be hidden, and \"Cofnij\" brings it back", async () => {
+  it("a used exercise can only be hidden", async () => {
     render(<ExercisesView data={data()} />);
     await openOptions("Wyciskanie na ławce");
     expect(screen.queryByRole("menuitem", { name: "Usuń" })).toBeNull();
     await userEvent.click(screen.getByRole("menuitem", { name: /^Ukryj z wyboru/ }));
     expect(m.setExerciseHidden).toHaveBeenCalledWith({ id: BENCH_PRESS }, true);
-    await undo();
-    expect(m.setExerciseHidden).toHaveBeenLastCalledWith({ id: BENCH_PRESS }, false);
   });
 
   it("hidden ones are in their own tab with \"Przywróć\"; a double click saves once", async () => {
@@ -63,16 +60,6 @@ describe("ExercisesView", () => {
     await userEvent.click(screen.getByRole("tab", { name: /^Ukryte/ }));
     await userEvent.dblClick(screen.getByRole("button", { name: "Przywróć: Rozciąganie bioder" }));
     expect(m.setExerciseHidden.mock.calls).toEqual([[{ id: "m1" }, false]]);
-  });
-
-  it("an unused custom one disappears at once and comes back after \"Cofnij\", without a server deletion", async () => {
-    render(<ExercisesView data={data()} />);
-    await openOptions("Rozciąganie bioder");
-    await userEvent.click(screen.getByRole("menuitem", { name: "Usuń" }));
-    expect(screen.queryByRole("row", { name: "Rozciąganie bioder" })).toBeNull();
-    await undo();
-    expect(row("Rozciąganie bioder")).toBeInTheDocument();
-    expect(m.deleteExercise).not.toHaveBeenCalled();
   });
 
   it("new exercise from the searched name: validation, save and switch to \"Moje\"", async () => {
@@ -97,9 +84,6 @@ describe("ExercisesView", () => {
     await userEvent.click(screen.getByRole("button", { name: "Dalej" }));
     await userEvent.click(screen.getByRole("button", { name: "Dodaj ćwiczenie" }));
     expect(screen.getByRole("tab", { name: /^Moje/ })).toHaveAttribute("aria-selected", "true");
-    await undo();
-    expect(m.deleteExercise).toHaveBeenCalledWith("n1");
-    expect(screen.queryByRole("row", { name: "Wioślarz" })).toBeNull();
   });
 
 
@@ -121,18 +105,25 @@ describe("ExercisesView", () => {
     expect(row("Wioślarz")).toBeInTheDocument();
   });
 
-  it("hiding a built-in one without a row and \"Cofnij\": the first save goes by name, the next by its new id", async () => {
+  it("an unused custom one asks first, then disappears and is deleted", async () => {
+    render(<ExercisesView data={data()} />);
+    await openOptions("Rozciąganie bioder");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Usuń" }));
+    expect(m.deleteExercise).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Usuń ćwiczenie" }));
+    expect(screen.queryByRole("row", { name: "Rozciąganie bioder" })).toBeNull();
+    expect(m.deleteExercise).toHaveBeenCalledWith("m1");
+  });
+
+  it("hiding a built-in one without a row goes by name", async () => {
     m.setExerciseHidden.mockResolvedValue({ ok: true, id: "n9" });
     render(<ExercisesView data={data()} />);
     await openOptions("Deska");
     await userEvent.click(screen.getByRole("menuitem", { name: /^Ukryj z wyboru/ }));
     expect(screen.queryByRole("row", { name: "Deska" })).toBeNull();
     expect(m.setExerciseHidden).toHaveBeenCalledWith({ name: "Deska" }, true);
-    await undo();
-    expect(m.setExerciseHidden).toHaveBeenLastCalledWith({ id: "n9" }, false);
-    expect(row("Deska")).toBeInTheDocument();
   });
-  it("\"Cofnij\" after an edit saves the state from before the change", async () => {
+  it("an edit: validation of the rest and save", async () => {
     m.saveExercise.mockResolvedValue({ ok: true, id: "m1" });
     render(<ExercisesView data={data()} />);
     await userEvent.click(screen.getByRole("button", { name: "Edytuj: Rozciąganie bioder" }));
@@ -144,8 +135,6 @@ describe("ExercisesView", () => {
     expect(dialog.getByRole("alert")).toHaveTextContent("Przerwę wpisz jako m:ss, np. 1:30.");
     await userEvent.type(rest, ":00{Enter}");
     expect(m.saveExercise).toHaveBeenCalledWith(expect.objectContaining({ id: "m1", equipment: "Guma", restS: 120 }));
-    await undo();
-    expect(m.saveExercise).toHaveBeenLastCalledWith({ id: "m1", name: "Rozciąganie bioder", group: "Nogi", equipment: "", kind: "dur", restS: null, note: "" });
   });
 
   it("an exercise from an unfinished log is used: no \"Usuń\" and no change of measurement; \"Utwórz nowe\" starts without a note", async () => {
@@ -159,16 +148,5 @@ describe("ExercisesView", () => {
     await userEvent.type(dialog.getByRole("textbox", { name: "Nazwa" }), "Mostek{Enter}");
     await userEvent.click(screen.getByRole("button", { name: "Dodaj ćwiczenie" }));
     expect(m.saveExercise).toHaveBeenCalledWith(expect.objectContaining({ name: "Mostek", group: "Nogi", note: "" }), expect.any(String));
-  });
-
-  it("undoing a change of measurement sends the former set targets back to the server", async () => {
-    const targets = [{ id: "p1", repsText: "8–12" }];
-    m.saveExercise.mockResolvedValue({ ok: true, id: "m1", targets });
-    render(<ExercisesView data={data()} />);
-    await userEvent.click(screen.getByRole("button", { name: "Edytuj: Rozciąganie bioder" }));
-    await userEvent.click(screen.getByRole("radio", { name: /^Masa ciała np\. pompki/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
-    await undo();
-    expect(m.saveExercise).toHaveBeenLastCalledWith(expect.objectContaining({ id: "m1", kind: "dur", targets }));
   });
 });

@@ -18,7 +18,7 @@ async function Templates({ searchParams }: { searchParams: Query }) {
   if (!user) redirect("/logowanie");
 
   const data = await loadTemplates(supabase, user.id);
-  // `?usun={id}` comes from the editor: the list shows a toast with "Cofnij" and deletes the template after a while
+  // `?usun={id}` comes from the editor: the list deletes the template
   const { usun: deleteId } = await searchParams;
 
   return <TemplatesList data={data} deleteId={deleteId ?? null} />;

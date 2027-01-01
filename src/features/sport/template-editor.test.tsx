@@ -66,7 +66,6 @@ describe("TemplateEditor", () => {
     expect(m.saveExercise).toHaveBeenCalledWith({ name: "Rozciąganie bioder", group: "Nogi", equipment: "", kind: "dur", restS: null, note: "" });
     expect(order()).toEqual([BENCH_NAME, DIPS_NAME, "Rozciąganie bioder"]);
     expect(screen.getByRole("textbox", { name: "czas: Rozciąganie bioder" })).toHaveValue("45 s");
-    expect(m.toast).toHaveBeenCalledWith("Dodano „Rozciąganie bioder” do szablonu i do Ćwiczeń");
     // Saving an exercise refreshes the screen data: the unsaved template stays, and the next fresh data starts over
     rerender(<TemplateEditor data={{ ...d }} />);
     expect(order()).toHaveLength(3);
@@ -136,7 +135,7 @@ describe("TemplateEditor", () => {
     expect(screen.queryByRole("button", { name: "Godzina startu" })).not.toBeInTheDocument();
   });
 
-  it("saving a new template: data, toast and back to the list", async () => {
+  it("saving a new template: data and back to the list", async () => {
     render(<TemplateEditor data={editorData(true)} />);
     await userEvent.type(screen.getByRole("textbox", { name: "Nazwa szablonu" }), " Nogi ");
     await userEvent.click(screen.getByRole("button", { name: "niedziela" }));
@@ -153,7 +152,6 @@ describe("TemplateEditor", () => {
       startTime: "17:00",
       items: [{ exerciseName: "Hip thrust", setsCount: 3, repsText: "8–10", restS: 105 }],
     });
-    expect(m.toast).toHaveBeenCalledWith("Dodano szablon „Nogi”");
     expect(m.push).toHaveBeenCalledWith("/sport/szablony");
   });
 
@@ -199,7 +197,6 @@ describe("TemplateEditor", () => {
         { exerciseName: BENCH_NAME, setsCount: 4, repsText: "5", restS: 150 },
       ],
     });
-    expect(m.toast).toHaveBeenCalledWith("Zapisano szablon „Push”");
   });
 
   it("a server error stays on the screen, and the plan limit opens the limit dialog", async () => {
@@ -214,6 +211,8 @@ describe("TemplateEditor", () => {
   it("\"Usuń szablon\" goes to the list with `?usun=`, without a server call", async () => {
     render(<TemplateEditor data={editorData()} />);
     await userEvent.click(screen.getByRole("button", { name: "Usuń szablon" }));
+    expect(m.push).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Usuń szablon" }));
     expect(m.push).toHaveBeenCalledWith(`/sport/szablony?usun=${TEMPLATE_PUSH}`);
     expect(m.deleteTemplate).not.toHaveBeenCalled();
   });

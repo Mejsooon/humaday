@@ -65,7 +65,6 @@ function templatesData(): TemplatesData {
   };
 }
 
-const undo = () => act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
 const row = (name: string) => screen.getByRole("row", { name: new RegExp(`^${name}`) });
 
 beforeEach(() => {
@@ -99,34 +98,29 @@ describe("TemplatesList", () => {
     expect(screen.queryByRole("row", { name: /Push/ })).not.toBeInTheDocument();
   });
 
-  it("deleting a template and \"Cofnij\" restores it without a server call", async () => {
+  it("deleting a template asks first", async () => {
     render(<TemplatesList data={templatesData()} deleteId={null} />);
     await userEvent.click(screen.getByRole("button", { name: "Opcje: Push" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Usuń szablon" }));
-    expect(screen.queryByRole("row", { name: /Push/ })).not.toBeInTheDocument();
-    expect(m.toast.mock.calls.at(-1)![0]).toBe("Usunięto szablon „Push”");
-    await undo();
-    expect(screen.getByRole("row", { name: /Push/ })).toBeInTheDocument();
     expect(m.deleteTemplate).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Usuń szablon" }));
+    expect(screen.queryByRole("row", { name: /Push/ })).not.toBeInTheDocument();
+    expect(m.deleteTemplate).toHaveBeenCalledWith(TEMPLATE_PUSH);
   });
 
-  it("`?usun=` hides the template, clears the address once and \"Cofnij\" restores it", async () => {
+  it("`?usun=` hides the template, clears the address once and deletes it", async () => {
     askSport(`usun:${TEMPLATE_PUSH}`);
     const { rerender } = render(<TemplatesList data={templatesData()} deleteId={TEMPLATE_PUSH} />);
-    await waitFor(() => expect(m.toast).toHaveBeenCalledTimes(1));
-    expect(m.toast.mock.calls[0][0]).toBe("Usunięto szablon „Push”");
     expect(m.replace).toHaveBeenCalledTimes(1);
     expect(m.replace).toHaveBeenCalledWith("/sport/szablony", { scroll: false });
     expect(screen.queryByRole("row", { name: /Push/ })).not.toBeInTheDocument();
     // The router replaced the address, so the page gets deleteId = null
     rerender(<TemplatesList data={templatesData()} deleteId={null} />);
     expect(screen.queryByRole("row", { name: /Push/ })).not.toBeInTheDocument();
-    await undo();
-    expect(screen.getByRole("row", { name: /Push/ })).toBeInTheDocument();
-    expect(m.deleteTemplate).not.toHaveBeenCalled();
+    expect(m.deleteTemplate).toHaveBeenCalledWith(TEMPLATE_PUSH);
   });
 
-  it("\"Duplikuj\" creates a template without days, with copied exercises, and has \"Cofnij\"", async () => {
+  it("\"Duplikuj\" creates a template without days, with copied exercises", async () => {
     render(<TemplatesList data={templatesData()} deleteId={null} />);
     await userEvent.click(screen.getByRole("button", { name: "Opcje: Push" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Duplikuj" }));
@@ -140,9 +134,6 @@ describe("TemplatesList", () => {
         { exerciseName: "Pompki na poręczach", setsCount: 3, repsText: "8–10", restS: 90 },
       ],
     }, expect.any(String));
-    await waitFor(() => expect(m.toast).toHaveBeenCalled());
-    await undo();
-    expect(m.deleteTemplate).toHaveBeenCalledWith(m.saveTemplate.mock.calls[0][1]);
   });
 
   it("a copy is listed before the server answers, disappears after an error, and \"Ponów\" sends the same id", async () => {

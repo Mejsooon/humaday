@@ -14,7 +14,6 @@ import { minutesNow } from "@/features/calendar/load-calendar";
 import { cn } from "@/lib/utils";
 import type { SportData } from "./load-sport";
 import { formatDuration, formatKm, formatPace, hhmm, plPlural, sportStatus, type SportItem } from "./model";
-import { extendText } from "./extend-run";
 import { runContext } from "./overview-model";
 import { PlanSteps } from "./plan-steps";
 import { RunDialog } from "./run-dialog";
@@ -24,7 +23,7 @@ import { extendWorkout, useSportSaves } from "./sport-saves";
 import type { PlanPrefill } from "./sport-week";
 import { runStats } from "./run-stats-model";
 import { useSportClock } from "./use-sport-clock";
-import { shortDay, formatNumber, weekModel, type ExtendableRun } from "./week-model";
+import { shortDay, formatNumber } from "./week-model";
 
 const CARD = "rounded-[12px] border border-black/[.07] bg-white shadow-xs";
 // Both charts have the same header height, with a legend and with a switch
@@ -78,7 +77,6 @@ export function RunStats({ data: server }: { data: SportData }) {
 
   const newRun = () => setDialog({ kind: "new" });
   const close = () => setDialog(null);
-  const extend = (i: ExtendableRun, km: number) => extendWorkout(i, km, extendText(i, km, weekModel(items, profile, clock).goals));
 
   // "Now" in the profile time zone, rounded down to 15 min
   const currentTime = () => {
@@ -128,7 +126,7 @@ export function RunStats({ data: server }: { data: SportData }) {
               <span className="text-sm leading-5 text-[#52525b]">{nextText}</span>
               <div className="flex items-center gap-2">
                 {extension ? (
-                  <Button className={BTN_S} onClick={() => extend(extension.item, extension.toKm)}>
+                  <Button className={BTN_S} onClick={() => extendWorkout(extension.item, extension.toKm)}>
                     {`Wydłuż do ${formatNumber(extension.toKm)} km`}
                   </Button>
                 ) : (
@@ -469,6 +467,7 @@ export function RunStats({ data: server }: { data: SportData }) {
 
       {dialog?.kind === "new" && (
         <RunSteps
+          shown=""
           date={today}
           start={currentTime()}
           today={today}
@@ -486,6 +485,7 @@ export function RunStats({ data: server }: { data: SportData }) {
           <RunResultDialog item={dialog.item} mode="save" data={data} onClose={close} />
         ) : (
           <RunDialog
+            shown=""
             item={dialog.item}
             date={dialog.item.date}
             start={hhmm(dialog.item.startMin)}

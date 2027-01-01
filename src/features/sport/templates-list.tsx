@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { DumbbellIcon, MoreHorizontal, PlusIcon, SearchIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { useConfirm } from "@/components/controls";
 import { KpiRow, type Kpi } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
 import { SectionCard } from "@/components/section-card";
@@ -14,11 +15,10 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { addDays, weekdayOf } from "@/features/calendar/view-range";
-import { useDeferredDelete } from "@/features/calendar/use-deferred-delete";
 import { AskSwitch } from "@/features/assistant/ask/ask-switch";
 import { NotificationBell } from "@/features/notifications/inbox";
 import { APP_NAME } from "@/lib/brand";
-import { afterSaves, save, savedToast, useSaves } from "@/lib/saves";
+import { afterSaves, save, useSaves } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { deleteTemplate, saveTemplate } from "./actions";
 import { openGymLog } from "./gym-actions";
@@ -42,38 +42,33 @@ const NUMBERS = "text-right font-mono text-[12.5px] whitespace-nowrap tabular-nu
 
 const SCOPE = "templates";
 
-type Deletion = { id: string; name: string };
+// `days`: whether the template has days in the plan
+export const templateQuestion = (name: string, days: boolean) => ({
+  title: `Usunąć szablon „${name}”?`,
+  description: `Zniknie na stałe${days ? " razem z dniami w planie" : ""}. Zapisane treningi zostają.`,
+  confirmLabel: "Usuń szablon",
+});
 
 export function TemplatesList({
   data: server,
   deleteId,
 }: {
   data: TemplatesData;
-  // `?usun={id}` from the editor: the template disappears here, with undo in the toast
+  // `?usun={id}` from the editor, which has already asked: the template disappears here
   deleteId: string | null;
 }) {
   const router = useRouter();
   const data = useSaves(SCOPE, server, server);
   const { profile, today } = data;
 
-  const deferred = useDeferredDelete<Deletion>({
-    delayMs: 6000,
-    commit: async ({ id }) => {
-      const result = await afterSaves(id, deleteTemplate).catch(() => null);
-      // The template may have been deleted although the answer was lost
-      if (!result?.ok) router.refresh();
-      return result ?? { ok: false, message: "" };
-    },
-  });
-  const hidden = useMemo(() => new Set([...deferred.hidden.map((j) => j.id), ...(deleteId ? [deleteId] : [])]), [deferred.hidden, deleteId]);
-  const templates = useMemo(() => data.templates.filter((t) => !hidden.has(t.id)), [data.templates, hidden]);
+  const { confirm, confirmDialog } = useConfirm();
+  const templates = useMemo(() => data.templates.filter((t) => t.id !== deleteId), [data.templates, deleteId]);
 
-  function remove(t: TemplateWithItems) {
-    deferred.schedule({ id: t.id, name: t.name }, `Usunięto szablon „${t.name}”`);
+  function remove(id: string) {
+    void save({ scope: SCOPE, key: id, change: (d: TemplatesData) => ({ ...d, templates: d.templates.filter((t) => t.id !== id) }), send: deleteTemplate });
   }
 
-  // `?usun=`: one deferred deletion and a clean address. After the current step, because in development React runs
-  // effects twice, and unmounting performs deferred deletions at once. The template may be gone (refreshed address).
+  // `?usun=`: one deletion and a clean address. The template may be gone (refreshed address).
   const handledDelete = useRef<string | null>(null);
   useEffect(() => {
     if (deleteId === null) {
@@ -81,15 +76,9 @@ export function TemplatesList({
       return;
     }
     if (handledDelete.current === deleteId) return;
-    const t = window.setTimeout(() => {
-      handledDelete.current = deleteId;
-      const template = data.templates.find((x) => x.id === deleteId);
-      if (takeSportAsk(`usun:${deleteId}`) && template) remove(template);
-      router.replace("/sport/szablony", { scroll: false });
-    });
-    return () => window.clearTimeout(t);
-    // remove only calls the stable `schedule`
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    handledDelete.current = deleteId;
+    if (takeSportAsk(`usun:${deleteId}`) && data.templates.some((t) => t.id === deleteId)) remove(deleteId);
+    router.replace("/sport/szablony", { scroll: false });
   }, [deleteId, data.templates, router]);
 
   const [search, setSearch] = useState("");
@@ -172,10 +161,6 @@ export function TemplatesList({
             items: t.items.map((i) => ({ exerciseName: i.exerciseName, setsCount: i.sets_count, repsText: i.reps_text, restS: i.rest_s })),
           },
           copy.id,
-        ),
-      onSaved: () =>
-        savedToast(`Zduplikowano „${t.name}”`, () =>
-          save({ scope: SCOPE, key: copy.id, change: (d: TemplatesData) => ({ ...d, templates: d.templates.filter((x) => x.id !== copy.id) }), send: deleteTemplate }),
         ),
     });
   }
@@ -412,7 +397,7 @@ export function TemplatesList({
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                       className="cursor-pointer rounded-[8px] text-sm font-medium text-[#b42318] focus:text-[#b42318]"
-                                      onSelect={() => remove(t)}
+                                      onSelect={() => confirm({ ...templateQuestion(t.name, t.weekdays.length > 0), onConfirm: () => remove(t.id) })}
                                     >
                                       Usuń szablon
                                     </DropdownMenuItem>
@@ -444,6 +429,7 @@ export function TemplatesList({
           </>
         )}
       </div>
+      {confirmDialog}
     </div>
   );
 }

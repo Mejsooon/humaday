@@ -9,12 +9,11 @@ const m = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
   saveRun: vi.fn(),
   extendRun: vi.fn(),
-  undoSession: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: m.push, replace: m.replace, refresh: m.refresh }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("./actions", () => ({ saveRun: m.saveRun }));
-vi.mock("./session-actions", () => ({ extendRun: m.extendRun, undoSession: m.undoSession, deleteItems: vi.fn() }));
+vi.mock("./session-actions", () => ({ extendRun: m.extendRun, deleteItems: vi.fn() }));
 vi.mock("@/features/notifications/inbox", () => ({ NotificationBell: () => null }));
 
 import { clearSaves } from "@/lib/saves";
@@ -44,7 +43,6 @@ beforeEach(() => {
   clearSaves();
   m.saveRun.mockResolvedValue({ ok: true, id: "nowy" });
   m.extendRun.mockResolvedValue({ ok: true, id: "a1000000-0000-4000-8000-000000000104", before: BEFORE });
-  m.undoSession.mockResolvedValue({ ok: true });
 });
 
 describe("RunStats", () => {
@@ -77,25 +75,20 @@ describe("RunStats", () => {
     expect(m.replace).not.toHaveBeenCalled();
   });
 
-  it("\"Wydłuż do 15 km\" extends the run, shows a toast with \"Cofnij\"", async () => {
+  it("\"Wydłuż do 15 km\" extends the run", async () => {
     renderView();
     await userEvent.click(screen.getByRole("button", { name: "Następny bieg" }));
     await userEvent.click(screen.getByRole("button", { name: "Wydłuż do 15 km" }));
     expect(m.extendRun).toHaveBeenCalledWith("a1000000-0000-4000-8000-000000000104", 15);
-    await waitFor(() => expect(m.toast).toHaveBeenCalled());
-    expect(m.toast.mock.calls[0][0]).toContain("wydłużony do 15 km");
-    await act(async () => m.toast.mock.calls[0][1].action.onClick());
-    expect(m.undoSession).toHaveBeenCalledWith("a1000000-0000-4000-8000-000000000104", { ...BEFORE, distanceKm: 14 });
   });
 
-  it("a failed \"Wydłuż\" shows an error, without \"Cofnij\"", async () => {
+  it("a failed \"Wydłuż\" shows an error", async () => {
     m.extendRun.mockResolvedValue({ ok: false, message: "Nie udało się zapisać." });
     renderView();
     await userEvent.click(screen.getByRole("button", { name: "Następny bieg" }));
     await userEvent.click(screen.getByRole("button", { name: "Wydłuż do 15 km" }));
     await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith("Nie udało się zapisać.", expect.anything()));
     expect(m.toast).not.toHaveBeenCalled();
-    expect(m.undoSession).not.toHaveBeenCalled();
   });
 
   it("cancelling the dialog does not refresh the screen", async () => {

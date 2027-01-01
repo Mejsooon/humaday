@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +20,7 @@ import { sportData } from "./sport-test-data";
 const { profile, today } = sportData();
 function renderDialog(changes: Partial<Parameters<typeof ActivitySteps>[0]> = {}) {
   const onClose = vi.fn();
-  render(<ActivitySteps date={today} start="16:00" today={today} profile={profile} kinds={[]} items={[]} onClose={onClose} {...changes} />);
+  render(<ActivitySteps date={today} start="16:00" today={today} profile={profile} kinds={[]} items={[]} shown="2026-11" onClose={onClose} {...changes} />);
   return { onClose };
 }
 const click = (name: string, role = "button") => userEvent.click(screen.getByRole(role, { name }));
@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 
 describe("Another sport in steps", () => {
-  it("a click on a sport goes on, saving requires difficulty, and \"Cofnij\" removes the workout", async () => {
+  it("a click on a sport goes on, saving requires difficulty", async () => {
     const { onClose } = renderDialog();
     await click("Tenis", "radio");
     await click("1 h 15 min", "radio");
@@ -55,8 +55,6 @@ describe("Another sport in steps", () => {
       expect.objectContaining({ kind: "Tenis", done: true, durationS: 4500, distanceKm: null, difficulty: 6, color: "#2f5fd0" }),
       expect.any(String),
     );
-    await act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
-    expect(m.deleteItems).toHaveBeenCalledWith({ sessionIds: ["a1"], occurrences: [] });
   });
 
   it("a bad duration stops at the second step", async () => {

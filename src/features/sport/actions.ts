@@ -672,9 +672,8 @@ export async function addSet(
   return { ok: true, id: newId };
 }
 
-// Exactly the given sets: a whole exercise comes from the screen as a list too, so that a set restored with "Cofnij" is
-// not lost. A missing set (deleted in another tab) is a success too: otherwise it would stay on the screen and block
-// saving the workout.
+// A missing set (deleted in another tab) is a success too: otherwise it would stay on the screen and block saving the
+// workout.
 export async function deleteSets(ids: string[]): Promise<ActionResult> {
   const supabase = await createClient();
   const {
