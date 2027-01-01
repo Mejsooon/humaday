@@ -12,6 +12,7 @@ import { loadCalendarProfile, minutesNow } from "@/features/calendar/load-calend
 import { loadOccurrence } from "@/features/calendar/load-occurrence";
 import { weekdayOf } from "@/features/calendar/view-range";
 import { SAVE_ERROR } from "@/features/pages/messages";
+import { moveToEnd } from "@/features/tasks/order";
 import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
@@ -143,6 +144,8 @@ export async function setBlockTasks(
   const onList = list.data.filter((row) => row.occurrence_date === date);
   const toAdd = [...chosen].filter((id) => !onList.some((row) => row.project_task_id === id));
   let movedCount = 0;
+  // Project task -> its row in the block
+  const rowOf = new Map<string, string>();
 
   if (toAdd.length > 0) {
     if (isOver) return { ok: false, message: BLOCK_OVER };
@@ -169,6 +172,7 @@ export async function setBlockTasks(
       if (moveError) return { ok: false, message: SAVE_ERROR };
       undo.moved = blockTasksUndoSchema.shape.moved.parse(rowsBefore.filter((row) => ids.includes(row.id)));
       movedCount = ids.length;
+      for (const t of toMove) rowOf.set(t.id, places.get(t.id)![0]);
       if (surplus.length > 0) {
         const { error: deleteError } = await supabase.from("tasks").delete().in("id", surplus);
         if (deleteError) return rollBack(supabase, userId, undo);
@@ -181,10 +185,12 @@ export async function setBlockTasks(
       const { data, error } = await supabase
         .from("tasks")
         .insert(fresh.map((t) => ({ user_id: userId, title: t.title, block_id: blockId, occurrence_date: date, due_date: o.date, project_task_id: t.id })))
-        .select("id");
+        .select("id, project_task_id");
       if (error) return rollBack(supabase, userId, undo);
       undo.inserted = data.map((row) => row.id);
+      for (const row of data) if (row.project_task_id) rowOf.set(row.project_task_id, row.id);
     }
+    await moveToEnd(supabase, blockId, date, tasks.flatMap((t) => rowOf.get(t.id) ?? []));
   }
 
   if (mode === "set") {

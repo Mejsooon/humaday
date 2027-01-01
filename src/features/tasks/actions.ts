@@ -14,6 +14,7 @@ import {
   taskTitleSchema,
 } from "@/features/calendar/schemas";
 import { loadOccurrence } from "@/features/calendar/load-occurrence";
+import { endOfList } from "./order";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const NOT_FOUND = "Nie znaleziono wystąpienia bloku.";
@@ -56,6 +57,7 @@ export async function addTask(input: {
       block_id: values.blockId,
       occurrence_date: values.date,
       due_date: loaded.occurrence.date,
+      position: await endOfList(supabase, values.blockId, values.date),
     })
     .select("id")
     .single();
