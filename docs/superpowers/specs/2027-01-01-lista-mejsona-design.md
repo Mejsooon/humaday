@@ -1,6 +1,6 @@
 # Usuwanie, pliki w rozmowie, sen bez godzin, przenoszenie baz i wierszy
 
-Projekt do planszy z 1.01.2027. Kod nowych ekranów rusza po akceptacji Mejsona.
+Projekt do plansz z 1.01.2027, zaakceptowanych przez Mejsona tego samego dnia.
 
 ## 1. Usuwanie bez „Cofnij” (plansza `CMDeleteDialogs`)
 

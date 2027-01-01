@@ -892,6 +892,13 @@ describe("saveSleepLog", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it("a length clears the hours, and hours clear the length", async () => {
+    await saveSleepLog({ ...sleep, sleptAt: null, wokeAt: null, minutes: 420 });
+    await saveSleepLog(sleep);
+    const rows = tables.sleep_logs.upsert.mock.calls.map(([row]: [Record<string, unknown>]) => [row.slept_at, row.woke_at, row.minutes]);
+    expect(rows).toEqual([[null, null, 420], ["23:30", "07:00", null]]);
+  });
+
   it("omitted wakeups are not sent", async () => {
     // What really reaches the database: JSON drops undefined
     const sent = (i: number) =>

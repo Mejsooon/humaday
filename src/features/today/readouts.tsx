@@ -4,7 +4,7 @@ import { KpiRow, type Kpi } from "@/components/kpi-row";
 import { addDays } from "@/features/calendar/view-range";
 import { useHealthConsent } from "@/features/health/health-gate";
 import { archivedSince } from "@/features/habits/model";
-import { sleepMinutes } from "@/features/habits/sleep";
+import { nightMinutes } from "@/features/habits/sleep";
 import { rowsForm } from "@/features/pages/rows-label";
 import { dayCounts } from "./flow-model";
 import type { TodayData } from "./load-today";
@@ -65,11 +65,11 @@ export function Readouts({
   const remaining = habits.length - doneHabits.length;
 
   const night = data.sleepLogs.find((l) => l.date === today);
-  const sleepMin = night ? sleepMinutes(night.sleptAt, night.wokeAt) : null;
+  const sleepMin = night ? nightMinutes(night) : null;
   const goal = profile.sleepGoalMin;
   const nights = data.sleepLogs
     .filter((l) => l.date > addDays(today, -14) && l.date <= today)
-    .map((l) => sleepMinutes(l.sleptAt, l.wokeAt))
+    .map(nightMinutes)
     .filter((m): m is number => m !== null);
   const average = nights.length ? Math.round(nights.reduce((s, m) => s + m, 0) / nights.length) : null;
   const tiles: Kpi[] = [
@@ -141,7 +141,7 @@ export function Readouts({
               : `${sleepMin - goal} min powyżej celu`,
       tip: {
         rows: [
-          ...(night
+          ...(night?.sleptAt
             ? [
                 ["Zaśnięcie", night.sleptAt.slice(0, 5)] as [string, string],
                 ["Pobudka", night.wokeAt.slice(0, 5)] as [string, string],

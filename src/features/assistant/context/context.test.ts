@@ -6,6 +6,7 @@ import type { Entry, Meal } from "@/features/food/model";
 import { learnData } from "@/features/learn/test-data";
 import { monthData } from "@/features/money/test-data";
 import { makeProject, makeTask, projectsData } from "@/features/projects/test-data";
+import type { SportItem } from "@/features/sport/model";
 import { run, sportData } from "@/features/sport/sport-test-data";
 import { travelData } from "@/features/travel/test-data";
 import { calendarContext } from "./calendar";
@@ -219,8 +220,29 @@ describe("sleepContext", () => {
     expect(JSON.stringify(c)).not.toMatch(/TAJN/);
   });
 
+  it("sleep after training is compared only when sport is allowed, and is never called a cause", () => {
+    const dates = Array.from({ length: 10 }, (_, i) => `2026-11-${String(i + 8).padStart(2, "0")}`);
+    const d = habitsData({ sleepLogs: dates.map((date, i) => night(date, "23:00", i < 3 ? "06:30" : "07:00")) });
+    // The first three nights come after the 7th, 8th and 9th
+    const sport = { items: ["07", "08", "09"].map((day) => ({ kind: "run", date: `2026-11-${day}`, planned: false })) as SportItem[] };
+    expect(texts(sleepContext(d)).join()).not.toContain("biegu");
+    const text = texts(sleepContext(d, sport)).join("\n");
+    expect(text).toContain("Sen po biegu: średnio 7:30 h, po dniu bez biegu i siłowni 8 h (3 noce po biegu, 7 nocy po dniu bez biegu i siłowni). Sen po biegu jest średnio o 30 min krótszy.");
+    expect(text).toContain("Sen po siłowni: za mało danych (0 nocy po siłowni, 7 nocy po dniu bez biegu i siłowni). Noce po siłowni: 0, brakuje 3.");
+    expect(text).toContain("nie dowód");
+  });
+
   it("an average at midnight is 0:00", () => {
     expect(texts(sleepContext(habitsData({ sleepLogs: [night("2026-11-16", "23:59", "07:00"), night(TODAY, "00:00", "07:00")] })))[1]).toContain("średnia pora zaśnięcia 0:00.");
+  });
+
+  it("nights without hours count with their length, and the bedtime says how many nights it comes from", () => {
+    const length = (date: string, minutes: number) => ({ ...night(date, "", ""), sleptAt: null, wokeAt: null, minutes });
+    const mixed = texts(sleepContext(habitsData({ sleepLogs: [length("2026-11-16", 420), night(TODAY, "23:00", "07:00")] })));
+    expect(mixed[1]).toBe("Ostatnie 14 nocy: zapisane 2, średnia długość snu 7:30 h, średnia pora zaśnięcia 23:00 (noce z godzinami: 1 z 2).");
+    expect(mixed.at(-1)).toBe("Noc 15/16.11: 7 h (bez godzin).");
+    const none = texts(sleepContext(habitsData({ sleepLogs: [length(TODAY, 420)] })));
+    expect(none[1]).toBe("Ostatnie 14 nocy: zapisane 1, średnia długość snu 7 h, godzin zaśnięcia brak.");
   });
 
   it("ten nights are enough, none gives only the lack of data", () => {

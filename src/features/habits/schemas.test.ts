@@ -156,6 +156,16 @@ describe("sleepInputSchema", () => {
     );
   });
 
+  it("takes both hours or only the length, never a part or both", () => {
+    const check = (time: object) => sleepInputSchema.safeParse({ ...sleep, sleptAt: undefined, wokeAt: undefined, ...time });
+    expect(check({ minutes: 420 }).data).toMatchObject({ sleptAt: null, wokeAt: null, minutes: 420 });
+    expect(check({ sleptAt: "23:30", wokeAt: "07:00" }).data).toMatchObject({ sleptAt: "23:30", wokeAt: "07:00", minutes: null });
+    for (const time of [{}, { sleptAt: "23:30" }, { wokeAt: "07:00", minutes: 420 }, { sleptAt: "23:30", wokeAt: "07:00", minutes: 450 }])
+      expect(check(time).error?.issues[0].message).toBe("Podaj obie godziny albo samą długość snu.");
+    expect([1, 1440].map((minutes) => check({ minutes }).success)).toEqual([true, true]);
+    expect([0, 1441, 7.5].map((minutes) => check({ minutes }).success)).toEqual([false, false, false]);
+  });
+
   it("rejects a rating outside 1..5 and a too long note", () => {
     expect(sleepInputSchema.safeParse({ ...sleep, feeling: 6 }).success).toBe(
       false,

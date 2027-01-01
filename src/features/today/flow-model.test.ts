@@ -7,7 +7,7 @@ import type { TripData } from "@/features/travel/model";
 import { newYork } from "@/features/travel/test-data";
 import type { OccStatus, TodayBlock } from "./status-model";
 import { todayTripData } from "./test-trip";
-import { dayCounts, finishTargets, flowBar, flowMode, flowRows, summaryLine, templateBlocks } from "./flow-model";
+import { dayCounts, finishTargets, flowBar, flowMode, flowRows, pastRows, pastSummary, summaryLine, templateBlocks } from "./flow-model";
 
 // Tuesday 17.11.2026, 16:20 in Warsaw (UTC+1)
 const TODAY = "2026-11-17";
@@ -59,7 +59,7 @@ function rowsFor(blocks: TodayBlock[], o: { nowMin?: number; mode?: "day" | "end
     habits: o.habits ?? [habit("h1", "Suplementy", "08:00"), habit("h2", "Czytanie 20 min", "21:30"), habit("h3", "Bez słodyczy", null)],
     checks: o.checks ?? new Map([["h1", new Set([TODAY])]]),
     weekStart: "mon",
-    sleepLogs: [{ date: TODAY, sleptAt: "23:40", wokeAt: "07:20", wakeups: null, feeling: null, tags: [], note: null }],
+    sleepLogs: [{ date: TODAY, sleptAt: "23:40", wokeAt: "07:20", minutes: null, wakeups: null, feeling: null, tags: [], note: null }],
     sleepGoalMin: 480,
     sleepBedtime: "23:30",
     today: TODAY,
@@ -241,6 +241,14 @@ describe("dayCounts and summaryLine", () => {
 });
 
 describe("flowBar", () => {
+  it("sleep without hours has a length but no time, and stays off the bar", () => {
+    const night = { date: TODAY, sleptAt: null, wokeAt: null, minutes: 420, wakeups: null, feeling: null, tags: [], note: null };
+    const rows = flowRows({ blocks: [], categories: [], habits: [], checks: new Map(), weekStart: "mon", sleepLogs: [night], sleepGoalMin: 480, sleepBedtime: "23:30", today: TODAY, nowMin: NOW, timezone: "Europe/Warsaw", clock: "24", mode: "day", endedKey: null });
+    expect(rows[0]).toMatchObject({ kind: "sleep", state: "sleep", time: "", dur: "7:00 h", sub: "60 min poniżej celu 8:00" });
+    expect(flowBar(rows, NOW).segments.filter((s) => s.state === "sleep")).toEqual([]);
+    expect(pastSummary(pastRows(rows, NOW))).toBe("sen 7:00");
+  });
+
   it("blocks and sleep in % of the 06–24 bar, habits as markers, the now marker", () => {
     const bar = flowBar(rowsFor([block(TODAY, "planned", { startMin: 960, durationMin: 108 })]), NOW);
     const blockSegment = bar.segments.find((s) => s.kind === "block")!;

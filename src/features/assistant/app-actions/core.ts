@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
+import { CURRENCY_SYMBOLS } from "@/features/money/model";
 import type { SportClock } from "@/features/sport/model";
 import type { Database, Json } from "@/types/database";
 import type { Db } from "../changes/change-store";
@@ -76,6 +77,33 @@ export type AppModule = {
 
 // The operation as it is stored. input: from plan()
 export type AppOp = { kind: "app"; name: string; module: ChangeModule; action: string; input: Json };
+
+// Currency -------------------------------------------------------------------------------------------------------------
+
+export const CURRENCY = 'currency?: kod waluty, którą podała ta osoba, np. "USD"';
+
+export async function accountCurrency({ supabase, userId }: Pick<Env, "supabase" | "userId">): Promise<{ code: string; symbol: string }> {
+  const { data, error } = await supabase.from("profiles").select("currency").eq("user_id", userId).maybeSingle();
+  if (error) throw new Error(`Assistant action: currency ${error.code}`);
+  const code = data?.currency ?? "PLN";
+  return { code, symbol: CURRENCY_SYMBOLS[code] ?? "zł" };
+}
+
+// What every read of a module with amounts begins with
+export async function currencyLine(env: Env): Promise<string> {
+  const { code, symbol } = await accountCurrency(env);
+  return `Waluta konta: ${code} (${symbol}). Wszystkie kwoty zapisują się w niej. Gdy ta osoba poda walutę kwoty, dopisz do akcji currency.`;
+}
+
+// An amount is saved without its currency, so 12 USD would become 12 PLN
+export async function checkCurrency(input: unknown, env: Env): Promise<void> {
+  const { currency, points } = input as { currency?: unknown; points?: unknown };
+  const given = [currency, ...(Array.isArray(points) ? points.map((p) => p?.currency) : [])].filter(Boolean).map((c) => String(c).trim().toUpperCase());
+  if (given.length === 0) return;
+  const { code, symbol } = await accountCurrency(env);
+  const other = given.find((c) => c !== code && c !== symbol.toUpperCase());
+  if (other) throw new Refusal(`Konto jest w ${code} (${symbol}), a kwota w innej walucie: ${clean(other, 10)}. Nie zapisuj tej samej liczby w ${code}. Zapytaj o kwotę w ${code} albo zaproponuj przeliczoną i powiedz, po jakim kursie. Zapisz dopiero po zgodzie, już w ${code}.`);
+}
 
 // Cards -----------------------------------------------------------------------------------------------------------------
 
@@ -186,8 +214,12 @@ const chunks = (rows: Row[]) => Array.from({ length: Math.ceil(rows.length / IN_
 // The rows that were added later stay where they are. after: right after the change.
 export function withoutLater(parts: Part[], before: Rows, after: Rows, now: Rows): Rows {
   return parts.map((part, i) => {
-    const known = new Set([...(before[i] ?? []), ...(after[i] ?? [])].map((row) => keyOf(part, row)));
-    return (now[i] ?? []).filter((row) => known.has(keyOf(part, row)));
+    const known = new Map([...(before[i] ?? []), ...(after[i] ?? [])].map((row) => [keyOf(part, row), row]));
+    return (now[i] ?? []).flatMap((row) => {
+      const saved = known.get(keyOf(part, row));
+      // An empty column that the saved row does not know was added to the table later: nobody has edited it
+      return saved ? [Object.fromEntries(Object.entries(row).filter(([column, value]) => value !== null || column in saved))] : [];
+    });
   });
 }
 

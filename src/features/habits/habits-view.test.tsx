@@ -342,6 +342,7 @@ describe("row menu and dialogs", () => {
           date,
           sleptAt: "23:00",
           wokeAt: i ? "07:00" : "05:00",
+          minutes: null,
           wakeups: null,
           feeling: null,
           tags: [],
@@ -357,7 +358,7 @@ describe("row menu and dialogs", () => {
 });
 
 describe("sleep, insight and empty state", () => {
-  const night = (date: string, wokeAt = "07:00") => ({ date, sleptAt: "23:00", wokeAt, wakeups: null, feeling: null, tags: [], note: null });
+  const night = (date: string, wokeAt = "07:00") => ({ date, sleptAt: "23:00", wokeAt, minutes: null, wakeups: null, feeling: null, tags: [], note: null });
   // 12 nights: after six evenings with "Czytanie" sleep is an hour longer
   const withInsight = (changes: Partial<HabitsPageData> = {}) => {
     const dayNumbers = Array.from({ length: 12 }, (_, i) => String(17 - i).padStart(2, "0"));
@@ -396,6 +397,15 @@ describe("sleep, insight and empty state", () => {
     const { container } = show(pageData({ sleepLogs: [night("2026-11-16")] }));
     expect(container).not.toHaveTextContent(/NaN|Infinity/);
     expect(screen.getByRole("button", { name: "Zapisz sen" })).toBeInTheDocument();
+  });
+
+  it("a night with only a length shows it without invented hours, in both views", async () => {
+    const { container } = show(pageData({ sleepLogs: [{ ...night("2026-11-17"), sleptAt: null, wokeAt: null, minutes: 420 }] }));
+    const isClean = () => expect(container).not.toHaveTextContent(/NaN|null|undefined|Zasnąłem|Brak wpisu/);
+    isClean();
+    expect(screen.getByRole("button", { name: "Noc na 17.11: 7:00 h snu" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Pora" }));
+    isClean();
   });
 
   it("the undo after a reminder brings back the old time", async () => {

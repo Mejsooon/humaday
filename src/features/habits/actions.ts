@@ -83,8 +83,10 @@ export type HabitArchiveUndo = {
 
 export type SleepInput = {
   date: IsoDate;
-  sleptAt: string;
-  wokeAt: string;
+  // Both hours or only the length
+  sleptAt?: string | null;
+  wokeAt?: string | null;
+  minutes?: number | null;
   feeling: number | null;
   tags: string[];
   note: string | null;
@@ -1139,6 +1141,7 @@ export async function saveSleepLog(input: SleepInput): Promise<ActionResult> {
       date: fields.date,
       slept_at: fields.sleptAt,
       woke_at: fields.wokeAt,
+      minutes: fields.minutes,
       feeling: fields.feeling,
       tags: fields.tags,
       note: fields.note,

@@ -15,12 +15,13 @@ import { CHIP } from "@/features/today/move-dialog";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { saveSleep } from "./habit-saves";
-import { FEELINGS, nightTitle, SLEEP_TAGS, sleepMinutes, type SleepLog, TAG_LABELS } from "./sleep";
+import { FEELINGS, nightMinutes, nightTitle, SLEEP_TAGS, sleepMinutes, type NightTime, type SleepLog, TAG_LABELS } from "./sleep";
 import { formatDuration } from "./text";
 
 // In Habits the design shortens Monday to "pn.", in Sport to "pon."
 const nightShort = (d: IsoDate) => shortDay(d).replace("pon.", "pn.");
-type Entry = Omit<SleepLog, "date">;
+// The texts of the fields; both hours are empty for a night saved only with its length
+type Entry = Pick<SleepLog, "feeling" | "tags" | "note" | "wakeups"> & { sleptAt: string; wokeAt: string };
 // wakeups null = an old entry without their number: 0 shows, but saving does not make it up
 const NEW_ENTRY: Entry = { sleptAt: "23:30", wokeAt: "07:00", feeling: null, tags: [], note: null, wakeups: 0 };
 const CIRCUMFERENCE = 2 * Math.PI * 46;
@@ -49,7 +50,7 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
   const savedEntry = logs.find((l) => l.date === date);
   // Unsaved changes per night, as long as the dialog is open
   const [drafts, setDrafts] = useState<Partial<Record<IsoDate, Entry>>>({});
-  const entry: Entry = drafts[date] ?? savedEntry ?? NEW_ENTRY;
+  const entry: Entry = drafts[date] ?? (savedEntry ? { ...savedEntry, sleptAt: savedEntry.sleptAt ?? "", wokeAt: savedEntry.wokeAt ?? "" } : NEW_ENTRY);
   const { sleptAt, wokeAt, feeling, tags, wakeups, note } = entry;
   const change = (patch: Partial<Entry>) => setDrafts((s) => ({ ...s, [date]: { ...entry, ...patch } }));
   // A time error is announced only after an attempt to save, not while typing
@@ -72,21 +73,23 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
 
   const sleptMin = parseHour(sleptAt);
   const wokeMin = parseHour(wokeAt);
-  const minutes = sleptMin !== null && wokeMin !== null ? sleepMinutes(hhmm(sleptMin), hhmm(wokeMin)) : null;
+  // A length saved without hours stays until somebody types the hours
+  const keptMinutes = !sleptAt.trim() && !wokeAt.trim() ? (savedEntry?.minutes ?? null) : null;
+  const minutes = keptMinutes ?? (sleptMin !== null && wokeMin !== null ? sleepMinutes(hhmm(sleptMin), hhmm(wokeMin)) : null);
   const missingMinutes = goalMin - (minutes ?? 0);
   const timeError =
-    sleptMin === null || wokeMin === null
-      ? "Wpisz godziny w formacie GG:MM, np. 23:30."
-      : minutes === null
-        ? "Godziny zaśnięcia i pobudki muszą się różnić."
-        : "";
+    minutes !== null
+      ? ""
+      : sleptMin === null || wokeMin === null
+        ? "Wpisz godziny w formacie GG:MM, np. 23:30."
+        : "Godziny zaśnięcia i pobudki muszą się różnić.";
 
   // The last 7 nights up to today, and for an older night up to it; this night takes its value from the dialog
   const lastNight = nights.indexOf(date) < 3 ? today : date;
   const lastNights = [6, 5, 4, 3, 2, 1, 0].map((n) => {
     const d = addDays(lastNight, -n);
     const l = logs.find((x) => x.date === d);
-    return { d, m: d === date ? minutes : l ? sleepMinutes(l.sleptAt, l.wokeAt) : null };
+    return { d, m: d === date ? minutes : l ? nightMinutes(l) : null };
   });
 
   const fields = [
@@ -110,10 +113,16 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
 
   function save() {
     setTried(true);
-    if (sleptMin === null || wokeMin === null || minutes === null) return focusBadTime();
+    const time: NightTime | null =
+      keptMinutes !== null
+        ? { sleptAt: null, wokeAt: null, minutes: keptMinutes }
+        : sleptMin !== null && wokeMin !== null
+          ? { sleptAt: hhmm(sleptMin), wokeAt: hhmm(wokeMin), minutes: null }
+          : null;
+    if (time === null || minutes === null) return focusBadTime();
     saveSleep(
       savedEntry ?? null,
-      { date, sleptAt: hhmm(sleptMin), wokeAt: hhmm(wokeMin), feeling, tags, note: note?.trim() ? note : null, wakeups },
+      { date, ...time, feeling, tags, note: note?.trim() ? note : null, wakeups },
       `Zapisano sen: ${formatDuration(minutes)} h, ${nightShort(date)}`,
     );
     onOpenChange(false);
@@ -159,7 +168,7 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
                   placeholder="gg:mm"
                   autoComplete="off"
                   value={field.text}
-                  aria-invalid={field.min === null}
+                  aria-invalid={field.min === null && keptMinutes === null}
                   onChange={(e) => {
                     setTried(false);
                     field.set(e.target.value);
@@ -319,7 +328,7 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
         of={2}
         title={step === 1 ? "Od której do której?" : "Jak się spało?"}
         sub={savedEntry ? "Ta noc ma już wpis, więc go zmienisz." : undefined}
-        crumbs={step === 2 && sleptMin !== null && wokeMin !== null && minutes !== null ? [`${clockText(sleptMin)}–${clockText(wokeMin)}, ${formatDuration(minutes)} h`] : []}
+        crumbs={step === 2 && minutes !== null ? [`${sleptMin !== null && wokeMin !== null ? `${clockText(sleptMin)}–${clockText(wokeMin)}, ` : ""}${formatDuration(minutes)} h`] : []}
         pending={false}
         onStep={(n) => {
           setTried(false);

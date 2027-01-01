@@ -250,6 +250,13 @@ describe("GET /api/eksport", () => {
     expect(failed.tabele.sleep_logs).toBeUndefined();
   });
 
+  it("a night with only a length goes to the file with it", async () => {
+    const night = { user_id: "u1", date: "2026-12-31", slept_at: null, woke_at: null, minutes: 420 };
+    state.respond = (table, start) => ({ data: table === "sleep_logs" && start === 0 ? [night] : [], error: null });
+    expect(JSON.parse(await (await GET()).text()).tabele.sleep_logs).toEqual([night]);
+    expect(state.calls.find((call) => call.table === "sleep_logs")?.columns).toBe("*");
+  });
+
   it("with the consent the tables are read as usual", async () => {
     await GET();
     expect(state.rpc).not.toHaveBeenCalled();

@@ -107,8 +107,10 @@ export function mapHabits(
 export function mapSleepLogs(rows: SleepRow[]): SleepLog[] {
   return rows.map((r) => ({
     date: r.date,
-    sleptAt: r.slept_at.slice(0, 5),
-    wokeAt: r.woke_at.slice(0, 5),
+    // The database guarantees one of the two forms
+    ...(r.slept_at !== null && r.woke_at !== null
+      ? { sleptAt: r.slept_at.slice(0, 5), wokeAt: r.woke_at.slice(0, 5), minutes: null }
+      : { sleptAt: null, wokeAt: null, minutes: r.minutes! }),
     feeling: r.feeling,
     tags: r.tags ?? [],
     note: r.note,

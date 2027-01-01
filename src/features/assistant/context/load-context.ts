@@ -192,7 +192,7 @@ export function contextsOf({ clock, calendar, projectOf, projects, sport, habits
     calendar: () => calendarContext(calendar!, { today, nowMin }),
     projects: () => projectsContext(projects!, { blocks: blocks!, projectOf: projectOf! }),
     sport: () => withExtras(sportContext(sport!), extraTexts({ source: "sport", data: sport! })),
-    sleep: () => sleepContext(habits!),
+    sleep: () => sleepContext(habits!, sport),
     habits: () => habitsContext(habits!),
     money: () => moneyContext(money!),
     learn: () => learnContext(learn!),

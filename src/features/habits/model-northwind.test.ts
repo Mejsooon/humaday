@@ -101,7 +101,7 @@ it("weeksBefore counts 84 days up to the day before archiving, from the oldest w
 });
 
 describe("sleep: times and summary", () => {
-  const log = (date: string, sleptAt: string, wokeAt: string): SleepLog => ({ date, sleptAt, wokeAt, wakeups: null, feeling: null, tags: [], note: null });
+  const log = (date: string, sleptAt: string, wokeAt: string): SleepLog => ({ date, sleptAt, wokeAt, minutes: null, wakeups: null, feeling: null, tags: [], note: null });
   it("time bars: 23:40→07:20, and after midnight it lies later; no entry = null", () => {
     const bars = sleepTimeBars([log("2026-11-17", "23:40", "07:20"), log("2026-11-16", "00:30", "08:00")], TODAY, 14);
     expect(bars).toHaveLength(14);
@@ -110,10 +110,10 @@ describe("sleep: times and summary", () => {
     expect(bars[0]).toEqual({ date: "2026-11-04", startMin: null, minutes: null });
   });
   it("sleepSummary without entries: only null", () => {
-    expect(sleepSummary([], TODAY, 14, 480)).toEqual({ avg: null, metGoal: 0, nights: 0, regularity: null, avgSleptAt: null, avgWokeAt: null });
+    expect(sleepSummary([], TODAY, 14, 480)).toEqual({ avg: null, metGoal: 0, nights: 0, timedNights: 0, regularity: null, avgSleptAt: null });
   });
   it("sleepSummary: average times", () => {
     const summary = sleepSummary([log("2026-11-17", "23:00", "07:00"), log("2026-11-16", "23:00", "07:00")], TODAY, 14, 480);
-    expect(summary).toMatchObject({ avg: 480, metGoal: 2, nights: 2, regularity: 0, avgSleptAt: 1380, avgWokeAt: 420 });
+    expect(summary).toMatchObject({ avg: 480, metGoal: 2, nights: 2, regularity: 0, avgSleptAt: 1380 });
   });
 });

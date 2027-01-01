@@ -54,7 +54,7 @@ import { BAD_PAID_DAY, bookingProblem, itemSchema, newTripSchema, pointPaySchema
 import { dayText, Refusal } from "../changes/planned-change";
 import { clean, listed } from "../context/facts";
 import { label } from "./pick";
-import { action, hasRef, onCard, refOf, refSchema, yesNo, type AppModule, type Env, type Part } from "./core";
+import { action, CURRENCY, currencyLine, hasRef, onCard, refOf, refSchema, yesNo, type AppModule, type Env, type Part } from "./core";
 
 const date = isoDateSchema;
 const start = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Godzina ma postać GG:MM.");
@@ -110,7 +110,7 @@ const pointFields = {
   in_calendar: z.boolean().nullish(),
 };
 const newPoint = z.object(pointFields);
-const POINT = '{ title, date: "RRRR-MM-DD" dzień wyjazdu, start?: "GG:MM", end?: "GG:MM", cost?: zł, kind?: see|food|transit|air|bed, place?: nazwa miejsca do znalezienia na mapie, in_calendar?: true|false (wymaga start) }';
+const POINT = '{ title, date: "RRRR-MM-DD" dzień wyjazdu, start?: "GG:MM", end?: "GG:MM", cost?: kwota, kind?: see|food|transit|air|bed, place?: nazwa miejsca do znalezienia na mapie, in_calendar?: true|false (wymaga start) }';
 const MAX_POINTS = 25;
 const NEEDS_START = "Punkt w kalendarzu potrzebuje godziny start.";
 
@@ -160,7 +160,7 @@ const pointText = (p: Pick<TripPoint, "day" | "startMin" | "endMin" | "cost" | "
 const newPointText = (p: PointInput, trip: Pick<Trip, "start">, data: TravelData) => `${clean(p.title)} (${[pointText(p, trip, data), p.kind !== "see" && POINT_KIND[p.kind], p.inCalendar && "w kalendarzu"].filter(Boolean).join(", ")})`;
 
 const addPoints = action({
-  signature: `add_trip_points { trip: "#…", points: [${POINT}] } dodaje punkty planu do istniejącego wyjazdu`,
+  signature: `add_trip_points { trip: "#…", points: [${POINT}], ${CURRENCY} } dodaje punkty planu do istniejącego wyjazdu`,
   schema: z.object({ trip: refSchema, points: z.array(newPoint).min(1).max(MAX_POINTS) }),
   async plan({ trip: ref, points }, env) {
     const data = await load(env);
@@ -182,7 +182,7 @@ const addPoints = action({
 const NONE = "brak";
 const editPoint = action({
   signature:
-    'edit_trip_point { id: "#…", title?, date?: "RRRR-MM-DD" przenosi na inny dzień, start?: "GG:MM" albo "brak", end?: "GG:MM" albo "brak", cost?: zł planowany koszt, paid?: zł zapłacona kwota, która zastępuje planowaną w budżecie (0 cofa zapłatę), paid_on?: "RRRR-MM-DD" (domyślnie dziś), kind?: see|food|transit|air|bed, place?: nazwa miejsca, at_stay?: true|false (punkt w noclegu), in_calendar?: true|false, travel?: walk|car|straight|auto (dojazd do punktu) } zmienia punkt planu',
+    `edit_trip_point { id: "#…", title?, date?: "RRRR-MM-DD" przenosi na inny dzień, start?: "GG:MM" albo "brak", end?: "GG:MM" albo "brak", cost?: kwota, planowany koszt, ${CURRENCY}, paid?: kwota zapłacona, która zastępuje planowaną w budżecie (0 cofa zapłatę), paid_on?: "RRRR-MM-DD" (domyślnie dziś), kind?: see|food|transit|air|bed, place?: nazwa miejsca, at_stay?: true|false (punkt w noclegu), in_calendar?: true|false, travel?: walk|car|straight|auto (dojazd do punktu) } zmienia punkt planu`,
   schema: z.object({
     ...pointFields,
     id: refSchema,
@@ -357,7 +357,7 @@ function keptActivities({ schedule }: TravelData, wanted: string[], env: Env): s
 }
 
 const saveTrip = action({
-  signature: `save_trip { id?: "#…", title?: dokąd, country?: kraj (podaj przy zmianie miejsca), start?: "RRRR-MM-DD", end?: "RRRR-MM-DD", budget?: zł (gdy go nie podano, oszacuj i powiedz o tym), people?: liczba osób (domyślnie 1), template?: city|mountain|beach|none gotowa lista pakowania, stay?: nazwa noclegu, stay_address?: adres noclegu (ulica i numer; z obu nocleg pokazuje się w planie dnia i na mapie, więc podaj je zawsze, gdy nocleg jest znany, a gdy nie znasz adresu, powiedz o tym), keep?: [nazwy stałych zajęć, które zostają w planie na czas wyjazdu; domyślnie jak w ostatnim wyjeździe], in_calendar?: true|false, points?: [${POINT}], packing?: [${ITEM}], drop_points?: true } bez id tworzy wyjazd razem z planem dni i listą pakowania (wymaga title, start, end i budget), z id zmienia wyjazd, a points i packing dopisuje. Inne stałe bloki i treningi znikają z planu na czas wyjazdu. Strefę czasową aplikacja ustala z miejsca. Zmiana dat przesuwa cały plan dni; drop_points to zgoda na usunięcie punktów ze skróconych dni`,
+  signature: `save_trip { id?: "#…", title?: dokąd, country?: kraj (podaj przy zmianie miejsca), start?: "RRRR-MM-DD", end?: "RRRR-MM-DD", budget?: kwota (gdy go nie podano, oszacuj i powiedz o tym), ${CURRENCY}, people?: liczba osób (domyślnie 1), template?: city|mountain|beach|none gotowa lista pakowania, stay?: nazwa noclegu, stay_address?: adres noclegu (ulica i numer; z obu nocleg pokazuje się w planie dnia i na mapie, więc podaj je zawsze, gdy nocleg jest znany, a gdy nie znasz adresu, powiedz o tym), keep?: [nazwy stałych zajęć, które zostają w planie na czas wyjazdu; domyślnie jak w ostatnim wyjeździe], in_calendar?: true|false, points?: [${POINT}], packing?: [${ITEM}], drop_points?: true } bez id tworzy wyjazd razem z planem dni i listą pakowania (wymaga title, start, end i budget), z id zmienia wyjazd, a points i packing dopisuje. Inne stałe bloki i treningi znikają z planu na czas wyjazdu. Strefę czasową aplikacja ustala z miejsca. Zmiana dat przesuwa cały plan dni; drop_points to zgoda na usunięcie punktów ze skróconych dni`,
   schema: z.object({
     id: refSchema.nullish(),
     title: z.string().trim().min(1).max(60).nullish(),
@@ -531,7 +531,7 @@ const whenOf = (b: Pick<TripBooking, "kind" | "date" | "startMin" | "date2" | "s
 
 const saveBookingAction = action({
   signature:
-    'save_booking { id?: "#…", trip?: "#…" (dla nowej), kind?: flight|stay|ticket|other, title?: nazwa, details?: tekst, code?: kod rezerwacji, date?: "RRRR-MM-DD", start?: "GG:MM", end?: "GG:MM", return_date?, return_start?, return_end? (powrót przy flight; przy stay return_date to dzień wymeldowania, a return_end jego godzina), price?: zł, per?: person|group (cena za osobę albo za wszystkich), payment?: paid|deposit|due (opłacone, zaliczka, do zapłaty), deposit?: zł, paid_on?: "RRRR-MM-DD", due_date?: "RRRR-MM-DD" termin zapłaty, in_calendar?: true|false } dodaje rezerwację albo zmienia istniejącą. Nazwę i adres noclegu zapisz też w wyjeździe przez save_trip (stay, stay_address). Z ceną podaj payment, a przy deposit i due także due_date. payment: paid przy istniejącej dopłaca brakującą resztę, a due usuwa zapisane wpłaty',
+    `save_booking { id?: "#…", trip?: "#…" (dla nowej), kind?: flight|stay|ticket|other, title?: nazwa, details?: tekst, code?: kod rezerwacji, date?: "RRRR-MM-DD", start?: "GG:MM", end?: "GG:MM", return_date?, return_start?, return_end? (powrót przy flight; przy stay return_date to dzień wymeldowania, a return_end jego godzina), price?: kwota, ${CURRENCY}, per?: person|group (cena za osobę albo za wszystkich), payment?: paid|deposit|due (opłacone, zaliczka, do zapłaty), deposit?: kwota, paid_on?: "RRRR-MM-DD", due_date?: "RRRR-MM-DD" termin zapłaty, in_calendar?: true|false } dodaje rezerwację albo zmienia istniejącą. Nazwę i adres noclegu zapisz też w wyjeździe przez save_trip (stay, stay_address). Z ceną podaj payment, a przy deposit i due także due_date. payment: paid przy istniejącej dopłaca brakującą resztę, a due usuwa zapisane wpłaty`,
   schema: z.object({
     id: refSchema.nullish(),
     trip: refSchema.nullish(),
@@ -660,7 +660,7 @@ const deleteBookingAction = action({
 });
 
 const refund = action({
-  signature: 'refund_booking { id: "#…", amount: zł } wpisuje zwrot pieniędzy za rezerwację, z dzisiejszą datą',
+  signature: `refund_booking { id: "#…", amount: kwota, ${CURRENCY} } wpisuje zwrot pieniędzy za rezerwację, z dzisiejszą datą`,
   schema: z.object({ id: refSchema, amount: amount.min(0.01) }),
   async plan(input, env) {
     const data = await load(env);
@@ -682,7 +682,7 @@ const refund = action({
 });
 
 const addExpense = action({
-  signature: 'add_trip_expense { trip: "#…", name: tekst, amount: zł, date?: "RRRR-MM-DD" najpóźniej dziś } dodaje wydatek na wyjeździe. Zapłatę za rezerwację zapisz przez save_booking, a za punkt planu przez edit_trip_point, bo inaczej policzy się dwa razy',
+  signature: `add_trip_expense { trip: "#…", name: tekst, amount: kwota, ${CURRENCY}, date?: "RRRR-MM-DD" najpóźniej dziś } dodaje wydatek na wyjeździe. Zapłatę za rezerwację zapisz przez save_booking, a za punkt planu przez edit_trip_point, bo inaczej policzy się dwa razy`,
   schema: z.object({ trip: refSchema, name: z.string().trim().min(1).max(200), amount: amount.min(0.01), date: date.nullish() }),
   async plan(input, env) {
     const data = await load(env);
@@ -758,6 +758,7 @@ export const travel: AppModule = {
     add_trip_expense: addExpense,
     delete_trip_expense: deleteExpense,
   },
+  always: async (env) => [await currencyLine(env)],
   async list(env, { from, to, name }) {
     const data = await load(env);
     const wanted = plain(name ?? "");

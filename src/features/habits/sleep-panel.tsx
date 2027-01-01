@@ -16,7 +16,7 @@ import {
   FEELINGS,
   nightDates,
   nightLog,
-  sleepMinutes,
+  nightMinutes,
   sleepStats,
   sleepSummary,
   sleepTimeBars,
@@ -47,9 +47,9 @@ function LastNight({
   onEdit: () => void;
   onNew: () => void;
 }) {
-  const minutes = log ? sleepMinutes(log.sleptAt, log.wokeAt) : null;
+  const minutes = log ? nightMinutes(log) : null;
   const timeText = (t: string) => formatClockTime(Number(t.slice(0, 2)), Number(t.slice(3, 5)), clock);
-  const minutesLate = log ? bedtimeOffset(log.sleptAt) - bedtimeOffset(bedtime) : 0;
+  const minutesLate = log?.sleptAt ? bedtimeOffset(log.sleptAt) - bedtimeOffset(bedtime) : 0;
   const pills: [string, string][] = [];
   if (log?.feeling)
     pills.push([log.feeling >= 4 ? GOOD : log.feeling === 3 ? GRAY : "bg-[#fdecec] text-[#b42318]", FEELINGS[log.feeling - 1].toLowerCase()]);
@@ -70,17 +70,19 @@ function LastNight({
             {minutes === null ? "—" : formatDuration(minutes)}
             {minutes !== null && <small className="ml-1 text-xs font-normal tracking-normal text-muted-foreground">h</small>}
           </b>
-          <div className="grid grid-cols-[auto_1fr_auto] items-end gap-3 pt-[29px]">
-            <div>
-              <span className="block text-[13px] leading-5 text-[#52525b]">Zasnąłem</span>
-              <b className="block font-mono text-base leading-5 font-semibold whitespace-nowrap tabular-nums">{timeText(log.sleptAt)}</b>
+          {log.sleptAt !== null && (
+            <div className="grid grid-cols-[auto_1fr_auto] items-end gap-3 pt-[29px]">
+              <div>
+                <span className="block text-[13px] leading-5 text-[#52525b]">Zasnąłem</span>
+                <b className="block font-mono text-base leading-5 font-semibold whitespace-nowrap tabular-nums">{timeText(log.sleptAt)}</b>
+              </div>
+              <i aria-hidden="true" className="mb-1.5 block h-2 rounded-full bg-[linear-gradient(90deg,#2f5239,#6b9a78,#f6e7a6)]" />
+              <div className="text-right">
+                <span className="block text-[13px] leading-5 text-[#52525b]">Wstałem</span>
+                <b className="block font-mono text-base leading-5 font-semibold whitespace-nowrap tabular-nums">{timeText(log.wokeAt)}</b>
+              </div>
             </div>
-            <i aria-hidden="true" className="mb-1.5 block h-2 rounded-full bg-[linear-gradient(90deg,#2f5239,#6b9a78,#f6e7a6)]" />
-            <div className="text-right">
-              <span className="block text-[13px] leading-5 text-[#52525b]">Wstałem</span>
-              <b className="block font-mono text-base leading-5 font-semibold whitespace-nowrap tabular-nums">{timeText(log.wokeAt)}</b>
-            </div>
-          </div>
+          )}
           {pills.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-2">
               {pills.map(([className, label]) => (
@@ -135,16 +137,20 @@ export function SleepPanel({
     const min = (sinceNoon + 720) % 1440;
     return formatClockTime(Math.floor(min / 60), min % 60, clock);
   };
-  // `sleep` = null: a night without an entry
+  // `sleep` = null: a night without an entry; `hours` = null: an entry with only a length
   const bars = sleepTimeBars(logs, today, range);
   const nightBars = bars.map(({ date, startMin, minutes }) => ({
     date,
     sleep:
-      startMin === null || minutes === null
+      minutes === null
         ? null
-        : { start: startMin, min: minutes, duration: `${formatDuration(minutes)} h snu`, timeRange: `${timeText(startMin)} – ${timeText(startMin + minutes)}` },
+        : {
+            min: minutes,
+            duration: `${formatDuration(minutes)} h snu`,
+            hours: startMin === null ? null : { start: startMin, text: `${timeText(startMin)} – ${timeText(startMin + minutes)}` },
+          },
   }));
-  const { avg, metGoal, nights, regularity, avgSleptAt } = sleepSummary(logs, today, range, goalMin);
+  const { avg, metGoal, nights, timedNights, regularity, avgSleptAt } = sleepSummary(logs, today, range, goalMin);
   const previous = sleepStats(logs, addDays(today, -range), range, goalMin).avg;
   const diff = avg === null || previous === null ? 0 : avg - previous;
 
@@ -159,7 +165,7 @@ export function SleepPanel({
   const numbers = [
     { k: "Średnio", v: avg === null ? "—" : `${formatDuration(avg)} h`, d: diff !== 0 && `${diff > 0 ? "+" : "−"}${Math.abs(diff)} min`, className: CHANGE },
     // Regularity of a single night says nothing
-    { k: "Zasypianie", v: avgSleptAt === null ? "—" : timeText(avgSleptAt + 720), d: nights > 1 && `±${regularity} min`, className: YELLOW },
+    { k: "Zasypianie", v: avgSleptAt === null ? "—" : timeText(avgSleptAt + 720), d: timedNights > 1 && `±${regularity} min`, className: YELLOW },
     { k: `Cel ${goalLabel(goalMin)}`, v: nights === 0 ? "—" : `${metGoal}/${nights}`, d: nights > 0 && "nocy", className: YELLOW },
   ];
   const index = nightBars.findIndex((n) => n.date === hovered);
@@ -223,7 +229,7 @@ export function SleepPanel({
                 <button
                   key={date}
                   type="button"
-                  aria-label={`Noc na ${shortDate(date)}: ${sleep ? `${sleep.duration}, ${sleep.timeRange}` : "brak wpisu"}`}
+                  aria-label={`Noc na ${shortDate(date)}: ${sleep ? [sleep.duration, sleep.hours?.text].filter(Boolean).join(", ") : "brak wpisu"}`}
                   onClick={() => onNight(date)}
                   onMouseEnter={() => setHovered(date)}
                   // After closing the dialog with the mouse the focus returns to the bar, but the tooltip does not
@@ -235,7 +241,7 @@ export function SleepPanel({
                     className={cn(
                       "absolute inset-x-0 block origin-bottom rounded-t-[3px] transition-colors duration-150 motion-reduce:[animation:none]!",
                       view === "dur" ? "[animation:rh-grow_.8s_cubic-bezier(.16,1,.3,1)_both]" : "animate-in duration-[800ms] fade-in-0 fill-mode-both",
-                      !sleep
+                      !sleep || (view === "time" && !sleep.hours)
                         ? hovered === date
                           ? "bg-[#d4d4d8]"
                           : "bg-[#f0f0f2]"
@@ -249,11 +255,11 @@ export function SleepPanel({
                     )}
                     style={{
                       animationDelay: `${150 + i * 30}ms`,
-                      ...(!sleep
-                        ? { bottom: 0, height: "10%" }
-                        : view === "dur"
-                          ? { bottom: 0, height: `${(sleep.min / peak) * 100}%` }
-                          : { top: percentOf(sleep.start - top), height: percentOf(sleep.min) }),
+                      ...(sleep && view === "dur"
+                        ? { bottom: 0, height: `${(sleep.min / peak) * 100}%` }
+                        : sleep?.hours
+                          ? { top: percentOf(sleep.hours.start - top), height: percentOf(sleep.min) }
+                          : { bottom: 0, height: "10%" }),
                     }}
                   />
                 </button>
@@ -272,7 +278,7 @@ export function SleepPanel({
                       <i className="size-2 rounded-[2px] bg-[#3f7350]" />
                       {tooltip.sleep.duration}
                     </span>
-                    <span className="block font-mono text-[#52525b] tabular-nums">{tooltip.sleep.timeRange}</span>
+                    {tooltip.sleep.hours && <span className="block font-mono text-[#52525b] tabular-nums">{tooltip.sleep.hours.text}</span>}
                   </>
                 ) : (
                   "Brak wpisu. Kliknij, żeby zapisać sen."

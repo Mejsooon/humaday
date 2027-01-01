@@ -7,12 +7,12 @@ import { addDays } from "@/features/calendar/view-range";
 import { plain } from "@/features/food/library";
 import { addExpense, deleteCategory, saveCategory, updateExpense, type ExpenseInput } from "@/features/money/expense-actions";
 import { newestFirst, readCategories, readExpenses, unsavedRenewals } from "@/features/money/load-money";
-import { CATEGORY_COLORS, CURRENCY_SYMBOLS, expensesText, formatMoney, freeColor, isPickable, toCents, type Category, type Expense } from "@/features/money/model";
+import { CATEGORY_COLORS, expensesText, formatMoney, freeColor, isPickable, toCents, type Category, type Expense } from "@/features/money/model";
 import { addSubscription, deleteSubscription, setSubscriptionActive, undoAddSubscription, updateSubscription, type SubInput } from "@/features/money/subscription-actions";
 import { loadSubscriptions, subscriptionFields, type Subscription } from "@/features/money/subscriptions";
 import { trashTransaction } from "@/features/settings/trash-actions";
 import { dayText, Refusal } from "../changes/planned-change";
-import { action, byRef, hasRef, refOf, refSchema, type AppModule, type Env, type Part } from "./core";
+import { accountCurrency, action, byRef, CURRENCY, currencyLine, hasRef, refOf, refSchema, type AppModule, type Env, type Part } from "./core";
 import { label, pick } from "./pick";
 
 const date = isoDateSchema;
@@ -28,14 +28,12 @@ const MAX_MOVED = 300;
 
 // Without loadMoney, which also saves renewals: a plan writes nothing
 async function load({ supabase, userId, clock }: Env) {
-  const [profile, categories, data] = await Promise.all([
-    supabase.from("profiles").select("currency").eq("user_id", userId).maybeSingle(),
+  const [{ symbol: currency }, categories, data] = await Promise.all([
+    accountCurrency({ supabase, userId }),
     readCategories(supabase, userId),
     // The time zone concerns only createdOn, which is not used here
     loadSubscriptions(supabase, userId, clock.today, "UTC"),
   ]);
-  if (profile.error) throw new Error(`Assistant action: currency ${profile.error.code}`);
-  const currency = CURRENCY_SYMBOLS[profile.data?.currency ?? "PLN"] ?? "zł";
   const options = data ? (subscriptionFields(data.fields).categoryField?.config.options ?? []) : [];
   return {
     categories,
@@ -67,7 +65,7 @@ async function isOfLiveTrip({ supabase, userId }: Env, tripIds: (string | null)[
 // The names of these four actions are older than this file: changes stored under them can still be undone
 const saveTransaction = action({
   signature:
-    'save_transaction { id?: "#…", amount?: kwota, np. 24.5, name?: na co, np. nazwa sklepu, date?: "RRRR-MM-DD" (domyślnie dziś), category?: nazwa albo "#…" } zapisuje wydatek, z id poprawia istniejący. Nowy wymaga amount, name i category. Kilka wydatków z jednej wiadomości to kilka akcji w jednym wywołaniu, każda ze swoją datą („wczoraj” to wczorajsza). Gdy żadna kategoria wyraźnie nie pasuje, nie zgaduj: zapytaj albo zaproponuj nową. Odnowień subskrypcji nie wpisuj, zapisują się same, a wydatki z wyjazdu zapisuje moduł Podróże. To tylko zapis, niczego nie płaci',
+    `save_transaction { id?: "#…", amount?: kwota, np. 24.5, ${CURRENCY}, name?: na co, np. nazwa sklepu, date?: "RRRR-MM-DD" (domyślnie dziś), category?: nazwa albo "#…" } zapisuje wydatek, z id poprawia istniejący. Nowy wymaga amount, name i category. Kilka wydatków z jednej wiadomości to kilka akcji w jednym wywołaniu, każda ze swoją datą („wczoraj” to wczorajsza). Gdy żadna kategoria wyraźnie nie pasuje, nie zgaduj: zapytaj albo zaproponuj nową. Odnowień subskrypcji nie wpisuj, zapisują się same, a wydatki z wyjazdu zapisuje moduł Podróże. To tylko zapis, niczego nie płaci`,
   schema: z.object({
     id: refSchema.nullish(),
     amount: amount.min(0.01, "Kwota musi być większa od zera.").nullish(),
@@ -219,7 +217,7 @@ const subParts = (id: string | undefined): Part[] => [
 
 const saveSubscription = action({
   signature:
-    'save_subscription { id?: "#…", name?: tekst, price?: kwota, cycle?: month|year (domyślnie month), next?: "RRRR-MM-DD" (najbliższe odnowienie, od jutra), kind?: rodzaj, np. "Rozrywka", remind?: true|false, active?: true|false (false = wstrzymana) } dodaje subskrypcję albo zmienia istniejącą. Nowa wymaga name, price i next. Odnowienia zapisują się same',
+    `save_subscription { id?: "#…", name?: tekst, price?: kwota, ${CURRENCY}, cycle?: month|year (domyślnie month), next?: "RRRR-MM-DD" (najbliższe odnowienie, od jutra), kind?: rodzaj, np. "Rozrywka", remind?: true|false, active?: true|false (false = wstrzymana) } dodaje subskrypcję albo zmienia istniejącą. Nowa wymaga name, price i next. Odnowienia zapisują się same`,
   schema: z.object({
     id: refSchema.nullish(),
     name: word.nullish(),
@@ -327,6 +325,7 @@ export const money: AppModule = {
     save_subscription: saveSubscription,
     delete_subscription: deleteSubscriptionAction,
   },
+  always: async (env) => [await currencyLine(env)],
   // from and to: of expenses, and of the next renewal
   async list(env, { from, to, name }) {
     const { today } = env.clock;
