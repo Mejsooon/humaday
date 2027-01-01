@@ -1173,7 +1173,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
             </div></sc-for></div>
           </section></sc-if>
 
-          <!-- 03 · Wydatki: Input + tabela + DropdownMenu (edytuj, duplikuj, usuń z Cofnij; odnowienie i wydatek wyjazdu prowadzą do siebie) -->
+          <!-- 03 · Wydatki: Input + tabela + DropdownMenu (edytuj, duplikuj, usuń; odnowienie i wydatek wyjazdu prowadzą do siebie) -->
           <sc-if value="{{notEmpty}}" hint-placeholder-val="{{true}}"><section class="sx-pn lst rise" style="animation-delay: 160ms" aria-labelledby="tx-t">
             <div class="sx-ph"><span class="sx-kk" id="tx-t">:: 03 · <b>{{txTitle}}</b> · <b class="num">{{txN}}</b></span>
               <div class="acts" style="gap: 8px">
@@ -1235,7 +1235,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc><script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"open":{"editor":"select","options":["","add","edit","cat","prev","empty"],"default":""},"ai":{"editor":"select","options":["","ask","answer","change","web"],"default":""},"$preview":{"width":1440,"height":1800}}'>
@@ -1400,7 +1400,7 @@ class Component extends DCLogic {
       dOn: !!fx, D, dp: this._dp(), openAdd: () => set({ menu: null, f: { amt: '', desc: '', cat: cat && own(cat) ? cat : catDef, date: past ? ND + '.' + p2(mN) : '17.11', tried: false } }),
       closeDlg: () => set({ f: null }), dlgKey: (e) => { if (e && e.key === 'Escape') set(st.dp ? { dp: null } : cx ? { c: null } : { f: null }); },
       popOn: !!st.menu, closePop: () => set({ menu: null }), escKey: (e) => { if (e && e.key === 'Escape') set(cx ? { c: null } : { menu: null, f: null }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo, undo: () => { const l = st.last || {}; set({ ed: l.ed || {}, gone: l.gone || {}, added: l.added || [], cats: l.cats || null, toast: null, last: null }); }
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }

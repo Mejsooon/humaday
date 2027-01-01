@@ -1338,7 +1338,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </main>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -1438,7 +1438,7 @@ class Component extends DCLogic {
     const find = (u) => { for (let d = 0; d < 7; d++) for (const [m] of MEALS) { const i = plan[d][m].findIndex((x) => x.u === u); if (i >= 0) return { d, m, i, it: plan[d][m][i] }; } return null; };
     const mName = (m) => MEALS.find((x) => x[0] === m)[1];
     const where = (d, m) => DAYS[d][0] + ' · ' + mName(m);
-    // akcje planu (każda z migawką do Cofnij)
+    // akcje planu
     const moveTo = (u, d, m, dup, nx) => { const f = find(u); if (!f || (!nx && d < TODAY) || f.it.e) return; if (!dup && !nx && f.d === d && f.m === m) return set({ menu: null });
       const np = clone(); if (!dup) np[f.d][f.m].splice(f.i, 1);
       const nq = nx ? clone(w + 1) : np; nq[d][m] = nq[d][m].concat([Object.assign({}, f.it, { u: 'n' + uid, e: false })]);
@@ -1589,8 +1589,7 @@ class Component extends DCLogic {
       mk, mkHd: 'średnio z ' + planned.length + ' ' + pl(planned.length, 'dnia', 'dni', 'dni'), cmt,
       escKey: (e) => { if (e && e.key === 'Escape') set({ menu: null }); },
       popOn: !!menu, closePop: () => set({ menu: null }),
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      undo: () => { const l = st.last || {}; set({ plans: l.plans, home: l.home, bought: l.bought, toast: 'Cofnięto', canUndo: false, last: null, menu: null }); }
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }

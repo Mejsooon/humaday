@@ -852,7 +852,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </main>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 
 
@@ -1145,7 +1145,7 @@ class Component extends DCLogic {
     const snap = () => ({ pin: st.pin || {}, ptd: st.ptd || {}, adt: st.adt || {}, dt: st.dt || {}, back, mv, del, ed, added, re, ps, cats });
     // wybrany wpis całodniowy: termin kursu, data ze Stron albo odnowienie
     const rnR = () => !st.rn ? null : st.rn.tm ? TERMS[st.rn.i] : st.rn.pg ? ps && PGS[st.rn.i] : re && SUBS[st.rn.i];
-    // potwierdzenie bloku „Do potwierdzenia” prosto z okienka, z Cofnij w toaście
+    // potwierdzenie bloku „Do potwierdzenia” prosto z okienka
     const confirmSt = (b, s) => s === 'no' ? set({ nb: { id: b.id }, open: null, mo: null }) : set({ ed: Object.assign({}, ed, { [b.id]: Object.assign({}, ed[b.id] || {}, { st: s }) }), toast: '„' + b.t + '” — ' + (s === 'ok' ? 'zrobione' : 'niezrobione'), last: snap() });
     // ---- wyjazd z Podróży: pasek na cały dzień i bloki z rezerwacji oraz planu (jedno źródło, bez rozliczania) ----
     const tb = (o) => Object.assign({ c: 'Podróże', st: 'tr', tr: true, tasks: [] }, o);
@@ -1670,7 +1670,6 @@ class Component extends DCLogic {
     Object.assign(WK, { link: WK.on && WK.has, l1: wkF ? 'plan' : 'zrobione', l2: (wkF ? WK.plan : WK.done) + ' h' });
 
     const last = st.last, akOn = st.ak !== undefined ? !!st.ak : !!P.ask;
-    const undo = () => set(Object.assign({}, last || {}, { toast: null, last: null, open: null, mo: null }));
 
     return {
       animC: (anim ? '' : 'noanim') + (demo ? ' hasdemo' : '') + (P.only ? ' bare' : ''),
@@ -1678,7 +1677,7 @@ class Component extends DCLogic {
       nowS: 'top:' + (NOW - H0) * RH + 'px',
       showAd: re || (ps && PGS.length > 0) || TERMS.length > 0 || TW === 1, barOn: bCols.length > 0, bar,
       moT: TW ? 'Luty 2027' : 'Listopad 2026', wkT: 'tydz. ' + (TW ? 5 + TW : 47 + OFF), hintT: TW ? 'Bloki z wyjazdu: przeciągnij, żeby zmienić godzinę, albo złap dolną krawędź, żeby zmienić długość. Plan wyjazdu zmieni się razem z nimi.' : 'Przeciągnij blok, żeby zmienić dzień lub godzinę (blok cykliczny zapyta o zakres). Kliknij puste pole, żeby dodać blok.',
-      prevW: () => { const t = { 2: 1, 11: 0, 0: 10 }[WKN]; if (t !== undefined) set({ tw: t, open: null, rn: null, selD: null }); }, nextW: () => { const t = { 1: 2, 10: 0, 0: 11 }[WKN]; if (t !== undefined) set({ tw: t, open: null, rn: null, selD: null }); }, goNow: () => { if (WKN) set({ tw: 0, open: null, rn: null, mo: null, selD: null }); }, canUndo: !!st.last,
+      prevW: () => { const t = { 2: 1, 11: 0, 0: 10 }[WKN]; if (t !== undefined) set({ tw: t, open: null, rn: null, selD: null }); }, nextW: () => { const t = { 1: 2, 10: 0, 0: 11 }[WKN]; if (t !== undefined) set({ tw: t, open: null, rn: null, selD: null }); }, goNow: () => { if (WKN) set({ tw: 0, open: null, rn: null, mo: null, selD: null }); },
       isGrid: view === 'week' || view === 'day', noGrid: view !== 'week' && view !== 'day', isMonth: view === 'month', month, isAg: view === 'agenda', agenda,
       v1: view === 'day' ? 'true' : 'false', v2: view === 'week' ? 'true' : 'false', v3: view === 'agenda' ? 'true' : 'false', v4: view === 'month' ? 'true' : 'false',
       vDay: () => set({ view: 'day', open: null, rn: null }), vMonth: () => set({ view: 'month', ...(OFF ? { tw: 0 } : {}), open: null, mo: null, rn: null }), vWeek: () => set({ view: 'week', open: null, rn: null }), vAg: () => set({ view: 'agenda', open: null, rn: null }),
@@ -1706,7 +1705,7 @@ class Component extends DCLogic {
       // tryb „Zapytaj”: zmiana z dymku od razu przestawia blok na siatce
       solo: P.solo !== false && P.solo !== 'false', akWho: P.solo !== false && P.solo !== 'false' ? 'w Claude' : 'asystenta', akOn: akOn && (view === 'week' || view === 'day'), akP: akOn ? 'true' : 'false', akLim: false, akAct: P.ask === 'act', akDemo: st.akSeen ? '' : (P.askAt || ''), akTog: () => set({ ak: !akOn, akSeen: true, open: null }),
       akDo: (o) => { const c = o.cal; if (c) set({ open: null, mv: Object.assign({}, mv, c.mv || {}), added: added.filter((b) => b.id !== 'akn').concat(c.add ? [c.add] : []) }); },
-      toastOn: !!st.toast, toast: st.toast || '', undo
+      toastOn: !!st.toast && !st.last, toast: st.toast || ''
     };
   }
 }

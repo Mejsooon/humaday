@@ -1495,7 +1495,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -1831,8 +1831,7 @@ class Component extends DCLogic {
       tdOn: D0.dlg === 'today' && !!td, T, closeTd: () => set({ dlg: null, td: null }),
       dlgKey: (e) => { if (e && e.key === 'Escape') { e.stopPropagation(); set(D0.dlg === 'product' && pf.ret === 'add' ? { dlg: 'add', pf: null } : { dlg: null, sh: null }); } },
       escKey: (e) => { if (e && e.key === 'Escape') set({ dlg: null, sh: null }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      undo: () => { const l = st.last || {}; set({ favs: l.favs, added: l.added || [], addedP: l.addedP || [], edP: l.edP || {}, edR: l.edR || {}, delR: l.delR || {}, delP: l.delP || {}, recentAdd: l.recentAdd || [], todayK: l.todayK || 0, toast: null, last: null, canUndo: false }); }
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }

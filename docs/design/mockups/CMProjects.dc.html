@@ -1524,7 +1524,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 
 <dc-import name="CMAsk" solo="{{solo}}" on="{{akOn}}" limit="{{akLim}}" demo="{{akDemo}}" act="{{akAct}}" on-act="{{akDo}}" on-toggle="{{akTog}}" hint-size="0,0"></dc-import>
@@ -1672,7 +1672,7 @@ class Component extends DCLogic {
     const FUT = { v3: { pr: 2, cal: 1 }, fb: { pr: 0, cal: 2 } };
     const qOf = (p, mode) => { const b = p.fut || FUT[p.id] || { pr: 0, cal: 0 }; return { n: p.tot - p.done, done: p.done, tot: p.tot, cal: b.cal, pr: b.pr + (!p.fut && pl[p.id] ? Math.max(1, p.tot - p.done) : 0), ser: p.st === 'wip' && !!p.bl }; };
     const fnP = fn ? L.find((p) => p.id === fn.id) : null;
-    // działania z Cofnij
+    // działania
     const act = (p, o, msg) => set({ ed: Object.assign({}, ed, { [p.id]: Object.assign({}, ed[p.id] || {}, o) }), menu: null, toast: msg, canUndo: true, last: snap });
     // zakończenie: przy otwartych zadaniach pyta, co z nimi; bez nich kończy od razu
     const leave = (p, mode, f, to) => { const q = qOf(p, mode), n = mode === 'end' && !f.all ? q.n : 0, dn = q.tot - n, nx = { fn: null, menu: null, drag: null, over: null, canUndo: true, last: snap }, put = (o) => ({ ed: Object.assign({}, ed, { [p.id]: Object.assign({}, ed[p.id] || {}, { fut: { pr: 0, cal: f.rm ? 0 : q.cal } }, o) }) });
@@ -1899,8 +1899,7 @@ const akOn = st.ak !== undefined ? !!st.ak : !!P.ask;
       dlgKey: (e) => { if (e && e.key === 'Escape') { e.stopPropagation(); if (st.dp) return set({ dp: null }); set(st.af || st.am ? { af: null, am: null } : { dlg: null, f: null }); } },
       escKey: (e) => { if (e && e.key === 'Escape') set(st.af || st.am ? { af: null, am: null } : { menu: null, dlg: null, f: null, fn: null }); },
       popOn: !!st.menu, closePop: () => set({ menu: null }),
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      undo: () => { const l = st.last || {}; set({ ed: l.ed || {}, gone: l.gone || {}, pl: l.pl || {}, added: l.added || [], ar: l.ar, af: null, am: null, toast: null, canUndo: false, last: null }); }
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }

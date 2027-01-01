@@ -1030,7 +1030,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     <p class="dlg-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Wszystkie zadania zrobione, blok zapiszemy jako zrobiony.</span></p>
     <div class="dlg-b"><button type="button" class="btn" onClick="{{dlgX}}">Wróć</button><button type="button" class="btn p" onClick="{{D.ok}}">{{D.okT}}</button></div>
   </div></sc-if>
-  <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="{{toastC}}" role="status"><span>{{toast}}</span><sc-if value="{{undoOn}}" hint-placeholder-val="{{false}}"><button type="button" class="tb" onClick="{{undo}}">Cofnij</button></sc-if></div></sc-if>
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="{{toastC}}" role="status"><span>{{toast}}</span></div></sc-if>
   <sc-if value="{{slOn}}" hint-placeholder-val="{{false}}"><dc-import name="CMPickSlot" mode="move" item="{{slItem}}" on-close="{{closeSl}}" on-pick="{{slPick}}" hint-size="0,0"></dc-import></sc-if>
   <sc-if value="{{mvOn}}" hint-placeholder-val="{{false}}"><div class="dlg-o" aria-hidden="true" onClick="{{mvX}}"></div><div class="{{M.c}}" role="dialog" aria-modal="true" aria-labelledby="mv-t">
     <button type="button" class="bp-c dlg-c" aria-label="Zamknij" onClick="{{mvX}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -1236,7 +1236,6 @@ class Component extends DCLogic {
     const act = (o, msg, i) => set(Object.assign({ undo: snap(), toast: msg, undoFor: msg, toastKey: msg, toastAt: Date.now(), menu: null, mv: null, dlg: null, fl: i === undefined ? null : i, flAt: Date.now() }, o));
     const flOn = (i) => st.fl === i && fresh('flAt', 1600);
     const popIn = fresh('popAt', 450) ? ' pin' : '';
-    const undo = () => { if (st.undo) set(Object.assign({}, st.undo, { undo: null, toast: '', fl: null })); };
     const confB = st.confB || {};
     const early = (s) => s > 90 ? Math.round(s / 60) + ' min przed czasem' : (s < -60 ? Math.round(-s / 60) + ' min po czasie' : 'o czasie');
     // wiersze
@@ -1378,8 +1377,7 @@ class Component extends DCLogic {
     }
     const flowVals = {
       lg, segs, segZ, hrs4, lgSum, catOn: !!catF, catF: catF || '', catDot: catF ? 'background:' + C[catF] : '', catClear: () => set({ catF: null, catP: catF, pastP: pastO, catAt: Date.now() }), nowA, D, dlgOn: !!dlg, dlgOC: 'dlg-o' + (fresh('dlgAt', 450) ? ' in' : ''), toastC: 'toast' + (fresh('toastAt', 450) || !st.toastAt ? ' in' : ''), rdy: st.ready ? ' ready' : '', dlgX: () => set({ dlg: null }),
-      popAny: menu !== null && menu !== undefined || mvO !== null && mvO !== undefined, closePops: () => set({ menu: null, mv: null }),
-      undoOn: !!st.undo && st.undoFor === st.toast, undo
+      popAny: menu !== null && menu !== undefined || mvO !== null && mvO !== undefined, closePops: () => set({ menu: null, mv: null })
     };
     // ===== tryby: zegar, belki, okna „Podsumuj dzień” i „niezrobione — zostaw albo przenieś” =====
     const CLK = { day: '16:20', ended: '17:05', evening: '22:05', free: '16:20', trip: TD && TD.clk }[MODE];
@@ -1548,7 +1546,7 @@ const akOn = st.ak !== undefined ? !!st.ak : ['on', 'limit', 'act', 'sent', 'lin
       habits, queue, pend, pendN: String(pend.length),
       cb1: cells(18, 'd'), cb2: cells(12, 'w'),
       whyOn: !!st.why, whyA: st.why ? 'true' : 'false', why: () => set({ why: !st.why }),
-      toastOn: !!st.toast, toast: st.toast || '',
+      toastOn: !!st.toast && !(st.undo && st.undoFor === st.toast), toast: st.toast || '',
       toastSum: modeVals.openSum, toastDone: () => set({ toast: 'Bieg 10 km · zapisz wynik' }), toastMove: () => { set({ hp: null }); modeVals.moveN(); },
       ...Object.fromEntries(['T', 'W', 'O'].flatMap((k) => [['hp' + k, st.hp === k ? 'true' : 'false'], ['hp' + k + 'On', st.hp === k], ['hp' + k + 'Go', () => set({ hp: st.hp === k ? null : k, why: false })]])), hpX: () => set({ hp: null }),
       // bez danych przycisk zostaje na miejscu, ale jest nieaktywny

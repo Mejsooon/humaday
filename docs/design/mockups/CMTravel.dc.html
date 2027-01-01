@@ -1634,7 +1634,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     </div>
   </sc-if>
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -1893,8 +1893,7 @@ class Component extends DCLogic {
       closeDlg: () => set({ f: null }), dlgKey: (e) => { if (e && e.key === 'Escape') set(st.dp ? { dp: null } : { f: null }); },
       popOn: !!menu, closePop: () => set({ menu: null }),
       escKey: (e) => { if (e && e.key === 'Escape') set(st.dp ? { dp: null } : { menu: null, f: null }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      undo: () => { const l = st.last || {}; set({ added: l.added, gone: l.gone, sel: l.sel, tab: l.tab, toast: 'Cofnięto', canUndo: false, last: null }); }
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }

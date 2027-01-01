@@ -897,7 +897,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   <sc-if value="{{dupOn}}" hint-placeholder-val="{{false}}"><dc-import name="CMPickSlot" mode="dup" item="{{dupI}}" on-close="{{dupX}}" on-pick="{{dupGo}}" hint-size="0,0"></dc-import></sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -987,7 +987,7 @@ class Component extends DCLogic {
       dupOn, dupI: { t: 'Push', d: 12, s: 16, e: 17 + 1 / 30, wo: true }, dupX: () => set({ dupOn: false }), dupGo: (r) => set({ dupOn: false, toast: 'Skopiowano „Push” na ' + r.t, canUndo: true }),
       popOn: !!st.pop, closePop: () => set({ pop: null }),
       escKey: (e) => { if (e && e.key === 'Escape') set({ pop: null, dupOn: false }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo, undo: () => set({ toast: null })
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }
