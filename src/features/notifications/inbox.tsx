@@ -6,13 +6,13 @@ import { useRouter } from "next/navigation";
 import { Activity, Bell, CalendarDays, CreditCard, Folder, ListChecks, MessageCircle, Moon, Plane, Sun, Trophy, Utensils } from "lucide-react";
 import { toast } from "sonner";
 
-import { ActionPopover, Button } from "@/components/controls";
+import { ActionPopover, Button, ConfirmDialog } from "@/components/controls";
 import { DIALOG_ENTER } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { todayIso } from "@/components/controls/calendar-math";
 import { useInShell } from "@/components/shell/sidebar-state";
 import { cn } from "@/lib/utils";
-import { markRead } from "./inbox-actions";
+import { deleteAll, markRead } from "./inbox-actions";
 
 export type InboxItem = {
   id: string;
@@ -112,13 +112,21 @@ function useInbox() {
     await load();
   }
 
+  async function deleteItems() {
+    // Items come newest first
+    const result = await deleteAll(items[0].createdAt).catch(() => null);
+    if (result?.ok) setInbox((d) => d && { ...d, items: [] });
+    else toast.error("Nie udało się usunąć powiadomień. Spróbuj ponownie.");
+    await load();
+  }
+
   function openItem(item: InboxItem) {
     if (!item.read) void markAsRead([item.id]);
     // In-app addresses only
     if (item.url.startsWith("/") && !item.url.startsWith("//")) router.push(item.url);
   }
 
-  return { inbox, loadFailed, load, items, unread, groups, formatWhen, markAsRead, openItem };
+  return { inbox, loadFailed, load, items, unread, groups, formatWhen, markAsRead, deleteItems, openItem };
 }
 
 // A guest on the 404 page has no session, so the bell neither shows nor calls the server
@@ -126,10 +134,15 @@ export function NotificationBell() {
   return useInShell() ? <ShellBell /> : null;
 }
 
+const TEXT_BUTTON =
+  "cursor-pointer border-0 bg-transparent p-0 text-[12.5px] font-medium text-muted-foreground underline decoration-[#d4d4d8] underline-offset-[3px] outline-none hover:text-foreground focus-visible:shadow-focus";
+
 function ShellBell() {
-  const { inbox, loadFailed, load, items, unread, groups: groupItems, formatWhen, markAsRead, openItem: follow } = useInbox();
+  const { inbox, loadFailed, load, items, unread, groups: groupItems, formatWhen, markAsRead, deleteItems, openItem: follow } = useInbox();
   const [open, setOpen] = React.useState(false);
   const [unreadOnly, setUnreadOnly] = React.useState(false);
+  const [confirming, setConfirming] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
   const groups = groupItems(unreadOnly);
 
   function openItem(item: InboxItem) {
@@ -141,139 +154,170 @@ function ShellBell() {
   const name = unreadCount > 0 ? `Powiadomienia, ${unreadCount} nieprzeczytane` : "Powiadomienia";
 
   return (
-    <ActionPopover
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (o) void load();
-      }}
-      width={432}
-      // The mockup (CMPanelNotif): the panel hangs under the bell and reaches 50 px past its right edge
-      align="end"
-      alignOffset={-50}
-      ariaLabel="Powiadomienia"
-      className={cn(DIALOG_ENTER, "flex max-h-[calc(100vh-80px)] flex-col overflow-hidden rounded-[10px] p-0")}
-      trigger={
-        <button
-          type="button"
-          aria-label={name}
-          title="Powiadomienia"
-          className={cn(
-            "relative grid size-10 flex-none cursor-pointer place-items-center rounded-[8px] border-0 p-0 outline-none focus-visible:shadow-focus",
-            open
-              ? "bg-black/[.06] text-foreground"
-              : "bg-transparent text-muted-foreground hover:bg-black/[.04] hover:text-foreground",
-          )}
-        >
-          <Bell size={16} aria-hidden="true" />
-          {unreadCount > 0 && (
-            <span
-              aria-hidden="true"
-              className="absolute top-[9px] right-[10px] size-[7px] rounded-full bg-[#c2410c] shadow-[0_0_0_2px_#fff]"
-            />
-          )}
-        </button>
-      }
-    >
-      <header className="flex flex-none items-center justify-between gap-2 px-5 pt-[18px] pb-3">
-        <h2 className="m-0 text-[15px] font-medium">Powiadomienia</h2>
-        {unreadCount > 0 && (
+    <>
+      <ActionPopover
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (o) void load();
+        }}
+        width={432}
+        // The mockup (CMPanelNotif): the panel hangs under the bell and reaches 50 px past its right edge
+        align="end"
+        alignOffset={-50}
+        ariaLabel="Powiadomienia"
+        className={cn(DIALOG_ENTER, "flex max-h-[calc(100vh-80px)] flex-col overflow-hidden rounded-[10px] p-0")}
+        trigger={
           <button
             type="button"
-            onClick={() => void markAsRead(unread.map((item) => item.id))}
-            className="cursor-pointer border-0 bg-transparent p-0 text-[12.5px] font-medium text-muted-foreground underline decoration-[#d4d4d8] underline-offset-[3px] outline-none hover:text-foreground focus-visible:shadow-focus"
+            aria-label={name}
+            title="Powiadomienia"
+            className={cn(
+              "relative grid size-10 flex-none cursor-pointer place-items-center rounded-[8px] border-0 p-0 outline-none focus-visible:shadow-focus",
+              open
+                ? "bg-black/[.06] text-foreground"
+                : "bg-transparent text-muted-foreground hover:bg-black/[.04] hover:text-foreground",
+            )}
           >
-            Oznacz wszystkie jako przeczytane
+            <Bell size={16} aria-hidden="true" />
+            {unreadCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute top-[9px] right-[10px] size-[7px] rounded-full bg-[#c2410c] shadow-[0_0_0_2px_#fff]"
+              />
+            )}
           </button>
-        )}
-      </header>
-      <Tabs value={unreadOnly ? "unread" : "all"} onValueChange={(v) => setUnreadOnly(v === "unread")} className="flex-none gap-0">
-        <TabsList aria-label="Filtr powiadomień" className="mx-5 w-auto gap-0 overflow-hidden rounded-[6px] border border-input bg-white p-0 shadow-xs">
-          {[
-            ["all", "Wszystkie"],
-            ["unread", "Nieprzeczytane"],
-          ].map(([value, label]) => (
-            <TabsTrigger
-              key={value}
-              value={value}
-              className="h-full rounded-none border-0 border-l border-input px-3.5 text-sm text-muted-foreground first:border-l-0 data-[state=active]:bg-black/[.06] data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:bg-black/[.06]"
+        }
+      >
+        <header className="flex flex-none items-center justify-between gap-2 px-5 pt-[18px] pb-3">
+          <h2 className="m-0 text-[15px] font-medium">Powiadomienia</h2>
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={() => void markAsRead(unread.map((item) => item.id))}
+              className={TEXT_BUTTON}
             >
-              {label}
-              {value === "unread" && unreadCount > 0 && (
-                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] bg-foreground px-1.5 font-mono text-xs font-medium text-white tabular-nums">
-                  {unreadCount}
-                </span>
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <div className="max-h-[600px] min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-3">
-        {groups.map(([group, list]) => (
-          <React.Fragment key={group}>
-            <div className="px-2 pt-3.5 pb-1.5 font-mono text-xs tracking-[.07em] text-muted-foreground uppercase">{group}</div>
-            {list.map((item) => {
-              const { Icon, className } = iconOfKind(item.kind);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => openItem(item)}
-                  className={cn(
-                    "flex w-full cursor-pointer items-center gap-3.5 rounded-[6px] border-0 py-3.5 pr-3 pl-2 text-left text-sm text-foreground outline-none hover:bg-black/[.04] focus-visible:bg-black/[.04]",
-                    item.read ? "bg-transparent" : "bg-[rgba(208,104,42,.04)]",
-                  )}
+              Oznacz wszystkie jako przeczytane
+            </button>
+          )}
+        </header>
+        <Tabs value={unreadOnly ? "unread" : "all"} onValueChange={(v) => setUnreadOnly(v === "unread")} className="flex-none gap-0">
+          <div className="mx-5 flex items-center justify-between gap-3">
+            <TabsList aria-label="Filtr powiadomień" className="w-auto gap-0 overflow-hidden rounded-[6px] border border-input bg-white p-0 shadow-xs">
+              {[
+                ["all", "Wszystkie"],
+                ["unread", "Nieprzeczytane"],
+              ].map(([value, label]) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  className="h-full rounded-none border-0 border-l border-input px-3.5 text-sm text-muted-foreground first:border-l-0 data-[state=active]:bg-black/[.06] data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:bg-black/[.06]"
                 >
-                  <span aria-hidden="true" className={cn("grid size-9 flex-none place-items-center rounded-[6px]", className)}>
-                    <Icon size={16} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className={cn("block", item.read ? "font-medium text-[#3f3f46]" : "font-semibold")}>{item.title}</span>
-                    <span className="mt-px block text-xs leading-4 text-muted-foreground">{item.body}</span>
-                  </span>
-                  <span className="flex flex-none items-center gap-2">
-                    <span className="font-mono text-xs text-muted-foreground tabular-nums">{formatWhen(item.createdAt)}</span>
-                    {/* The dot keeps its space after reading, so the times stay aligned */}
-                    {item.read ? (
-                      <span aria-hidden="true" className="size-2" />
-                    ) : (
-                      <span role="img" aria-label="nieprzeczytane" className="size-2 rounded-[2px] bg-[#d0682a]" />
+                  {label}
+                  {value === "unread" && unreadCount > 0 && (
+                    <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] bg-foreground px-1.5 font-mono text-xs font-medium text-white tabular-nums">
+                      {unreadCount}
+                    </span>
+                  )}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {items.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  // The panel lies above dialogs, so it closes first
+                  setOpen(false);
+                  setConfirming(true);
+                }}
+                className={cn(TEXT_BUTTON, "flex-none")}
+              >
+                Usuń wszystkie
+              </button>
+            )}
+          </div>
+        </Tabs>
+        <div className="max-h-[600px] min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-3">
+          {groups.map(([group, list]) => (
+            <React.Fragment key={group}>
+              <div className="px-2 pt-3.5 pb-1.5 font-mono text-xs tracking-[.07em] text-muted-foreground uppercase">{group}</div>
+              {list.map((item) => {
+                const { Icon, className } = iconOfKind(item.kind);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => openItem(item)}
+                    className={cn(
+                      "flex w-full cursor-pointer items-center gap-3.5 rounded-[6px] border-0 py-3.5 pr-3 pl-2 text-left text-sm text-foreground outline-none hover:bg-black/[.04] focus-visible:bg-black/[.04]",
+                      item.read ? "bg-transparent" : "bg-[rgba(208,104,42,.04)]",
                     )}
-                  </span>
-                </button>
-              );
-            })}
-          </React.Fragment>
-        ))}
-        {groups.length === 0 &&
-          (inbox ? (
-            <div className="flex flex-col items-center gap-1 px-7 pt-10 pb-11 text-center">
-              <span aria-hidden="true" className="grid size-11 place-items-center rounded-[8px] bg-black/[.04] text-muted-foreground">
-                <Bell size={20} />
-              </span>
-              <b className="mt-2 text-[15px] font-semibold">
-                {items.length > 0 ? "Wszystko przeczytane" : "Nie masz jeszcze powiadomień"}
-              </b>
-              <span className="text-[13px] leading-[18px] text-muted-foreground">
-                {items.length > 0
-                  ? "Nowe przypomnienia o blokach, nawykach i odnowieniach pojawią się tutaj."
-                  : "Tu zobaczysz przypomnienia o blokach, nawykach, odnowieniach subskrypcji i nowe rekordy."}
-              </span>
-            </div>
-          ) : (
-            <p className="m-0 px-4 py-6 text-center text-muted-foreground">
-              {loadFailed ? "Nie udało się wczytać powiadomień." : "Wczytywanie…"}
-            </p>
+                  >
+                    <span aria-hidden="true" className={cn("grid size-9 flex-none place-items-center rounded-[6px]", className)}>
+                      <Icon size={16} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block", item.read ? "font-medium text-[#3f3f46]" : "font-semibold")}>{item.title}</span>
+                      <span className="mt-px block text-xs leading-4 text-muted-foreground">{item.body}</span>
+                    </span>
+                    <span className="flex flex-none items-center gap-2">
+                      <span className="font-mono text-xs text-muted-foreground tabular-nums">{formatWhen(item.createdAt)}</span>
+                      {/* The dot keeps its space after reading, so the times stay aligned */}
+                      {item.read ? (
+                        <span aria-hidden="true" className="size-2" />
+                      ) : (
+                        <span role="img" aria-label="nieprzeczytane" className="size-2 rounded-[2px] bg-[#d0682a]" />
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </React.Fragment>
           ))}
-      </div>
-      <footer className="flex flex-none items-center justify-between gap-2 border-t border-border bg-black/[.02] py-3 pr-3 pl-5">
-        <span className="text-xs text-muted-foreground">Starsze niż 30 dni znikają same.</span>
-        <Button asChild variant="ghost" size="xs">
-          <Link href="/ustawienia/powiadomienia" onClick={() => setOpen(false)}>
-            Ustawienia powiadomień
-          </Link>
-        </Button>
-      </footer>
-    </ActionPopover>
+          {groups.length === 0 &&
+            (inbox ? (
+              <div className="flex flex-col items-center gap-1 px-7 pt-10 pb-11 text-center">
+                <span aria-hidden="true" className="grid size-11 place-items-center rounded-[8px] bg-black/[.04] text-muted-foreground">
+                  <Bell size={20} />
+                </span>
+                <b className="mt-2 text-[15px] font-semibold">
+                  {items.length > 0 ? "Wszystko przeczytane" : "Nie masz jeszcze powiadomień"}
+                </b>
+                <span className="text-[13px] leading-[18px] text-muted-foreground">
+                  {items.length > 0
+                    ? "Nowe przypomnienia o blokach, nawykach i odnowieniach pojawią się tutaj."
+                    : "Tu zobaczysz przypomnienia o blokach, nawykach, odnowieniach subskrypcji i nowe rekordy."}
+                </span>
+              </div>
+            ) : (
+              <p className="m-0 px-4 py-6 text-center text-muted-foreground">
+                {loadFailed ? "Nie udało się wczytać powiadomień." : "Wczytywanie…"}
+              </p>
+            ))}
+        </div>
+        <footer className="flex flex-none items-center justify-between gap-2 border-t border-border bg-black/[.02] py-3 pr-3 pl-5">
+          <span className="text-xs text-muted-foreground">Starsze niż 30 dni znikają same.</span>
+          <Button asChild variant="ghost" size="xs">
+            <Link href="/ustawienia/powiadomienia" onClick={() => setOpen(false)}>
+              Ustawienia powiadomień
+            </Link>
+          </Button>
+        </footer>
+      </ActionPopover>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Usunąć wszystkie powiadomienia?"
+        description="Znikną z listy także nieprzeczytane. Tego nie da się cofnąć."
+        confirmLabel="Usuń wszystkie"
+        pending={deleting}
+        onConfirm={async () => {
+          setDeleting(true);
+          await deleteItems();
+          setDeleting(false);
+          setConfirming(false);
+        }}
+      />
+    </>
   );
 }
