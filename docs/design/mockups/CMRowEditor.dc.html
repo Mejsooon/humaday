@@ -132,7 +132,7 @@ class Component extends DCLogic {
   _set(doc, foc) { this.S().doc = doc; if (foc) this._f = foc; this.forceUpdate(); this._chg(); }
   _go(b, pos) { if (!b) return; this._f = [b.id, pos]; this.forceUpdate(); }
   _chg() { clearTimeout(this._ct); this._ct = setTimeout(() => { if (this.props.onChange) this.props.onChange(); }, 250); }
-  _say(t, undo) { if (this.props.onToast) this.props.onToast(t, undo); }
+  _say(t) { if (this.props.onToast) this.props.onToast(t); }
   // skala kanwy: rozmiar na ekranie podzielony przez rozmiar w układzie
   _pos(r) { const o = this._root(), a = o.getBoundingClientRect(), z = a.width / o.offsetWidth || 1; return { x: (r.left - a.left) / z, y: (r.top - a.top) / z, b: (r.bottom - a.top) / z, room: (innerHeight - r.bottom) / z, w: o.offsetWidth }; }
   _sync() {
@@ -189,7 +189,7 @@ class Component extends DCLogic {
   _as(b, t) { const n = this._to(b, t); this._set(this.S().doc.map((x) => x === b ? n : x), [b.id, 'end']); }
   // blok razem z tym, co pod nim wcięte
   _grp(d, i) { let j = i + 1; while (j < d.length && (d[j].lv || 0) > (d[i].lv || 0)) j++; return j; }
-  _del(b) { const d = this.S().doc, i = d.indexOf(b), old = d.slice(), n = d.slice(); n.splice(i, 1); this._set(n.length ? n : [{ id: nid(), t: 'text', h: '' }]); this.setState({ bm: null }); this._say(b.t === 'db' ? 'Usunięto bazę danych, jest w Koszu' : b.t === 'page' ? 'Usunięto podstronę, jest w Koszu' : 'Usunięto blok', () => this._set(old)); }
+  _del(b) { const d = this.S().doc, i = d.indexOf(b), n = d.slice(); n.splice(i, 1); this._set(n.length ? n : [{ id: nid(), t: 'text', h: '' }]); this.setState({ bm: null }); }
   _dup(b) { const d = this.S().doc.slice(), i = d.indexOf(b), c = Object.assign({}, b, { id: nid() }); if (b.store) c.store = { s: Object.assign({}, b.store.s, { docs: undefined }) }; d.splice(i + 1, 0, c); this._set(d); this.setState({ bm: null }); }
 
   renderVals() {
@@ -253,11 +253,10 @@ class Component extends DCLogic {
     // ---- zaznaczone bloki: zwinięta lista bierze też to, co jest pod nią schowane ----
     const bsI = (st.bs || []).filter((id) => vis.some((b) => b.id === id)), bsL = (() => { const o = new Set(bsI); doc.forEach((b, i) => { if (o.has(b.id) && b.t === 'tog' && b.op === false) doc.slice(i, this._grp(doc, i)).forEach((x) => o.add(x.id)); }); return doc.filter((x) => o.has(x.id)); })();
     const nBl = (n) => n + ' ' + (n === 1 ? 'blok' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 > 20) ? 'bloki' : 'bloków'), forM = (b) => b && bsI.length > 1 && bsI.includes(b.id) ? bsL : null;
-    const kosz = (l) => { const n = (t) => l.filter((x) => x.t === t).length, d = n('db'), s = n('page'); return d && s ? ', bazy danych i podstrony są w Koszu' : d ? (d === 1 ? ', baza danych jest w Koszu' : ', bazy danych są w Koszu') : s ? (s === 1 ? ', podstrona jest w Koszu' : ', podstrony są w Koszu') : ''; };
     // podgląd zdjęcia: poziomy powiększenia 100, 150, 200 i 300%
     const imgs = doc.filter((b) => b.t === 'img' && b.src), pv = st.pv || null, pvI = pv ? imgs.findIndex((b) => b.id === pv.id) : -1, pvB = imgs[pvI], ZM = [1, 1.5, 2, 3], pvGo = (id, z, foc) => { set({ pv: { id, z } }); if (foc) setTimeout(() => { const e = document.getElementById('pv-' + this._u); if (e) e.focus(); }, 60); }, pvZ = (z) => { if (ZM[z]) pvGo(pv.id, z); }, pvS = (o) => { if (imgs[pvI + o]) pvGo(imgs[pvI + o].id, 0); }, pvNo = () => set({ pv: null });
     const save = (b) => { const a = document.createElement('a'); a.href = b.src; a.download = b.nm || 'zdjecie'; a.click(); };
-    const delM = (l) => { const old = doc.slice(), n = doc.filter((x) => !l.includes(x)); this._set(n.length ? n : [{ id: nid(), t: 'text', h: '' }]); set({ bs: [], bm: null }); this._say('Usunięto ' + nBl(l.length) + kosz(l), () => this._set(old)); };
+    const delM = (l) => { const n = doc.filter((x) => !l.includes(x)); this._set(n.length ? n : [{ id: nid(), t: 'text', h: '' }]); set({ bs: [], bm: null }); };
     const dupM = (l) => { const c = l.map((b) => Object.assign({}, b, { id: nid() }, b.store ? { store: { s: Object.assign({}, b.store.s, { docs: undefined }) } } : {})), d = doc.slice(); d.splice(doc.indexOf(l[l.length - 1]) + 1, 0, ...c); this._set(d); set({ bs: c.map((x) => x.id), bm: null }); };
     const copyM = (l) => { const e = document.createElement('div'); try { navigator.clipboard.writeText(l.map((b) => { if (!T(b)) return b.v || ''; e.innerHTML = b.h; return e.textContent; }).filter(Boolean).join('\n')).catch(() => {}); } catch (z) { /* brak schowka w podglądzie */ } };
     this._mk = (e) => { if (!bsI.length || st.bm || e.defaultPrevented || (e.target.closest && e.target.closest('input,textarea,[contenteditable="true"],[role="dialog"],[role="menu"]'))) return; const k = e.key, mod = e.ctrlKey || e.metaKey, ok = () => { e.preventDefault(); e.stopPropagation(); };
@@ -293,7 +292,7 @@ class Component extends DCLogic {
     const colS = (b) => { const t = COL.find((c) => c[0] === (b.co || '')), g = COL.find((c) => c[0] === (b.bg || '')); return (b.co ? 'color:' + t[2] + ';' : '') + (b.bg ? 'background:' + g[3] + ';border-radius:4px;' : ''); };
 
     return {
-      sayT: (t, u) => this._say(t, u), uid: this._u, rootC: 'cm dx' + (P.small ? ' sm' : ''), anyP: !!sl || !!bm || !!ic, closeP: () => set({ sl: null, bm: null, ic: null }), hold: (e) => e.preventDefault(), holdF: (e) => { if (!/^INPUT$/.test(e.target.tagName)) e.preventDefault(); },
+      sayT: (t) => this._say(t), uid: this._u, rootC: 'cm dx' + (P.small ? ' sm' : ''), anyP: !!sl || !!bm || !!ic, closeP: () => set({ sl: null, bm: null, ic: null }), hold: (e) => e.preventDefault(), holdF: (e) => { if (!/^INPUT$/.test(e.target.tagName)) e.preventDefault(); },
       bl: vis.map((b, i) => { const pgO = b.t === 'page' ? (P.pages || {})[b.pid] || {} : {}, kid = b.t === 'tog' && b.op !== false && !((doc[doc.indexOf(b) + 1] || {}).lv > (b.lv || 0));
         return { id: b.id, c: 'dx-b ' + (b.t === 'db' ? 'dbk' : b.t) + (b.t === 'todo' && b.on ? ' on' : '') + (bsI.includes(b.id) ? ' bs' : '') + (bm && bm.id === b.id ? ' hl' : '') + (dr && dr.ids.includes(b.id) ? ' dr' : '') + (dr && dr.to === i ? ' ins' : '') + (dr && dr.to === vis.length && i === vis.length - 1 ? ' insb' : ''), s: (b.lv ? 'margin-left:' + b.lv * 30 + 'px;' : '') + colS(b), gC: 'dx-g' + (bm && bm.id === b.id ? ' on' : ''),
           mL: 'Menu bloku: ' + (TX[b.t] || OB[b.t] || ['Baza danych'])[0], isT: T(b), isUl: b.t === 'ul', isOl: b.t === 'ol', n: (b._n || 1) + '.', isTd: b.t === 'todo', isTg: b.t === 'tog', isCa: b.t === 'call', isHr: b.t === 'hr', isI: b.t === 'img', isL: b.t === 'link', isP: b.t === 'page', isD: b.t === 'db',
