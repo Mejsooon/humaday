@@ -3,7 +3,7 @@
 import * as actions from "@/features/assistant/actions";
 import type { ChatConversation, ChatEvent, ChatHost, ChatMessage, LoadedChat } from "@/features/assistant/chat-core";
 import type { AssistantUsage, ConversationSummary } from "@/features/assistant/load-conversations";
-import type { AiBridge, AiEnd } from "@/lib/desktop";
+import type { AiBridge, AiEnd, AiFile } from "@/lib/desktop";
 import type { AiInfo } from "./screens/ai-info";
 import { PROGRAM_HEADER, type AnswerBody, type AnswerReply, type QuestionBody, type QuestionReply } from "./protocol";
 
@@ -72,6 +72,9 @@ async function save(body: AnswerBody): Promise<AnswerReply | null> {
 }
 
 export function programHost({ bridge, ai, refresh, openConnect, address, showError, showNote }: { bridge: AiBridge; ai: AiInfo; openConnect: () => void } & Pick<ChatHost, "refresh" | "address" | "showError" | "showNote">): ChatHost {
+  // The files of the last question, only here and only until it is answered, so that "Spróbuj ponownie" sends them again
+  let kept: { conversationId: string; text: string; files: AiFile[] } | null = null;
+
   async function answer({ conversationId, title, userMessageId, messageId, text, history }: QuestionReply, asked: Asked, send: (event: ChatEvent) => void) {
     own.add(messageId);
     send({ t: "start", conversationId, title, userMessageId, messageId, used: 0, max: 0 });
@@ -93,9 +96,10 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
         send(event.t === "delta" ? { t: "delta", text: event.text } : { t: "replace", text: event.text });
       }
     });
-    const end: AiEnd = asked.stopped ? { ok: false, reason: "stopped", text: "" } : await bridge.ask({ ai: ai.key, messageId, text, history }).catch(() => ({ ok: false, reason: "failed", text: "" }) as const);
+    const end: AiEnd = asked.stopped ? { ok: false, reason: "stopped", text: "" } : await bridge.ask({ ai: ai.key, messageId, text, history, ...(kept && { files: kept.files }) }).catch(() => ({ ok: false, reason: "failed", text: "" }) as const);
     unsubscribe();
     const reason = end.ok ? null : end.reason;
+    if (reason === null || reason === "stopped") kept = null;
     const status = reason === null ? "done" : reason === "stopped" ? "stopped" : "error";
     const written = status === "stopped" ? cutText(end.text) : end.text;
     const saved = await save({ messageId, text: written, status });
@@ -118,7 +122,7 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
       };
       current = asked;
       await older;
-      const { kind, conversationId, text = "", greeted } = question as { kind: string; conversationId?: string; text?: string; greeted?: true };
+      const { kind, conversationId, text = "", greeted, files } = question as { kind: string; conversationId?: string; text?: string; greeted?: true; files?: AiFile[] };
       let response: Response;
       let opened: QuestionReply;
       try {
@@ -129,6 +133,9 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
           return response;
         }
         opened = (await response.json()) as QuestionReply;
+        if (kind === "new") kept = files ? { conversationId: opened.conversationId, text: opened.text, files } : null;
+        // Another window can have asked something else there since
+        else if (kept?.conversationId !== opened.conversationId || kept.text !== opened.text) kept = null;
       } catch (error) {
         end();
         throw error;
@@ -161,7 +168,13 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
       const loaded = await read<ConversationSummary[]>(API);
       return loaded && loaded !== "missing" ? { conversations: loaded.value, serverNow: loaded.serverNow } : null;
     },
-    actions,
+    actions: {
+      ...actions,
+      deleteConversation(id) {
+        if (kept?.conversationId === id) kept = null;
+        return actions.deleteConversation(id);
+      },
+    },
     showError,
     showNote,
     refresh,

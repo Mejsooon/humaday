@@ -34,6 +34,40 @@ function host() {
 const eventsOf = async (response: Awaited<ReturnType<ReturnType<typeof host>["ask"]>>) => (await new Response(response.body).text()).trim().split("\n").map((line) => JSON.parse(line) as ChatEvent);
 const asked = () => vi.waitFor(() => expect(ask).toHaveBeenCalled());
 
+describe("the files of a question", () => {
+  const files = [{ name: "a.txt", type: "text/plain", data: "tajna treść" }];
+  const text = 'Co tu jest?\n\n[Dołączone pliki: "a.txt"]';
+  const end = async (program: ReturnType<typeof host>, question: object, result: AiEnd) => {
+    const response = await program.ask(question);
+    await vi.waitFor(() => expect(ask).toHaveBeenCalled());
+    const [given] = ask.mock.calls[0];
+    finish(result);
+    await eventsOf(response);
+    ask.mockClear();
+    return given;
+  };
+  const failed: AiEnd = { ok: false, reason: "failed", text: "" };
+  beforeEach(() => openQuestion.mockImplementation(async () => json({ ...opened, text })));
+
+  it("go only to the program, again after a failure, and never after an answer", async () => {
+    const program = host();
+    expect(await end(program, { kind: "new", text, files }, failed)).toMatchObject({ text, files });
+    expect(await end(program, { kind: "again", conversationId: "c1" }, { ok: true, text: "Plan." })).toMatchObject({ text, files });
+    expect(await end(program, { kind: "again", conversationId: "c1" }, failed)).not.toHaveProperty("files");
+    expect(openQuestion.mock.calls.map(([body]) => body)).toEqual([{ kind: "new", ai: "claude", text }, { kind: "again", conversationId: "c1" }, { kind: "again", conversationId: "c1" }]);
+    expect(JSON.stringify([openQuestion.mock.calls, saveAnswer.mock.calls])).not.toContain("tajna");
+  });
+
+  it("do not go with another question", async () => {
+    const program = host();
+    await end(program, { kind: "new", text, files }, failed);
+    openQuestion.mockImplementation(async () => json({ ...opened, text: "Inne z drugiego okna" }));
+    expect(await end(program, { kind: "again", conversationId: "c1" }, failed)).not.toHaveProperty("files");
+    await end(program, { kind: "new", text, files }, failed);
+    expect(await end(program, { kind: "new", text: "Dalej" }, failed)).not.toHaveProperty("files");
+  });
+});
+
 describe("a question to the program", () => {
   it("goes to the program with its history, and the saved answer comes back with its changes", async () => {
     saveAnswer.mockResolvedValue(json({ message: { id: "a1", text: "Bieg o 7." }, changes: [{ id: "k1" }] }));

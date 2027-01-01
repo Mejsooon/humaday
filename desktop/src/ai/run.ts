@@ -3,6 +3,7 @@ import type { Readable } from "node:stream";
 
 import { startBridge, type Bridge, type Forward } from "./bridge.js";
 import { ending, isSignedIn, killClaude, killEveryClaude, questionArgs, startClaude, type Command } from "./claude.js";
+import { fileBlocks, readFiles, withoutMentions, type Block } from "./files.js";
 import type { AiEnd, AiEvent, AiKey, AiQuestion, AiState, AiTrouble, AiTurn } from "./types.js";
 
 const QUESTION_LIMIT_MS = 5 * 60 * 1000;
@@ -24,7 +25,7 @@ export function readAiKey(value: unknown): AiKey {
 }
 
 export function readQuestion(value: unknown): AiQuestion {
-  const { ai, messageId, text, history } = Object(value) as Record<string, unknown>;
+  const { ai, messageId, text, history, files } = Object(value) as Record<string, unknown>;
   const key = readAiKey(ai);
   if (typeof messageId !== "string" || !UUID.test(messageId)) throw new Error("Not a question");
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) throw new Error("Not a question");
@@ -35,12 +36,9 @@ export function readQuestion(value: unknown): AiQuestion {
     return { role, text };
   });
   if (turns.reduce((sum, turn) => sum + turn.text.length, 0) > MAX_HISTORY) throw new Error("Not a question");
-  return { ai: key, messageId, text, history: turns };
+  const read = readFiles(files);
+  return { ai: key, messageId, text, history: turns, ...(read.length > 0 && { files: read }) };
 }
-
-// Claude Code itself puts files, MCP resources and agents behind an @name in a message, before the model and its tools. An @
-// inside an address like a@b.pl is left alone; after any other an invisible character (word joiner) breaks the name
-const withoutMentions = (text: string) => text.replace(/(?<![\p{L}\p{N}])@/gu, "@\u2060");
 
 // The first line is always ours, because "/", "!" or "#" at the start of a message could be a command
 export function questionContent({ text, history }: Pick<AiQuestion, "text" | "history">): string {
@@ -152,7 +150,7 @@ export function followAnswer(withTools: boolean, emit: (change: Change) => void)
 
 type Run = { done: Promise<AiEnd>; stop(): void };
 
-function startRun(command: Command, { content, bridge, emit = () => {}, limitMs }: { content: string; bridge?: Bridge; emit?: (change: Change) => void; limitMs: number }): Run {
+function startRun(command: Command, { content, bridge, emit = () => {}, limitMs }: { content: string | Block[]; bridge?: Bridge; emit?: (change: Change) => void; limitMs: number }): Run {
   const answer = followAnswer(bridge !== undefined, (change) => {
     if (!ended) emit(change);
   });
@@ -233,7 +231,7 @@ export function createAi({ find, online, forward }: Computer, limits = { questio
       return look();
     },
 
-    async ask({ ai, messageId, text, history }: AiQuestion, send: (event: AiEvent) => void): Promise<AiEnd> {
+    async ask({ ai, messageId, text, history, files }: AiQuestion, send: (event: AiEvent) => void): Promise<AiEnd> {
       current?.stop();
       const command = ai === "claude" ? find() : null;
       if (!command) return { ok: false, reason: "missing", text: "" };
@@ -252,7 +250,8 @@ export function createAi({ find, online, forward }: Computer, limits = { questio
       try {
         bridge = await startBridge(forward(messageId));
         if (stopped) return { ok: false, reason: "stopped", text: "" };
-        run = startRun(command, { content: questionContent({ text, history }), bridge, emit: (change) => send({ messageId, ...change }), limitMs: limits.question });
+        const question = questionContent({ text, history });
+        run = startRun(command, { content: files ? [...fileBlocks(files), { type: "text", text: question }] : question, bridge, emit: (change) => send({ messageId, ...change }), limitMs: limits.question });
         return await run.done;
       } catch {
         return { ok: false, reason: "failed", text: "" };

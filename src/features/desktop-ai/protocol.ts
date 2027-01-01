@@ -5,6 +5,7 @@ import type { ChangeView } from "@/features/assistant/changes/change-store";
 import type { ChatMessage } from "@/features/assistant/chat-core";
 import { MAX_QUESTION_CHARS } from "@/features/assistant/instructions";
 import type { AiKey, AiTurn } from "@/lib/desktop";
+import { MAX_FILES, MAX_NAME_CHARS, splitNames } from "./attachments";
 
 export const AI_KEYS = ["chatgpt", "claude", "gemini"] as const satisfies readonly AiKey[];
 // Another site cannot add it to a request without asking first
@@ -15,10 +16,15 @@ export const MESSAGE_HEADER = "x-humaday-message";
 // Postgres cannot store these
 const clean = (text: string) => text.replaceAll("\u0000", "").toWellFormed();
 const id = z.uuid();
+// At its end can be the names of files, and only the names: what is in them never comes to the server
+const questionText = z.string().trim().min(1).superRefine((value, context) => {
+  const { text, names } = splitNames(value);
+  if (text.length > MAX_QUESTION_CHARS || names.length > MAX_FILES || names.some((name) => [...name].length > MAX_NAME_CHARS)) context.addIssue({ code: "too_big", origin: "string", maximum: MAX_QUESTION_CHARS, input: value });
+});
 
 export const questionBody = z.discriminatedUnion("kind", [
   // greeted: the greeting was on the screen above the first question. The server writes its text itself.
-  z.object({ kind: z.literal("new"), ai: z.enum(AI_KEYS), text: z.string().transform(clean).pipe(z.string().trim().min(1).max(MAX_QUESTION_CHARS)), conversationId: id.optional(), greeted: z.literal(true).optional() }),
+  z.object({ kind: z.literal("new"), ai: z.enum(AI_KEYS), text: z.string().transform(clean).pipe(questionText), conversationId: id.optional(), greeted: z.literal(true).optional() }),
   z.object({ kind: z.literal("again"), conversationId: id }),
 ]);
 export type QuestionBody = z.infer<typeof questionBody>;

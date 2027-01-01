@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
-import { ArrowUp, Check, ChevronDown } from "lucide-react";
+import { useRef, type ReactNode, type RefObject } from "react";
+import { ArrowUp, Check, ChevronDown, Paperclip } from "lucide-react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,14 +9,19 @@ import { MAX_QUESTION_CHARS } from "@/features/assistant/instructions";
 import type { AssistantChat } from "@/features/assistant/use-assistant-chat";
 import type { AiInfo } from "./ai-info";
 import { AiTile } from "./ai-tile";
+import { FileChips } from "./file-chips";
+import type { DraftFiles } from "./use-draft-files";
 
+const PICK = "inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent text-[13px] font-medium text-[#52525b] outline-none hover:bg-black/5 hover:text-foreground focus-visible:shadow-focus aria-expanded:bg-black/5 aria-expanded:text-foreground";
 const ROUND = "grid size-8 flex-none cursor-pointer place-items-center rounded-full border border-primary-border bg-primary p-0 text-primary-foreground outline-none focus-visible:shadow-focus";
 
 // children: the suggestions above the field
-export function ProgramComposer({ chat, ai, fieldRef, canAsk, children }: { chat: AssistantChat; ai: AiInfo; fieldRef: RefObject<HTMLTextAreaElement | null>; canAsk: boolean; children?: ReactNode }) {
-  const { text } = chat.draft;
+export function ProgramComposer({ chat, ai, fieldRef, canAsk, files, children }: { chat: AssistantChat; ai: AiInfo; files: DraftFiles; fieldRef: RefObject<HTMLTextAreaElement | null>; canAsk: boolean; children?: ReactNode }) {
+  const { text, files: added = [] } = chat.draft;
+  const inputRef = useRef<HTMLInputElement>(null);
   const length = text.trim().length;
-  const canSend = canAsk && length > 0 && length <= MAX_QUESTION_CHARS;
+  // Until all the files are read, the question would go without them
+  const canSend = canAsk && !files.isReading && length > 0 && length <= MAX_QUESTION_CHARS;
   const focusField = () => fieldRef.current?.focus();
 
   function send() {
@@ -30,6 +35,7 @@ export function ProgramComposer({ chat, ai, fieldRef, canAsk, children }: { chat
       <div className="mx-auto flex max-w-[720px] flex-col gap-2">
         {children}
         <div className="flex flex-col rounded-xl border border-input bg-white shadow-[0_1px_2px_rgba(0,0,0,.05)] focus-within:border-[#a1a1aa] focus-within:shadow-[0_0_0_3px_rgba(24,24,27,.06)]">
+          {added.length > 0 && <FileChips label="Pliki do wysłania" files={added.map((one) => ({ ...one, isRejected: !one.file }))} onRemove={files.remove} className="px-2.5 pt-2.5" />}
           <Textarea
             ref={fieldRef}
             rows={2}
@@ -43,14 +49,38 @@ export function ProgramComposer({ chat, ai, fieldRef, canAsk, children }: { chat
               e.preventDefault();
               send();
             }}
+            onPaste={(e) => {
+              // A copied cell of Excel is a text and a picture of it at once, and the text is meant
+              if (!files.enabled || e.clipboardData.files.length === 0 || e.clipboardData.types.includes("text/plain")) return;
+              e.preventDefault();
+              files.add([...e.clipboardData.files]);
+            }}
             className="max-h-[180px] min-h-[52px] resize-none rounded-xl border-0 px-3.5 pt-3 pb-1 text-sm leading-5 shadow-none focus-visible:ring-0 aria-invalid:ring-0 md:text-sm"
           />
           <div className="flex items-center gap-1.5 px-2 pt-1.5 pb-2">
+            {files.enabled && (
+              <>
+                <input
+                  ref={inputRef}
+                  type="file"
+                  multiple
+                  hidden
+                  onChange={({ currentTarget }) => {
+                    files.add([...(currentTarget.files ?? [])]);
+                    // Otherwise the same file could not be chosen again
+                    currentTarget.value = "";
+                  }}
+                />
+                <button type="button" aria-label="Dodaj plik" title="Dodaj plik" onClick={() => inputRef.current?.click()} className={`${PICK} px-[7px]`}>
+                  <Paperclip size={16} aria-hidden="true" />
+                </button>
+              </>
+            )}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger
                 type="button"
                 aria-label={`Kto odpowiada: ${ai.name}`}
-                className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2.5 text-[13px] font-medium text-[#52525b] outline-none hover:bg-black/5 hover:text-foreground focus-visible:shadow-focus aria-expanded:bg-black/5 aria-expanded:text-foreground"
+                className={`${PICK} px-2.5`}
               >
                 <AiTile ai={ai} small />
                 {ai.name}
@@ -90,7 +120,7 @@ export function ProgramComposer({ chat, ai, fieldRef, canAsk, children }: { chat
             )}
           </div>
         </div>
-        <span className="text-center text-xs text-muted-foreground">{`${ai.name} może się mylić. Sprawdzaj liczby, zanim coś zmienisz.`}</span>
+        <span className="text-center text-xs text-muted-foreground">{added.some(({ file }) => file) ? `Pliki trafią tylko do ${ai.name} na Twoim koncie. Humaday zapisze same nazwy.` : `${ai.name} może się mylić. Sprawdzaj liczby, zanim coś zmienisz.`}</span>
       </div>
     </div>
   );
