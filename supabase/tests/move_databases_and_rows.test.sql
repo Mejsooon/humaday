@@ -124,7 +124,7 @@ select set_config('test.rows', (select string_agg(r.id::text || r.values::text |
 select set_config('test.result', public.move_page_database(pg_temp.i('b', 1), pg_temp.i('a', 2), 5, 2)::text, true);
 select is(pg_temp.page_shape(1), 'x(y) b4 z', 'the block is gone, what was nested in it stays');
 select is(pg_temp.page_shape(2), 't b1', 'and stands at the end of the target');
-select is(current_setting('test.result')::jsonb, (select jsonb_build_object('body', p.body, 'version', 6) from public.pages as p where p.id = pg_temp.i('a', 1)), 'the result is the document that is left');
+select is(current_setting('test.result')::int, 6, 'the result is the new version of the document it left');
 select results_eq($$select pg_temp.version(1), pg_temp.version(2)$$, $$values (6, 3)$$, 'both versions grow');
 select is(pg_temp.places(), 'a4>a2/e1 b1>a2 b2>a2/e1 b3>a2/e4 b4>a1 b6>a2/e1!', 'nested databases and the subpage go along, from the trash too');
 select is((select string_agg(r.id::text || r.values::text || r.body::text || r.icon || coalesce(r.parent_id::text, ''), '|' order by r.id) from public.page_rows as r), current_setting('test.rows'), 'rows, content, images and icons are untouched');
@@ -145,7 +145,7 @@ select set_config('test.result', public.move_page_database(pg_temp.i('b', 2), pg
 select is(pg_temp.places(), 'a4>a2/e1 b1>a2 b2>a2 b3>a2/e4 b4>a1 b6>a2/e1!', 'the database left the row');
 select is(pg_temp.page_shape(2), 't b1 b2', 'the page has its block');
 select results_eq($$select pg_temp.shape(r.body), r.body_version from public.page_rows as r where r.id = pg_temp.i('e', 1)$$, $$values ('image'::text, 4)$$, 'the row does not, and its image stays');
-select is((current_setting('test.result')::jsonb ->> 'version')::int, 4, 'the result has the version of the row');
+select is(current_setting('test.result')::int, 4, 'the result is the version of the row');
 
 -- Pages from before documents keep null and still get a new version
 update public.pages set body = null, body_version = 0 where id = pg_temp.i('a', 1);

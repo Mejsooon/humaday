@@ -161,9 +161,9 @@ $$;
 
 -- p_version: of the document the database is in now (a page, or a row when it lies in one). p_target_version: of the
 -- target page. Both grow, so a tab with the older content gets body_conflict instead of writing the block back.
--- Returns the document it left: {body, version}; body null = a page from before documents.
+-- Returns the new version of the document it left.
 create function public.move_page_database(p_id uuid, p_page_id uuid, p_version int, p_target_version int)
-returns jsonb
+returns int
 language plpgsql
 security invoker
 set search_path = ''
@@ -173,7 +173,6 @@ declare
   v_target public.pages;
   v_source public.pages;
   v_row public.page_rows;
-  v_body jsonb;
   v_version int;
 begin
   select * into v_block from public.page_blocks as b where b.id = p_id and b.user_id = auth.uid();
@@ -217,12 +216,12 @@ begin
     update public.pages as p
     set body = public.page_doc_without(p.body, p_id), body_version = p.body_version + 1
     where p.id = v_block.page_id
-    returning p.body, p.body_version into v_body, v_version;
+    returning p.body_version into v_version;
   else
     update public.page_rows as r
     set body = public.page_doc_without(r.body, p_id), body_version = r.body_version + 1
     where r.id = v_block.row_id
-    returning r.body, r.body_version into v_body, v_version;
+    returning r.body_version into v_version;
   end if;
   -- null stays null: reading such a page adds its databases at the end
   update public.pages as p
@@ -241,7 +240,7 @@ begin
   perform public.page_rows_contents_follow(
     (select array_agg(r.id) from public.page_rows as r where r.block_id = p_id and r.user_id = auth.uid()), p_page_id
   );
-  return jsonb_build_object('body', v_body, 'version', v_version);
+  return v_version;
 end;
 $$;
 
