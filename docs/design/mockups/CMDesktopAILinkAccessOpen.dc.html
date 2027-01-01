@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Połącz Claude z Asystenta: wybór danych: szczegóły rozwinięte</title>
+<script src="./support.js"></script>
+<script src="/_blob/f99a0de1204fd0c1c145d66cf246d003"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 900px; font-family: 'Inter', system-ui, sans-serif; color: #18181b">
+  <dc-import name="CMDesktopAI" from="assistant" screen="access" ai="Claude" chosen="{{on}}" open="{{on}}" hint-size="100%,900px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return { on: true }; }
+}
+</script>
+</body>
+</html>

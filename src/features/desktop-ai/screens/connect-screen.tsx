@@ -188,8 +188,8 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
         <Head title={`${ai.name} jest połączony`}>Zacznie od jednego krótkiego pytania. Później znajdziesz go w pasku po lewej, pod „Asystent”.</Head>
         <Rules
           rows={[
-            ["Czyta", names(access.read)],
-            ["Zmienia", names(access.change)],
+            ["Odczyt", names(access.read)],
+            ["Modyfikacja", names(access.change)],
             ["Zmienisz zdanie?", "AI rozłączysz w Ustawieniach, w zakładce Połączenia."],
           ]}
         />
@@ -235,12 +235,12 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
         <div className="flex h-8 flex-none items-center">
           <Logo size={26} withWordmark />
         </div>
-        <div ref={bodyRef} tabIndex={-1} role="region" aria-label="Połącz AI" aria-live="polite" className="-mx-2 flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-2 py-1 outline-none [scrollbar-width:thin]">
-          <div key={step} className={cn("flex animate-[rh-rise_.45s_cubic-bezier(.16,1,.3,1)_both] flex-col motion-reduce:animate-none", step === "access" ? "gap-3" : "gap-[18px]")}>
+        <div ref={bodyRef} tabIndex={-1} role="region" aria-label="Połącz AI" aria-live="polite" className={cn("-mx-2 flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-2 py-1 outline-none [scrollbar-width:thin]", step === "access" && "scroll-pb-[300px] pb-0")}>
+          <div key={step} className={cn("flex animate-[rh-rise_.45s_cubic-bezier(.16,1,.3,1)_both] flex-col motion-reduce:animate-none", step === "access" ? "gap-6" : "gap-[18px]")}>
             {screens[step]}
           </div>
         </div>
-        <div className="flex flex-none items-center justify-between gap-2 border-t border-black/[.07] pt-4">
+        <div className={cn("flex flex-none items-center justify-between gap-2", step !== "access" && "border-t border-black/[.07] pt-4")}>
           {step !== "done" ? (
             <Button asChild variant="ghost">
               <Link href={PROGRAM_HOME}>

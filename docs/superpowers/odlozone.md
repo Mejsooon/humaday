@@ -396,7 +396,6 @@ Reszta:
 - AI może samo zapisać w projekcie adres repozytorium, także przez MCP. Ukryte polecenie w danych mogłoby wstawić tam obcy adres z danymi w środku, ale wychodzi on dopiero po kliknięciu linku. Poprawka: nowy albo zmieniony adres czeka na kliknięcie.
 - Notatka całej serii bloków i opis projektu zmieniają się bez pytania. Da się to cofnąć.
 - `save_trip` wysyła nazwy miejsc do wyszukiwarki map, tak samo jak aplikacja. Dopisać to do polityki prywatności.
-- Tabela modułów i zasady zaznaczania są osobno w `access-form.tsx` (program) i `connect-form.tsx` (MCP). Połączyć w części 2.
 - Gdy Claude skończy bez tekstu i bez zmiany, widać samą nazwę, bez „Spróbuj ponownie”. Rzadkie.
 
 ## Zapis w tle (31.12)
