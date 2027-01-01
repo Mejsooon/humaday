@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Usuwanie — kiedy pytamy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa}
+.dd,.dd *{box-sizing:border-box}
+.dd{max-width:1440px;min-height:900px;margin:0 auto;padding:48px;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:20px;color:#18181b}
+.dd h1{margin:0 0 4px;font-family:'Public Sans','Inter',sans-serif;font-size:32px;line-height:40px;font-weight:500;letter-spacing:-.02em}
+.dd>p{margin:0 0 32px;max-width:720px;font-size:16px;line-height:24px;color:#52525b}
+.dd .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 24px}
+.dd .k{display:block;margin-bottom:8px;font-size:13px;color:#6b6b73}
+.dd .d{display:flex;flex-direction:column;height:176px;padding:20px;border:1px solid #e4e4e7;border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(9,9,11,.08)}
+.dd h2{margin:0 0 6px;font-family:'Public Sans','Inter',sans-serif;font-size:18px;line-height:24px;font-weight:500;letter-spacing:-.01em}
+.dd .d p{margin:0;color:#52525b}
+.dd .d>div{display:flex;justify-content:flex-end;gap:8px;margin-top:auto}
+.dd button{height:36px;padding:0 14px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;font:inherit;font-weight:500;cursor:pointer}
+.dd .r{border-color:#b42318;background:#b42318;color:#fff}
+.dd .l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:48px}
+.dd .l h3{margin:0 0 6px;font-size:16px;line-height:24px;font-weight:600}
+.dd .l p{margin:0;max-width:60ch;color:#52525b}
+.dd .m{display:flex;align-items:center;min-height:120px;padding:24px;border:1px solid #e4e4e7;border-radius:16px;background:#fff}
+.dd .t{padding:12px 16px;border-radius:8px;background:#18181b;color:#fff;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.dd .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+</style>
+</helmet>
+<main class="dd"><h1>Komunikaty przy przenoszeniu</h1><p>Po przeniesieniu mówimy, gdzie rzecz trafiła, bo nie widać jej już na ekranie. Gdy przenieść się nie da, mówimy dlaczego, a rzecz zostaje na miejscu.</p>
+<div class="g g2"><section><span class="k">Baza przeniesiona</span><div class="m"><div class="t" role="status">Przeniesiono bazę na stronę „Dom”</div></div></section>
+<section><span class="k">Wiersze przeniesione</span><div class="m"><div class="t" role="status">Przeniesiono 3 wiersze do bazy „Kupione”</div></div></section>
+<section><span class="k">Upuszczenie bazy lub podstrony między stroną a otwartym wierszem</span><div class="m"><div class="t" role="status">Tu nie można upuścić bazy ani podstrony. Bazę przeniesiesz przez „Przenieś do…” w menu bloku.</div></div></section>
+<section><span class="k">Pełna strona</span><div class="m"><div class="t" role="status">Na wybranej stronie nie ma już miejsca. Wybierz inną.</div></div></section>
+<section><span class="k">Strona leży w wierszu tej bazy</span><div class="m"><div class="t" role="status">Ta strona leży w wierszu tej bazy. Wybierz inną.</div></div></section>
+<section><span class="k">Baza leży w przenoszonym wierszu</span><div class="m"><div class="t" role="status">Ta baza leży w przenoszonym wierszu. Wybierz inną.</div></div></section>
+</div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
