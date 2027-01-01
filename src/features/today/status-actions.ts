@@ -13,6 +13,7 @@ import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
 import { changeOccurrence } from "@/features/calendar/actions";
 import { loadCurrentOccurrence, loadOccurrence } from "@/features/calendar/load-occurrence";
 import { minutesNow } from "@/features/calendar/load-calendar";
+import { moveToEnd } from "@/features/tasks/order";
 import { awayClock } from "./away-clock";
 import type { MissReason } from "./status-model";
 import {
@@ -397,7 +398,9 @@ export async function finishBlock(input: {
     .from("tasks")
     .select("id, title, done, done_at, position, due_date, project_task_id")
     .eq("block_id", data.blockId)
-    .eq("occurrence_date", data.date);
+    .eq("occurrence_date", data.date)
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true });
   if (tasksError || !tasks) return { ok: false, message: SAVE_ERROR };
   const openTasks = tasks.filter((t) => !t.done);
   const openIds = openTasks.map((t) => t.id);
@@ -442,8 +445,10 @@ export async function finishBlock(input: {
       );
       return { ok: false, message: SAVE_ERROR };
     }
-    if (target) undo.movedIds = openIds;
-    else undo.deleted = openTasks;
+    if (target) {
+      await moveToEnd(supabase, target.blockId, target.date, openIds);
+      undo.movedIds = openIds;
+    } else undo.deleted = openTasks;
   }
 
   refreshApp();

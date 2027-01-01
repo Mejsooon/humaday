@@ -31,7 +31,8 @@ const nearText = (above: boolean): Options => ({
 export const TOOLBAR_OPTIONS = nearText(true);
 export const SLASH_OPTIONS = nearText(false);
 
-// The handle sits on the left margin, level with the first line of the block
+// The handle sits on the left margin, level with the first line of the block. The background of the first view tab of a
+// database reaches 8 px into the margin; 16 px is the most that fits in the row panel (60 px of margin).
 const HANDLE_OFFSET: Record<string, number> = { "1": 8, "2": 6, "3": 3 };
 export const HANDLE_OPTIONS: Options = {
   ...INSTANT,
@@ -44,7 +45,8 @@ export const HANDLE_OPTIONS: Options = {
           const content = block?.querySelector<HTMLElement>(".bn-block-content");
           const top = block && content ? content.getBoundingClientRect().top - block.getBoundingClientRect().top : 0;
           const { contentType, level = "1" } = content?.dataset ?? {};
-          return { x: x - 6, y: rects.reference.y + top + (contentType === "database" ? 4 : contentType === "heading" ? HANDLE_OFFSET[level] : 3) };
+          const isDatabase = contentType === "database";
+          return { x: x - (isDatabase ? 16 : 6), y: rects.reference.y + top + (isDatabase ? 4 : contentType === "heading" ? HANDLE_OFFSET[level] : 3) };
         },
       },
     ],

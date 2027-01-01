@@ -234,6 +234,7 @@ export async function loadCalendar(
           `and(due_date.gte.${from},due_date.lte.${to}),and(occurrence_date.gte.${from},occurrence_date.lte.${to})`,
         )
         .order("position", { ascending: true })
+        .order("created_at", { ascending: true })
         .order("id", { ascending: true })
         .range(first, last),
     ),
@@ -337,7 +338,8 @@ export async function loadCalendar(
       .in("block_id", [...new Set(movedIn.map((e) => e.block_id))])
       .in("occurrence_date", [
         ...new Set(movedIn.map((e) => e.occurrence_date)),
-      ]);
+      ])
+      .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
     const pairs = new Set(
       movedIn.map((e) => `${e.block_id}:${e.occurrence_date}`),
