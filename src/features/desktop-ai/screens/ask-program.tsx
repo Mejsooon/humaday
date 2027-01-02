@@ -20,6 +20,7 @@ import type { AiBridge } from "@/lib/desktop";
 import { CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost } from "../program-host";
 import { CLAUDE } from "./ai-info";
 import { AiTile } from "./ai-tile";
+import { NoInternet, useInternet } from "./no-internet";
 import { PILL } from "./program-message";
 import { ProgramMessages } from "./program-messages";
 import { useAiBridge } from "./use-ai-bridge";
@@ -65,6 +66,7 @@ function Session({ data: { clock }, opened, onClose, onChange, bridge, onLost }:
   });
   const { openId, running, draft } = chat;
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const internet = useInternet();
   const key = opened?.key ?? null;
   const { askedFrom, askFrom } = usePlaceChat(chat, key, fieldRef);
   if (!opened) return null;
@@ -72,7 +74,7 @@ function Session({ data: { clock }, opened, onClose, onChange, bridge, onLost }:
   // Another place's first question is still on its way and is not this place's conversation
   const shown = askedFrom !== null && askedFrom !== key ? null : chat.conversation;
   const isLoading = openId !== null && !shown;
-  const canAsk = !running && !isLoading;
+  const canAsk = !internet.isOffline && !running && !isLoading;
   const length = draft.text.trim().length;
   const canSend = canAsk && length > 0 && length <= MAX_QUESTION_CHARS;
   const isAnswering = running !== null && shown?.messages.at(-1)?.status === "pending";
@@ -120,6 +122,7 @@ function Session({ data: { clock }, opened, onClose, onChange, bridge, onLost }:
           ))}
         </div>
       )}
+      {internet.isOffline && <NoInternet check={internet.check} className="mx-2.5 mb-2 flex-none" />}
       <div className="mx-2.5 flex flex-none flex-col rounded-xl border border-input shadow-[0_1px_2px_rgba(0,0,0,.05)] focus-within:border-[#a1a1aa] focus-within:shadow-[0_0_0_3px_rgba(24,24,27,.06)]">
         <Textarea
           ref={fieldRef}

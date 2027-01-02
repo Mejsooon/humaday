@@ -213,3 +213,19 @@ it("without a connection there is only the way to connect", () => {
   expect(screen.getByRole("link", { name: /Claude/ })).toHaveAttribute("href", "/asystent/polacz");
   expect(screen.queryByRole("textbox")).toBeNull();
 });
+
+it("without internet keeps the question, and sends it once the check gets through", async () => {
+  const user = userEvent.setup();
+  const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  render(<ProgramChat data={data}>{null}</ProgramChat>);
+  await user.type(screen.getByRole("textbox", { name: "Wiadomość" }), "Co jutro?{Enter}");
+  expect(screen.getByText("Brak internetu.")).toBeInTheDocument();
+  expect(post).not.toHaveBeenCalled();
+  expect(screen.getByRole("textbox", { name: "Wiadomość" })).toHaveValue("Co jutro?");
+
+  await user.click(screen.getByRole("button", { name: "Sprawdź ponownie" }));
+  await waitFor(() => expect(screen.queryByText("Brak internetu.")).not.toBeInTheDocument());
+  await user.click(screen.getByRole("button", { name: "Wyślij" }));
+  expect(post).toHaveBeenCalledWith({ kind: "new", ai: "claude", text: "Co jutro?", greeted: true });
+  onLine.mockRestore();
+});

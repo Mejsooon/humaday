@@ -156,6 +156,18 @@ test("connects Claude, changes the plan in a conversation and deletes only with 
   await expect(page.getByRole("heading", { name: "Połącz AI, żeby tu rozmawiać" })).toBeVisible();
 });
 
+test("the start screens end with connecting the AI, which can be left out", async ({ page }, info) => {
+  await addBridge(page);
+  const { userId } = await createCalendarAccount(page, info.project.name);
+  const { error } = await adminClient().from("profiles").update({ onboarded_at: null, onboarding_step: 3, goals: ["train"] }).eq("user_id", userId);
+  expect(error).toBeNull();
+  await page.goto("/onboarding/3");
+  await page.getByRole("button", { name: "Pomiń na razie" }).click();
+  await expect(page.getByRole("heading", { name: "Połącz AI, którego używasz" })).toBeVisible();
+  await page.getByRole("link", { name: "Pomiń na razie" }).click();
+  await expect(page).toHaveURL(/\/dzis$/);
+});
+
 test.describe("in a browser", () => {
   test.use({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36" });
 

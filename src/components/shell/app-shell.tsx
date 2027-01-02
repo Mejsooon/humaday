@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
@@ -10,9 +10,8 @@ import { CommandMenu } from "@/features/search/command-menu";
 import { VaultProvider } from "@/features/vault/vault-provider";
 import { DesktopNotifications } from "@/features/notifications/desktop-notifications";
 import { loadAskProgram } from "@/features/desktop-ai/load-desktop-ai";
-import { isDesktopAiFor } from "@/features/desktop-ai/switch";
+import { hasProgramAi } from "@/features/desktop-ai/screens/require-program";
 import { createClient } from "@/lib/supabase/server";
-import { isAiApp } from "@/lib/user-agent";
 import { AppSidebar } from "./app-sidebar";
 import { DesktopCommands } from "./desktop-commands";
 import { SECTIONS_COOKIE } from "./sidebar-section";
@@ -77,7 +76,7 @@ async function Shell({
     profile?.display_name?.trim() || email.split("@")[0] || "Konto";
 
   // All at once, so the content does not wait for a chain of sidebar reads
-  const desktopAi = isDesktopAiFor(user.id) && isAiApp((await headers()).get("user-agent"));
+  const desktopAi = await hasProgramAi(user.id);
   const [avatarUrl, pages, plan, modules, claude, program, sidebar] = await Promise.all([
     getAvatarUrl(supabase, profile?.avatar_path),
     // Also creates the pages chosen in onboarding

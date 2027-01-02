@@ -20,6 +20,7 @@ import { CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, SETTINGS_HREF, settl
 import { CLAUDE } from "./ai-info";
 import { AiTile } from "./ai-tile";
 import { ConversationsPopover } from "./conversations-popover";
+import { NoInternet, useInternet } from "./no-internet";
 import { ProgramComposer } from "./program-composer";
 import { PILL } from "./program-message";
 import { ProgramMessages } from "./program-messages";
@@ -103,7 +104,8 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
   const [receiveSettled] = useState(() => (loaded: ChatConversation & { id: string }) => receive({ ...loaded, ...settled(loaded) }));
 
   const title = conversation?.title ?? entries.find((e) => e.id === openId)?.title ?? (openId ? "Rozmowa" : TITLE);
-  const canAsk = !chat.running && (!openId || conversation !== null);
+  const internet = useInternet();
+  const canAsk = !internet.isOffline && !chat.running && (!openId || conversation !== null);
   const last = conversation?.messages.at(-1);
   const step = last?.status === "pending" ? currentText(last.steps) : "";
   const isFresh = !openId && !conversation;
@@ -178,6 +180,7 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
           </div>
         )}
         <ProgramComposer chat={chat} ai={ai} fieldRef={fieldRef} canAsk={canAsk} files={files}>
+          {internet.isOffline && <NoInternet check={internet.check} className="mb-2" />}
           {isFresh && !isFirst && <Pills label="Podpowiedzi" texts={SUGGESTIONS} chat={chat} canAsk={canAsk} focusField={focusField} />}
         </ProgramComposer>
       </section>

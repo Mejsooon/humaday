@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import { minutesNow } from "@/features/calendar/load-calendar";
+import { hasProgramAi } from "@/features/desktop-ai/screens/require-program";
 import { loadOnboarding } from "@/features/onboarding/load-onboarding";
 import type { Step } from "@/features/onboarding/model";
 import { HealthProvider } from "@/features/health/health-gate";
@@ -42,6 +43,7 @@ async function StepContent({ params }: { params: Promise<{ krok: string }> }) {
         nowMin={minutesNow(timeZone)}
         savedDay={savedDay}
         free={isFree}
+        hasAiStep={await hasProgramAi(user.id)}
         initialDraft={draft}
       />
     </HealthProvider>

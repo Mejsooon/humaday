@@ -50,7 +50,7 @@ function Ai({ access, savingRef }: { access: ProgramAccess | null; savingRef: Wa
   }
 
   return (
-    <Section testId="program-ai-card" nr="02" title="Twoje AI" description={`Odpowiada w Asystencie. Działa na Twoim koncie, a ${APP_NAME} nie dolicza żadnych opłat.`} meta={access ? "1 połączone" : "nic nie połączone"}>
+    <Section testId="program-ai-card" nr="02" title="Twoje AI" description={`Odpowiada w Asystencie i pod „Zapytaj AI”. Działa na Twoim koncie, a ${APP_NAME} nie dolicza żadnych opłat.`} meta={access ? "1 połączone" : "nic nie połączone"}>
       <Row icon={<AiTile ai={AI} />} title={AI.name} description={access ? `Połączony przez ${AI.program} na tym komputerze, od ${access.since}` : `Niepołączony. Łączy się przez ${AI.program}, od 18 lat`}>
         {access ? (
           <Button variant="outline" className={BTN_S} aria-label={`Rozłącz ${AI.name}`} onClick={() => setIsOpen(true)}>

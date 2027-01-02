@@ -15,7 +15,7 @@ import type { DraftFiles } from "./use-draft-files";
 const PICK = "inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent text-[13px] font-medium text-[#52525b] outline-none hover:bg-black/5 hover:text-foreground focus-visible:shadow-focus aria-expanded:bg-black/5 aria-expanded:text-foreground";
 const ROUND = "grid size-8 flex-none cursor-pointer place-items-center rounded-full border border-primary-border bg-primary p-0 text-primary-foreground outline-none focus-visible:shadow-focus";
 
-// children: the suggestions above the field
+// children: what stands above the field
 export function ProgramComposer({ chat, ai, fieldRef, canAsk, files, children }: { chat: AssistantChat; ai: AiInfo; files: DraftFiles; fieldRef: RefObject<HTMLTextAreaElement | null>; canAsk: boolean; children?: ReactNode }) {
   const { text, files: added = [] } = chat.draft;
   const inputRef = useRef<HTMLInputElement>(null);

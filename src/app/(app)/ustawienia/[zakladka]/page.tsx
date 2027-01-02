@@ -24,9 +24,9 @@ import { CalendarSettingsCard } from "@/features/settings/calendar-card";
 import { ConnectionsTab } from "@/features/settings/connections-tab";
 import { PROGRAM_NAME } from "@/features/desktop-ai/consent";
 import { loadProgramSettings } from "@/features/desktop-ai/load-desktop-ai";
+import { hasProgramAi } from "@/features/desktop-ai/screens/require-program";
 import { isDesktopAiFor } from "@/features/desktop-ai/switch";
 import { ProgramAiTab } from "@/features/settings/program-ai-tab";
-import { isAiApp } from "@/lib/user-agent";
 import { MCP_PATH, mcpOriginFor } from "@/features/mcp/config";
 import { loadConnections } from "@/features/mcp/load-connections";
 import { CategoriesCard } from "@/features/settings/categories-card";
@@ -286,7 +286,7 @@ async function Connections({ searchParams }: { searchParams: Promise<{ widok?: s
 
   const { timezone, today, clock } = await loadTripProfile(supabase, user.id);
   // In the desktop app the person's own AI comes first, and the connected apps are a view of their own
-  const isProgram = isDesktopAiFor(user.id) && isAiApp((await headers()).get("user-agent"));
+  const isProgram = await hasProgramAi(user.id);
   if (isProgram && (await searchParams).widok !== "aplikacje") return <ProgramAiTab {...await loadProgramSettings(supabase, user.id, { timezone, today })} />;
   const [{ apps, ...limit }, changes] = await Promise.all([loadConnections(supabase, user.id, { timezone, today }), loadAppChanges(supabase, user.id)]);
   return <ConnectionsTab {...limit} apps={isProgram ? apps.filter(({ name }) => name !== PROGRAM_NAME) : apps} address={origin && `${origin}${MCP_PATH}`} changes={changes} clock={{ timezone, today, clock }} />;
