@@ -94,9 +94,9 @@ select ok((pg_temp.take('1', '1', 'read') ->> 'ok')::boolean, 'read 5000');
 select is(pg_temp.take('1', '1', 'read') ->> 'reason', 'day', 'read 5001');
 select ok((pg_temp.take('1', '1', 'change') ->> 'ok')::boolean, 'change 500, also on Free');
 select is(pg_temp.take('1', '1', 'change') ->> 'reason', 'day', 'change 501');
-select ok((public.use_mcp('00000000-0000-0000-0000-0000000da001', 'change') ->> 'ok')::boolean, 'the 25 changes of connected apps are untouched');
-update public.mcp_usage as u set changes = 25, desktop_reads = 0, desktop_changes = 0 where u.user_id = '00000000-0000-0000-0000-0000000da001';
-select is(public.use_mcp('00000000-0000-0000-0000-0000000da001', 'change') ->> 'reason', 'month', 'and still end at 25');
+select ok((public.use_mcp('00000000-0000-0000-0000-0000000da001', 'change') ->> 'ok')::boolean, 'the 250 changes of connected apps are untouched');
+update public.mcp_usage as u set changes = 250, desktop_reads = 0, desktop_changes = 0 where u.user_id = '00000000-0000-0000-0000-0000000da001';
+select is(public.use_mcp('00000000-0000-0000-0000-0000000da001', 'change') ->> 'reason', 'month', 'and still end at 250');
 select ok((pg_temp.take('1', '1', 'change') ->> 'ok')::boolean, 'which does not stop the desktop app');
 
 -- ---------- What the answer was given ----------
