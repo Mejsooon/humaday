@@ -16,10 +16,10 @@ const CONNECTIONS = "/ustawienia/polaczenia";
 // As in the mockup: the usual heights of the bubble
 const ASK_HEIGHT = 324;
 const NOTE_HEIGHT = 216;
-const FOOT = "flex justify-end gap-2 rounded-b-xl border-t border-border bg-[#fafaf9] px-3.5 py-2.5";
+export const FOOT = "flex justify-end gap-2 rounded-b-xl border-t border-border bg-[#fafaf9] px-3.5 py-2.5";
 const NOTE = "m-0 text-[12.5px] leading-[19px] text-[#6b6b73]";
 
-function Note({ title, text }: { title: string; text: string }) {
+export function Note({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex flex-col gap-1.5 p-3.5">
       <b className="text-sm font-medium">{title}</b>

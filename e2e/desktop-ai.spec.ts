@@ -123,16 +123,49 @@ test("connects Claude, changes the plan in a conversation and deletes only with 
   const lastId = last.data!.id as string;
   expect(await readWith(lastId)).toContain("Ta odpowiedź została już zakończona. Niczego nie odczytano.");
 
-  // Disconnecting in Settings ends the access
+  // "Zapytaj AI" answers at the clicked place, which goes along as a description, and the conversation is in Asystent
+  await seedBlock(userId, { title: "Dentysta", date: warsawToday(), startMin: 15 * 60 });
+  await page.goto("/dzis");
+  const toggle = page.getByRole("switch", { name: /Zapytaj AI/ });
+  await expect(async () => {
+    if (!(await toggle.isChecked())) await toggle.click();
+    await expect(toggle).toBeChecked({ timeout: 1000 });
+  }).toPass();
+  await page.locator('#tresc [data-ask="block"][data-ask-label="Dentysta"]').click();
+  const bubble = page.getByRole("dialog", { name: "Pytanie o: Dentysta" });
+  await bubble.getByRole("textbox", { name: "Pytanie albo prośba" }).fill("Co dalej?");
+  await bubble.getByRole("button", { name: "Wyślij" }).click();
+  await expect(bubble.getByText("Jasne.", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await bubble.getByRole("link", { name: "Otwórz w Asystencie" }).click();
+  await expect(page).toHaveURL(/\/asystent\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("Co dalej?", { exact: true })).toBeVisible();
+
+  // Settings change the data it may use, and disconnecting ends the access
   await page.goto("/ustawienia/polaczenia");
-  await page.getByRole("button", { name: /^Rozłącz Program/ }).click();
+  const openModules = async () => (await admin.from("mcp_connections").select("read_modules").eq("user_id", userId).is("ended_at", null)).data?.map((c) => c.read_modules);
+  expect(await openModules()).toEqual([["calendar"]]);
+  await page.getByRole("checkbox", { name: "Projekty: odczyt" }).click();
+  await expect.poll(openModules, { timeout: 20_000 }).toEqual([["calendar", "projects"]]);
+  await page.getByRole("button", { name: "Rozłącz Claude" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Rozłącz" }).click();
   // The open dialog hides the page behind it, so the button below counts as hidden before the access has ended
   await expect(page.getByRole("alertdialog")).toBeHidden();
-  await expect(page.getByRole("button", { name: /^Rozłącz Program/ })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Połącz Claude" })).toBeVisible();
   expect(await readWith(lastId)).toBe('403 {"code":"not-connected"}');
   await page.goto("/asystent");
   await expect(page.getByRole("heading", { name: "Połącz AI, żeby tu rozmawiać" })).toBeVisible();
+});
+
+test("the start screens end with connecting the AI, which can be left out", async ({ page }, info) => {
+  await addBridge(page);
+  const { userId } = await createCalendarAccount(page, info.project.name);
+  const { error } = await adminClient().from("profiles").update({ onboarded_at: null, onboarding_step: 3, goals: ["train"] }).eq("user_id", userId);
+  expect(error).toBeNull();
+  await page.goto("/onboarding/3");
+  await page.getByRole("button", { name: "Pomiń na razie" }).click();
+  await expect(page.getByRole("heading", { name: "Połącz AI, którego używasz" })).toBeVisible();
+  await page.getByRole("link", { name: "Pomiń na razie" }).click();
+  await expect(page).toHaveURL(/\/dzis$/);
 });
 
 test.describe("in a browser", () => {

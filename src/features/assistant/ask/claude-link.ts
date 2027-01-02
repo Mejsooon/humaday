@@ -1,5 +1,5 @@
 import { APP_NAME } from "@/lib/brand";
-import type { AskAbout } from "../store-question";
+import type { AskAbout } from "../ask-about";
 import { SOURCES } from "../sources";
 
 // The whole question goes in the address

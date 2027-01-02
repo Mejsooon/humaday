@@ -9,12 +9,12 @@ import { cn } from "@/lib/utils";
 import { ACTIONS, AnswerMessage, Bubble, CopyAction, IconAction } from "./answer-message";
 import { AnswerSteps } from "./answer-steps";
 import type { ChangeView } from "./changes/change-store";
+import { PlaceChip } from "./ask/place-chip";
 import { dayTitle, localDate, minutesText } from "./chat-texts";
 import type { ChatClock } from "./conversation-groups";
 import { repeatsChange } from "./repeats-change";
 import { AgreementLine } from "./returns/agreement-line";
 import { isOldDraft } from "./changes/draft-view";
-import { SOURCES } from "./sources";
 import { answerProblem, type ChatConversation } from "./chat-core";
 import type { AssistantChat } from "./use-assistant-chat";
 
@@ -95,12 +95,7 @@ export function ChatMessages({
                 {message.role === "user" ? (
                   <div className="group/message flex flex-row-reverse items-center gap-2">
                     <div className="flex max-w-[80%] min-w-0 flex-col items-end gap-1.5">
-                      {message.about && (
-                        <span title={message.about.detail} className="inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-[5px] bg-[#eef4ef] px-2 text-[12.5px] font-medium text-[#1d3527]">
-                          <i aria-hidden="true" className="size-[7px] flex-none rounded-[2px]" style={{ background: SOURCES[message.about.module].color }} />
-                          <b className="truncate font-medium">{message.about.label}</b>
-                        </span>
-                      )}
+                      {message.about && <PlaceChip about={message.about} />}
                       <Bubble>
                         {message.voice && (
                           <span className="mb-0.5 flex items-center gap-[5px] text-xs leading-[18px] text-[#52525b]">

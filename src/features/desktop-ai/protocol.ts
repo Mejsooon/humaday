@@ -1,6 +1,7 @@
 // What the page and the routes of /api/program send each other
 import { z } from "zod";
 
+import { aboutSchema, storable } from "@/features/assistant/ask-about";
 import type { ChangeView } from "@/features/assistant/changes/change-store";
 import type { ChatMessage } from "@/features/assistant/chat-core";
 import { MAX_QUESTION_CHARS } from "@/features/assistant/instructions";
@@ -13,8 +14,6 @@ export const PROGRAM_HEADER = "x-humaday-program";
 // The answer that the AI is writing now
 export const MESSAGE_HEADER = "x-humaday-message";
 
-// Postgres cannot store these
-const clean = (text: string) => text.replaceAll("\u0000", "").toWellFormed();
 const id = z.uuid();
 // At its end can be the names of files, and only the names: what is in them never comes to the server
 const questionText = z.string().trim().min(1).superRefine((value, context) => {
@@ -23,15 +22,16 @@ const questionText = z.string().trim().min(1).superRefine((value, context) => {
 });
 
 export const questionBody = z.discriminatedUnion("kind", [
+  // about: the place on the screen that a new conversation starts from
   // greeted: the greeting was on the screen above the first question. The server writes its text itself.
-  z.object({ kind: z.literal("new"), ai: z.enum(AI_KEYS), text: z.string().transform(clean).pipe(questionText), conversationId: id.optional(), greeted: z.literal(true).optional() }),
+  z.object({ kind: z.literal("new"), ai: z.enum(AI_KEYS), text: z.string().transform(storable).pipe(questionText), conversationId: id.optional(), greeted: z.literal(true).optional(), about: aboutSchema.optional() }),
   z.object({ kind: z.literal("again"), conversationId: id }),
 ]);
 export type QuestionBody = z.infer<typeof questionBody>;
-// text: the question as saved, needed for "again". history: what came before it, the oldest first
+// text: the question for the AI, as saved and with its place. history: what came before it, the oldest first
 export type QuestionReply = { conversationId: string; title: string; userMessageId: string; messageId: string; text: string; history: AiTurn[] };
 
-export const answerBody = z.object({ messageId: id, text: z.string().transform(clean), status: z.enum(["done", "stopped", "error"]) });
+export const answerBody = z.object({ messageId: id, text: z.string().transform(storable), status: z.enum(["done", "stopped", "error"]) });
 export type AnswerBody = z.infer<typeof answerBody>;
 export type AnswerReply = { message: ChatMessage; changes: ChangeView[] };
 

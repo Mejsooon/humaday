@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowUp, ExternalLink, Mic, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -16,12 +15,13 @@ import type { ChatClock } from "../conversation-groups";
 import { MAX_QUESTION_CHARS } from "../instructions";
 import { ASSISTANT_LIMITS, COST_LIMITS, limitReached } from "../limits";
 import type { AssistantUsage, ConversationSummary } from "../load-conversations";
-import type { AskAbout } from "../store-question";
+import type { AskAbout } from "../ask-about";
 import { useAssistantChat } from "../use-assistant-chat";
 import { useDictation } from "../voice/use-dictation";
 import { VoiceBar, VoiceError } from "../voice/voice-bar";
 import type { PlaceKind } from "./pick-place";
 import { suggestionsFor } from "./suggestions";
+import { usePlaceChat } from "./use-place-chat";
 
 export type Box = { x: number; y: number; w: number; h: number };
 // What GET /api/rozmowy gives
@@ -96,49 +96,14 @@ export function AskBubble({ opened, conversationId, height, onClose, children }:
 // back to its own.
 // opened: null while no bubble is open
 export function AskSession({ data, opened, onClose, onChange }: { data: AskData; opened: Opened | null; onClose: () => void; onChange: () => void }) {
-  const { refresh } = useRouter();
   const chat = useAssistantChat({ conversations: data.conversations, usage: data.usage, today: data.clock.today, routed: false, onChange });
-  const { open, openNew, openId, conversation, running, usage, draft } = chat;
+  const { openId, conversation, running, usage, draft } = chat;
   const { plan, consented, returnsOn } = data.access;
   const fieldRef = useRef<HTMLTextAreaElement>(null);
-  const conversationOf = useRef(new Map<string, string>());
-  // The place whose first question waits for the id of its conversation; the ref for the store, the state for the screen
-  const askedFromRef = useRef<string | null>(null);
-  const [askedFrom, setAskedFrom] = useState<string | null>(null);
   const key = opened?.key ?? null;
-  const shownKey = useRef(key);
+  const { askedFrom, askFrom } = usePlaceChat(chat, key, fieldRef);
   // By the place, not by the conversation: the first question of another place moves that one while this one records
   const { voice, voiceOpen, microphoneRef } = useDictation({ chat, resetKey: key, fieldRef });
-
-  useLayoutEffect(() => {
-    shownKey.current = key;
-    if (key === null) return;
-    const id = conversationOf.current.get(key);
-    if (id) open(id);
-    else openNew();
-    fieldRef.current?.focus({ preventScroll: true });
-  }, [key, open, openNew]);
-
-  // From the run, not from what is open: the bubble may already show another place
-  const { subscribe, getState } = chat;
-  useEffect(
-    () =>
-      subscribe(() => {
-        const from = askedFromRef.current;
-        const { running: now } = getState();
-        if (!from || (now && !now.conversationId)) return;
-        askedFromRef.current = null;
-        setAskedFrom(null);
-        // Refused or lost before the id
-        if (!now?.conversationId) return;
-        conversationOf.current.set(from, now.conversationId);
-        // The list in Rozmowy has to show it
-        refresh();
-        // The chat opens a new conversation where it was asked, which is now the other place
-        if (shownKey.current !== from) openNew();
-      }),
-    [subscribe, getState, refresh, openNew],
-  );
 
   // The question that is being answered may be the last one, so the notice waits for its end
   const limited = running ? null : limitReached(plan, usage);
@@ -155,10 +120,7 @@ export function AskSession({ data, opened, onClose, onChange }: { data: AskData;
   const { kind, about } = opened;
 
   function send(suggestion?: string) {
-    if (!openId && !running) {
-      askedFromRef.current = key;
-      setAskedFrom(key);
-    }
+    askFrom();
     // A recording that failed is dropped together with its error
     voice.cancel();
     chat.send(suggestion, about);

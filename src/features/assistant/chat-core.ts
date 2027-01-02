@@ -13,7 +13,7 @@ import { plainAnswer } from "./plain-answer";
 import { createNoteSaves, withStored, type ChatNotes, type NoteActions } from "./returns/note-saves";
 import { returnDayOf } from "./returns/return-dates";
 import type { SourceKey } from "./sources";
-import type { AskAbout } from "./store-question";
+import type { AskAbout } from "./ask-about";
 import { addStep, endSteps, isSearch, type LiveStep } from "./step-lines";
 import type { AnswerEvent } from "./answer-store";
 import { MAX_NOTE_SECONDS } from "./voice/wav";

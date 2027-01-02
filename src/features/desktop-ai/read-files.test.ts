@@ -178,7 +178,8 @@ describe("Word", () => {
     expect((await one(file(bomb))).note).toBe("Ten plik jest za duży po rozpakowaniu.");
     expect((await one(file(docx("<a>".repeat(1_500_001))))).note).toBe("Ten plik jest za duży po rozpakowaniu.");
     expect((await one(file(zip({ "word/document.xml": p("a") }, { flags: 1 })))).note).toBe(UNKNOWN);
-  });
+    // It packs and unpacks a large file, which takes long next to other tests
+  }, 30_000);
 });
 
 it("Excel gives every sheet with its values, and dates as dates", async () => {

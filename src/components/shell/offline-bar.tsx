@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-function subscribe(onChange: () => void) {
+export function subscribeToNetwork(onChange: () => void) {
   window.addEventListener("online", onChange);
   window.addEventListener("offline", onChange);
   return () => {
@@ -13,7 +13,7 @@ function subscribe(onChange: () => void) {
 
 export function OfflineBar() {
   // The server assumes a connection so that the HTML matches
-  const online = React.useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
+  const online = React.useSyncExternalStore(subscribeToNetwork, () => navigator.onLine, () => true);
   const [backOnline, setBackOnline] = React.useState(false);
   // Kept in state, not in a ref, to catch the offline → online change during render
   const [wasOffline, setWasOffline] = React.useState(false);

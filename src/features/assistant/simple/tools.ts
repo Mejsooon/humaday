@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { isoDateSchema } from "@/features/calendar/schemas";
 import type { SportData } from "@/features/sport/load-sport";
+import { plain } from "@/features/food/library";
 import { goalOn, type FoodData } from "@/features/food/model";
 import { actionNames, guideOf, planAction, type PlannedAction } from "../app-actions";
 import type { Env } from "../app-actions/core";
@@ -55,6 +56,7 @@ export const actionsSchema = z.object({ actions: z.array(z.object({ action: z.st
 // The letters of the things to change, by what was read
 const LETTERS: Partial<Record<SourceKey, string>> = { calendar: "BW", sport: "WG", habits: "R", projects: "ZQ" };
 const MAX_CHARS = 12_000;
+const MAX_FAR = 120;
 export function cutText(lines: string[]): string {
   const text = lines.join("\n") || "Nic nie pasuje.";
   return text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS)}\n(Ucięte. Resztę pokaże krótszy okres albo nazwa.)` : text;
@@ -74,7 +76,16 @@ export function simpleTools(deps: SimpleDeps) {
         const lines = await deps.read({ module, ...(from && { from: from as IsoDate }), ...(to && { to: to as IsoDate }), ...(name?.trim() && { name: name.trim() }) });
         if (lines === null) return `${SOURCES[module].short}: wyłączone w Ustawieniach asystenta.`;
         const letters = LETTERS[module] ?? "";
-        const things = letters ? (await deps.targets()).lines.filter((line) => line[0] !== "[" || letters.includes(line[1])) : [];
+        const list = letters ? await deps.targets() : { lines: [], far: [] };
+        const words = plain(name?.trim() ?? "");
+        const isAsked = Boolean(from || to || words);
+        const far = list.far.filter((x) => letters.includes(x.line[1]));
+        const asked = isAsked ? far.filter((x) => x.date >= (from ?? "") && x.date <= (to ?? "9999") && plain(x.name).includes(words)) : [];
+        const things = [
+          ...list.lines.filter((line) => line[0] !== "[" || letters.includes(line[1])),
+          ...asked.slice(0, MAX_FAR).map((x) => x.line),
+          ...(asked.length > MAX_FAR || (far.length > 0 && !isAsked) ? ["Dalsze dni, do 60 dni naprzód: przeczytaj ten moduł jeszcze raz z from i to albo z name, a dostaniesz ich numery."] : []),
+        ];
         for (const line of things) seen.add(/^\[(\w+)\]/.exec(line)?.[1] ?? "");
         const { module: own } = SOURCES[module];
         const guide = deps.changeModules.includes(own) ? guideOf(own) : [];
