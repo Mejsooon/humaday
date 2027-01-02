@@ -14,6 +14,7 @@ import { loadTripProfile } from "@/features/travel/load-travel";
 import type { Database } from "@/types/database";
 import { firstName, openProgram } from "./connection";
 import { PROGRAM_CLIENT_ID } from "./consent";
+import { loadGreeting, type Greeting } from "./load-greeting";
 import { isDesktopAiFor } from "./switch";
 
 type Db = SupabaseClient<Database>;
@@ -59,8 +60,8 @@ export type DesktopAi = {
   // There is an open "Program" connection with the current version of the consent
   connected: boolean;
   isAdult: boolean;
-  // The first name, for the greeting
-  name: string | null;
+  // What the first conversation starts with
+  greeting: Greeting;
   // Of the open connection, what is open on the account now
   read: ReadModule[];
   change: ChangeModule[];
@@ -85,10 +86,11 @@ export async function loadDesktopAi(supabase: Db, userId: string): Promise<Deskt
   if (row.error || !profile.data) throw new Error(`Desktop AI: ${(row.error ?? profile.error)?.code}`);
   const connection = row.data;
   const read = openModules(connection, profile.data).map(({ key }) => key);
+  const greeting = await loadGreeting(supabase, { userId, aboutPerson: connection?.about_person ?? false }, firstName(profile.data.display_name));
   return {
     connected: connection !== null,
     isAdult: profile.data.adult_confirmed_at !== null,
-    name: firstName(profile.data.display_name),
+    greeting,
     read,
     change: changeableModules(read).filter((key) => connection?.change_modules.includes(key)),
     modules: connectModules(profile.data),

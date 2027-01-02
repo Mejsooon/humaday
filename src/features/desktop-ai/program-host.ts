@@ -7,6 +7,7 @@ import type { AssistantUsage, ConversationSummary } from "@/features/assistant/l
 import type { AiBridge, AiEnd, AiFile } from "@/lib/desktop";
 import type { AiInfo } from "./screens/ai-info";
 import { splitNames } from "./attachments";
+import { keepOffer, refuseOffer } from "./offer-actions";
 import { PROGRAM_HEADER, type AnswerBody, type AnswerReply, type QuestionBody, type QuestionReply } from "./protocol";
 
 export const PROGRAM_HOME = "/asystent";
@@ -25,6 +26,7 @@ const READ: Record<string, string> = { calendar: "Kalendarz", projects: "Projekt
 function stepText(tool: string, reads: string[]): string {
   if (tool === "change" || tool === "act") return "Zmieniam plan";
   if (tool === "about_person") return "Sprawdzam, co o Tobie wiem";
+  if (tool === "suggest_memory") return "Sprawdzam, co warto zapamiętać";
   if (tool === "find_foods") return "Szukam produktów";
   if (reads.length === 0) return "Czytam Twoje dane";
   return `Czytam ${reads.length > 1 ? `${reads.slice(0, -1).join(", ")} i ${reads.at(-1)}` : reads[0]}`;
@@ -134,7 +136,7 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
       };
       current = asked;
       await older;
-      const { kind, conversationId, text = "", greeted, about, files } = question as { kind: string; conversationId?: string; text?: string; greeted?: true; about?: AskAbout; files?: AiFile[] };
+      const { kind, conversationId, text = "", greeted, about, files } = question as { kind: string; conversationId?: string; text?: string; greeted?: string; about?: AskAbout; files?: AiFile[] };
       let response: Response;
       let opened: QuestionReply;
       try {
@@ -161,6 +163,7 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
       });
       return new Response(body, { headers: { "content-type": "application/x-ndjson" } });
     },
+    offers: { keep: keepOffer, refuse: refuseOffer },
     stop: () => stopCurrent(bridge),
     refused(code) {
       if (code === "not-connected" || code === "not-adult") {

@@ -69,7 +69,7 @@ export function createNoteSaves({ openId, read, put, reload, say, showError }: S
     dropReturn: () => saveReturns((returns) => closed(returns), (id) => actions.dropReturn(id), "Nie będę wracać do tej rozmowy"),
     waitForData: (messageId: string) =>
       saveReturns((returns, id) => [...closed(returns), local(id, { kind: "data", text: "", dueOn: null, messageId })], () => actions.waitForData(messageId), "Dam znać, gdy się uzbiera"),
-    async forgetMemory(memoryId: string) {
+    async forgetMemory(memoryId: string, said = "Zapomniane") {
       const id = openId();
       if (!id) return;
       const mark = (isForgotten: boolean) => {
@@ -80,7 +80,7 @@ export function createNoteSaves({ openId, read, put, reload, say, showError }: S
       const result = await actions.forgetMemory(memoryId).catch(() => null);
       // Also after a success: a load that began before the save must not bring it back
       mark(result?.ok === true);
-      if (result?.ok) return say("Zapomniane");
+      if (result?.ok) return say(said);
       showError(result?.message ?? SAVE_ERROR);
       // No reply does not tell whether it was deleted
       reload(id);

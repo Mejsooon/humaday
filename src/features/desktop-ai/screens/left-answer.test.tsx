@@ -25,7 +25,7 @@ const stop = vi.fn();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const view = (m: Stored) => ({ ...m, sources: [], details: null, rating: null, createdAt: "2026-11-17T15:24:00Z" });
 const entry = (id: string) => ({ id, title: `Rozmowa ${id}`, sources: [], lastMessageAt: "2026-11-17T15:24:00Z", preview: "", isNew: false });
-const data = (): ProgramChatData => ({ connected: true, greeting: "Cześć.", conversations: Object.keys(stored).map(entry), clock: { timezone: "Europe/Warsaw", today: "2026-11-17", weekStart: "mon", clock: "24" } });
+const data = (): ProgramChatData => ({ connected: true, greeting: { text: "Cześć.", answers: [], isAboutPerson: false }, conversations: Object.keys(stored).map(entry), clock: { timezone: "Europe/Warsaw", today: "2026-11-17", weekStart: "mon", clock: "24" } });
 
 beforeEach(() => {
   vi.clearAllMocks();

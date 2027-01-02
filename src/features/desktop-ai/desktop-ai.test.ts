@@ -45,7 +45,7 @@ it("the database checks the same connection", () => {
 });
 
 it("greets also a person without a name", () => {
-  expect(greetingFor(null)).toBe("Cześć. Co ostatnio najbardziej Cię męczy?");
+  expect(greetingFor(null).text).toBe("Cześć. Co ostatnio najbardziej Cię męczy?");
 });
 
 it("connects, and a new consent ends the one before", async () => {
@@ -79,7 +79,7 @@ it("switched off: no connecting and nothing to show", async () => {
 });
 
 it("tells the screen what is open now", async () => {
-  expect(await loadDesktopAi(db, USER)).toMatchObject({ connected: false, isAdult: false, name: "Adam", read: [], change: [], conversations: [] });
+  expect(await loadDesktopAi(db, USER)).toMatchObject({ connected: false, isAdult: false, greeting: { text: "Cześć, Adam. Co ostatnio najbardziej Cię męczy?" }, read: [], change: [], conversations: [] });
   await connect();
   expect(await loadDesktopAi(db, USER)).toMatchObject({ connected: true, isAdult: true, read: ["calendar", "sport"], change: ["calendar"] });
   // Withdrawn on the account

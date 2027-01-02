@@ -10,6 +10,7 @@ import { AnswerBody } from "@/features/assistant/answer-body";
 import { ChangeCard } from "@/features/assistant/change-card";
 import type { ChangeView } from "@/features/assistant/changes/change-store";
 import type { ChatMessage } from "@/features/assistant/chat-core";
+import type { ShownMemory } from "@/features/assistant/returns/note-saves";
 import type { ChatClock } from "@/features/assistant/conversation-groups";
 import { SOURCES } from "@/features/assistant/sources";
 import { currentText } from "@/features/assistant/step-lines";
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { CONNECT_HREF } from "../program-host";
 import type { AiInfo } from "./ai-info";
 import { AiTile } from "./ai-tile";
+import { MemoryOfferCard } from "./memory-offer-card";
 
 const THINKING = "Myślę nad odpowiedzią";
 const SIGNING_IN = "Czekam na logowanie w przeglądarce";
@@ -132,7 +134,7 @@ function TroubleBox({ message, ai, bridge, canAsk, filesGone, onRetry }: { messa
   );
 }
 
-export function ProgramMessage({ message, changes, ai, bridge, chat, clock, isLast, canAsk, filesGone, onRetry, children }: { message: ChatMessage; changes: ChangeView[]; ai: AiInfo; bridge: AiBridge; chat: AssistantChat; clock: ChatClock; isLast: boolean; canAsk: boolean; filesGone: boolean; onRetry: () => void; children?: ReactNode }) {
+export function ProgramMessage({ message, changes, memory, focusField, ai, bridge, chat, clock, isLast, canAsk, filesGone, onRetry, children }: { message: ChatMessage; changes: ChangeView[]; memory: ShownMemory | undefined; focusField: () => void; ai: AiInfo; bridge: AiBridge; chat: AssistantChat; clock: ChatClock; isLast: boolean; canAsk: boolean; filesGone: boolean; onRetry: () => void; children?: ReactNode }) {
   const { text, status } = message;
   const isWriting = status === "pending";
   const step = currentText(message.steps);
@@ -151,6 +153,7 @@ export function ProgramMessage({ message, changes, ai, bridge, chat, clock, isLa
       {children}
       {status === "stopped" && !text && <p className="m-0 text-muted-foreground">Odpowiedź zatrzymana.</p>}
       {!isWriting && changes.map((change) => <ChangeCard key={change.id} change={change} above={text} chat={chat} clock={clock} inProgram />)}
+      {status === "done" && message.offer && <MemoryOfferCard messageId={message.id} text={message.offer} memory={memory} chat={chat} onRefused={focusField} />}
       {message.unsaved && text && (
         <p role="alert" className="m-0 text-[12.5px] leading-[18px] text-[#7a271a]">
           Nie udało się zapisać tej odpowiedzi. Zniknie po zamknięciu rozmowy, więc skopiuj, co chcesz zachować.
