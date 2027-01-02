@@ -3,6 +3,7 @@
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { joinFiles, splitNames, withNames, type Attachment } from "@/features/desktop-ai/attachments";
 import type { AiTrouble } from "@/lib/desktop";
+import type * as OfferActions from "@/features/desktop-ai/offer-actions";
 import type * as Actions from "./actions";
 import { spoken } from "./changes/card-texts";
 import type { ChangeView } from "./changes/change-store";
@@ -48,6 +49,8 @@ export type ChatHost = {
   readList: () => Promise<LoadedList | null>;
   // They throw when the connection breaks
   actions: Pick<typeof Actions, "deleteConversation" | "openConversation" | "rateAnswer" | "setConversationSources" | "stopAnswer"> & NoteActions;
+  // "Zapamiętać to na przyszłość?" under an answer, only in the desktop app
+  offers?: { keep: typeof OfferActions.keepOffer; refuse: typeof OfferActions.refuseOffer };
   // Ends the running answer, which then comes with "ended"; resolves when it is saved. Without it the server is asked to stop.
   stop?: () => Promise<void>;
   // The message for a refusal of its own, null when it has been handled, undefined for the common ones
@@ -225,6 +228,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       change && spoken(change),
       ...returns.filter((r) => r.messageId === message.id && r.kind === "agreement").map((r) => `Ustalenie: ${r.text}.`),
       ...memories.filter((m) => m.messageId === message.id).map((m) => `Zapamiętane: ${m.text}.`),
+      message.offer && `Zapamiętać to na przyszłość? ${message.offer}.`,
     ].filter(Boolean).join(" ")}`);
   }
 
@@ -674,6 +678,31 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       applySources(id, sources);
       await saveSources(id, sources);
     },
+    async keepOffer(messageId: string) {
+      const id = state.openId;
+      if (!id) return;
+      const result = await host.offers?.keep(messageId).catch(() => null);
+      if (!result?.ok) {
+        showError(result?.message ?? SAVE_ERROR);
+        // No reply does not tell whether it was saved
+        if (!result && !state.running && !run) void loadAgain(id);
+        return;
+      }
+      const { memory } = result;
+      const known = state.conversations[id]?.memories ?? [];
+      putNotes(id, { memories: [...known.filter((m) => m.id !== memory.id), memory] });
+      say("Zapamiętane");
+    },
+    async refuseOffer(messageId: string) {
+      const id = state.openId;
+      const offer = id && state.conversations[id]?.messages.find((m) => m.id === messageId)?.offer;
+      if (!id || !offer) return;
+      patchMessage(id, messageId, (m) => ({ ...m, offer: undefined }));
+      const result = await host.offers?.refuse(messageId).catch(() => null);
+      if (result?.ok) return say("Nie zapamiętuję");
+      showError(result?.message ?? SAVE_ERROR);
+      patchMessage(id, messageId, (m) => ({ ...m, offer }));
+    },
     async rate(messageId: string, rating: Message["rating"]) {
       const id = state.openId;
       const before = id && state.conversations[id]?.messages.find((m) => m.id === messageId)?.rating;
@@ -746,7 +775,7 @@ export function createChat(initial: Pick<State, "openId" | "entries" | "usage">,
       const note = suggestion === undefined && dictated ? { voice: Math.min(dictated, MAX_NOTE_SECONDS) } : {};
       void ask(key, {
         from: suggestion === undefined ? "field" : "suggestion",
-        body: { kind: "new", ...(key !== NEW ? { conversationId: key } : about && { about }), ...(key === NEW && messages.length > 0 && { greeted: true }), text, sources: sourcesOf(key), ...note, ...(files.length > 0 && { files }) },
+        body: { kind: "new", ...(key !== NEW ? { conversationId: key } : about && { about }), ...(key === NEW && messages.length > 0 && { greeted: messages[0].text }), text, sources: sourcesOf(key), ...note, ...(files.length > 0 && { files }) },
         // The server deletes failed answers too
         messages: [...messages.filter(staysIn(key)), { ...local("user", text), ...note }],
       });

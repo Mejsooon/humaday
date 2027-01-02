@@ -74,8 +74,8 @@ describe("the files of a question", () => {
 describe("a question to the program", () => {
   it("goes to the program with its history, and the saved answer comes back with its changes", async () => {
     saveAnswer.mockResolvedValue(json({ message: { id: "a1", text: "Bieg o 7." }, changes: [{ id: "k1" }] }));
-    const response = await host().ask({ kind: "new", text: "Co jutro?", greeted: true });
-    expect(openQuestion).toHaveBeenCalledWith({ kind: "new", ai: "claude", text: "Co jutro?", greeted: true });
+    const response = await host().ask({ kind: "new", text: "Co jutro?", greeted: "Cześć." });
+    expect(openQuestion).toHaveBeenCalledWith({ kind: "new", ai: "claude", text: "Co jutro?", greeted: "Cześć." });
     await asked();
     expect(ask).toHaveBeenCalledWith({ ai: "claude", messageId: "a1", text: "Co jutro?", history: opened.history });
     emit({ messageId: "a1", t: "step", tool: "read", module: "calendar" });

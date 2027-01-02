@@ -33,7 +33,7 @@ function Question({ message: { text: saved }, about }: { message: ChatMessage; a
 }
 
 // inBubble: in the narrow bubble at a place, which already names the place and is about now. children: under the last message
-export function ProgramMessages({ conversation: { messages, changes }, chat, clock, bridge, canAsk, focusField, inBubble = false, children }: { conversation: ChatConversation; chat: AssistantChat; clock: ChatClock; bridge: AiBridge; canAsk: boolean; focusField: () => void; inBubble?: boolean; children?: ReactNode }) {
+export function ProgramMessages({ conversation: { messages, changes, memories }, chat, clock, bridge, canAsk, focusField, inBubble = false, children }: { conversation: ChatConversation; chat: AssistantChat; clock: ChatClock; bridge: AiBridge; canAsk: boolean; focusField: () => void; inBubble?: boolean; children?: ReactNode }) {
   const { openId, running } = chat;
   const boxRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
@@ -71,6 +71,8 @@ export function ProgramMessages({ conversation: { messages, changes }, chat, clo
                 <ProgramMessage
                   message={message}
                   changes={changes.filter((c) => c.messageId === message.id)}
+                  memory={memories.find((m) => m.messageId === message.id && !m.isForgotten)}
+                  focusField={focusField}
                   ai={CLAUDE}
                   bridge={bridge}
                   chat={chat}

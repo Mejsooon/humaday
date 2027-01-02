@@ -103,7 +103,7 @@ export const isForModel = (memory: Remembered, sources: readonly SourceKey[], to
 
 // What an AI of the person may hear. Notes from conversations can be about health, so without a module with health data it
 // gets only what was given where nobody asks about it.
-const HEALTH_SOURCES: readonly SourceKey[] = ["sport", "sleep", "food"];
+export const HEALTH_SOURCES: readonly SourceKey[] = ["sport", "sleep", "food"];
 // Stands among the sources of an answer made of the memory, so that the answer goes away together with the consent
 export const ABOUT_PERSON = "about_person";
 export type UsedSource = SourceKey | typeof ABOUT_PERSON;
