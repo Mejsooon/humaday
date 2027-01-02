@@ -4,6 +4,7 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import { readableWith } from "@/features/assistant/access";
+import { toneOf, type Tone } from "@/features/assistant/memory/tones";
 import { changeableModules, type ChangeModule, type SourceKey } from "@/features/assistant/sources";
 import { bearerToken } from "@/lib/auth/bearer";
 import { markReadOnly, readOnlyFetch } from "@/lib/supabase/read-only";
@@ -26,6 +27,7 @@ export type Connection = {
   weightKg: number | null;
   // Whether it may hear what the person said about themselves
   aboutPerson: boolean;
+  tone: Tone;
   auth: AuthInfo;
 };
 // The conversation in the desktop app has no token of its own
@@ -63,11 +65,12 @@ export async function readConnection(request: Request): Promise<Connection | nul
   // The database lets this token in only with the secret, an open connection and a live session (check_request)
   const headers = { "x-mcp-secret": process.env.MCP_SECRET! };
   const supabase = markReadOnly(createTokenClient(token, null, { headers, fetch: readOnlyFetch }));
-  const [connection, profile] = await Promise.all([
+  const [connection, profile, settings] = await Promise.all([
     supabase.from("mcp_connections").select("id, read_modules, change_modules, created_at, about_person").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).gte("consent_version", MCP_CONSENT_VERSION).maybeSingle(),
     supabase.from("profiles").select("modules, health_consent, health_consent_at, weight_kg").eq("user_id", userId).maybeSingle(),
+    supabase.from("assistant_settings").select("tone").eq("user_id", userId).maybeSingle(),
   ]);
-  const refused = connection.error ?? profile.error;
+  const refused = connection.error ?? profile.error ?? settings.error;
   if (refused?.message === "app_refused") return null;
   if (refused) throw new Error(`MCP connection: ${refused.code}`);
   if (!connection.data || !profile.data) return null;
@@ -78,6 +81,7 @@ export async function readConnection(request: Request): Promise<Connection | nul
     changer: createTokenClient(token, null, { headers }),
     userId,
     ...reachOf(connection.data, profile.data),
+    tone: toneOf(settings.data),
     auth: { token, clientId, scopes: [], expiresAt: claims.exp },
   };
 }

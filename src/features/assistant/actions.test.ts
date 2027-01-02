@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect }));
 
-import { deleteAllConversations, deleteConversation, dropReturn, editMemory, forgetMemories, forgetMemory, openConversation, rateAnswer, restoreMemories, saveAddressForm, saveChangeModules, saveConsent, saveGoal, saveTalkSwitch, saveWebSearch, setConversationSources, setReturn, stopAnswer, waitForData, withdrawConsent } from "./actions";
+import { addMemory, deleteAllConversations, deleteConversation, dropReturn, editMemory, forgetMemories, forgetMemory, openConversation, rateAnswer, restoreMemories, saveAddressForm, saveChangeModules, saveConsent, saveGoal, saveMemoryUse, saveTalkSwitch, saveTone, saveWebSearch, setConversationSources, setReturn, stopAnswer, waitForData, withdrawConsent } from "./actions";
 import { loadAccess } from "./access";
 import type { ReadModule } from "./sources";
 
@@ -386,6 +386,28 @@ describe("returns and memory", () => {
   afterEach(() => void vi.useRealTimers());
 
   const GOAL = { text: "Start na 10 km", reason: "Chcę biegać", area: "sport" as const, linkKind: null, linkId: null, targetAmount: null, targetOn: null, isMain: false };
+
+  it("a tone and the use of the memory are saved without any consent, and leave a consent alone", async () => {
+    tables.assistant_settings = [];
+    expect(await saveTone("coach")).toEqual({ ok: true });
+    expect(tables.assistant_settings).toMatchObject([{ user_id: "u1", tone: "coach" }]);
+    tables.assistant_settings = [{ user_id: "u1", tone: "coach", consented_at: "2026-11-01T10:00:00Z", read_modules: ["sport"] }];
+    expect(await saveMemoryUse(false)).toEqual({ ok: true });
+    expect(await saveTone("lawyer" as never)).toMatchObject({ ok: false });
+    expect(tables.assistant_settings).toEqual([{ user_id: "u1", tone: "coach", memory_on: false, consented_at: "2026-11-01T10:00:00Z", read_modules: ["sport"] }]);
+  });
+
+  it("a thing is added only with the switch, without secrets and up to the limit", async () => {
+    expect(await addMemory("We wtorki chór")).toMatchObject({ ok: false });
+    vi.stubEnv("ABOUT_PERSON_ENABLED", "1");
+    expect(await addMemory("hasło: Kot123!x")).toMatchObject({ ok: false });
+    expect(tables.assistant_memories).toHaveLength(2);
+    expect(await addMemory("  We wtorki chór ")).toEqual({ ok: true });
+    expect(tables.assistant_memories.at(-1)).toMatchObject({ user_id: "u1", text: "We wtorki chór", kind: "plain", origin: "settings" });
+    tables.assistant_memories.push(...Array.from({ length: 48 }, (_, n) => ({ id: uid(n + 10), user_id: "u1", text: "x" })));
+    expect(await addMemory("Za dużo")).toMatchObject({ ok: false, message: expect.stringContaining("50") });
+    vi.unstubAllEnvs();
+  });
 
   it("a goal is saved only with the consent to health data, without secrets and up to the limit", async () => {
     expect(await saveGoal(null, { ...GOAL, reason: "hasło: Kot123!x" })).toMatchObject({ ok: false });

@@ -18,13 +18,11 @@ export const SETTINGS_TABS = [
 
 export type SettingsTabSlug = (typeof SETTINGS_TABS)[number]["slug"];
 
-// Settings tabs: the active one is underlined; the plan tab has a badge with the plan. assistant: the account has it.
-// connections: MCP is on.
-export function SettingsTabs({ active, plan, assistant = false, connections = false }: { active: SettingsTabSlug; plan?: Plan; assistant?: boolean; connections?: boolean }) {
-  const hidden: SettingsTabSlug[] = [...(assistant ? [] : ["asystent" as const]), ...(connections ? [] : ["polaczenia" as const])];
+// Settings tabs: the active one is underlined; the plan tab has a badge with the plan. connections: MCP is on.
+export function SettingsTabs({ active, plan, connections = false }: { active: SettingsTabSlug; plan?: Plan; connections?: boolean }) {
   return (
     <nav aria-label="Sekcje ustawień" className="-mt-1 flex gap-0.5 overflow-x-auto border-b border-black/[.07] [scrollbar-width:none]">
-      {SETTINGS_TABS.filter(({ slug }) => slug === active || !hidden.includes(slug)).map(({ slug, label, Icon }) => {
+      {SETTINGS_TABS.filter(({ slug }) => slug === active || slug !== "polaczenia" || connections).map(({ slug, label, Icon }) => {
         const isActive = slug === active;
         return (
           <Link

@@ -413,3 +413,4 @@ Reszta:
 - Pierwsze uruchomienie wieczorem: drugi krok nazywa się „Twoje jutro”, a na ekranie łączenia AI „Twój dzień”.
 - Test programu „goes back to the page that did not load” (`desktop/e2e/app.spec.ts`) pada losowo na Macu z procesorem Intel: po 0,5 s sprawdza raz, czy jest ekran „Nie ma internetu”, a tam pojawia się on później. Poprawka: czekać na jeden z dwóch ekranów.
 - Koszty wyjazdu: cofnięcie usunięcia planowanego wydatku przez AI nie łączy z nim zapłaty, która leżała wtedy w koszu. Po jej przywróceniu liczy się osobno, obok całego planu. Poprawka: brać numery zapłat z bazy po `expense_id`, razem z koszem.
+- Instrukcja MCP po dodaniu tonu nadal jest dłuższa niż 2048 znaków. Zasady, ton i `about_person` mieszczą się przed ucięciem, rady o planowaniu nie. Skrócona wersja, która mieści się cała, czeka na próbę 42 poleceń na prawdziwym modelu (potrzebne środki w AI Gateway, około 1,50 USD).

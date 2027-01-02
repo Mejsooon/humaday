@@ -431,9 +431,7 @@ it("shows the questions and the cost of the month against the limits of the plan
   expect(screen.getByText("/ 5 USD zużycia w tym miesiącu")).toBeInTheDocument();
 });
 
-it("the tab shows only with the assistant", () => {
-  const { rerender } = render(<SettingsTabs active="ogolne" />);
-  expect(screen.queryByRole("link", { name: "Asystent" })).toBeNull();
-  rerender(<SettingsTabs active="ogolne" assistant />);
+it("the tab is there for everyone", () => {
+  render(<SettingsTabs active="ogolne" />);
   expect(screen.getByRole("link", { name: "Asystent" })).toHaveAttribute("href", "/ustawienia/asystent");
 });

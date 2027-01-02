@@ -90,7 +90,7 @@ it("a change says which app made it, also after undoing and bringing back", asyn
 });
 
 it("the tab shows only where MCP is on", () => {
-  const { rerender } = render(<SettingsTabs active="ogolne" assistant />);
+  const { rerender } = render(<SettingsTabs active="ogolne" />);
   expect(screen.queryByRole("link", { name: "Połączenia" })).toBeNull();
   rerender(<SettingsTabs active="ogolne" connections />);
   expect(screen.getByRole("link", { name: "Połączenia" })).toHaveAttribute("href", "/ustawienia/polaczenia");
