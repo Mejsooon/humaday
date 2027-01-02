@@ -2,6 +2,8 @@
 import type { AccountModule } from "@/features/modules/model";
 
 export const STEP_NAMES = ["Cele", "Twój dzień", "Nawyk"] as const;
+// Only in the desktop app, after the wizard has ended
+export const AI_STEP_NAME = "Twoje AI";
 
 export type Step = 1 | 2 | 3;
 

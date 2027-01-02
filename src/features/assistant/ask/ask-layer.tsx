@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AskProgram, type AskProgramData } from "@/features/desktop-ai/screens/ask-program";
 import { AskBubble, AskSession, type AskData, type Box, type Opened } from "./ask-bubble";
 import { AskInClaude } from "./ask-in-claude";
 import { describePlace, isAskable, pickPlace } from "./pick-place";
@@ -73,23 +74,24 @@ function Outline({ box, label, pinned, row }: { box: Box; label?: string; pinned
 
 // While the mode is on: the outline under the pointer, the bar and the bubble at the clicked place. Clicks inside
 // main open the bubble instead of doing their own thing.
-// claude: the question goes to Claude; without it the assistant of the app answers in the bubble
-export function AskLayer({ claude, onEnd }: { claude?: { connected: boolean }; onEnd: () => void }) {
+// claude: the question goes to Claude. program: the AI of the person answers in the bubble. Without both the assistant of the app does.
+export function AskLayer({ claude, program, onEnd }: { claude?: { connected: boolean }; program?: AskProgramData; onEnd: () => void }) {
   const [hover, setHover] = useState<Hover | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [data, setData] = useState<AskData | "failed" | null>(null);
   const [attempt, setAttempt] = useState(0);
   const isOpen = opened !== null;
   const inClaude = claude !== undefined;
+  const ownBubble = inClaude || program !== undefined;
 
   useEffect(() => {
-    if (inClaude) return;
+    if (ownBubble) return;
     let live = true;
     void fetchData().then((loaded) => live && setData(loaded));
     return () => {
       live = false;
     };
-  }, [attempt, inClaude]);
+  }, [attempt, ownBubble]);
 
   // Also when <Activity> hides the screen, so nothing of the mode stays behind
   useLayoutEffect(() => {
@@ -217,9 +219,10 @@ export function AskLayer({ claude, onEnd }: { claude?: { connected: boolean }; o
       {opened?.pin && <Outline box={opened.pin} pinned row={isRow(opened.kind)} />}
       {shownHover && <Outline box={shownHover.box} label={shownHover.label} row={!shownHover.el.matches("section")} />}
       {claude && opened && <AskInClaude key={opened.key} opened={opened} connected={claude.connected} onClose={close} />}
+      {program && <AskProgram data={program} opened={opened} onClose={close} onChange={afterChange} />}
       {data && data !== "failed" && <AskSession data={data} opened={opened} onClose={close} onChange={afterChange} />}
       {opened ? (
-        claude || (data && data !== "failed") ? null : (
+        ownBubble || (data && data !== "failed") ? null : (
           <AskBubble opened={opened} conversationId={null} onClose={close}>
             <div className="flex flex-col items-start gap-3 p-3.5 text-sm text-muted-foreground">
               {data === "failed" ? (

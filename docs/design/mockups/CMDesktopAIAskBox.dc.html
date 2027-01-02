@@ -130,8 +130,11 @@ body.ak-on main [role="tooltip"]{display:none!important}
       </sc-for>
       <sc-if value="{{live}}" hint-placeholder-val="{{false}}"><div class="ak-m a" role="status"><div class="ak-who"><i style="{{aiS}}" aria-hidden="true">{{aiI}}</i>{{ai}}</div><span class="ak-ty">Czytam Wydatki</span></div></sc-if>
     </div>
-    <div class="ak-in"><textarea id="ak-q" rows="2" placeholder="Zapytaj albo poproś o zmianę" aria-label="Pytanie albo prośba" value="{{q}}" onInput="{{onQ}}" onKeyDown="{{qKey}}"></textarea><div class="ak-tb"><span class="ak-who"><i style="{{aiS}}" aria-hidden="true">{{aiI}}</i>{{ai}}</span><span class="sp"></span><button type="button" class="ak-go" aria-label="Wyślij" title="Wyślij" disabled="{{no}}" onClick="{{send}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>
+    <sc-if value="{{net}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 12px; margin: 0 10px 8px; padding: 8px 8px 8px 14px; border: 1px solid var(--bd); border-radius: 10px; background: #fafaf9; font-size: 13px; line-height: 19px; color: #52525b"><span role="status" style="flex: 1; min-width: 0"><b style="font-weight: 500; color: #18181b">Brak internetu.</b> Napisane pytanie zostaje tutaj. Wyślesz je, gdy wróci sieć.</span><button type="button" onClick="{{netGo}}" style="flex: none; height: 32px; padding: 0 12px; border: 1px solid var(--inp); border-radius: 6px; background: #fff; font-size: 13px; font-weight: 500; color: #18181b; cursor: pointer">Sprawdź ponownie</button></div></sc-if>
+    <div class="ak-in"><textarea id="ak-q" rows="2" placeholder="Zapytaj albo poproś o zmianę" aria-label="Pytanie albo prośba" value="{{q}}" onInput="{{onQ}}" onKeyDown="{{qKey}}"></textarea><div class="ak-tb"><span class="ak-who"><i style="{{aiS}}" aria-hidden="true">{{aiI}}</i>{{ai}}</span><span class="sp"></span><sc-if value="{{live}}" hint-placeholder-val="{{false}}"><button type="button" class="ak-go" aria-label="Zatrzymaj odpowiedź" title="Zatrzymaj" onClick="{{stop}}"><i style="width: 10px; height: 10px; border-radius: 2px; background: #fff" aria-hidden="true"></i></button></sc-if><sc-if value="{{idle}}" hint-placeholder-val="{{true}}"><button type="button" class="ak-go" aria-label="Wyślij" title="Wyślij" disabled="{{no}}" onClick="{{send}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></sc-if></div></div>
     <div class="ak-f"><sc-if value="{{more}}" hint-placeholder-val="{{false}}"><a href="CMDesktopAIChat.dc.html">Otwórz w Asystencie</a></sc-if></div></sc-if>
+    <sc-if value="{{noAi}}" hint-placeholder-val="{{false}}"><div class="ak-b" style="gap: 4px"><b style="font-size: 14px; line-height: 20px; font-weight: 500">Najpierw połącz AI</b><p style="margin: 0; font-size: 13px; line-height: 19px; color: #52525b">Wtedy odpowie na pytania o Twój plan i zmieni go na Twoją prośbę. Zrobisz to raz i wybierzesz, jakie dane czyta i zmienia.</p></div>
+    <div class="ak-ft"><a href="CMDesktopAILinkWait.dc.html#assistant-ChatGPT" class="ak-bt p">Połącz AI</a></div></sc-if>
     <sc-if value="{{web}}" hint-placeholder-val="{{false}}"><div class="ak-b">
       <div class="ak-in" style="margin: 0"><textarea id="ak-q" rows="2" placeholder="O co zapytać albo co zmienić?" aria-label="Pytanie albo prośba" value="{{q}}" onInput="{{onQ}}" onKeyDown="{{qKey}}" style="height: 60px; padding-bottom: 10px"></textarea></div>
       <div class="ak-sg"><sc-for list="{{sugs}}" as="s" hint-placeholder-count="3"><button type="button" onClick="{{s.go}}">{{s.t}}</button></sc-for></div>
@@ -141,7 +144,7 @@ body.ak-on main [role="tooltip"]{display:none!important}
   </div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"select","options":["","ask","answer","change","web"],"default":""},"ai":{"editor":"select","options":["ChatGPT","Claude","Gemini"],"default":"ChatGPT"},"onAct":{"editor":null},"$preview":{"width":220,"height":60}}'>
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"select","options":["","ask","answer","change","live","offline","connect","web"],"default":""},"ai":{"editor":"select","options":["ChatGPT","Claude","Gemini"],"default":"ChatGPT"},"onAct":{"editor":null},"$preview":{"width":220,"height":60}}'>
 const AI = { ChatGPT: { s: 'GP', st: 'color: #10694f; background: #e7f3ee' }, Claude: { s: 'CL', st: 'color: #8a4b22; background: #f6ece4' }, Gemini: { s: 'GE', st: 'color: #2b4a9b; background: #e8edf9' } };
 // odpowiedzi na makiecie są zapisane; liczby te same co na ekranie Wydatków (listopad, dzień 17)
 const SAY = {
@@ -166,7 +169,7 @@ class Component extends DCLogic {
   // plansza z otwartym dymkiem: czeka, aż ekran pod spodem się narysuje
   start(left) {
     this.t0 = setTimeout(() => { const el = document.querySelector('main section.cats'), st = this.props.stage; if (!el || !el.getBoundingClientRect().height) { if (left) this.start(left - 1); return; }
-      this.open(el, true); this.t1 = setTimeout(this._sc, 1000); const q = { answer: Q[0], change: Q[2] }[st]; if (q) { this.setState({ msgs: [{ u: q }, Object.assign({ a: true }, SAY[q])] }); if (SAY[q].z) this.act(true); } }, 120);
+      this.open(el, true); this.t1 = setTimeout(this._sc, 1000); const q = { answer: Q[0], change: Q[2] }[st]; if (q) { this.setState({ msgs: [{ u: q }, Object.assign({ a: true }, SAY[q])] }); if (SAY[q].z) this.act(true); } if (st === 'live') this.setState({ msgs: [{ u: Q[0] }], live: true }); if (st === 'offline') this.setState({ q: Q[0] }); }, 120);
   }
   on() { const s = this.state || {}; return s.on === undefined ? !!(this.props || {}).stage : s.on; }
   web() { return (this.props || {}).stage === 'web'; }
@@ -178,14 +181,14 @@ class Component extends DCLogic {
   box(el) { const r = el.getBoundingClientRect(); return { el, x: r.left, y: r.top, w: r.width, h: r.height }; }
   open(el, still) { clearTimeout(this.t); this.setState({ hl: null, msgs: [], live: false, q: this.web() ? Q[0] : '', bb: Object.assign(this.box(el), { t: this.name(el), row: !el.matches('section') }) }); if (!still) this.focus('#ak-q'); }
   ask(q) {
-    const s = this.state || {}; q = (q || '').trim(); if (!q || s.live) return;
+    const s = this.state || {}; q = (q || '').trim(); if (!q || s.live || (this.props || {}).stage === 'offline' && !s.net) return;
     const T = SAY[q] || { ps: ['To makieta. W programie odpowie tu ' + ((this.props || {}).ai || 'ChatGPT') + '.'] };
     this.setState({ msgs: (s.msgs || []).concat([{ u: q }]), q: '', live: true }); this.down(); this.focus('#ak-q');
     this.t = setTimeout(() => { this.setState({ live: false, msgs: this.state.msgs.concat([Object.assign({ a: true }, T)]) }); if (T.z) this.act(true); this.down(); }, 1400);
   }
   down() { setTimeout(() => { const b = document.getElementById('ak-b'); if (b) b.scrollTop = b.scrollHeight; }, 60); }
   renderVals() {
-    const s = this.state || {}, on = this.on(), web = this.web(), bb = on ? s.bb : null, hl = on && !bb ? s.hl : null, ai = AI[(this.props || {}).ai] ? this.props.ai : 'ChatGPT', msgs = s.msgs || [];
+    const s = this.state || {}, on = this.on(), web = this.web(), st = (this.props || {}).stage, noAi = st === 'connect', net = st === 'offline' && !s.net, bb = on ? s.bb : null, hl = on && !bb ? s.hl : null, ai = AI[(this.props || {}).ai] ? this.props.ai : 'ChatGPT', msgs = s.msgs || [];
     const at = (r) => 'left:' + Math.round(r.x) + 'px;top:' + Math.round(r.y) + 'px;width:' + Math.round(r.w) + 'px;height:' + Math.round(r.h) + 'px', rc = (r) => (r.el.matches('section') ? '' : ' row') + (r.y < 90 ? ' dn' : '');
     // dymek przy prawym brzegu klikniętego miejsca, zawsze cały na ekranie
     const W = innerWidth, H = innerHeight, top = bb ? Math.round(Math.max(72, Math.min(bb.row ? bb.y + bb.h + 10 : bb.y + 60, H - 526))) : 0, pos = bb ? 'left:' + Math.round(Math.max(16, Math.min(bb.x + bb.w - 408, W - 400))) + 'px;top:' + top + 'px;max-height:' + (H - top - 16) + 'px' : '';
@@ -193,9 +196,9 @@ class Component extends DCLogic {
     return {
       akP: on ? 'true' : 'false', akTog: () => this.tog(), hlOn: !!hl, hlC: hl ? 'ak-hl' + rc(hl) : '', hlS: hl ? at(hl) : '', hlT: hl ? this.name(hl.el) : '',
       pinOn: !!bb, pinC: bb ? 'ak-hl pin' + rc(bb) : '', pinS: bb ? at(bb) : '', barOn: on && !bb, bbOn: !!bb, bbS: pos, cxT: bb ? bb.t : '', close: () => { clearTimeout(this.t); this.setState({ bb: null, live: false }); this.focus('.ak-sw'); },
-      own: !web, web, ai, aiS: AI[ai].st, aiI: AI[ai].s, empty: !msgs.length, sugs: Q.map((t) => ({ t, go: () => web ? this.setState({ q: t }) : this.ask(t) })),
+      own: !web && !noAi, noAi, web, net, netGo: () => { this.setState({ net: true }); this.focus('#ak-q'); }, idle: !s.live, stop: () => { clearTimeout(this.t); this.setState({ live: false, msgs: msgs.concat([{ a: true, ps: ['Odpowiedź zatrzymana.'] }]) }); this.focus('#ak-q'); }, ai, aiS: AI[ai].st, aiI: AI[ai].s, empty: !msgs.length, sugs: Q.map((t) => ({ t, go: () => web ? this.setState({ q: t }) : this.ask(t) })),
       msgs: msgs.map((m, i) => ({ u: m.u || '', a: !!m.a, ps: (m.ps || []).map((t) => ({ t })), src: m.src ? 'Odczytane dane: ' + m.src : '', zOn: !!m.z, z: m.z ? { t: m.off ? 'Wydatek wrócił do kategorii' : 'Kategoria zmieniona', st: m.off ? 'cofnięte' : 'zrobione', stC: 'ak-zs' + (m.off ? '' : ' ok'), c: 'ak-z' + (m.off ? ' off' : ''), n: m.z.n, x: m.z.x, y: m.z.y, b: m.off ? 'Przywróć zmianę' : 'Cofnij', go: again(i, !m.off) } : null })),
-      live: !!s.live, more: msgs.length > 0, q: s.q || '', onQ: (e) => this.setState({ q: e.target.value }), qKey: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!web) this.ask(e.target.value); } }, no: !(s.q || '').trim() || !!s.live, send: () => this.ask(s.q)
+      live: !!s.live, more: msgs.length > 0, q: s.q || '', onQ: (e) => this.setState({ q: e.target.value }), qKey: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!web) this.ask(e.target.value); } }, no: !(s.q || '').trim() || !!s.live || net, send: () => this.ask(s.q)
     };
   }
 }

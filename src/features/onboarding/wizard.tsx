@@ -13,12 +13,12 @@ import { safeTimezone } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { saveOnboardingStep } from "./actions";
 import { LivePreview } from "./live-preview";
-import { canContinue, EVENING, NEEDED_BLOCKS, STEP_NAMES, whenOptions, type OnboardingDraft, type Step } from "./model";
+import { AI_STEP_NAME, canContinue, EVENING, NEEDED_BLOCKS, STEP_NAMES, whenOptions, type OnboardingDraft, type Step } from "./model";
+import { StepBar } from "./step-bar";
 import { StepDay } from "./steps/step-day";
 import { StepGoals } from "./steps/step-goals";
 import { StepHabit } from "./steps/step-habit";
 
-const STEPS = [1, 2, 3] as const;
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 
 // A redirect from the action (the end of onboarding, an expired session) rejects its promise, and Next itself changes
@@ -48,6 +48,7 @@ export function OnboardingWizard({
   today: serverToday,
   nowMin: serverNowMin,
   savedDay = null,
+  hasAiStep = false,
 }: {
   step: Step;
   // The furthest saved step: the progress bar can go back up to it
@@ -58,7 +59,8 @@ export function OnboardingWizard({
   nowMin: number;
   // The day of the blocks saved in step 2; null = none yet
   savedDay?: IsoDate | null;
-  // The Free plan: at most 3 modules from goals
+  // The desktop app goes on to connecting the AI
+  hasAiStep?: boolean;
 }) {
   const pathStep = stepFromPath(usePathname());
   const [step, setStep] = React.useState<Step>(serverStep);
@@ -259,26 +261,11 @@ export function OnboardingWizard({
           </SignOutForm>
         </div>
 
-        <ol aria-label="Postęp" className="m-0 grid flex-none list-none grid-cols-3 gap-1.5 p-0">
-          {STEPS.map((n) => {
-            const name = n === 2 && late ? "Twoje jutro" : STEP_NAMES[n - 1];
-            const barColor = n === step ? "bg-[#18181b]" : n < step ? "bg-[#3f7350]" : "bg-[#e7e7e4]";
-            return (
-              <li key={n} aria-current={n === step ? "step" : undefined} className="min-w-0">
-                <button
-                  type="button"
-                  aria-label={`Krok ${n}: ${name}`}
-                  disabled={n === step || n > reached || finishing}
-                  onClick={() => goTo(n)}
-                  className="flex w-full cursor-pointer flex-col gap-2 rounded-[2px] border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3f7350] disabled:cursor-default"
-                >
-                  <span className={cn("block h-1 w-full rounded-[1px] transition-colors duration-[400ms]", barColor)} />
-                  <span className={cn("kk-12 truncate", n === step ? "text-[#18181b]" : n < step && "text-[#2f5239]")}>{name}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+        <StepBar
+          names={[STEP_NAMES[0], late ? "Twoje jutro" : STEP_NAMES[1], STEP_NAMES[2], ...(hasAiStep ? [AI_STEP_NAME] : [])]}
+          current={step}
+          onSelect={(n) => (n === step || n > reached || finishing ? null : () => goTo(n as Step))}
+        />
 
         <div ref={content} tabIndex={-1} className="-mx-2 flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-2 py-1 outline-none [scrollbar-width:thin]">
           <div key={step} className="animate-[rh-rise_.45s_cubic-bezier(.16,1,.3,1)_both] motion-reduce:animate-none">
@@ -319,7 +306,7 @@ export function OnboardingWizard({
             }}
             className="h-9 rounded-[6px] aria-disabled:cursor-default aria-disabled:opacity-45"
           >
-            {step === 3 ? "Zacznij dzień" : "Dalej"}
+            {step === 3 && !hasAiStep ? "Zacznij dzień" : "Dalej"}
             <span aria-hidden="true" className="grid h-5 min-w-5 place-items-center rounded-[4px] bg-white/[.14] px-1 font-mono text-xs text-white/80">
               ⏎
             </span>

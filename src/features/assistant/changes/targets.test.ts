@@ -38,6 +38,8 @@ describe("buildTargets", () => {
     const p = plan(calendar({ blocks: [...BLOCKS, block("rano", "Śniadanie", "2026-11-17T08:00", 30), far], statuses: [status("obiad", "2026-11-17", "done"), status("kod", "2026-11-18", "missed")] }));
     const all = p.lines.join("\n");
     for (const name of ["Śniadanie", "Obiad", "rhytm — kod", "Wesele", "Logo", "Odłożony"]) expect(all).not.toContain(name);
+    expect(p.far.filter((x) => x.name === "Wesele")).toMatchObject([{ date: "2026-12-10" }]);
+    expect(blockOf(p, "Wesele")).toMatchObject({ blockId: "daleko" });
     // Still in the way when a new time is chosen, but a missed block is not
     const names = p.busy.map((b) => b.name);
     expect(names).toContain("Wesele");
@@ -67,11 +69,11 @@ describe("buildTargets", () => {
 
   it("cuts the farthest days, keeps the other kinds and says that something is missing", () => {
     const many = Array.from({ length: 40 }, (_, i) => block(`d${i}`, `Blok z dość długą nazwą numer ${i}`, `2026-11-18T${String(i % 24).padStart(2, "0")}:00`, 30, { freq: "daily" }));
-    const { lines, targets } = plan(calendar({ blocks: many }));
+    const { lines, far, targets } = plan(calendar({ blocks: many }));
     expect(lines.length).toBeLessThanOrEqual(400);
     expect(lines.join("\n").length).toBeLessThanOrEqual(60_100);
     expect(lines.at(-1)).toMatch(/^Ta lista służy tylko do zmian i nie jest pełna \(brakuje: \d+\)/);
-    expect(targets).toHaveLength(lines.length - 1);
+    expect(targets).toHaveLength(lines.length - 1 + far.length);
     expect(lineWith(lines, "nawyk Medytacja")).toBeDefined();
     expect(lines.slice(0, 12).every((l) => l.includes("2026-11-18"))).toBe(true);
   });

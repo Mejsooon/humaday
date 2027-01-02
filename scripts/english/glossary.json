@@ -325,8 +325,12 @@
       "wiersz",
       "nowa"
     ],
+    "src/app/(onboarding)/asystent/polacz": [
+      "skad"
+    ],
     "src/app/(app)/ustawienia/[zakladka]": [
       "zakladka",
+      "widok",
       "ogolne",
       "kalendarz",
       "sejf",

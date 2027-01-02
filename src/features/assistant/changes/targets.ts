@@ -21,7 +21,7 @@ import { clean, endTime, time } from "../context/facts";
 import { SourceError } from "../context/load-context";
 import type { ChangeModule, SourceKey } from "../sources";
 
-// How far the list goes, and how far a change may go
+// How far the list goes by itself, and how far a change may go
 const LISTED_DAYS = 14;
 export const HORIZON_DAYS = 60;
 // others: things without a day, per kind, so that a full calendar leaves them room
@@ -67,7 +67,9 @@ export type Busy = Slot & { key: string; name: string | null; source: "calendar"
 // Of the user's own, which a block can have
 export type BlockCategory = { id: string; name: string };
 
-export type TargetList = { targets: Target[]; categories: BlockCategory[]; lines: string[]; busy: Busy[]; clock: SportClock };
+export type TargetList = { targets: Target[]; categories: BlockCategory[]; lines: string[]; far: FarLine[]; busy: Busy[]; clock: SportClock };
+// A thing after the listed days: it can be changed, but it is shown only when a read asks for its day or name
+export type FarLine = { date: IsoDate; name: string; line: string };
 
 // Letters other than those of the facts
 const LETTER: Record<TargetType, string> = { block: "B", workout: "W", template: "G", habit: "R", task: "Z", project: "Q" };
@@ -129,7 +131,7 @@ function blockTargets(c: CalendarInput, clock: SportClock): Omit<BlockTarget, "i
     return { from, startMin: startMinutes(row.start_local), durationMin: row.duration_min, left: counted ? ahead.length : null };
   };
   return all
-    .filter((b) => b.day >= clock.today && b.day <= addDays(clock.today, LISTED_DAYS) && isAhead(b.status))
+    .filter((b) => b.day >= clock.today && b.day <= addDays(clock.today, HORIZON_DAYS) && isAhead(b.status))
     .map((b) => {
       const row = rows.get(b.blockId)!;
       const recurrence = row.recurrence as Recurrence | null;
@@ -149,7 +151,7 @@ function blockTargets(c: CalendarInput, clock: SportClock): Omit<BlockTarget, "i
 
 const workoutTargets = (c: CalendarInput, clock: SportClock): Omit<WorkoutTarget, "id">[] =>
   c.sport
-    .filter((i) => ["planned", "live"].includes(sportStatus(i, clock)) && i.date >= clock.today && i.date <= addDays(clock.today, LISTED_DAYS))
+    .filter((i) => ["planned", "live"].includes(sportStatus(i, clock)) && i.date >= clock.today && i.date <= addDays(clock.today, HORIZON_DAYS))
     .map((i) => ({
       type: "workout",
       name: workoutName(i),
@@ -234,7 +236,7 @@ function lineOf(t: WithoutId<Target>, today: IsoDate): string {
 }
 
 // The lines for the model, the nearest days first. What does not fit has no number, so it cannot be changed.
-export function buildTargets(d: TargetInput, clock: SportClock, stableIds = false): Pick<TargetList, "targets" | "lines" | "categories"> {
+export function buildTargets(d: TargetInput, clock: SportClock, stableIds = false): Pick<TargetList, "targets" | "lines" | "far" | "categories"> {
   const dated: WithoutId<BlockTarget | WorkoutTarget>[] = [...(d.blocks ? blockTargets(d.blocks, clock) : []), ...(d.workouts ? workoutTargets(d.workouts, clock) : [])].sort(
     (a, b) => a.slot.date.localeCompare(b.slot.date) || a.slot.startMin - b.slot.startMin,
   );
@@ -255,19 +257,23 @@ export function buildTargets(d: TargetInput, clock: SportClock, stableIds = fals
   // Room for the line about what is missing
   let chars = kept.reduce((a, x) => a + x.line.length, 0) + 60;
   const ahead: typeof kept = [];
-  for (const x of listed(dated)) {
+  const withDay = listed(dated);
+  const isFar = ({ target }: (typeof kept)[number]) => "slot" in target && target.slot.date > addDays(clock.today, LISTED_DAYS);
+  const far = withDay.filter(isFar);
+  for (const x of withDay.slice(0, withDay.length - far.length)) {
     if (kept.length + ahead.length >= MAX.lines - 1 || chars + x.line.length > MAX.chars) break;
     chars += x.line.length;
     ahead.push(x);
   }
-  const missing = dated.length - ahead.length + groups.flat().length - kept.length;
-  const both = [...ahead, ...kept];
+  const missing = dated.length - far.length - ahead.length + groups.flat().length - kept.length;
+  const both = [...ahead, ...kept, ...far];
   // Two things with one number: neither, rather than the wrong one
   const all = stableIds ? both.filter((x) => both.filter((y) => y.target.id === x.target.id).length === 1) : both;
   return {
     targets: all.map((x) => x.target),
     categories: (d.blocks?.categories ?? []).filter((c) => !c.is_system).map((c) => ({ id: c.id, name: clean(c.name) })),
-    lines: [...all.map((x) => x.line), ...(missing > 0 ? [`Ta lista służy tylko do zmian i nie jest pełna (brakuje: ${missing}). Na pytania odpowiadaj z faktów.`] : [])],
+    far: all.filter(isFar).map(({ target, line }) => ({ date: (target as BlockTarget | WorkoutTarget).slot.date, name: target.name, line })),
+    lines: [...all.filter((x) => !isFar(x)).map((x) => x.line), ...(missing > 0 ? [`Ta lista służy tylko do zmian i nie jest pełna (brakuje: ${missing}). Na pytania odpowiadaj z faktów.`] : [])],
   };
 }
 

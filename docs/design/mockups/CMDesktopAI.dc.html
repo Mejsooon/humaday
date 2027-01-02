@@ -130,6 +130,10 @@ html,body{margin:0;min-height:100%}
         <div class="row"><button type="button" class="btn" onClick="{{noop}}">{{ms.b}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button></div>
       </div></sc-if>
 
+      <sc-if value="{{isTr}}" hint-placeholder-val="{{false}}"><div class="ob-in">
+        <div class="ob-h"><h1>{{trH}}</h1><p>{{trP}}</p></div>
+      </div></sc-if>
+
       <sc-if value="{{isWait}}" hint-placeholder-val="{{false}}"><div class="ob-in">
         <div class="ob-h"><h1>{{w.h}}</h1><p>{{w.p}}</p></div>
         <ol class="stp"><sc-for list="{{w.steps}}" as="s" hint-placeholder-count="3"><li class="{{s.c}}"><i aria-hidden="true"><sc-if value="{{s.ok}}" hint-placeholder-val="{{false}}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></sc-if></i>{{s.t}}</li></sc-for></ol>
@@ -183,6 +187,13 @@ const WAIT = {
   Claude: { h: 'Łączę z Claude Code', p: 'Jeśli otworzy się przeglądarka, zaloguj się tam swoim kontem Claude. Program sam przejdzie dalej.', l: ['Claude Code znaleziony', 'Sprawdzam logowanie'], b: 'Sprawdź ponownie', n: 'Hasło wpisujesz tylko na stronie Claude. Humaday go nie widzi.' },
   Gemini: { h: 'Łączę z Antigravity', p: 'Jeśli otworzy się przeglądarka, zaloguj się tam swoim kontem Google. Program sam przejdzie dalej.', l: ['Antigravity znaleziony', 'Sprawdzam logowanie', 'Wyłączenie telemetrii'], b: 'Sprawdź ponownie', n: 'Hasło wpisujesz tylko na stronie Google. Humaday go nie widzi.' }
 };
+// łączenie się nie udało: co się stało i co zrobić
+const PROG = { ChatGPT: 'ChatGPT', Claude: 'Claude Code', Gemini: 'Antigravity' };
+const TR = {
+  offline: (n, p) => ['Brak internetu', 'Bez sieci nie połączę się z ' + p + '. Sprawdź internet i spróbuj jeszcze raz.'],
+  failed: (n, p) => ['Nie udało się połączyć z ' + p, 'Spróbuj jeszcze raz za chwilę. Jeśli to nie pomoże, uruchom program ponownie.'],
+  logout: (n) => ['Logowanie nie zostało dokończone', 'Zaloguj się w przeglądarce swoim kontem ' + n + '. Przycisk niżej otworzy ją jeszcze raz.']
+};
 // te same moduły i opisy co w CMConnectBoard; 1 = dane o zdrowiu
 const MODS = [['cal', 'Kalendarz i Dziś', 'Bloki z notatkami, plan i wykonanie, powód niezrobienia, zadania'], ['pro', 'Projekty', 'Zadania, kamienie, terminy i czas'], ['spo', 'Sport', 'Biegi, siłownia z seriami, trudność i notatki, szablony, plan tygodnia', 1], ['hab', 'Nawyki i sen', 'Odhaczenia, serie i notatki, godziny snu, samopoczucie, pobudki i tagi', 1], ['mon', 'Wydatki', 'Pojedyncze wydatki z kwotą, datą i kategorią oraz subskrypcje'], ['lea', 'Nauka', 'Kursy z lekcjami, książki, terminy egzaminów'], ['tra', 'Podróże', 'Wyjazdy, plan dni, pakowanie, wydatki i rezerwacje bez numerów i plików'], ['foo', 'Odżywianie', 'Posiłki, kalorie, makro i cel, waga, przepisy i produkty', 1]];
 
@@ -209,18 +220,18 @@ class Component extends DCLogic {
     // w prototypie logowanie „udaje się” samo po chwili od kliknięcia
     const wait = (o) => { go('wait', o); this.t = setTimeout(() => this.setState({ sc: (o.ai || ai) === 'Gemini' ? 'telemetry' : last }), 2600); };
     const pre = P.chosen === true || P.chosen === 'true' || (P.screen === 'done' && !S.sc) || more, R = S.R || (pre ? ['cal', 'pro', 'hab', 'mon'] : []), C = S.C || (pre ? ['cal', 'pro', 'mon'] : []), hc = S.hc === undefined ? pre : S.hc;
-    this._lu = Object.assign({ tlo: '#CFE0EE', kiw: [sc, S.ai, S.age, R.length, C.length, hc, !!S.tc].join() }, { age: { tlo: '#DCD3EF' }, under: { tlo: '#F4CBC6', poza: 'smutny' }, missing: { tlo: '#F8D2BC', poza: 'mysli' }, wait: { tlo: '#DCD3EF', poza: 'mysli' }, telemetry: { tlo: '#DCD3EF' }, access: { tlo: '#FCE1A6' }, done: { tlo: '#CBE0BC', poza: 'hura' } }[sc]);
+    this._lu = Object.assign({ tlo: '#CFE0EE', kiw: [sc, S.ai, S.age, R.length, C.length, hc, !!S.tc].join() }, { age: { tlo: '#DCD3EF' }, under: { tlo: '#F4CBC6', poza: 'smutny' }, missing: { tlo: '#F8D2BC', poza: 'mysli' }, offline: { tlo: '#F8D2BC', poza: 'mysli' }, failed: { tlo: '#F8D2BC', poza: 'mysli' }, logout: { tlo: '#F8D2BC', poza: 'mysli' }, wait: { tlo: '#DCD3EF', poza: 'mysli' }, telemetry: { tlo: '#DCD3EF' }, access: { tlo: '#FCE1A6' }, done: { tlo: '#CBE0BC', poza: 'hura' } }[sc]);
     // rozwinięcia: „Co to znaczy?” i „Pokaż moduły”
     const open = P.open === true || P.open === 'true', io = S.io === undefined ? open : S.io, mo = S.mo === undefined ? open : S.mo;
     const flip = (l, k) => l.includes(k) ? l.filter((x) => x !== k) : l.concat([k]), full = MODS.every((m) => R.includes(m[0])), hl = MODS.filter((m) => m[3] && R.includes(m[0]));
     // zgoda dotyczy zaznaczonych modułów, więc po dodaniu kolejnego ze zdrowiem trzeba ją zaznaczyć jeszcze raz
     const pick = (r, c) => set({ R: r, C: c, he: false, hc: hc && !MODS.some((m) => m[3] && r.includes(m[0]) && !R.includes(m[0])) }), names = (l) => MODS.filter((m) => l.includes(m[0])).map((m) => m[1]).join(', ') || 'nic';
     return {
-      isPick: sc === 'pick', isAge: sc === 'age', isUnder: sc === 'under', isTele: sc === 'telemetry', more, linkedT: linked.join(' i '), canBack: !(more && sc === 'done'),
+      isPick: sc === 'pick', isAge: sc === 'age', isUnder: sc === 'under', isTele: sc === 'telemetry', more, linkedT: linked.join(' i '), canBack: !(more && sc === 'done') && !(sc === 'pick' && !from),
       ages: [['18', '18 lat albo więcej'], ['16', '16 albo 17 lat']].map(([k, t]) => ({ t, on: String(S.age === k), go: () => set({ age: k }) })),
       tc: String(!!S.tc), te: String(!!S.te), teOn: !!S.te, tT: () => set({ tc: !S.tc, te: false }),
       ms: ((m) => ({ h: m.h, p: m.p, b: m.b, l: m.l.map(([t, d]) => ({ t, d })) }))(MISS[ai] || MISS.Claude),
-      isMissing: sc === 'missing', isWait: sc === 'wait', isAccess: sc === 'access', isDone: sc === 'done', ai, firm: A.firm,
+      isMissing: sc === 'missing', isTr: !!TR[sc], trH: TR[sc] ? TR[sc](ai, PROG[ai])[0] : '', trP: TR[sc] ? TR[sc](ai, PROG[ai])[1] : '', isWait: sc === 'wait', isAccess: sc === 'access', isDone: sc === 'done', ai, firm: A.firm,
       ais: Object.keys(AI).map((n) => ({ n, s: AI[n].s, st: AI[n].st, h: AI[n].h, on: S.ai === n ? 'true' : 'false', go: () => set({ ai: n }) })),
       noop: () => {}, again: () => wait({}),
       w: { h: W.h, p: W.p, b: W.b, n: W.n, steps: W.l.concat(more ? [] : ['Wybór danych']).map((t, i) => ({ t, ok: i === 0, c: ['dn', 'on'][i] || '' })) },
@@ -230,8 +241,8 @@ class Component extends DCLogic {
       io: String(io), iOn: io, iT: () => set({ io: !io }), mo: String(mo), mOn: mo, mT: () => set({ mo: !mo }), mL: mo ? 'Ukryj moduły' : 'Pokaż moduły',
       hlOn: hl.length > 0, hlN: hl.map((m) => m[1]).join(', '), hc: String(!!hc), he: String(!!S.he), heOn: !!S.he, hT: () => set({ hc: !hc, he: false }),
       // jeden główny przycisk na dole, jak w onboardingu
-      nextT: { missing: 'Sprawdź ponownie', access: 'Połącz', under: noGpt ? FROM[from].t : 'Połącz ChatGPT' }[sc] || 'Dalej', nextOff: sc === 'pick' ? !S.ai : sc === 'age' ? !S.age : sc === 'access' ? !R.length : sc === 'wait',
-      next: () => sc === 'pick' ? (ai === 'ChatGPT' ? wait({}) : S.age === '18' ? go('missing') : go('age')) : sc === 'age' ? go(S.age === '18' ? 'missing' : 'under') : sc === 'under' ? (noGpt ? location.href = home : wait({ ai: 'ChatGPT' })) : sc === 'missing' ? wait({ ai }) : sc === 'telemetry' ? (S.tc ? go(last) : set({ te: true })) : hl.length && !hc ? set({ he: true }) : go('done', { R, C, hc }),
+      nextT: TR[sc] ? 'Sprawdź ponownie' : { missing: 'Sprawdź ponownie', access: 'Połącz', under: noGpt ? FROM[from].t : 'Połącz ChatGPT' }[sc] || 'Dalej', nextOff: sc === 'pick' ? !S.ai : sc === 'age' ? !S.age : sc === 'access' ? !R.length : sc === 'wait',
+      next: () => sc === 'pick' ? (ai === 'ChatGPT' ? wait({}) : S.age === '18' ? go('missing') : go('age')) : sc === 'age' ? go(S.age === '18' ? 'missing' : 'under') : sc === 'under' ? (noGpt ? location.href = home : wait({ ai: 'ChatGPT' })) : sc === 'missing' || TR[sc] ? wait({ ai }) : sc === 'telemetry' ? (S.tc ? go(last) : set({ te: true })) : hl.length && !hc ? set({ he: true }) : go('done', { R, C, hc }),
       sumR: names(R), sumW: names(C),
       first: !from, canPass: !from && sc !== 'done', backT: from && sc !== 'done' ? FROM[from].t : 'Wstecz', chatT: set2 ? 'Wróć do Ustawień' : 'Zacznij rozmowę',
       doneT: more ? 'Ma ten sam dostęp do danych co ' + linked.join(' i ') + '. W Asystencie wybierzesz, kto odpowiada w nowej rozmowie.' : set2 ? 'W Asystencie wybierzesz, kto odpowiada w nowej rozmowie.' : 'Zacznie od jednego krótkiego pytania. Później znajdziesz go w pasku po lewej, pod „Asystent”.',

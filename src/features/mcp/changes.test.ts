@@ -83,6 +83,21 @@ describe("change", () => {
     expect(block("Nowy")!.start_local).toBe(`${WED}T08:00:00`);
   });
 
+  it("deletes a block weeks ahead that a read with its day or name has shown, and only after confirm", async () => {
+    db.tables.blocks.push({ ...block("Fryzjer")!, id: uid("Wesele"), title: "Wesele", start_local: "2027-01-09T12:00:00" });
+    const near = (await call("read", { module: "calendar" })).text;
+    expect(near).not.toContain("blok Wesele");
+    expect(near).toContain("Dalsze dni");
+    const shown = [await call("read", { module: "calendar", from: "2027-01-08", to: "2027-01-10" }), await call("read", { module: "calendar", name: "wesele" })];
+    const [id, same] = shown.map(({ text }) => /\[(\w+)\] blok Wesele/.exec(text)![1]);
+    expect(same).toBe(id);
+    const reply = await change({ kind: "delete_block", id });
+    expect(block("Wesele")!.deleted_at).toBeFalsy();
+    await confirm(preparedId(reply));
+    expect(block("Wesele")?.deleted_at ?? "gone").toBeTruthy();
+    expect(changes()).toMatchObject([{ state: "applied" }]);
+  });
+
   it("two things with one number cannot be changed", async () => {
     const id = await numberOf("calendar", "Fryzjer");
     db.tables.blocks.push({ ...block("Fryzjer")!, id: `${uid("Fryzjer").slice(0, 8)}-0000-4000-8000-000000000000`, title: "Drugi", start_local: `${FRI}T08:00:00` });

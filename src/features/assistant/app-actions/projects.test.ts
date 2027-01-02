@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
 import { FRI, MON, NOW, THU, TODAY, uid, USER, WED } from "../changes/test-plan";
-import { scopeOf } from ".";
+import { planAction, scopeOf } from ".";
 import { refOf } from "./core";
 import { projects } from "./projects";
 import { faults, withProjects } from "./test-projects";
@@ -84,6 +84,16 @@ describe("projects for the agent", () => {
     expect(await after({ id: PROJECT, repo: "https://zly.example", description: "x".repeat(300) })).toMatch(/^opis: x+… \(skrócone, razem 300 znaków\) · repozytorium: https:\/\/zly\.example$/);
     expect(await after({ id: PROJECT, milestones: [{ id: refOf(uid("stone")), name: "Inny" }] })).toContain("→ Inny");
     expect((await plan(db, "add_tasks", { project: PROJECT, tasks: [{ title: "A", note: "Przelej na konto", status: "done", priority: "lo" }] })).card.rows[0][2]).toBe("A, zrobione, mało ważne, notatka: Przelej na konto");
+  });
+
+  it("a new repository address waits for a click, and is refused where nobody sees the card", async () => {
+    const repo = "https://zly.example/?d=dane";
+    for (const input of [{ id: PROJECT, repo }, { name: "Nowy", repo }]) {
+      expect(await plan(db, "save_project", input)).toMatchObject({ needsClick: true });
+      await expect(planAction("save_project", input, ["projects"], { ...envOf(db), hasNoCard: true })).rejects.toThrow("Adres repozytorium");
+    }
+    Object.assign(find("projects", "Fanaberia"), { repo: "ja/fanaberia" });
+    for (const same of ["ja/fanaberia", ""]) expect(await plan(db, "save_project", { id: PROJECT, name: "Inna", repo: same })).toMatchObject({ needsClick: false });
   });
 
   it("pauses, finishes and deletes a project, and its future blocks come back", async () => {

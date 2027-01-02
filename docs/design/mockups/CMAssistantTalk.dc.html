@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Rozmowa: ton i pamięć</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;min-height:100%;background:#fafafa}
+a{color:#2f5239}
+a:hover{color:#1f3a28}
+.cm{display:flex;flex-wrap:wrap;align-items:stretch;min-height:100vh;font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:20px;color:#18181b;background:#fafafa;-webkit-font-smoothing:antialiased}
+.cm *{box-sizing:border-box}
+.cm button{font:inherit}
+.mut{color:#52525b}
+.sm{font-size:13px;line-height:18px}
+.xs{font-size:12px;line-height:16px}
+.cm a:focus-visible,.cm button:focus-visible{outline:2px solid #3f7350;outline-offset:2px}
+.sb{flex:1 1 240px;max-width:256px;min-width:220px;background:#fff;border-right:1px solid #ececef;padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.sb-search{display:flex;align-items:center;gap:8px;height:34px;margin:8px 0 10px;padding:0 10px;border:1px solid #ececef;border-radius:8px;color:#6b6b73;text-decoration:none;background:#fff}
+.kbd{margin-left:auto;font-size:11px;line-height:16px;padding:0 5px;border:1px solid #e4e4e7;border-radius:4px;color:#6b6b73;background:#fafafa}
+.sb-i{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:8px;color:#3f3f46;text-decoration:none;font-weight:500}
+.sb-i:hover{background:#f4f4f5;color:#18181b}
+.sb-i[aria-current="page"]{background:#fff;color:#18181b;box-shadow:0 0 0 1px #e4e4e7,0 1px 2px rgba(0,0,0,.05)}
+.sb-i svg{flex:none;color:#6b6b73}
+.sb-i[aria-current="page"] svg{color:#2f5239}
+.sb-c{margin-left:auto;font-size:12px;color:#6b6b73;font-variant-numeric:tabular-nums}
+.sb-g{display:flex;align-items:center;justify-content:space-between;padding:16px 8px 4px;font-size:12px;font-weight:500;color:#6b6b73}
+.sb-g button{border:0;background:transparent;color:#6b6b73;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;cursor:pointer}
+.sb-g button:hover{background:#f4f4f5;color:#18181b}
+.sb-sp{flex:1}
+.sb-u{display:flex;align-items:center;gap:10px;padding:8px;margin-top:8px;border-top:1px solid #f0f0f2}
+.av{width:30px;height:30px;border-radius:50%;background:#e7efe9;color:#2f5239;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.main{flex:999 1 640px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px 28px;background:#fff;border-bottom:1px solid #ececef}
+.crumb{display:flex;align-items:center;gap:8px;color:#6b6b73}
+.crumb b{color:#18181b;font-weight:500}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;color:#18181b;text-decoration:none;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f4f4f5;color:#18181b}
+.btn.p{background:#4d5056;border-color:#3b3e44;color:#fff}
+.btn.p:hover{background:#3b3e44;color:#fff}
+.btn.g{border-color:transparent;background:transparent}
+.btn.g:hover{background:#f4f4f5}
+.btn.ic{width:34px;padding:0;justify-content:center}
+.btn.s{height:30px;padding:0 10px;font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok{background:#ecf5ee;color:#2f5239}
+.btn.ic.s{width:30px;padding:0}
+.btn svg{flex:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;border-radius:12px;background:#18181b;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.25);font-size:13px;min-height:44px;animation:up .35s cubic-bezier(.16,1,.3,1) both}
+.toast button{border:0;background:rgba(255,255,255,.1);color:#fff;height:28px;padding:0 10px;border-radius:7px;cursor:pointer;font-weight:500}
+@keyframes up{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(9,9,11,.45)}
+.dlg{position:fixed;left:50%;top:50%;z-index:61;width:min(540px,calc(100vw - 32px));max-height:calc(100vh - 48px);display:flex;flex-direction:column;background:#fff;border:1px solid #e4e4e7;border-radius:16px;box-shadow:0 24px 60px rgba(9,9,11,.25);transform:translate(-50%,-50%);animation:cmdlg .3s cubic-bezier(.16,1,.3,1) both}
+.dlg-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 20px 4px}
+.dlg-h h2{margin:0 0 2px;font-size:18px;line-height:24px;font-weight:500;letter-spacing:-.01em}
+.dlg-h p{margin:0}
+.dlg-b{display:flex;flex-direction:column;gap:8px;padding:14px 20px;overflow:auto}
+.dlg-f{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid #f0f0f2}
+@keyframes cmdlg{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media (prefers-reduced-motion:reduce){.scrim,.dlg{animation:none}}
+.dlg.sm2{width:min(440px,calc(100vw - 32px))}
+.sb-p{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px 0 12px;border-radius:8px}
+.sb-p:hover{background:#f4f4f5}
+.sb-pc{flex:none;width:16px;height:16px;padding:0;display:grid;place-items:center;border:1.5px solid #c4c4cc;border-radius:5px;background:#fff;color:transparent;cursor:pointer;transition:all .15s}
+.sb-pc:hover{border-color:#3f7350}
+.sb-pc[aria-checked="true"],.sb-pc[data-on="true"]{background:#3f7350;border-color:#3f7350;color:#fff}
+.sb-pc[aria-disabled="true"]{opacity:.4;border-style:dashed;cursor:not-allowed}
+.sb-pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3f3f46;text-decoration:none;font-size:13px}
+.sb-pn:hover{color:#18181b;text-decoration:underline}
+.sb-ps{display:inline-flex;align-items:center;gap:2px;font-size:12px}
+.crumb b{color:#18181b;font-weight:500}
+.lst{padding-bottom:8px}
+.lst{position:relative;z-index:36}
+.btn.danger{background:#b42318;border-color:#b42318;color:#fff}
+.cm{--bd:rgba(0,0,0,.07);--inp:rgba(0,0,0,.1);--mut:rgba(0,0,0,.04);--mono:"Geist Mono",ui-monospace,monospace;background:#fafafa}
+.top{border-bottom-color:var(--bd)}
+.btn{height:36px;padding:0 16px;border:1px solid var(--inp);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.05);font-size:14px}
+.btn:hover{background:#f6f6f6}
+.btn.p{box-shadow:none}
+.btn.p:hover{background:#3b3e44;color:#fff}
+.btn.g{box-shadow:none;border-color:transparent}
+.btn.g:hover{background:var(--mut)}
+.btn.s{height:32px;padding:0 12px;font-size:13.5px}
+.btn.ic{width:36px;padding:0}
+.pill{border-radius:4px}
+.pill i{border-radius:2px}
+.scrim{background:rgba(0,0,0,.5)}
+.dlg{border:1px solid var(--bd);border-radius:10px;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)}
+.dlg-f{border-top-color:var(--bd)}
+.toast{border-radius:8px}
+.sb{border-right-color:var(--bd)}
+.sb-g{padding:16px 8px 4px;font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;font-weight:400;letter-spacing:.07em;text-transform:uppercase;color:#6b6b73}
+.sb-g .sb-c{font-size:11px;letter-spacing:0}
+.sb-c{font-family:"Geist Mono",ui-monospace,monospace;font-size:11.5px;color:#6b6b73}
+.sb-i,.sb-p{border-radius:6px}
+.sb-i:hover,.sb-p:hover{background:rgba(0,0,0,.04)}
+.sb-i[aria-current="page"]{position:relative;background:rgba(0,0,0,.05);box-shadow:none}
+.sb-i[aria-current="page"]::before{content:"";position:absolute;left:-8px;top:7px;bottom:7px;width:3px;border-radius:0 2px 2px 0;background:#3f7350}
+.sb-search{height:34px;border-color:var(--inp);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.kbd{font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;border-color:var(--inp);background:#fff;color:#52525b}
+.sb-pc{border:1px solid var(--inp);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.sb-pc svg{width:12px;height:12px}
+.sb-pc svg path{stroke-width:2}
+.sb-ps{font-weight:500;color:#52525b !important;font-size:11.5px}
+.sb-u{border-top-color:var(--bd)}
+.pill{border-radius:6px !important}
+.dlg,.dlg button,.dlg input,.dlg textarea{font-family:'Inter',system-ui,sans-serif}
+.dlg{color:#18181b;--bd:rgba(0,0,0,.07);--inp:rgba(0,0,0,.1);--mut:rgba(0,0,0,.04);--mono:"Geist Mono",ui-monospace,monospace}
+.dlg input,.dlg textarea{box-sizing:border-box;max-width:100%}
+.lst{padding-bottom:0;position:relative;z-index:36}
+.toast{z-index:70}
+:where(h1,h2,h3,h4){font-family:'Public Sans',Inter,system-ui,sans-serif;font-weight:500}
+.sb-pc[data-on="false"],.sb-pc[aria-checked="false"]{border-color:#8a8a86}
+::placeholder{color:#6b6b73}
+.sb-g .sb-t{display:flex;align-items:center;gap:4px;width:auto;height:22px;margin-left:-6px;padding:0 6px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
+.sb-g .sb-t:hover{background:rgba(0,0,0,.04);color:#18181b}
+.sb-t svg{transition:transform .18s ease}
+.sb-t[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.sb-l{flex:none;display:grid;grid-template-rows:1fr;margin:0 -8px;transition:grid-template-rows .18s ease,visibility .18s}
+.sb-l[data-open="false"]{grid-template-rows:0fr;visibility:hidden}
+.sb-l>div{display:flex;flex-direction:column;gap:2px;min-height:0;padding:0 8px;overflow:hidden}
+.sb-l .sb-i{flex:none}
+@media (prefers-reduced-motion:reduce){.sb-l,.sb-t svg{transition:none}}
+.rz{flex:1;min-height:0;display:grid;grid-template-columns:272px minmax(0,1fr);background:#fff}
+.rz-sr{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid var(--inp);border-radius:6px;background:#fff;color:#6b6b73}
+.rz-sr:focus-within{border-color:#3f7350;box-shadow:0 0 0 1px #3f7350}
+.rz-sr input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:13.5px;color:#18181b}
+.rz-sr input::placeholder{color:#6b6b73}
+.rz-g{display:flex;align-items:center;justify-content:space-between;padding:14px 10px 6px;font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#6b6b73}
+.rz-ic{flex:none;display:grid;place-items:center;width:30px;height:30px;margin-top:1px;border-radius:7px}
+.rz-no{padding:16px 10px;font-size:13px;color:#6b6b73}
+.rz-m{display:flex;flex-direction:column;min-height:0}
+.ib{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border:0;border-radius:6px;background:none;color:#6b6b73;cursor:pointer}
+.ib:hover{background:rgba(0,0,0,.05);color:#18181b}
+.rz-b{flex:1;min-height:0;overflow:auto;padding:28px 28px 20px}
+.rz-in{max-width:720px;margin:0 auto;display:flex;flex-direction:column}
+.rz-in .msg,.rz-in .day,.rz-in .shm{margin-top:22px}
+.rz-in .day:first-child{margin-top:0}
+.msg{display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:22px;color:#18181b}
+.msg.u{flex-direction:row-reverse;align-items:center}
+.bub{max-width:80%;padding:8px 14px;border-radius:12px;background:#f4f4f2;white-space:pre-wrap}
+.msg.a p{margin:0}
+.msg.a p+p{margin-top:10px}
+.msg{position:relative}
+.srcs{display:flex;flex-direction:column}
+.srcs>button{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;height:26px;padding:0 6px 0 4px;margin-left:-4px;border:0;border-radius:6px;background:none;font-size:12.5px;color:#6b6b73;cursor:pointer}
+.srcs>button:hover{color:#18181b;background:rgba(0,0,0,.04)}
+.srcs>button .cv{transition:transform .26s cubic-bezier(.4,0,.2,1)}
+.srcs>button[aria-expanded="true"] .cv{transform:rotate(90deg)}
+.srx{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .26s cubic-bezier(.4,0,.2,1),opacity .26s ease,visibility .26s}
+.srx[data-open="true"]{grid-template-rows:1fr;opacity:1;visibility:visible}
+.srx>div{min-height:0;overflow:hidden}
+.srcs ol{list-style:none;margin:0;padding:4px 0 0;display:flex;flex-direction:column;gap:2px}
+.srcs ol svg,.lst svg{flex:none;color:#a1a1aa}
+.srcs ol li{gap:6px}
+.srcs ul{list-style:none;margin:0;padding:8px 0 8px 19px;display:flex;flex-direction:column;gap:2px}
+.srcs li{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:20px;color:#3f3f46}
+.srcs li i{width:7px;height:7px;border-radius:2px}
+.srcs li em{font-style:normal;color:#6b6b73}
+.lst{list-style:none;margin:22px 0 0;padding:0;font-size:13px;line-height:20px;color:#6b6b73}
+.lst li{display:flex;align-items:center;gap:8px;min-height:26px}
+.lst li>i{flex:none;width:7px;height:7px;margin:0 3px;border-radius:50%;background:#3f7350}
+.lst .shm{font-size:13px}
+.ub{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0;max-width:80%}
+.ub .bub{max-width:100%}
+#rz-rd[aria-disabled=true]{opacity:.5;cursor:default}
+#rz-q{field-sizing:content}
+.day{align-self:center;font-size:12px;color:#6b6b73}
+.shm{align-self:flex-start;font-size:14px;background:linear-gradient(90deg,#a1a1aa 0%,#a1a1aa 40%,#18181b 50%,#a1a1aa 60%,#a1a1aa 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shm 1.6s linear infinite}
+@keyframes shm{from{background-position:100% 0}to{background-position:-100% 0}}
+.rz-e{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center}
+.rz-e .ic{display:grid;place-items:center;width:40px;height:40px;margin-bottom:4px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:#3f3f46;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.rz-e h2{margin:0;font-size:16px;line-height:24px;font-weight:500}
+.rz-e p{max-width:420px;margin:0;font-size:14px;line-height:20px;color:#6b6b73}
+.rz-f{padding:4px 28px 18px}
+.rz-fi{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.sgs{display:flex;flex-wrap:wrap;gap:6px}
+.sgs button{flex:none;height:30px;padding:0 12px;border:1px solid var(--inp);border-radius:999px;background:#fff;font-size:13px;color:#3f3f46;cursor:pointer;white-space:nowrap}
+.sgs button:hover{background:#f6f6f4}
+.pi{position:relative;display:flex;flex-direction:column;border:1px solid var(--inp);border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.pi:focus-within{border-color:#a1a1aa;box-shadow:0 0 0 3px rgba(24,24,27,.06)}
+.pi textarea{width:100%;min-height:52px;max-height:180px;padding:12px 14px 4px;border:0;outline:0;resize:none;background:none;font:inherit;font-size:14px;line-height:20px;color:#18181b}
+.pi textarea::placeholder{color:#6b6b73}
+.pi-t{display:flex;align-items:center;gap:6px;padding:6px 8px 8px}
+.pi-t .sp{flex:1}
+.cm .pi-b{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:6px;background:none;font-size:13px;font-weight:500;color:#52525b;cursor:pointer}
+.pi-b:hover,.pi-b[aria-expanded="true"]{background:rgba(0,0,0,.05);color:#18181b}
+.go{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:1px solid #3b3e44;border-radius:50%;background:#4d5056;color:#fff;cursor:pointer}
+.go:disabled{border-color:transparent;background:#d4d4d8;color:#fff;cursor:default}
+.pi-n{font-size:12px;color:#6b6b73;text-align:center}
+.pop{position:absolute;left:8px;bottom:calc(100% + 6px);z-index:40;width:320px;display:flex;flex-direction:column;padding:4px;background:#fff;border:1px solid var(--bd);border-radius:10px;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)}
+.pop .lb{padding:6px 8px 4px;font-size:12px;font-weight:500;color:#6b6b73}
+.pop button{display:flex;align-items:center;gap:10px;min-height:36px;padding:4px 8px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer;color:#18181b}
+.pop button:hover{background:rgba(0,0,0,.04)}
+.pop button i{flex:none;width:8px;height:8px;border-radius:2px}
+.pop button span{flex:1;display:flex;flex-direction:column;font-size:13.5px}
+.pop button small{font-size:12px;color:#6b6b73}
+.pop button.off{color:#6b6b73}
+.pop button.off i{opacity:.5}
+.rz-vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pop button:focus-visible{outline-offset:-2px;background:rgba(0,0,0,.04)}
+.pop button>svg{flex:none;color:#3f7350;visibility:hidden}
+.pop button[aria-checked="true"]>svg{visibility:visible}
+.pop hr{width:100%;height:1px;margin:4px 0;border:0;background:var(--bd)}
+.zm{margin-top:4px;border:1px solid var(--inp);border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);overflow:hidden}
+.zm-h{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 14px 8px 10px}
+.zm-h b{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:500}
+.zm-h .rz-ic{margin:0;width:28px;height:28px}
+.zm-h .pill{flex:none}
+.zm-r{display:grid;grid-template-columns:minmax(0,1fr) auto 16px auto;align-items:center;gap:10px;min-height:40px;padding:6px 14px;border-top:1px solid var(--bd);font-size:13.5px;line-height:20px}
+.zm-r>svg{color:#6b6b73}
+.zm-a,.zm-b{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.zm-a{grid-column:2;color:#6b6b73}
+.zm-r>svg{grid-column:3}
+.zm-b{grid-column:4;color:#1d3527;font-weight:500}
+.zm.off .zm-r{opacity:.6}
+.zm.off .zm-b{text-decoration:line-through;font-weight:400}
+.zm-f{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-height:48px;padding:8px 10px 8px 14px;border-top:1px solid var(--bd);background:#fafaf9}
+.zm-f>.zm-l{margin-right:auto;font-size:13px;font-weight:500;color:#2f5239;text-underline-offset:2px}
+.zm-f>p{flex:1 1 240px;margin:0!important;font-size:12.5px;line-height:18px;color:#52525b}
+.cm .zm-f .btn:disabled{opacity:.45;cursor:not-allowed}
+.cm .zm-f .btn:not(.p):not(.g){background:#fff}
+.zm:focus{outline:0}
+.zm:focus-visible{outline:2px solid #3f7350;outline-offset:2px}
+.pop.mo{left:auto;right:172px;width:240px}
+.af{max-height:150px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:10px 10px 0;list-style:none}
+.af li{display:flex;align-items:center;gap:8px;max-width:260px;min-height:40px;padding:4px 4px 4px 10px;border:1px solid var(--bd);border-radius:8px;background:#fafaf9;font-size:13px;line-height:18px}
+.af li>svg{flex:none;color:#6b6b73}
+.af li span{min-width:0;flex:1}
+.af b,.af small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.af b{font-weight:500}
+.af small{font-size:12px;line-height:16px;color:#6b6b73}
+.af li.er{max-width:100%;border-color:#f0c9c4;background:#fdf5f4}
+.af li.er small{white-space:normal;color:#b42318}
+.af .ib{flex:none;width:28px;height:28px}
+.msg .af{justify-content:flex-end;padding:0 0 6px}
+.msg .af li{padding-right:12px;background:#fff}
+.af-d{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:12px;border:2px dashed #3f7350;border-radius:12px;background:rgba(246,250,247,.94);text-align:center;color:#2f5239}
+.af-d b{font-size:16px;line-height:24px;font-weight:600}
+.af-d span{font-size:13.5px;line-height:20px;color:#52525b}
+.pi textarea:disabled,.pi-b:disabled{cursor:not-allowed}
+.pi-b:disabled{opacity:.5}
+.go i{width:11px;height:11px;border-radius:2px;background:#fff}
+@media (prefers-reduced-motion:reduce){.srx,.srcs>button .cv{transition:none}.shm{animation:none;color:#6b6b73;background:none}}
+.crumb a.cr{color:#6b6b73;text-decoration:none}
+.crumb a.cr:hover{color:#18181b}
+.crumb .cr{color:#6b6b73;text-decoration:none}
+.crumb .cr:hover{color:#18181b}
+/* dopisane dla programu: kto odpowiada, kursor pisania, ekran przed połączeniem */
+.ai-i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;font:600 12px/1 'Geist Mono',monospace;font-style:normal}
+.cm .ai-i.sm,.pop button i.ai-i.sm{width:22px;height:22px;border-radius:6px;font-size:9.5px}
+.ai-who{display:flex;align-items:center;gap:8px;font-size:13px;line-height:20px;font-weight:500;color:#3f3f46}
+.cm .btn.p:disabled{border-color:#e4e4e7;background:#f4f4f5;color:#6b6b73;cursor:default}
+.msg.a p{text-wrap:pretty}
+.msg.a .lst{margin-top:2px}
+.msg.a .ai-who+p{margin-top:0}
+.ai-car{display:inline-block;width:7px;height:15px;margin-left:3px;border-radius:1.5px;background:#3f7350;vertical-align:-2px;animation:ai-car 1.1s steps(2,jump-none) infinite}
+@keyframes ai-car{from{opacity:1}to{opacity:.15}}
+.ai-sq{display:block;width:11px;height:11px;border-radius:2.5px;background:currentColor}
+.pi-t .pi-b{padding-left:5px;gap:8px}
+.cm .rz{grid-template-columns:minmax(0,1fr)}
+.top{position:relative;z-index:5}
+.ch-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-cr{padding:0;border:0;background:none;font:inherit;cursor:pointer}
+.ch-w{position:relative}
+.ch-p{position:absolute;top:calc(100% + 6px);right:0;z-index:40;display:flex;flex-direction:column;gap:4px;width:360px;max-height:min(560px,calc(100vh - 90px));padding:8px;border:1px solid var(--bd);border-radius:10px;background:#fff;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)}
+.ch-n{margin:0;padding:9px 14px;border-top:1px solid var(--bd);font-size:12.5px;line-height:18px;color:#6b6b73}
+.ch-l{overflow-y:auto;scrollbar-width:thin}.ch-l .rz-g{padding:10px 8px 6px}
+.ch-r{display:flex;align-items:center;padding-right:4px;border-radius:6px}.ch-r:hover{background:rgba(0,0,0,.04)}.ch-r[data-on="true"]{background:#f8f1ed}
+.ch-b{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:44px;padding:0 8px;border:0;border-radius:6px;background:none;font:inherit;font-size:13.5px;color:#18181b;text-align:left;cursor:pointer}
+.ch-b b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch-b time{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;color:#62626a}
+.ch-r>.ib:hover{color:#b42318}
+.ai-out{position:fixed;inset:0;z-index:39}
+.pop.mo{left:8px;right:auto;width:280px}
+.cm .zm-f .btn.danger:not(.p):not(.g){border-color:#b42318;background:#b42318;color:#fff}.cm .zm-f .btn.danger:not(.p):not(.g):hover{background:#912018}
+.rz-e .ai-off{display:flex;flex-direction:column;gap:10px;width:100%;max-width:460px;text-align:left}
+.rz-e .ai-off h2{font-size:22px;line-height:28px;letter-spacing:-.02em}.rz-e .ai-off p{max-width:none}
+.ai-two{margin-top:8px;border:1px solid var(--inp);border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);overflow:hidden}
+.ai-two a{display:flex;align-items:center;gap:14px;padding:14px 16px;color:#18181b;text-decoration:none}.ai-two a+a{border-top:1px solid var(--bd)}.ai-two a:hover{background:#fafaf9}.ai-two a:focus-visible{outline:2px solid #3f7350;outline-offset:-2px;border-radius:9px}
+.ai-two span{flex:1;min-width:0}.ai-two b{display:block;font-size:14.5px;line-height:21px;font-weight:500}.ai-two small{display:block;font-size:13px;line-height:18px;color:#52525b}.ai-two svg{color:#6b6b73}
+.rz-e .ai-ft{font-size:13px}
+.ai-dl{display:flex;gap:8px;margin:8px 0}
+.ai-er{margin-top:4px;padding:14px 16px;border:1px solid #f0cfc9;border-radius:10px;background:#fef8f6}.ai-er b{font-size:14.5px;line-height:21px;font-weight:500}.msg.a .ai-er p{margin:2px 0 12px;font-size:13.5px;line-height:20px;color:#52525b}.ai-er div{display:flex;flex-wrap:wrap;gap:8px}
+.pill.er{background:#fdf0ed;color:#9a2a1c}.pill.er i{background:#b42318}
+.ai-net{display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:8px 8px 8px 14px;border:1px solid var(--bd);border-radius:10px;background:#fafaf9;font-size:13px;line-height:19px;color:#52525b}.ai-net span{flex:1}.ai-net b{font-weight:500;color:#18181b}
+@media (prefers-reduced-motion:reduce){.ai-car{animation:none}}
+.mm{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:14px;padding:12px 12px 12px 16px;border:1px solid var(--inp);border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05)}.mm>div{flex:1 1 260px;min-width:0}.mm small{display:block;font-size:12.5px;line-height:17px;color:#6b6b73}.mm b{display:block;font-size:14px;line-height:20px;font-weight:500}.mm a{color:#2f5239;text-underline-offset:2px}
+</style>
+</helmet>
+<div class="cm">
+  <nav class="sb" aria-label="Główna nawigacja">
+    <div style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px">
+      <img src="/_blob/d4edf53d624cd7aabe1eafe211f14b75" alt="Humaday" style="height: 26px; width: auto; display: block; flex: none">
+
+    </div>
+    <a href="#" class="sb-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Szukaj<span class="kbd">Ctrl K</span></a>
+    <a href="CMTodayFlow.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dziś</a>
+    <a href="CMCalendar.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>Kalendarz<span class="sb-c">4</span></a>
+    <a href="CMSport.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>Sport<span class="sb-c">2</span></a>
+    <a href="CMHabits.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>Nawyki i sen<span class="sb-c">{{habN}}/5</span></a>
+    <a href="CMDesktopAIChat.dc.html" class="sb-i" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Asystent</a>
+    <!-- Przypięte nawyki: SidebarGroup + SidebarMenuSub (shadcn) -->
+    <dc-import name="CMPins" on-count="{{onHab}}" hint-size="100%,120px"></dc-import>
+    <dc-import name="CMModules" active="" plan="{{mdPlan}}" mods="{{mdOwn}}" counts="{{mdCt}}" hint-size="100%,242px"></dc-import>
+    <div class="sb-g"><button type="button" class="sb-t" aria-expanded="{{sbStr}}" aria-controls="sb-str" title="{{sbStrT}}" onClick="{{sbStrGo}}">Strony<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><a href="CMPageNew.dc.html" aria-label="Nowa strona" style="display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color:#6b6b73"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></a></div>
+    <div class="sb-l" id="sb-str" data-open="{{sbStr}}"><div>
+    <a href="CMPage.dc.html" class="sb-i"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212.5%22%20font-size%3D%2220%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22central%22%20font-family%3D%22Segoe%20UI%20Emoji%2C%20Apple%20Color%20Emoji%2C%20Noto%20Color%20Emoji%2C%20sans-serif%22%3E%F0%9F%93%8D%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" width="16" height="16" style="flex: none">Miejsca w okolicy</a>
+    <a href="CMPageCards.dc.html" class="sb-i"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212.5%22%20font-size%3D%2220%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22central%22%20font-family%3D%22Segoe%20UI%20Emoji%2C%20Apple%20Color%20Emoji%2C%20Noto%20Color%20Emoji%2C%20sans-serif%22%3E%F0%9F%8C%8D%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" width="16" height="16" style="flex: none">Strony internetowe</a>
+    </div></div>
+    <div class="sb-sp"></div>
+    <a href="#" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>Pomoc i opinie</a>
+    <a href="CMSettings.dc.html" class="sb-i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></svg>Ustawienia</a>
+    <a href="CMTrash.dc.html" class="sb-i" style="color: #b42318"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>Kosz</a>
+    <div class="sb-u">
+      <span class="av" aria-hidden="true">A</span>
+      <span style="flex: 1; min-width: 0"><b style="display: block; font-weight: 500">Adam</b><span class="xs mut">{{planT}}</span></span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#71717a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+    </div>
+  </nav>
+  <main class="main" id="tresc" style="position: sticky; top: 0; height: 100vh">
+    <h1 class="rz-vh">Asystent</h1><span class="rz-vh" role="status">{{say}}</span>
+    <header class="top">
+      <div class="crumb sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg><a href="CMTodayFlow.dc.html" class="cr">Humaday</a><span aria-hidden="true">/</span><sc-if value="{{has}}" hint-placeholder-val="{{true}}"><button type="button" class="cr ch-cr" onClick="{{newT}}">Asystent</button><span aria-hidden="true">/</span><b class="ch-t">{{thT}}</b></sc-if><sc-if value="{{noTh}}" hint-placeholder-val="{{false}}"><b>Asystent</b></sc-if></div>
+      <sc-if value="{{on}}" hint-placeholder-val="{{true}}"><div class="acts">
+        <div class="ch-w" onKeyDown="{{liKey}}">
+          <button type="button" class="btn" id="rz-li" aria-haspopup="dialog" aria-expanded="{{liE}}" onClick="{{liGo}}">Rozmowy<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <sc-if value="{{liOn}}" hint-placeholder-val="{{false}}"><div class="ai-out" aria-hidden="true" onClick="{{liX}}"></div><div class="ch-p" role="dialog" aria-label="Rozmowy">
+            <label class="rz-sr"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="rz-lq" placeholder="Szukaj w rozmowach" aria-label="Szukaj w rozmowach" value="{{lq}}" onInput="{{onLq}}"></label>
+            <div class="ch-l"><sc-for list="{{groups}}" as="g" hint-placeholder-count="2"><div class="rz-g" role="heading" aria-level="2"><span>{{g.t}}</span><span>{{g.n}}</span></div><sc-for list="{{g.its}}" as="t" hint-placeholder-count="3"><div class="ch-r" data-on="{{t.cur}}"><button type="button" class="ch-b" aria-current="{{t.cur}}" onClick="{{t.go}}"><span class="rz-ic" style="{{t.icS}}" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.ic}}"/></svg></span><b>{{t.t}}</b><time>{{t.tm}}</time></button><button type="button" class="ib" aria-label="{{t.dL}}" title="Usuń rozmowę" onClick="{{t.del}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></sc-for></sc-for><sc-if value="{{lNone}}" hint-placeholder-val="{{false}}"><p class="rz-no">{{lNoneT}}</p></sc-if></div>
+            <p class="ch-n">Rozmowy są zapisane na Twoim koncie.</p>
+          </div></sc-if>
+        </div>
+        <a href="CMDesktopAISettings.dc.html" class="btn">Ustawienia AI</a>
+        <button type="button" class="btn p" onClick="{{newT}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Nowa rozmowa</button>
+      </div></sc-if>
+    </header>
+    <div class="rz">
+      <section class="rz-m" aria-label="{{thT}}" style="position: relative">
+        <sc-if value="{{drop}}" hint-placeholder-val="{{false}}"><div class="af-d"><b>Upuść pliki tutaj</b><span>Zdjęcia, PDF, Word, Excel i tekst. Do 10 plików, każdy do 10 MB.</span></div></sc-if>
+        <sc-if value="{{web}}" hint-placeholder-val="{{false}}"><div class="rz-e"><div class="ai-off"><h2>Asystent działa w programie na komputer</h2><p>Zapytasz tam o swój plan i zmienisz go w rozmowie, przez swoje konto ChatGPT, Claude albo Gemini. Konto i dane są te same co tutaj.</p><div class="ai-dl"><a class="btn p" href="#">Pobierz na Windows</a><a class="btn" href="CMTodayFlow.dc.html">Wróć do Dziś</a></div><p class="ai-ft">W przeglądarce możesz pytać przez Claude: „Zapytaj AI” na ekranach modułów otworzy tam Twoje pytanie.</p></div></div></sc-if>
+        <sc-if value="{{mac}}" hint-placeholder-val="{{false}}"><div class="rz-e"><div class="ai-off"><h2>Programu na Maca jeszcze nie ma</h2><p>Asystent działa na razie tylko w programie na Windows. Reszta Humaday działa w przeglądarce, na tym samym koncie.</p><p>Zanim powstanie program na Maca, możesz pytać o swój plan w Claude albo ChatGPT, też w planie Free. Wystarczy połączyć je z Humaday w Ustawieniach. Zmienią Twój plan do 250 razy w miesiącu, a pytania się nie liczą.</p><div class="ai-dl"><a class="btn p" href="CMSettingsConnectionsMacEmpty.dc.html">Zobacz, jak połączyć</a><a class="btn" href="CMTodayFlow.dc.html">Wróć do Dziś</a></div></div></div></sc-if>
+        <sc-if value="{{off}}" hint-placeholder-val="{{false}}"><div class="rz-e"><div class="ai-off"><h2>Połącz AI, żeby tu rozmawiać</h2><p>Zapytasz o swój dzień i zmienisz go w rozmowie. AI działa na Twoim koncie, a Humaday nic za nie nie pobiera.</p><div class="ai-two"><sc-for list="{{ais}}" as="a" hint-placeholder-count="3"><a href="{{a.href}}"><i class="ai-i" style="{{a.st}}" aria-hidden="true">{{a.s}}</i><span><b>{{a.n}}</b><small>{{a.h}}</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></sc-for></div><p class="ai-ft">Reszta Humaday działa bez AI.</p></div></div></sc-if>
+        <sc-if value="{{has}}" hint-placeholder-val="{{true}}">
+
+          <div class="rz-b" id="rz-b" tabindex="0" role="region" aria-label="Wiadomości"><div class="rz-in">
+            <sc-for list="{{msgs}}" as="m" hint-placeholder-count="4">
+              <sc-if value="{{m.day}}" hint-placeholder-val="{{false}}"><div class="day">{{m.day}}</div></sc-if>
+              <sc-if value="{{m.u}}" hint-placeholder-val="{{false}}"><div class="msg u"><div class="ub"><sc-if value="{{m.fsOn}}" hint-placeholder-val="{{false}}"><ul class="af" aria-label="Dołączone pliki"><sc-for list="{{m.fs}}" as="f" hint-placeholder-count="1"><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span><b>{{f.n}}</b><small>{{f.d}}</small></span></li></sc-for></ul></sc-if><div class="bub">{{m.u}}</div></div></div></sc-if>
+              <sc-if value="{{m.a}}" hint-placeholder-val="{{true}}"><div class="msg a">
+                <div class="ai-who"><i class="ai-i sm" style="{{m.st}}" aria-hidden="true">{{m.s}}</i>{{m.ai}}</div>
+                <sc-if value="{{m.stepOn}}" hint-placeholder-val="{{false}}"><ul class="lst" aria-label="Co robi {{m.ai}}"><li><i></i><span class="shm">{{m.step}}</span></li></ul></sc-if>
+                <sc-for list="{{m.ps}}" as="p" hint-placeholder-count="2"><p>{{p.t}}<sc-if value="{{p.car}}" hint-placeholder-val="{{false}}"><span class="ai-car" aria-hidden="true"></span></sc-if></p></sc-for>
+                <sc-if value="{{m.opOn}}" hint-placeholder-val="{{false}}"><div class="sgs" role="group" aria-label="Gotowe odpowiedzi" style="margin-top: 12px"><sc-for list="{{m.opts}}" as="o" hint-placeholder-count="4"><button type="button" onClick="{{o.go}}">{{o.t}}</button></sc-for></div></sc-if>
+                <sc-if value="{{m.erOn}}" hint-placeholder-val="{{false}}"><div class="ai-er" role="alert"><b>{{m.er.t}}</b><p>{{m.er.p}}</p><div><sc-for list="{{m.er.btns}}" as="b" hint-placeholder-count="2"><button type="button" class="{{b.c}}" onClick="{{b.go}}">{{b.t}}</button></sc-for></div></div></sc-if>
+                <sc-if value="{{m.zOn}}" hint-placeholder-val="{{false}}"><div class="{{m.z.c}}" role="group" aria-label="{{m.z.t}}"><div class="zm-h"><span class="rz-ic" style="{{m.z.icS}}" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{m.z.ic}}"/></svg></span><b>{{m.z.t}}</b><span class="{{m.z.stC}}"><i></i>{{m.z.st}}</span></div><div class="zm-r">{{m.z.n}}<span class="zm-a">{{m.z.x}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="zm-b">{{m.z.y}}</span></div><div class="zm-f"><a class="zm-l" href="CMCalendar.dc.html">Pokaż w Kalendarzu</a><sc-for list="{{m.z.btns}}" as="b" hint-placeholder-count="2"><button type="button" class="{{b.c}}" onClick="{{b.go}}">{{b.t}}</button></sc-for></div></div></sc-if>
+                <sc-if value="{{m.mmOn}}" hint-placeholder-val="{{false}}"><div class="mm" role="group" aria-label="{{m.mm.h}}"><div><small>{{m.mm.h}}</small><b>{{m.mm.t}}</b><sc-if value="{{m.mm.ok}}" hint-placeholder-val="{{false}}"><small>Znajdziesz to w <a href="CMAssistantAbout.dc.html">Ustawieniach, w zakładce Asystent</a>.</small></sc-if></div><sc-for list="{{m.mm.btns}}" as="b" hint-placeholder-count="2"><button type="button" class="{{b.c}}" onClick="{{b.go}}">{{b.t}}</button></sc-for></div></sc-if>
+                <sc-if value="{{m.srOn}}" hint-placeholder-val="{{true}}"><div class="srcs"><button type="button" aria-expanded="{{m.srA}}" onClick="{{m.srGo}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>{{m.srT}}<svg class="cv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><div class="srx" data-open="{{m.srA}}"><div><ul aria-label="Odczytane dane"><sc-for list="{{m.sr}}" as="x" hint-placeholder-count="2"><li><i style="{{x.d}}"></i>{{x.t}}<em>{{x.n}}</em></li></sc-for></ul></div></div></div></sc-if>
+              </div></sc-if>
+            </sc-for>
+          </div></div>
+        </sc-if>
+        <sc-if value="{{fresh}}" hint-placeholder-val="{{false}}"><div class="rz-e"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span><h2>O co chcesz zapytać?</h2><p>{{ai}} sam dobierze dane z tego, na co pozwalasz. Możesz też poprosić o zmianę w planie.</p></div></sc-if>
+        <sc-if value="{{on}}" hint-placeholder-val="{{true}}"><div class="rz-f"><div class="rz-fi">
+          <sc-if value="{{fresh}}" hint-placeholder-val="{{false}}"><div class="sgs" role="group" aria-label="Podpowiedzi"><sc-for list="{{sugs}}" as="s" hint-placeholder-count="4"><button type="button" onClick="{{s.go}}">{{s.t}}</button></sc-for></div></sc-if>
+          <sc-if value="{{net}}" hint-placeholder-val="{{false}}"><div class="ai-net" role="status"><span><b>Brak internetu.</b> Napisane pytanie zostaje tutaj. Wyślesz je, gdy wróci sieć.</span><button type="button" class="btn s" onClick="{{netGo}}">Sprawdź ponownie</button></div></sc-if>
+          <div class="pi" onKeyDown="{{moKey}}">
+            <sc-if value="{{moOn}}" hint-placeholder-val="{{false}}"><div class="ai-out" aria-hidden="true" onClick="{{moX}}"></div><div class="pop mo" role="menu" aria-label="Kto odpowiada"><span class="lb">Kto odpowiada</span><sc-for list="{{mos}}" as="o" hint-placeholder-count="3"><button type="button" role="menuitemradio" aria-checked="{{o.on}}" onClick="{{o.go}}"><i class="ai-i sm" style="{{o.st}}" aria-hidden="true">{{o.s}}</i><span>{{o.n}}<small>{{o.d}}</small></span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></sc-for></div></sc-if>
+            <sc-if value="{{afOn}}" hint-placeholder-val="{{false}}"><ul class="af" aria-label="Pliki do wysłania"><sc-for list="{{af}}" as="f" hint-placeholder-count="2"><li class="{{f.c}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span><b>{{f.n}}</b><small>{{f.d}}</small></span><button type="button" class="ib" aria-label="{{f.l}}" title="Usuń plik" onClick="{{f.x}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></li></sc-for></ul></sc-if>
+            <textarea id="rz-q" rows="2" placeholder="{{ph}}" aria-label="Wiadomość" value="{{q}}" onInput="{{onQ}}" onKeyDown="{{qKey}}"></textarea>
+            <div class="pi-t"><button type="button" class="pi-b" style="padding: 0 7px" aria-label="Dodaj plik" title="Dodaj plik" onClick="{{afAdd}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><button type="button" class="pi-b" id="rz-mo" aria-label="Kto odpowiada: {{ai}}" aria-haspopup="menu" aria-expanded="{{moE}}" onClick="{{moGo}}"><i class="ai-i sm" style="{{aiS}}" aria-hidden="true">{{aiI}}</i>{{ai}}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{reading}}" hint-placeholder-val="{{false}}"><span role="status" style="font-size: 12.5px; color: #6b6b73">Czytam pliki…</span></sc-if><span class="sp"></span><sc-if value="{{idle}}" hint-placeholder-val="{{true}}"><button type="button" class="go" aria-label="Wyślij" title="Wyślij" disabled="{{noSend}}" onClick="{{send}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></sc-if><sc-if value="{{busy}}" hint-placeholder-val="{{false}}"><button type="button" class="go" aria-label="Zatrzymaj odpowiedź" title="Zatrzymaj" onClick="{{stop}}"><i class="ai-sq"></i></button></sc-if></div>
+          </div>
+          <span class="pi-n">{{note}}</span>
+        </div></div></sc-if>
+      </section>
+    </div>
+  </main>
+  <sc-if value="{{delOn}}" hint-placeholder-val="{{false}}"><div class="scrim" onClick="{{delNo}}"></div><div class="dlg sm2" role="alertdialog" aria-modal="true" aria-labelledby="rz-dt" aria-describedby="rz-dd" onKeyDown="{{delKey}}"><div class="dlg-h"><div><h2 id="rz-dt">Usunąć rozmowę na zawsze?</h2><p class="sm mut" id="rz-dd">„{{delN}}” nie trafi do Kosza i zniknie ze wszystkich urządzeń. Zmiany w planie, które z niej wyszły, zostają.</p></div></div><div class="dlg-b" style="padding: 8px 0"></div><div class="dlg-f"><button type="button" class="btn" id="rz-no" onClick="{{delNo}}">Anuluj</button><button type="button" class="btn danger" onClick="{{delYes}}">Usuń rozmowę</button></div></div></sc-if>
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="toast" role="status" style="bottom: auto; top: 72px; padding: 8px 16px"><span>{{toast}}</span></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"thread":{"editor":"select","options":["friend","coach","plain","tired","remember","remembered","known"],"default":"friend"},"ai":{"editor":"select","options":["ChatGPT","Claude","Gemini"],"default":"ChatGPT"},"list":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+const AI = { ChatGPT: { s: 'GP', st: 'color: #10694f; background: #e7f3ee', h: 'Plan Go, Plus, Pro albo Business', lim: 'na swoim koncie ChatGPT' }, Claude: { s: 'CL', st: 'color: #8a4b22; background: #f6ece4', h: 'Plan Pro albo wyższy i Claude Code, od 18 lat', lim: 'na swoim koncie Claude' }, Gemini: { s: 'GE', st: 'color: #2b4a9b; background: #e8edf9', h: 'Konto Google i Antigravity, od 18 lat', lim: 'w Antigravity' } };
+// moduł: [kolor, ikona]
+const MD = {
+  cal: ['#3f3f46', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
+  pro: ['#3f7350', 'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'],
+  spo: ['#c2410c', 'M22 12h-4l-3 9L9 3l-3 9H2'],
+  sle: ['#6d4bb3', 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'],
+  mon: ['#a16207', 'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'],
+  lea: ['#2643a8', 'M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0zM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5'],
+  any: ['#52525b', 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z']
+};
+const tint = (k) => 'color: ' + MD[k][0] + '; background: ' + MD[k][0] + '1f';
+// dziś: wtorek 17.11.2026, 16:24. Liczby jak w Kalendarzu, Projektach i Wydatkach
+const TALK = {
+  typing: { t: 'Czas na ankietę', md: 'pro', u: 'Kiedy w tym tygodniu mam czas na ankietę?', step: 'Czytam Kalendarz i Projekty', ps: ['Do terminu w piątek 20.11 zostały 3 dni i 2 zadania.', 'Wolne masz jutro od 13:30 do 15:00 i w czwartek od 8:00 do 10:00, razem 3,5 godziny. Wstawić tam bloki na ankietę?'], sr: [['pro', 'Projekty', '1 projekt, 5 zadań'], ['cal', 'Kalendarz', 'bloki z 4 dni']] },
+  read: { t: 'Sen a poranne biegi', md: 'sle', u: 'Czy śpię lepiej, kiedy biegam rano?', step: 'Czytam Sen i Sport', ps: ['Na razie to tylko 4 poranne biegi w 14 dniach. Po nich sen trwał średnio 7 h 40 min, po pozostałych dniach 6 h 55 min.', 'To może być bieg, ale też wcześniejsze kładzenie się spać. W dni z biegiem zasypiasz przed 23:00. Sprawdź jeden tydzień z tą samą porą snu, także bez biegania.'], sr: [['sle', 'Sen', '14 nocy, od 3 do 16 listopada'], ['spo', 'Sport', '6 biegów, w tym 4 rano']], open: true },
+  change: { t: 'Przesunięcie biegu', md: 'spo', u: 'Przesuń czwartkowy bieg na jutro na 7:30', step: 'Sprawdzam Kalendarz', ps: ['Zrobione. Jutro między 7:30 a 9:00 masz wolne, potem „Blog — wpisy”.'], z: { k: 'done', md: 'spo', t: 'Bieg przesunięty', n: 'Bieg regeneracyjny 6 km', x: 'czw. 7:00', y: 'jutro 7:30' }, sr: [['cal', 'Kalendarz', 'bloki z 2 dni']] },
+  files: { t: 'Terminy z sylabusa', md: 'lea', u: 'Co z tego mam oddać do końca miesiąca?', fs: [{ n: 'sylabus-statystyka.pdf', d: 'PDF' }], step: 'Czytam Projekty', ps: ['Dwie rzeczy: raport z ankiety w piątek 20.11 i prezentację 27.11.', 'Raport masz już w Projektach. Prezentacji nie ma. Dodać ją z terminem 27.11?'], sr: [['pro', 'Projekty', '1 projekt, 5 zadań']] },
+  delete: { t: 'Odwołany fryzjer', md: 'cal', u: 'Fryzjer w piątek odwołany, usuń go', step: 'Sprawdzam Kalendarz', ps: ['Mam ten blok. Usunę go dopiero, gdy potwierdzisz.'], z: { k: 'del', md: 'cal', t: 'Usunąć blok?', n: 'Fryzjer', x: 'pt. 15:30', y: 'w Koszu' }, sr: [['cal', 'Kalendarz', 'bloki z piątku']] }
+};
+// zaraz po połączeniu AI zaczyna pierwsze: jedno pytanie i gotowe odpowiedzi, niczego jeszcze nie czyta
+const FIRST = 'Cześć, Adam. Co ostatnio najbardziej Cię męczy?';
+Object.assign(TALK, {
+  f1: { u: 'Brak czasu', ps: ['Na co najbardziej chcesz go znaleźć? Wystarczy jedna rzecz.'] },
+  f2: { u: 'Brak energii', ps: ['O jakiej porze dnia masz jej najwięcej? Tam wstawimy to, co najważniejsze.'] },
+  f3: { u: 'Nie wiem, co dalej', ps: ['Nie musisz tego teraz rozstrzygać. Co ostatnio Cię wciągnęło, choćby na chwilę?'] },
+  f4: { u: 'Nic, chcę tylko planować', ps: ['Dobrze. Co masz do zrobienia jutro? Wypisz wszystko po kolei, a ułożymy z tego dzień.'] }
+});
+const OPTS = ['k1', 'k2', 'k3'];
+const ASK = 'Nie chce mi się dziś iść na siłownię', SRC = [['cal', 'Kalendarz', 'bloki z 3 dni'], ['spo', 'Sport', '1 zaplanowany trening']];
+Object.assign(TALK, {
+  friend: { t: 'Dzisiejsza siłownia', md: 'spo', u: ASK, step: 'Czytam Kalendarz i Sport', ps: ['Jasne, odpuść dziś. W czwartek o 18:00 masz wolne. Przenieść siłownię?'], sr: SRC },
+  coach: { t: 'Dzisiejsza siłownia', md: 'spo', u: ASK, step: 'Czytam Kalendarz i Sport', ps: ['A 20 minut zamiast godziny? Też się liczy. Jeśli nie dziś, to czwartek o 18:00. Co wybierasz?'], sr: SRC },
+  plain: { t: 'Dzisiejsza siłownia', md: 'spo', u: ASK, step: 'Czytam Kalendarz i Sport', ps: ['Czwartek, 18:00, jest wolny. Przenieść siłownię?'], sr: SRC },
+  tired: { t: 'Dzisiejsza siłownia', md: 'spo', u: 'Nie idę dziś na siłownię, boli mnie kolano', step: 'Czytam Kalendarz i Sport', ps: ['To dziś odpoczywaj. Zdjąć siłownię z planu bez nowego terminu? Wrócisz do niej, gdy kolano przestanie boleć. Jeśli ból nie mija, pokaż je lekarzowi.'], sr: SRC },
+  remember: { t: 'Wtorkowe wieczory', md: 'cal', u: 'Nie planuj mi nic na wtorki wieczorem, mam próby chóru', step: 'Czytam Kalendarz', ps: ['Dobrze. W najbliższy wtorek po 17:00 nic nie ma, więc niczego nie trzeba przenosić.'], sr: [['cal', 'Kalendarz', 'bloki z wtorku']], mm: 'We wtorki wieczorem mam próby chóru' },
+  k1: { u: 'Pokaż, co mam jutro', step: 'Czytam Kalendarz', ps: ['Jutro masz trzy bloki: praca od 9:00 do 13:00, „Mój projekt” o 13:00 i zakupy o 17:30. Zakupy mogą poczekać do czwartku. Przenieść je?'], sr: [['cal', 'Kalendarz', 'bloki z 2 dni']] },
+  k2: { u: 'Wszystko jest ważne', ps: ['To zostawmy jutro tak, jak jest. Która jedna rzecz musi się udać?'] },
+  k3: { u: 'Wolę pogadać o pracowni', ps: ['Chętnie. Co byłoby w niej pierwszą rzeczą, którą zrobisz własnymi rękami?'] }
+});
+const KNOWN = 'Cześć, Adam. Mówisz, że bierzesz na siebie za dużo, a marzy Ci się pracownia ceramiki. Co mogłoby jutro wypaść z planu, żeby zrobić na nią trochę miejsca?';
+const OLD = [
+  { id: 'jedzenie', g: 'Dziś', tm: '9:12', t: 'Wydatki na jedzenie', md: 'mon', ai: 'ChatGPT', m: [{ day: 'Dziś, 9:12' }, { u: 'Ile w tym miesiącu poszło na jedzenie?' }, { a: 'ChatGPT', ps: ['Na jedzenie i zakupy poszło 371,90 zł w 4 wydatkach. W całym październiku było to 667 zł.'], sr: [['mon', 'Wydatki', '4 wydatki']] }] },
+  { id: 'sesja', g: 'Wcześniej', tm: '12.11', t: 'Plan nauki na sesję', md: 'lea', ai: 'Claude', m: [{ day: 'Czwartek 12.11, 18:15' }, { u: 'Jak rozłożyć naukę do sesji?' }, { a: 'Claude', ps: ['Do pierwszego egzaminu jest niecałe 11 tygodni, a w Kalendarzu nauka zajmuje dziś 3 godziny tygodniowo. Ile godzin tygodniowo jest dla Ciebie realne?'], sr: [['lea', 'Nauka', '3 kursy'], ['cal', 'Kalendarz', '4 bloki nauki']] }] }
+];
+// kłopoty: na którym pytaniu wypadły i co widać zamiast odpowiedzi
+const BAD = {
+  limit: { of: 'typing', t: (n) => 'Twój limit w ' + n + ' się skończył', p: (n) => n + ' odpowie, gdy limit się odnowi. Termin sprawdzisz ' + AI[n].lim + '. Reszta Humaday działa bez zmian.' },
+  logout: { of: 'read', t: (n) => n + ' jest wylogowany', p: () => 'Zaloguj się jeszcze raz, a odpowiedź pojawi się tutaj. Rozmowy i dostęp do danych zostają bez zmian.' },
+  nofiles: { of: 'files', t: (n) => n + ' nie dokończył odpowiedzi', p: () => 'Plików już tu nie ma. Dodaj je ponownie w nowym pytaniu.' },
+  offline: { of: 'read' }, fail: { of: 'change' }
+};
+const AF = [{ n: 'notatki z wykładu.docx', d: 'Word · 86 KB' }, { n: 'tablica.jpg', d: 'Zdjęcie · 2,1 MB' }, { n: 'nagranie.m4a', d: 'Tego pliku AI nie odczyta. Działają zdjęcia, PDF, Word, Excel i tekst.', er: true }];
+const MANY = Array.from({ length: 10 }, (_, i) => ({ n: 'notatki-' + (i + 1) + '.jpg', d: 'Zdjęcie · 1,' + i + ' MB' })).concat([{ n: 'Pozostałe pliki: 40', d: 'Do jednego pytania dodasz najwyżej 10 plików.', er: true }]);
+const SUGS = ['friend', 'read', 'change'];
+const FAIL = ['Nie udało mi się zapisać tej zmiany. Bieg nadal jest w czwartek o 7:00.'];
+const last = (t) => { const m = t.m[t.m.length - 1]; return m.a ? (m.z && m.z.s === 'undone' ? 'Zmiana cofnięta.' : m.ps && m.ps.length ? m.ps[0] : m.er ? 'Bez odpowiedzi.' : 'Pisze…') : m.u; };
+
+class Component extends DCLogic {
+  componentDidMount() { this.down(60); }
+  componentWillUnmount() { clearTimeout(this.t); clearTimeout(this.tT); }
+  down(ms) { setTimeout(() => { const b = document.getElementById('rz-b'); if (b) b.scrollTop = b.scrollHeight; }, ms || 20); }
+  // element może pojawić się dopiero po przerysowaniu, stąd ponowienia
+  focus(q, left = 10) { setTimeout(() => { const e = document.querySelector(q); if (e) e.focus({ preventScroll: true }); else if (left) this.focus(q, left - 1); }, 40); }
+  seed() {
+    const P = this.props || {}, bad = BAD[P.thread], k = bad ? bad.of : P.thread === 'remembered' ? 'remember' : P.thread || 'friend', ai = AI[P.ai] ? P.ai : 'ChatGPT', T = TALK[k], ths = k === 'off' || k === 'web' || k === 'mac' ? [] : OLD.slice();
+    // po łączeniu odzywa się to AI, które zostało wybrane
+    const own = AI[location.hash.slice(1)] ? location.hash.slice(1) : ai;
+    if (k === 'known') return { ths: [{ id: k, g: 'Dziś', tm: 'teraz', t: 'Pierwsza rozmowa', md: 'any', ai: own, m: [{ day: 'Dziś, 16:24' }, { a: own, ps: [KNOWN], opts: true }] }], cur: k, ai: own };
+    if (!T) return { ths, cur: null, ai };
+    const a = { a: ai, ps: T.ps, sr: T.sr, open: T.open, z: T.z && Object.assign({}, T.z), mm: T.mm && { t: T.mm, s: P.thread === 'remembered' ? 'ok' : '' } };
+    if (bad && bad.t) Object.assign(a, { ps: [], sr: null, z: null, er: P.thread });
+    if (P.thread === 'fail') Object.assign(a, { ps: FAIL, z: Object.assign({}, T.z, { s: 'fail' }) });
+    // plansza „pisze”: odpowiedź zatrzymana w połowie, kwadrat ją przerywa
+    if (P.thread === 'typing') Object.assign(a, { ps: [T.ps[0], T.ps[1].slice(0, 58)], sr: null, live: true, full: T });
+    return { ths: [{ id: k, g: 'Dziś', tm: 'teraz', t: T.t, md: T.md, ai, m: [{ day: 'Dziś, 16:24' }, { u: T.u, fs: T.fs }, a] }].concat(ths), cur: k, ai };
+  }
+  data() { const S = this.state || {}; return S.ths ? S : Object.assign(this.seed(), S); }
+  patch(id, f, o) { const D = this.data(); this.setState(Object.assign({ ths: D.ths.map((t) => t.id === id ? f(t) : t), cur: D.cur, ai: D.ai }, o)); }
+  ans(id, o) { this.patch(id, (t) => Object.assign({}, t, { m: t.m.map((m, i) => i === t.m.length - 1 ? Object.assign({}, m, o) : m) })); }
+  net() { return (this.props || {}).thread === 'offline' && !(this.state || {}).net; }
+  // podane AI otwiera nową rozmowę z tym samym pytaniem
+  // pliki idą tylko do AI tej osoby; w historii zostaje sama nazwa
+  files() { const S = this.state || {}; return S.af || ((this.props || {}).thread === 'files' && !S.q0 ? AF : (this.props || {}).thread === 'many' ? MANY : []); }
+  ask(text, ai) {
+    const fs = this.files().filter((f) => !f.er);
+    const D = Object.assign({}, this.data(), ai ? { ai, cur: null } : {}); if (!text.trim() || this.busy() || this.net()) return;
+    const key = Object.keys(TALK).find((k) => TALK[k].u === text.trim()), T = key ? TALK[key] : { t: text.trim().slice(0, 40), md: 'any', ps: ['To makieta. W programie odpowie tu ' + D.ai + '.'] };
+    const id = D.cur || 'n' + (this.n = (this.n || 0) + 1), add = [{ u: text.trim(), fs }, { a: D.ai, ps: [], step: T.step || 'Myślę nad odpowiedzią', live: true }], old = D.ths.find((t) => t.id === id);
+    this.setState({ q: '', q0: true, af: [], cur: id, ai: D.ai, mo: false, ths: old ? D.ths.map((t) => t === old ? Object.assign({}, t, { m: t.m.concat(add) }) : t) : [{ id, g: 'Dziś', tm: 'teraz', t: T.t, md: T.md, ai: D.ai, m: [{ day: 'Dziś, 16:24' }].concat(add) }].concat(D.ths) });
+    this.down(60); this.focus('#rz-q');
+    this.write(id, T);
+  }
+  retry(id, u, step) { const T = TALK[Object.keys(TALK).find((k) => TALK[k].u === u)]; this.ans(id, { er: '', live: true, ps: [], step: step || T.step }); this.focus('#rz-q'); this.write(id, T); }
+  write(id, T) {
+    const words = T.ps.map((p) => p.split(' ')), all = words.reduce((n, w) => n + w.length, 0); let n = 0;
+    const tick = () => { n += 2; let left = n; const ps = words.map((w) => { const c = w.slice(0, Math.max(0, left)).join(' '); left -= w.length; return c; }).filter(Boolean), end = n >= all; this.ans(id, end ? { ps: T.ps, step: '', live: false, sr: T.sr, z: T.z && Object.assign({}, T.z), mm: T.mm && { t: T.mm, s: '' } } : { ps, step: '' }); this.down(); if (!end) this.t = setTimeout(tick, 90); };
+    this.t = setTimeout(tick, 1400);
+  }
+  busy() { const D = this.data(), t = D.ths.find((x) => x.m[x.m.length - 1].live); return t ? t.id : ''; }
+  renderVals() {
+    const D = this.data(), S = this.state || {}, P = this.props || {}, set = (o) => this.setState(Object.assign({ ths: D.ths, cur: D.cur, ai: D.ai }, o)), mac = P.thread === 'mac', web = P.thread === 'web', off = web || mac || P.thread === 'off', net = this.net(), th = D.ths.find((t) => t.id === D.cur), busy = this.busy(), mine = !!busy && !!th && busy === th.id, ai = th ? th.ai : D.ai;
+    const say = (t) => { clearTimeout(this.tT); this.tT = setTimeout(() => this.setState({ toast: '' }), 2600); return { toast: t }; };
+    const lq = (S.lq || '').trim().toLowerCase(), list = D.ths.filter((t) => !lq || (t.t + ' ' + last(t)).toLowerCase().includes(lq)), h = S.sbH || false, li = S.li === undefined ? P.list === true || P.list === 'true' : S.li, dth = D.ths.find((t) => t.id === S.del);
+    const act = (i, s) => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((m, j) => j === i ? Object.assign({}, m, { z: Object.assign({}, m.z, { s }) }, m.ps === FAIL ? { ps: TALK.change.ps } : {}) : m) }), { say: { undone: 'Zmiana cofnięta', kept: 'Blok zostaje', done: 'Przeniesione do Kosza', back: 'Blok przywrócony' }[s] || '' });
+    const q = S.q === undefined ? (P.thread === 'offline' ? 'A jak wyglądało to w październiku?' : P.thread === 'files' ? 'Ułóż z tego plan nauki na weekend' : '') : S.q;
+    const err = (m, i) => { const E = BAD[m.er], u = th.m[i - 1].u, two = Object.keys(AI).filter((n) => n !== m.a); return { t: E.t(m.a), p: E.p(m.a), btns: m.er === 'nofiles' ? [] : m.er === 'logout' ? [{ t: 'Zaloguj ponownie', c: 'btn s p', go: () => this.retry(th.id, u, 'Czekam na logowanie w przeglądarce') }] : [{ t: 'Spróbuj ponownie', c: 'btn s', go: () => this.retry(th.id, u) }].concat(two.map((n) => ({ t: 'Zapytaj ' + n, c: 'btn s', go: () => this.ask(u, n) }))) }; };
+    // nic nie zapisuje się bez kliknięcia; „Nie” zamyka kartę na całą rozmowę
+    const keep = (i, s) => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((m, j) => j === i ? Object.assign({}, m, { mm: s === 'no' ? null : Object.assign({}, m.mm, { s }) }) : m) }), { say: s === 'ok' ? 'Zapamiętane' : s === 'no' ? 'Nie zapamiętuję' : 'Cofnięte' });
+    const note = (k, i) => k.s === 'ok' ? { h: 'Zapamiętane', t: k.t, ok: true, btns: [{ t: 'Cofnij', c: 'btn s', go: () => keep(i, '') }] } : { h: 'Zapamiętać to na przyszłość?', t: k.t, ok: false, btns: [{ t: 'Nie', c: 'btn s g', go: () => keep(i, 'no') }, { t: 'Zapamiętaj', c: 'btn s', go: () => keep(i, 'ok') }] };
+    const card = (z, i) => {
+      const s = z.s, del = z.k === 'del', B = (t, c, n) => ({ t, c: 'btn s' + c, go: () => act(i, n) });
+      const [t, st, c, btns] = del ? (s === 'done' ? ['Blok przeniesiony do Kosza', 'zrobione', ' ok', [B('Cofnij', '', 'back')]] : s === 'kept' ? ['Blok zostaje w planie', 'bez zmian', '', []] : s === 'back' ? ['Blok wrócił do planu', 'cofnięte', '', []] : [z.t, 'czeka na Ciebie', '', [B('Nie usuwaj', ' g', 'kept'), B('Przenieś do Kosza', ' danger', 'done')]]) : s === 'fail' ? ['Bieg nie został przesunięty', 'bez zmian', ' er', [B('Spróbuj ponownie', '', '')]] : s === 'undone' ? ['Bieg wrócił na swoje miejsce', 'cofnięte', '', []] : [z.t, 'zrobione', ' ok', [B('Cofnij', '', 'undone')]];
+      return { c: 'zm' + (['undone', 'kept', 'back', 'fail'].includes(s) ? ' off' : ''), t, st, stC: 'pill' + c, btns, icS: tint(z.md), ic: MD[z.md][1], n: z.n, x: z.x, y: z.y };
+    };
+    return {
+      on: !off, off: off && !web && !mac, web, mac, net, netGo: () => { set(Object.assign({ net: true }, say('Internet wrócił'))); this.focus('#rz-q'); }, noTh: !th, liOn: li, liE: li ? 'true' : 'false', liX: () => set({ li: false, lq: '' }), liGo: () => { set({ li: !li, lq: '' }); if (!li) this.focus('#rz-lq'); }, liKey: (e) => { if (li && e.key === 'Escape') { set({ li: false, lq: '' }); this.focus('#rz-li'); } }, say: S.say || '', toastOn: !!S.toast, toast: S.toast || '', habN: S.habN === undefined ? 3 : S.habN, onHab: (n) => set({ habN: n }), sbStr: h ? 'false' : 'true', sbStrT: h ? 'Rozwiń' : 'Zwiń', sbStrGo: () => set({ sbH: !h }), mdPlan: mac ? 'Free' : 'Pro', mdOwn: null, mdCt: true, planT: mac ? 'Plan Free' : 'Plan Pro',
+      newT: () => { set({ cur: null, mo: false, li: false }); this.focus('#rz-q'); }, lq: S.lq || '', onLq: (e) => set({ lq: e.target.value }), lNone: !list.length, lNoneT: lq ? 'Brak rozmów z „' + (S.lq || '').trim() + '”.' : 'Tu pojawią się Twoje rozmowy.',
+      groups: ['Dziś', 'Wcześniej'].map((g) => ({ t: g, its: list.filter((t) => t.g === g).map((t) => ({ t: t.t, tm: t.tm, ic: MD[t.md][1], icS: tint(t.md), cur: t.id === D.cur ? 'true' : 'false', dL: 'Usuń rozmowę: ' + t.t, del: () => { set({ del: t.id, li: false, lq: '' }); this.focus('#rz-no'); }, go: () => { set({ cur: t.id, mo: false, li: false, lq: '' }); this.down(60); this.focus('#rz-q'); } })) })).map((g) => Object.assign(g, { n: g.its.length })).filter((g) => g.n),
+      ais: Object.keys(AI).map((n) => ({ n, s: AI[n].s, st: AI[n].st, h: AI[n].h, href: (n === 'ChatGPT' ? 'CMDesktopAILinkWait' : 'CMDesktopAILinkAge') + '.dc.html#assistant-' + n })),
+      has: !!th, thT: th ? th.t : 'Nowa rozmowa', fresh: !off && !th, ai, aiS: AI[ai].st, aiI: AI[ai].s,
+      msgs: th ? th.m.map((m, i) => { const ps = m.ps || [], op = m.open; return m.a ? { a: true, ai: m.a, s: AI[m.a].s, st: AI[m.a].st, stepOn: !!m.live && !!m.step, step: m.step, ps: ps.map((t, j) => ({ t, car: !!m.live && j === ps.length - 1 })), opOn: !!m.opts && i === th.m.length - 1, opts: OPTS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })), erOn: !!m.er, er: m.er ? err(m, i) : null, zOn: !!m.z, z: m.z ? card(m.z, i) : null, mmOn: !!m.mm && !m.live, mm: m.mm ? note(m.mm, i) : null, srOn: !!m.sr, srA: op ? 'true' : 'false', srT: 'Odczytane dane: ' + (m.sr || []).map((x) => x[1]).join(', '), srGo: () => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((x, j) => j === i ? Object.assign({}, x, { open: !op }) : x) })), sr: (m.sr || []).map((x) => ({ d: 'background: ' + MD[x[0]][0], t: x[1], n: x[2] })) } : Object.assign({ fsOn: !!(m.fs && m.fs.length) }, m); }) : [],
+      sugs: SUGS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })),
+      reading: P.thread === 'many', drop: P.thread === 'drop', note: this.files().some((f) => !f.er) ? 'Pliki trafią tylko do ' + ai + ' na Twoim koncie. Humaday zapisze same nazwy.' : ai + ' może się mylić. Sprawdzaj liczby, zanim coś zmienisz.', afOn: this.files().length > 0, af: this.files().map((f) => Object.assign({}, f, { c: f.er ? 'er' : '', l: 'Usuń plik: ' + f.n, x: () => { set({ af: this.files().filter((x) => x !== f) }); this.focus('#rz-q'); } })), afAdd: () => { set({ af: this.files().concat([{ n: 'plan-zajec.xlsx', d: 'Excel · 24 KB' }]) }); this.focus('#rz-q'); },
+      q, ph: th ? 'Odpowiedz albo dopytaj' : 'Napisz pytanie albo co zmienić', onQ: (e) => set({ q: e.target.value }), qKey: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.ask(e.target.value); } }, noSend: !q.trim() || !!busy || net, send: () => this.ask(q),
+      busy: mine, idle: !mine, stop: () => { clearTimeout(this.t); const m = th.m[th.m.length - 1], ps = (m.ps || []).slice(); if (ps.length) ps[ps.length - 1] = ps[ps.length - 1].replace(/[ ,.]*$/, '…'); this.ans(th.id, { live: false, step: '', ps: ps.length ? ps : ['Odpowiedź zatrzymana.'] }); this.focus('#rz-q'); },
+      moOn: !!S.mo, moE: S.mo ? 'true' : 'false', moGo: () => { set({ mo: !S.mo }); if (!S.mo) this.focus('.pop.mo [aria-checked="true"]'); },
+      moX: () => set({ mo: false }), moKey: (e) => { if (!S.mo) return; const l = [...document.querySelectorAll('.pop.mo button')], i = l.indexOf(document.activeElement); if (e.key === 'Escape') { set({ mo: false }); this.focus('#rz-mo'); } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); } },
+      // rozmowa zostaje przy AI, od którego się zaczęła; wybór innego otwiera nową
+      mos: Object.keys(AI).map((n) => ({ n, s: AI[n].s, st: AI[n].st, d: n === ai ? 'Odpowiada w tej rozmowie' : th ? 'Otworzy nową rozmowę' : 'Połączony', on: n === ai ? 'true' : 'false', go: () => { set(n === ai ? { mo: false } : Object.assign({ mo: false, ai: n, cur: null }, th ? say('Nowa rozmowa, odpowiada ' + n) : {})); this.focus('#rz-q'); } })),
+      delOn: !!dth, delN: dth ? dth.t : '', delNo: () => { set({ del: '' }); this.focus('#rz-li'); }, delYes: () => { if (busy === dth.id) clearTimeout(this.t); set(Object.assign({ del: '', cur: D.cur === dth.id ? null : D.cur, ths: D.ths.filter((t) => t !== dth) }, say('Rozmowa usunięta'))); this.focus('#rz-q'); }, delKey: (e) => { if (e.key === 'Escape') { set({ del: '' }); this.focus('#rz-li'); } }
+    };
+  }
+}
+</script>
+</body>
+</html>

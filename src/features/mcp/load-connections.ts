@@ -18,7 +18,7 @@ import { connectModules, healthForApp, MCP_CONSENT_VERSION } from "./consent";
 export type ConnectedApp = { id: string; outdated: boolean; name: AppName | typeof PROGRAM_NAME; read: string[]; change: string[]; closed: string[]; needsConsent: boolean; since: string };
 export type Connections = { plan: Plan; apps: ConnectedApp[]; used: number; resetsOn: string };
 
-function sinceText(createdAt: string, { timezone, today }: { timezone: string; today: IsoDate }): string {
+export function sinceText(createdAt: string, { timezone, today }: { timezone: string; today: IsoDate }): string {
   const date = localDate(createdAt, timezone);
   if (date >= today) return "dziś";
   return date === addDays(today, -1) ? "wczoraj" : date.split("-").reverse().join(".");

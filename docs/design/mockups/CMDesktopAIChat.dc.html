@@ -427,7 +427,7 @@ const BAD = {
 };
 const AF = [{ n: 'notatki z wykładu.docx', d: 'Word · 86 KB' }, { n: 'tablica.jpg', d: 'Zdjęcie · 2,1 MB' }, { n: 'nagranie.m4a', d: 'Tego pliku AI nie odczyta. Działają zdjęcia, PDF, Word, Excel i tekst.', er: true }];
 const MANY = Array.from({ length: 10 }, (_, i) => ({ n: 'notatki-' + (i + 1) + '.jpg', d: 'Zdjęcie · 1,' + i + ' MB' })).concat([{ n: 'Pozostałe pliki: 40', d: 'Do jednego pytania dodasz najwyżej 10 plików.', er: true }]);
-const SUGS = ['typing', 'read', 'change'];
+const SUGS = ['Co mam dziś w planie?', 'Kiedy mam wolny czas w tym tygodniu?', 'Pomóż mi zaplanować jutro', 'Co przełożyć, żeby mieć luźniej?'];
 const FAIL = ['Nie udało mi się zapisać tej zmiany. Bieg nadal jest w czwartek o 7:00.'];
 const last = (t) => { const m = t.m[t.m.length - 1]; return m.a ? (m.z && m.z.s === 'undone' ? 'Zmiana cofnięta.' : m.ps && m.ps.length ? m.ps[0] : m.er ? 'Bez odpowiedzi.' : 'Pisze…') : m.u; };
 
@@ -492,7 +492,7 @@ class Component extends DCLogic {
       ais: Object.keys(AI).map((n) => ({ n, s: AI[n].s, st: AI[n].st, h: AI[n].h, href: (n === 'ChatGPT' ? 'CMDesktopAILinkWait' : 'CMDesktopAILinkAge') + '.dc.html#assistant-' + n })),
       has: !!th, thT: th ? th.t : 'Nowa rozmowa', fresh: !off && !th, ai, aiS: AI[ai].st, aiI: AI[ai].s,
       msgs: th ? th.m.map((m, i) => { const ps = m.ps || [], op = m.open; return m.a ? { a: true, ai: m.a, s: AI[m.a].s, st: AI[m.a].st, stepOn: !!m.live && !!m.step, step: m.step, ps: ps.map((t, j) => ({ t, car: !!m.live && j === ps.length - 1 })), opOn: !!m.opts && i === th.m.length - 1, opts: OPTS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })), erOn: !!m.er, er: m.er ? err(m, i) : null, zOn: !!m.z, z: m.z ? card(m.z, i) : null, srOn: !!m.sr, srA: op ? 'true' : 'false', srT: 'Odczytane dane: ' + (m.sr || []).map((x) => x[1]).join(', '), srGo: () => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((x, j) => j === i ? Object.assign({}, x, { open: !op }) : x) })), sr: (m.sr || []).map((x) => ({ d: 'background: ' + MD[x[0]][0], t: x[1], n: x[2] })) } : Object.assign({ fsOn: !!(m.fs && m.fs.length) }, m); }) : [],
-      sugs: SUGS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })),
+      sugs: SUGS.map((t) => ({ t, go: () => this.ask(t) })),
       reading: P.thread === 'many', drop: P.thread === 'drop', note: this.files().some((f) => !f.er) ? 'Pliki trafią tylko do ' + ai + ' na Twoim koncie. Humaday zapisze same nazwy.' : ai + ' może się mylić. Sprawdzaj liczby, zanim coś zmienisz.', afOn: this.files().length > 0, af: this.files().map((f) => Object.assign({}, f, { c: f.er ? 'er' : '', l: 'Usuń plik: ' + f.n, x: () => { set({ af: this.files().filter((x) => x !== f) }); this.focus('#rz-q'); } })), afAdd: () => { set({ af: this.files().concat([{ n: 'plan-zajec.xlsx', d: 'Excel · 24 KB' }]) }); this.focus('#rz-q'); },
       q, ph: th ? 'Odpowiedz albo dopytaj' : 'Napisz pytanie albo co zmienić', onQ: (e) => set({ q: e.target.value }), qKey: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.ask(e.target.value); } }, noSend: !q.trim() || !!busy || net, send: () => this.ask(q),
       busy: mine, idle: !mine, stop: () => { clearTimeout(this.t); const m = th.m[th.m.length - 1], ps = (m.ps || []).slice(); if (ps.length) ps[ps.length - 1] = ps[ps.length - 1].replace(/[ ,.]*$/, '…'); this.ans(th.id, { live: false, step: '', ps: ps.length ? ps : ['Odpowiedź zatrzymana.'] }); this.focus('#rz-q'); },

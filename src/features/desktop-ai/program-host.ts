@@ -1,6 +1,7 @@
 // The host of the chat in the desktop app: the server keeps the questions and answers, and the program of the person on
 // this computer writes them. Questions, answers and data never go to the console.
 import * as actions from "@/features/assistant/actions";
+import type { AskAbout } from "@/features/assistant/ask-about";
 import type { ChatConversation, ChatEvent, ChatHost, ChatMessage, LoadedChat } from "@/features/assistant/chat-core";
 import type { AssistantUsage, ConversationSummary } from "@/features/assistant/load-conversations";
 import type { AiBridge, AiEnd, AiFile } from "@/lib/desktop";
@@ -10,6 +11,11 @@ import { PROGRAM_HEADER, type AnswerBody, type AnswerReply, type QuestionBody, t
 
 export const PROGRAM_HOME = "/asystent";
 export const CONNECT_HREF = "/asystent/polacz";
+export const SETTINGS_HREF = "/ustawienia/polaczenia";
+// Connecting leads back to Settings
+export const CONNECT_FROM_SETTINGS = `${CONNECT_HREF}?skad=ustawienia`;
+// The last step of the start screens
+export const CONNECT_FROM_START = `${CONNECT_HREF}?skad=start`;
 const API = "/api/program/rozmowy";
 // The questions are counted by the plan of the person, not by the app
 export const NO_USAGE: AssistantUsage = { question: 0, plan: 0, spent: 0, resetsOn: "2000-01-01" };
@@ -127,11 +133,11 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
       };
       current = asked;
       await older;
-      const { kind, conversationId, text = "", greeted, files } = question as { kind: string; conversationId?: string; text?: string; greeted?: true; files?: AiFile[] };
+      const { kind, conversationId, text = "", greeted, about, files } = question as { kind: string; conversationId?: string; text?: string; greeted?: true; about?: AskAbout; files?: AiFile[] };
       let response: Response;
       let opened: QuestionReply;
       try {
-        response = await post(API, kind === "new" ? { kind, ai: ai.key, text, conversationId, greeted } : { kind: "again", conversationId: conversationId! });
+        response = await post(API, kind === "new" ? { kind, ai: ai.key, text, conversationId, greeted, about } : { kind: "again", conversationId: conversationId! });
         // A refusal, or the sign-in page
         if (!response.ok || !response.headers.get("content-type")?.startsWith("application/json")) {
           end();

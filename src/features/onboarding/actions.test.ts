@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
 
-const { getUser, from, rpc, createHabit } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), createHabit: vi.fn() }));
+const { getUser, from, rpc, createHabit, hasProgramAi } = vi.hoisted(() => ({ hasProgramAi: vi.fn(async () => false), getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), createHabit: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
+vi.mock("@/features/desktop-ai/screens/require-program", () => ({ hasProgramAi }));
 vi.mock("@/features/habits/actions", () => ({ createHabit }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -123,5 +124,11 @@ describe("saveOnboardingStep", () => {
     rpc.mockClear();
     expect(await saveOnboardingStep(3, { habit })).toEqual({ ok: false, message: "Nie ten" });
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("in the desktop app the end leads to connecting the AI", async () => {
+    hasProgramAi.mockResolvedValueOnce(true);
+    await expect(saveOnboardingStep(3, { habit: null })).rejects.toThrow("REDIRECT:/asystent/polacz?skad=start");
+    expect(rpc).toHaveBeenCalledWith("complete_onboarding", { p_categories: [] });
   });
 });

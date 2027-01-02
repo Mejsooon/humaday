@@ -34,7 +34,8 @@ import { startNotes, storeNotes, type Notes } from "./simple/note-tools";
 import { sourceReader } from "./simple/read-source";
 import { SOURCES, type SourceKey } from "./sources";
 import { nameConversation } from "./simple/title";
-import { aboutSchema, titleOf, touch, type AskAbout } from "./store-question";
+import { aboutSchema, type AskAbout } from "./ask-about";
+import { titleOf, touch } from "./store-question";
 import { isWebUrl, type WebSource } from "./web-source";
 
 const MAX_PAGES = 6;
