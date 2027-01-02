@@ -6,7 +6,7 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { FieldError, INPUT } from "./parts";
 
-// data-password tells the figure next to the form to cover its eyes. The field is controlled because React 19 clears
+// data-password tells the assistant next to the form to close its eyes. The field is controlled because React 19 clears
 // uncontrolled fields after a form action.
 export function PasswordInput({
   name,

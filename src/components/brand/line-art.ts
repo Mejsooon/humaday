@@ -1,5 +1,5 @@
-// The line drawings: the landscape and the assistant. The same generator draws the mockups (docs/design/mockups), so a
-// change of numbers here has to go there too. scripts/brand/render.mjs imports this file, so it has no aliases.
+// The line drawings: the landscape above Today and in e-mails, and the small head of the assistant. The mockups use copies
+// of the rendered files (docs/design/mockups/_blob), so a change of numbers here has to go there too. scripts/brand/render.mjs imports this file, so it has no aliases.
 
 type Point = [number, number];
 export type Shape = { d: string; fill?: string; stroke?: string; width?: number; opacity?: number };
@@ -150,11 +150,10 @@ export type FigureOptions = {
   // 0 none, 1 and 2 the two frames of waving
   hand?: number;
   body?: boolean;
-  sad?: boolean;
 };
 
 // The assistant: x, y is the top left corner of the head (26 × 24 units), `k` is one unit in pixels
-export function figure(x: number, y: number, k: number, { eyes = [0, 0], closed = false, hand = 0, body = true, sad = false }: FigureOptions = {}): Shape[] {
+export function figure(x: number, y: number, k: number, { eyes = [0, 0], closed = false, hand = 0, body = true }: FigureOptions = {}): Shape[] {
   const shapes: Shape[] = [];
   const width = 1.35 * k;
   if (hand) {
@@ -171,9 +170,6 @@ export function figure(x: number, y: number, k: number, { eyes = [0, 0], closed 
     });
   }
   shapes.push({ d: roundedBox(x, y, 26 * k, 24 * k, 8.2 * k), fill: "#fff", stroke: INK, width });
-  if (sad) {
-    shapes.push({ d: `M${round(x + 6.2 * k)} ${round(y + 7.6 * k)}l${3.6 * k} ${-1.7 * k}M${round(x + 19.8 * k)} ${round(y + 7.6 * k)}l${-3.6 * k} ${-1.7 * k}`, stroke: INK, width: 1.2 * k });
-  }
   for (const left of [8, 16]) {
     shapes.push(
       closed
@@ -182,22 +178,4 @@ export function figure(x: number, y: number, k: number, { eyes = [0, 0], closed 
     );
   }
   return shapes;
-}
-
-export function paint(ctx: CanvasRenderingContext2D, shapes: Shape[]) {
-  ctx.lineCap = ctx.lineJoin = "round";
-  for (const { d, fill, stroke, width = 1, opacity = 1 } of shapes) {
-    const path = new Path2D(d);
-    ctx.globalAlpha = opacity;
-    if (fill) {
-      ctx.fillStyle = fill;
-      ctx.fill(path);
-    }
-    if (stroke) {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = width;
-      ctx.stroke(path);
-    }
-  }
-  ctx.globalAlpha = 1;
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { ArrowLeft, Check, ExternalLink } from "lucide-react";
 
+import { AssistantScene, SCENE_COLORS, type AssistantTarget } from "@/components/brand/assistant/assistant-scene";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import type { ConnectModule } from "@/features/mcp/consent";
@@ -14,11 +15,23 @@ import { connectProgram } from "../connect-action";
 import { PROGRAM_HOME } from "../program-host";
 import { ACCESS_FORM, AccessForm, type Access } from "./access-form";
 import { CLAUDE, type AiInfo } from "./ai-info";
-import { ConnectLandscape } from "./connect-landscape";
 import { useAiBridgeOrLeave } from "./use-ai-bridge";
 
 export type ConnectData = { connected: boolean; isAdult: boolean; modules: ConnectModule[] } & Omit<Access, "agreed">;
 type Step = "age" | "under" | "wait" | "missing" | "offline" | "failed" | "signed-out" | "access" | "done";
+
+const TROUBLE: AssistantTarget = { color: SCENE_COLORS.peach, pose: "think" };
+const ASSISTANT: Record<Step, AssistantTarget> = {
+  age: { color: SCENE_COLORS.purple },
+  under: { color: SCENE_COLORS.red, pose: "sad" },
+  wait: { color: SCENE_COLORS.purple, pose: "think" },
+  missing: TROUBLE,
+  offline: TROUBLE,
+  failed: TROUBLE,
+  "signed-out": TROUBLE,
+  access: { color: SCENE_COLORS.yellow },
+  done: { color: SCENE_COLORS.green, pose: "happy" },
+};
 
 const HELP = "m-0 text-[12.5px] leading-[18px] text-[#62626a]";
 const BACK = "Wróć do Asystenta";
@@ -259,8 +272,8 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
           {main}
         </div>
       </main>
-      <aside aria-hidden="true" className="relative min-w-0 overflow-hidden bg-[#d6e7ee] max-[1100px]:hidden">
-        <ConnectLandscape isHappy={step === "done"} />
+      <aside aria-hidden="true" className="relative min-w-0 overflow-hidden max-[1100px]:hidden">
+        <AssistantScene target={{ ...ASSISTANT[step], nod: [step, access.read.length, access.change.length, access.agreed].join() }} />
       </aside>
     </div>
   );
