@@ -23,8 +23,9 @@ const questionText = z.string().trim().min(1).superRefine((value, context) => {
 
 export const questionBody = z.discriminatedUnion("kind", [
   // about: the place on the screen that a new conversation starts from
-  // greeted: the greeting was on the screen above the first question. The server writes its text itself.
-  z.object({ kind: z.literal("new"), ai: z.enum(AI_KEYS), text: z.string().transform(storable).pipe(questionText), conversationId: id.optional(), greeted: z.literal(true).optional(), about: aboutSchema.optional() }),
+  // greeted: the greeting that was on the screen above the first question, true from a page opened before 2027-01-02. The
+  // server writes its text itself and only compares.
+  z.object({ kind: z.literal("new"), ai: z.enum(AI_KEYS), text: z.string().transform(storable).pipe(questionText), conversationId: id.optional(), greeted: z.union([z.literal(true), z.string().max(2000)]).optional(), about: aboutSchema.optional() }),
   z.object({ kind: z.literal("again"), conversationId: id }),
 ]);
 export type QuestionBody = z.infer<typeof questionBody>;

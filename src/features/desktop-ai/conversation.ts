@@ -5,7 +5,7 @@ import { cutAnswer, loadHistory } from "@/features/assistant/answer-store";
 import { loadConversationChanges } from "@/features/assistant/changes/change-store";
 import { localDate } from "@/features/assistant/chat-texts";
 import { historyForModel, withChanges, type StoredMessage } from "@/features/assistant/history";
-import { MESSAGE_COLUMNS, toMessage } from "@/features/assistant/load-conversations";
+import { MESSAGE_COLUMNS, toMessage, withOffer } from "@/features/assistant/load-conversations";
 import { isMemoryOpen } from "@/features/assistant/memory/about-person-switch";
 import { ABOUT_PERSON, type UsedSource } from "@/features/assistant/memory/goals";
 import { hideAccounts } from "@/features/assistant/context/facts";
@@ -15,7 +15,9 @@ import type { Reach } from "@/features/mcp/connection";
 import { loadTripProfile } from "@/features/travel/load-travel";
 import type { AiTurn } from "@/lib/desktop";
 import { splitNames } from "./attachments";
-import { FIRST_TITLE, greetingFor } from "./greeting";
+import { FIRST_TITLE } from "./greeting";
+import { loadGreeting } from "./load-greeting";
+import { offerOf, openOffers } from "./offer";
 import type { AnswerBody, AnswerReply, QuestionBody, QuestionReply } from "./protocol";
 
 const MAX_HISTORY_CHARS = 24_000;
@@ -49,6 +51,10 @@ export function historyFor(messages: StoredMessage[], allowed: UsedSource[]): { 
 export async function startQuestion({ supabase, changer, userId, sources, aboutPerson }: Reach, name: string | null, body: QuestionBody): Promise<QuestionReply | null> {
   const messages = () => changer.from("assistant_messages");
   const now = new Date().toISOString();
+  // First, because a failed read must not leave an empty conversation. Another greeting than the one on the screen is not
+  // saved: the person has not answered that question.
+  const current = body.kind === "new" && body.greeted && !body.conversationId ? await loadGreeting(supabase, { userId, aboutPerson }, name) : null;
+  const first = current && body.kind === "new" && (body.greeted === true || body.greeted === current.text) ? current : null;
   let conversation: { id: string; title: string };
   if (body.conversationId) {
     const { data, error } = await supabase.from("assistant_conversations").select("id, title, ai").eq("id", body.conversationId).eq("user_id", userId).not("ai", "is", null).maybeSingle();
@@ -65,14 +71,15 @@ export async function startQuestion({ supabase, changer, userId, sources, aboutP
 
   const messageId = crypto.randomUUID();
   const own = { conversation_id: conversation.id, user_id: userId };
-  const answer = { ...own, id: messageId, role: "assistant", status: "pending", text: "", details: NO_DETAILS };
+  const answer = { ...own, id: messageId, role: "assistant", status: "pending", text: "", sources: [] as string[], details: NO_DETAILS };
   let question: { id: string; seq: number; text: string };
   let later: (StoredMessage & { id: string })[] = [];
   if (body.kind === "new") {
     const id = crypto.randomUUID();
-    const greeting = body.greeted && !body.conversationId ? [{ ...own, id: crypto.randomUUID(), role: "assistant", status: "done", text: greetingFor(name), details: NO_DETAILS }] : [];
+    // Made of the memory, it goes away together with that consent
+    const greeting = first ? [{ ...own, id: crypto.randomUUID(), role: "assistant", status: "done", text: first.text, sources: first.isAboutPerson ? [ABOUT_PERSON] : [], details: NO_DETAILS }] : [];
     // One statement: either all of them exist or none
-    const { data, error } = await messages().insert([...greeting, { ...own, id, role: "user", status: "done", text: body.text, details: !body.conversationId && body.about ? { about: body.about } : {} }, answer]).select("id, seq, text");
+    const { data, error } = await messages().insert([...greeting, { ...own, id, role: "user", status: "done", text: body.text, sources: [], details: !body.conversationId && body.about ? { about: body.about } : {} }, answer]).select("id, seq, text");
     const saved = data?.find((m) => m.id === id);
     if (!saved && !body.conversationId) await changer.from("assistant_conversations").delete().eq("id", conversation.id).eq("user_id", userId);
     check("question not saved", saved ? null : (error ?? { code: "no row" }));
@@ -90,13 +97,13 @@ export async function startQuestion({ supabase, changer, userId, sources, aboutP
   // With the question also the list is up to date. The person has the conversation open, so it is never "new".
   if (body.conversationId) check("conversation time not saved", (await changer.from("assistant_conversations").update({ last_message_at: now, opened_at: now }).eq("id", conversation.id).eq("user_id", userId)).error);
 
-  const [earlier, changes, { timezone }, first, isOpen] = await Promise.all([loadHistory({ supabase, userId, conversation, question }), loadConversationChanges(supabase, userId, conversation.id), loadTripProfile(supabase, userId),
+  const [earlier, changes, { timezone }, place, isOpen] = await Promise.all([loadHistory({ supabase, userId, conversation, question }), loadConversationChanges(supabase, userId, conversation.id), loadTripProfile(supabase, userId),
     // Of the whole conversation, so the next questions are about the same place
     supabase.from("assistant_messages").select("details").eq("conversation_id", conversation.id).eq("user_id", userId).eq("role", "user").order("seq").limit(1).maybeSingle(),
     isMemoryOpen(supabase, { userId, aboutPerson }),
   ]);
-  check("place not read", first.error);
-  const { data: about } = aboutSchema.safeParse((first.data?.details as { about?: unknown } | null)?.about);
+  check("place not read", place.error);
+  const { data: about } = aboutSchema.safeParse((place.data?.details as { about?: unknown } | null)?.about);
   // Asked again after a change, the AI has to know that it is made, or it would make it twice
   const changed = later.filter(({ id }) => changes.some((c) => c.messageId === id));
   const replaced = later.filter((m) => !changed.includes(m) && (m.status === "done" || !m.text)).map(({ id }) => id);
@@ -141,10 +148,13 @@ export async function finishAnswer(connection: Reach, { messageId, text: whole, 
   check("answer not saved", ended.error);
   // A newer question has ended it before its text came
   if (ended.data!.length === 0 && text) check("text not saved", (await own({ text }).eq("status", "stopped").eq("text", "")).error);
-  const [message, changes] = await Promise.all([
+  const [message, questions, changes] = await Promise.all([
     supabase.from("assistant_messages").select(MESSAGE_COLUMNS).eq("id", messageId).eq("user_id", userId).maybeSingle(),
+    supabase.from("assistant_messages").select("details").eq("conversation_id", answer.conversationId).eq("user_id", userId).eq("role", "user").order("seq", { ascending: false }),
     loadConversationChanges(supabase, userId, answer.conversationId),
   ]);
-  check("answer not read", message.error);
-  return message.data && { message: toMessage(message.data), changes: changes.filter((c) => c.messageId === messageId) };
+  check("answer not read", message.error ?? questions.error);
+  // Refused under an earlier answer while this one was being written
+  const offers = questions.data!.some((question) => offerOf(question)?.refused) ? new Map<string, string>() : openOffers(questions.data!);
+  return message.data && { message: withOffer(toMessage(message.data), offers), changes: changes.filter((c) => c.messageId === messageId) };
 }

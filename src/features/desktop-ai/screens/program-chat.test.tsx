@@ -3,8 +3,9 @@ import { createEvent, fireEvent, render, screen, waitFor } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { applyChange, router } = vi.hoisted(() => ({ applyChange: vi.fn(), router: { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() } }));
-vi.mock("@/features/assistant/actions", () => ({ openConversation: vi.fn(async () => ({ ok: true })), stopAnswer: vi.fn(), deleteConversation: vi.fn() }));
+const { forgetMemory, keepOffer, refuseOffer, applyChange, router } = vi.hoisted(() => ({ forgetMemory: vi.fn(), keepOffer: vi.fn(), refuseOffer: vi.fn(), applyChange: vi.fn(), router: { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() } }));
+vi.mock("@/features/assistant/actions", () => ({ openConversation: vi.fn(async () => ({ ok: true })), stopAnswer: vi.fn(), deleteConversation: vi.fn(), forgetMemory }));
+vi.mock("../offer-actions", () => ({ keepOffer, refuseOffer }));
 vi.mock("@/features/assistant/changes/change-actions", () => ({ applyChange, declineChange: vi.fn(), undoChange: vi.fn(), redoChange: vi.fn(), chooseChange: vi.fn() }));
 vi.mock("@/features/notifications/inbox", () => ({ NotificationBell: () => null }));
 vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname, useRouter: () => router }));
@@ -12,20 +13,23 @@ vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname,
 import type { AiEnd, AiState } from "@/lib/desktop";
 import { LoadedProgramConversation, ProgramChat, type ProgramChatData } from "./program-chat";
 
-const data: ProgramChatData = { connected: true, greeting: "Cześć, Adam. Co ostatnio najbardziej Cię męczy?", conversations: [], clock: { timezone: "Europe/Warsaw", today: "2026-11-17", weekStart: "mon", clock: "24" } };
+const data: ProgramChatData = { connected: true, greeting: { text: "Cześć, Adam. Co ostatnio najbardziej Cię męczy?", answers: ["Brak czasu"], isAboutPerson: false }, conversations: [], clock: { timezone: "Europe/Warsaw", today: "2026-11-17", weekStart: "mon", clock: "24" } };
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
 const ask = vi.fn<(question?: unknown) => Promise<AiEnd>>();
 const signIn = vi.fn<() => Promise<AiState>>();
 const post = vi.fn();
 let changes: unknown[];
+let offer: string | undefined;
 // What the server has saved as the question to ask again
 let askedText: string;
 
 beforeEach(() => {
   vi.resetAllMocks();
   changes = [];
+  offer = undefined;
   askedText = "Brak czasu";
   window.history.replaceState(null, "", "/asystent");
+  forgetMemory.mockResolvedValue({ ok: true });
   ask.mockResolvedValue({ ok: true, text: "Jasne." });
   vi.stubGlobal("rhytmDesktop", { ai: { ask, signIn, stop: vi.fn(), onEvent: () => () => {} } });
   // jsdom has none
@@ -34,7 +38,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (init?.method !== "POST") return json([]);
     const body = JSON.parse(init.body as string);
-    if (url.endsWith("/odpowiedz")) return json({ message: { id: body.messageId, role: "assistant", status: body.status, text: body.text, sources: [], details: null, rating: null, createdAt: "2026-11-17T15:24:00Z" }, changes });
+    if (url.endsWith("/odpowiedz")) return json({ message: { id: body.messageId, role: "assistant", status: body.status, text: body.text, sources: [], details: null, rating: null, createdAt: "2026-11-17T15:24:00Z", offer }, changes });
     post(body);
     return json({ conversationId: "c1", title: "Rozmowa", userMessageId: "q1", messageId: `a${++answers}`, text: body.text ?? askedText, history: [] });
   });
@@ -44,12 +48,12 @@ afterEach(() => void vi.unstubAllGlobals());
 it("the first conversation greets without asking, and a ready answer starts it", async () => {
   const user = userEvent.setup();
   render(<ProgramChat data={data}>{null}</ProgramChat>);
-  expect(screen.getByText(data.greeting)).toBeInTheDocument();
+  expect(screen.getByText(data.greeting.text)).toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Brak czasu" }));
-  expect(post).toHaveBeenCalledWith({ kind: "new", ai: "claude", text: "Brak czasu", greeted: true });
+  expect(post).toHaveBeenCalledWith({ kind: "new", ai: "claude", text: "Brak czasu", greeted: data.greeting.text });
   expect(await screen.findByText("Jasne.")).toBeInTheDocument();
-  expect(screen.getByText(data.greeting)).toBeInTheDocument();
+  expect(screen.getByText(data.greeting.text)).toBeInTheDocument();
 });
 
 it("logged out signs in and asks the same question again", async () => {
@@ -100,7 +104,7 @@ describe("files", () => {
     await user.type(field(), "Kiedy?{Enter}");
     expect(await screen.findByText("Jasne.")).toBeInTheDocument();
     const text = 'Kiedy?\n\n[Dołączone pliki: "notatki.txt"]';
-    expect(post).toHaveBeenCalledExactlyOnceWith({ kind: "new", ai: "claude", text, greeted: true });
+    expect(post).toHaveBeenCalledExactlyOnceWith({ kind: "new", ai: "claude", text, greeted: data.greeting.text });
     expect(ask).toHaveBeenCalledWith(expect.objectContaining({ files: [{ name: "notatki.txt", type: "text/plain", data: "kolokwium w środę" }] }));
     expect(screen.getByRole("list", { name: "Dołączone pliki" })).toHaveTextContent("notatki.txt");
     expect(screen.getByText("Kiedy?")).toBeInTheDocument();
@@ -112,7 +116,7 @@ describe("files", () => {
   });
 
   it("are not asked about when they are gone", async () => {
-    const conversation = { id: "c9", title: "Plan", sources: [], changes: [], messages: [{ id: "q", role: "user", text: 'Kiedy?\n\n[Dołączone pliki: "a.pdf"]' }, { id: "a", role: "assistant", text: "" }].map((m) => ({ ...m, status: m.role === "user" ? "done" : "error", sources: [], details: null, rating: null, createdAt: "2026-11-17T15:24:00Z" })) };
+    const conversation = { id: "c9", title: "Plan", sources: [], changes: [], returns: [], memories: [], messages: [{ id: "q", role: "user", text: 'Kiedy?\n\n[Dołączone pliki: "a.pdf"]' }, { id: "a", role: "assistant", text: "" }].map((m) => ({ ...m, status: m.role === "user" ? "done" : "error", sources: [], details: null, rating: null, createdAt: "2026-11-17T15:24:00Z" })) };
     window.history.replaceState(null, "", "/asystent/c9");
     vi.stubGlobal("rhytmDesktop", { ai: { ask, signIn, files: true, stop: vi.fn(), onEvent: () => () => {} } });
     render(
@@ -226,6 +230,51 @@ it("without internet keeps the question, and sends it once the check gets throug
   await user.click(screen.getByRole("button", { name: "Sprawdź ponownie" }));
   await waitFor(() => expect(screen.queryByText("Brak internetu.")).not.toBeInTheDocument());
   await user.click(screen.getByRole("button", { name: "Wyślij" }));
-  expect(post).toHaveBeenCalledWith({ kind: "new", ai: "claude", text: "Co jutro?", greeted: true });
+  expect(post).toHaveBeenCalledWith({ kind: "new", ai: "claude", text: "Co jutro?", greeted: data.greeting.text });
   onLine.mockRestore();
+});
+
+describe("a thing to remember", () => {
+  const memory = { id: "a1", text: "We wtorki mam próby chóru", messageId: "a1", conversationId: "c1", conversationTitle: null, createdAt: "2026-11-17T15:25:00Z" };
+  async function askWithOffer() {
+    offer = memory.text;
+    const user = userEvent.setup();
+    render(<ProgramChat data={data}>{null}</ProgramChat>);
+    await user.type(screen.getByRole("textbox", { name: "Wiadomość" }), "We wtorki mam próby chóru{Enter}");
+    await screen.findByRole("group", { name: "Zapamiętać to na przyszłość?" });
+    return user;
+  }
+
+  it("is saved only with the button, and can be taken back", async () => {
+    const user = await askWithOffer();
+    expect(keepOffer).not.toHaveBeenCalled();
+    keepOffer.mockResolvedValue({ ok: true, memory });
+    await user.click(screen.getByRole("button", { name: "Zapamiętaj" }));
+    const undo = await screen.findByRole("button", { name: "Cofnij" });
+    expect(keepOffer).toHaveBeenCalledWith("a1");
+    expect(undo).toHaveFocus();
+    await user.click(undo);
+    expect(forgetMemory).toHaveBeenCalledWith("a1");
+    expect(await screen.findByRole("button", { name: "Zapamiętaj" })).toHaveFocus();
+  });
+
+  it("goes away when refused, and comes back when that was not saved", async () => {
+    const user = await askWithOffer();
+    refuseOffer.mockResolvedValueOnce({ ok: false, message: "Nie udało się zapisać." });
+    await user.click(screen.getByRole("button", { name: "Nie" }));
+    await screen.findByRole("button", { name: "Nie" });
+    refuseOffer.mockResolvedValue({ ok: true });
+    await user.click(screen.getByRole("button", { name: "Nie" }));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Zapamiętać to na przyszłość?" })).toBeNull());
+    expect(screen.getByRole("textbox", { name: "Wiadomość" })).toHaveFocus();
+    expect(keepOffer).not.toHaveBeenCalled();
+  });
+
+  it("stays a question when it could not be saved", async () => {
+    const user = await askWithOffer();
+    keepOffer.mockResolvedValue({ ok: false, message: "Pamięć jest pełna." });
+    await user.click(screen.getByRole("button", { name: "Zapamiętaj" }));
+    expect(screen.getByRole("button", { name: "Zapamiętaj" })).toBeEnabled();
+    expect(screen.queryByText("Zapamiętane")).toBeNull();
+  });
 });

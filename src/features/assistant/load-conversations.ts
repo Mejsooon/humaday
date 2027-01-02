@@ -4,6 +4,7 @@ import { z } from "zod";
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
 import { idSchema } from "@/features/calendar/schemas";
 import { splitNames } from "@/features/desktop-ai/attachments";
+import { openOffers } from "@/features/desktop-ai/offer";
 import { readAllPages } from "@/features/learn/load-learn";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Database } from "@/types/database";
@@ -70,6 +71,8 @@ export type Message = {
   voice?: number;
   rating: "up" | "down" | null;
   createdAt: string;
+  // Only on an answer in the desktop app: what the person is asked to have remembered, until they refuse
+  offer?: string;
 };
 // returnsOn: when the assistant comes back to it.
 export type ConversationSummary = { id: string; title: string; sources: SourceKey[]; lastMessageAt: string; preview: string; isNew: boolean; returnsOn?: ReturnDay };
@@ -88,6 +91,9 @@ const currentStatus = ({ status, created_at }: Pick<MessageRow, "status" | "crea
 
 // Without the mark of the memory, which is no module
 const modulesOf = (sources: string[]) => sources.filter((source): source is SourceKey => source !== ABOUT_PERSON);
+
+// offers: of the questions of the conversation
+export const withOffer = (message: Message, offers: Map<string, string>): Message => (offers.has(message.id) ? { ...message, offer: offers.get(message.id) } : message);
 
 export function toMessage(row: MessageRow, now = Date.now()): Message {
   const details = detailsSchema.safeParse(row.details);
@@ -188,7 +194,8 @@ export async function loadConversation(supabase: Db, userId: string, id: string,
   const { title, sources } = conversation.data;
   const now = Date.now();
   // An answer in the desktop app can take longer, and only its window knows whether it goes on (settled in program-host)
-  const messages = rows.map((m) => toMessage(m, by === "program" ? 0 : now));
+  const offers = openOffers(rows.filter((m) => m.role === "user"));
+  const messages = rows.map((m) => withOffer(toMessage(m, by === "program" ? 0 : now), offers));
   return { id, title, sources: sources as SourceKey[], messages, changes: [...stored, ...cardsWithoutRow(messages, stored, now)], returns, memories };
 }
 

@@ -318,6 +318,9 @@ describe("about the person", () => {
   it("is there only with the switch and with the consent of this connection", async () => {
     expect(await hasTool(ABOUT)).toBe(true);
     expect(instructionsFor({ changeModules: [], ...ABOUT }).slice(0, INSTRUCTIONS_CUT)).toContain("about_person");
+    const inProgram = { changeModules: ["calendar", "sport", "habits", "projects", "food", "money", "learn", "travel"] as Connection["changeModules"], tone: "coach" as const, ...ABOUT, sources: ["sport"] as Connection["sources"] };
+    expect(instructionsFor(inProgram, true).slice(0, INSTRUCTIONS_CUT)).toContain("suggest_memory.");
+    expect(instructionsFor(inProgram)).not.toContain("suggest_memory");
     expect(await hasTool({ ...ABOUT, aboutPerson: false })).toBe(false);
     vi.stubEnv("ABOUT_PERSON_ENABLED", "");
     expect(await hasTool(ABOUT)).toBe(false);

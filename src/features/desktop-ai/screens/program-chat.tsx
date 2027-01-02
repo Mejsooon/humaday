@@ -15,7 +15,7 @@ import type { ConversationSummary } from "@/features/assistant/load-conversation
 import { currentText } from "@/features/assistant/step-lines";
 import { useAssistantChat, windowAddress, type AssistantChat } from "@/features/assistant/use-assistant-chat";
 import type { AiBridge } from "@/lib/desktop";
-import { FIRST_TITLE } from "../greeting";
+import { FIRST_TITLE, type Greeting } from "../greeting";
 import { CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, SETTINGS_HREF, settled } from "../program-host";
 import { CLAUDE } from "./ai-info";
 import { AiTile } from "./ai-tile";
@@ -28,11 +28,9 @@ import { useAiBridgeOrLeave } from "./use-ai-bridge";
 import { useDraftFiles } from "./use-draft-files";
 
 const TITLE = "Asystent";
-// The program is listed there with the connected apps
-const READY_ANSWERS = ["Brak czasu", "Brak energii", "Nie wiem, co dalej", "Nic, chcę tylko planować"];
 const SUGGESTIONS = ["Co mam dziś w planie?", "Kiedy mam wolny czas w tym tygodniu?", "Pomóż mi zaplanować jutro", "Co przełożyć, żeby mieć luźniej?"];
 
-export type ProgramChatData = { connected: boolean; greeting: string; conversations: ConversationSummary[]; clock: ChatClock };
+export type ProgramChatData = { connected: boolean; greeting: Greeting; conversations: ConversationSummary[]; clock: ChatClock };
 
 const ReceiveContext = createContext<((conversation: ChatConversation & { id: string }) => void) | null>(null);
 
@@ -99,8 +97,8 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
 
   const isFirst = entries.length === 0 && !openId;
   useLayoutEffect(() => {
-    if (isFirst && !conversation) greet(FIRST_TITLE, greeting);
-  }, [isFirst, conversation, greet, greeting]);
+    if (isFirst && !conversation) greet(FIRST_TITLE, greeting.text);
+  }, [isFirst, conversation, greet, greeting.text]);
   const [receiveSettled] = useState(() => (loaded: ChatConversation & { id: string }) => receive({ ...loaded, ...settled(loaded) }));
 
   const title = conversation?.title ?? entries.find((e) => e.id === openId)?.title ?? (openId ? "Rozmowa" : TITLE);
@@ -157,7 +155,7 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
         {conversation ? (
           <ProgramMessages conversation={conversation} chat={chat} clock={clock} bridge={bridge} canAsk={canAsk} focusField={focusField}>
             {/* Under the greeting, until the first question */}
-            {!openId && conversation.messages.length === 1 && <Pills label="Gotowe odpowiedzi" texts={READY_ANSWERS} chat={chat} canAsk={canAsk} focusField={focusField} className="mt-1" />}
+            {!openId && conversation.messages.length === 1 && <Pills label="Gotowe odpowiedzi" texts={greeting.answers} chat={chat} canAsk={canAsk} focusField={focusField} className="mt-1" />}
           </ProgramMessages>
         ) : openId ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">

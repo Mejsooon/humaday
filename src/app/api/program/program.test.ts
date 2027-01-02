@@ -12,6 +12,7 @@ vi.mock("@/features/assistant/requests", async (original) => ({ ...(await origin
 
 import { FRI, NOW, planDb, uid, USER } from "@/features/assistant/changes/test-plan";
 import { PROGRAM_CLIENT_ID } from "@/features/desktop-ai/consent";
+import { keepOffer, refuseOffer } from "@/features/desktop-ai/offer-actions";
 import { currentAppClient } from "@/lib/supabase/app-client";
 import { readOnlyFetch } from "@/lib/supabase/read-only";
 import { proxy } from "@/proxy";
@@ -450,5 +451,118 @@ describe("the tools", () => {
     const { messageId } = (await start()).body;
     limit = true;
     expect(await tool(messageId, "read", { module: "calendar" })).toEqual({ isError: true, text: expect.stringContaining("limit odczytów") });
+  });
+});
+
+describe("what the person said about themselves", () => {
+  const TEXT = "We wtorki wieczorem mam próby chóru";
+  const SAID = "Nie planuj mi nic na wtorki wieczorem, mam próby chóru";
+  const suggest = (messageId: string, input: object = {}) => tool(messageId, "suggest_memory", { text: TEXT, quote: "mam próby chóru", ...input });
+  const memories = () => rows("assistant_memories");
+  const remember = (o: object) => memories().push({ id: uid(`memory ${memories().length}`), user_id: USER, kind: "plain", origin: "onboarding", area: null, created_at: "2026-11-10T10:00:00Z", confirmed_at: null, ...o });
+  beforeEach(() => {
+    vi.stubEnv("ABOUT_PERSON_ENABLED", "1");
+    link().about_person = true;
+    db.tables.assistant_memories = [];
+    // The actions of the page write with the session of the window
+    mocks.session.mockImplementation(async () => ({ ...db.client, auth: { getUser: async () => ({ data: { user }, error: authError }), getSession: async () => ({ data: { session: { access_token: token } } }) } }));
+  });
+
+  it("is only asked about under the answer, and saved once with the button", async () => {
+    const { conversationId, messageId } = (await start({ text: SAID })).body;
+    expect((await suggest(messageId)).text).toContain("Nic nie jest jeszcze zapisane");
+    expect(memories()).toEqual([]);
+    expect((await end(messageId, "Dobrze.")).message).toMatchObject({ offer: TEXT, sources: [] });
+    expect(await keepOffer(messageId)).toMatchObject({ ok: true, memory: { text: TEXT, messageId } });
+    await keepOffer(messageId);
+    expect(memories()).toMatchObject([{ text: TEXT, origin: "chat", conversation_id: conversationId, user_id: USER }]);
+    const loaded = await (await readOne(request(`rozmowy/${conversationId}`), { params: Promise.resolve({ id: conversationId }) })).json();
+    expect(loaded.messages.at(-1).offer).toBe(TEXT);
+  });
+
+  it("once refused is not asked about again in this conversation", async () => {
+    const { conversationId, messageId } = (await start({ text: SAID })).body;
+    await suggest(messageId);
+    await end(messageId, "Dobrze.");
+    expect(await refuseOffer(messageId)).toEqual({ ok: true });
+    expect((await keepOffer(messageId)).ok).toBe(false);
+    const next = (await start({ conversationId, text: SAID })).body;
+    expect((await suggest(next.messageId, { text: "Śpiewam w chórze" })).text).toContain("nie chciała");
+    expect((await end(next.messageId, "Dobrze.")).message.offer).toBeUndefined();
+    expect(memories()).toEqual([]);
+  });
+
+  it.each([
+    ["not said", SAID, { quote: "lubię wstawać rano" }],
+    ["only in the name of a file", "Przeczytaj\n\n[Dołączone pliki: \"mam próby chóru.pdf\"]", {}],
+    ["a password", "Moje hasło do wifi to kot1234", { text: "Hasło do wifi to kot1234", quote: "hasło do wifi to" }],
+  ])("%s: nothing is offered", async (_, text, input) => {
+    const { messageId } = (await start({ text })).body;
+    expect((await suggest(messageId, input)).text).toContain("Nic nie zaproponowano");
+    expect((await end(messageId, "Dobrze.")).message.offer).toBeUndefined();
+  });
+
+  it("nothing is offered with the memory off, and there is no tool without the consent or health data", async () => {
+    const { messageId } = (await start({ text: SAID })).body;
+    const hasTool = async () => JSON.stringify((await rpcCall(messageId, "tools/list", {})).body).includes("suggest_memory");
+    expect(await hasTool()).toBe(true);
+    db.tables.assistant_settings[0].memory_on = false;
+    await suggest(messageId);
+    expect((await end(messageId, "Dobrze.")).message.offer).toBeUndefined();
+    link().about_person = false;
+    expect(await hasTool()).toBe(false);
+    link().about_person = true;
+    link().read_modules = ["calendar"];
+    expect(await hasTool()).toBe(false);
+  });
+
+  it("starts the first conversation, and goes out of the history with the consent", async () => {
+    remember({ text: "Biorę na siebie za dużo", kind: "difficulty" });
+    remember({ text: "Pracownia ceramiki", kind: "goal" });
+    const { body } = await start({ greeted: true });
+    expect(body.history[0].text).toContain("bierzesz na siebie za dużo, a Twoje marzenie to „Pracownia ceramiki”");
+    const shown = body.history[0].text;
+    expect((await start({ greeted: shown })).body.history[0].text).toBe(shown);
+    await end(body.messageId, "Jasne.");
+    link().about_person = false;
+    expect(JSON.stringify((await start({ conversationId: body.conversationId })).body.history)).not.toContain("ceramiki");
+    expect((await start({ greeted: true })).body.history[0].text).toBe("Cześć, Adam. Co ostatnio najbardziej Cię męczy?");
+    // The screen still had the older one, so the reply does not belong to the new question
+    expect((await start({ greeted: shown })).body.history).toEqual([]);
+  });
+
+  it("is not kept once the memory is off, and a refusal also takes back what was saved", async () => {
+    const { messageId } = (await start({ text: SAID })).body;
+    await suggest(messageId);
+    await end(messageId, "Dobrze.");
+    link().about_person = false;
+    expect((await keepOffer(messageId)).ok).toBe(false);
+    link().about_person = true;
+    db.tables.assistant_settings[0].memory_on = false;
+    expect((await keepOffer(messageId)).ok).toBe(false);
+    expect(memories()).toEqual([]);
+    db.tables.assistant_settings[0].memory_on = true;
+    expect((await keepOffer(messageId)).ok).toBe(true);
+    // Another window still shows the question
+    expect(await refuseOffer(messageId)).toEqual({ ok: true });
+    expect(memories()).toEqual([]);
+  });
+
+  it("a refusal while the next answer is written stops the next question too", async () => {
+    const { conversationId, messageId } = (await start({ text: SAID })).body;
+    await suggest(messageId);
+    await end(messageId, "Dobrze.");
+    const next = (await start({ conversationId, text: "Lubię wstawać bardzo wcześnie rano" })).body;
+    await suggest(next.messageId, { text: "Lubię wstawać wcześnie", quote: "lubię wstawać bardzo wcześnie" });
+    await refuseOffer(messageId);
+    expect((await end(next.messageId, "Dobrze.")).message.offer).toBeUndefined();
+  });
+
+  it("a failed read of the greeting leaves no empty conversation", async () => {
+    const before = rows("assistant_conversations").length;
+    const broken = { ...db.client, from: (table: string) => { if (table === "assistant_memories") throw new Error("down"); return db.client.from(table); } };
+    mocks.token.mockImplementation(() => broken);
+    expect((await start({ greeted: true })).status).toBe(503);
+    expect(rows("assistant_conversations")).toHaveLength(before);
   });
 });

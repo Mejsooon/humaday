@@ -386,7 +386,7 @@ a:hover{color:#1f3a28}
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="toast" role="status" style="bottom: auto; top: 72px; padding: 8px 16px"><span>{{toast}}</span></div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"thread":{"editor":"select","options":["friend","coach","plain","tired","remember","remembered","known"],"default":"friend"},"ai":{"editor":"select","options":["ChatGPT","Claude","Gemini"],"default":"ChatGPT"},"list":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"thread":{"editor":"select","options":["friend","coach","plain","tired","remember","remembered","known","knownHard","knownDream"],"default":"friend"},"ai":{"editor":"select","options":["ChatGPT","Claude","Gemini"],"default":"ChatGPT"},"list":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
 const AI = { ChatGPT: { s: 'GP', st: 'color: #10694f; background: #e7f3ee', h: 'Plan Go, Plus, Pro albo Business', lim: 'na swoim koncie ChatGPT' }, Claude: { s: 'CL', st: 'color: #8a4b22; background: #f6ece4', h: 'Plan Pro albo wyższy i Claude Code, od 18 lat', lim: 'na swoim koncie Claude' }, Gemini: { s: 'GE', st: 'color: #2b4a9b; background: #e8edf9', h: 'Konto Google i Antigravity, od 18 lat', lim: 'w Antigravity' } };
 // moduł: [kolor, ikona]
 const MD = {
@@ -415,7 +415,6 @@ Object.assign(TALK, {
   f3: { u: 'Nie wiem, co dalej', ps: ['Nie musisz tego teraz rozstrzygać. Co ostatnio Cię wciągnęło, choćby na chwilę?'] },
   f4: { u: 'Nic, chcę tylko planować', ps: ['Dobrze. Co masz do zrobienia jutro? Wypisz wszystko po kolei, a ułożymy z tego dzień.'] }
 });
-const OPTS = ['k1', 'k2', 'k3'];
 const ASK = 'Nie chce mi się dziś iść na siłownię', SRC = [['cal', 'Kalendarz', 'bloki z 3 dni'], ['spo', 'Sport', '1 zaplanowany trening']];
 Object.assign(TALK, {
   friend: { t: 'Dzisiejsza siłownia', md: 'spo', u: ASK, step: 'Czytam Kalendarz i Sport', ps: ['Jasne, odpuść dziś. W czwartek o 18:00 masz wolne. Przenieść siłownię?'], sr: SRC },
@@ -425,9 +424,20 @@ Object.assign(TALK, {
   remember: { t: 'Wtorkowe wieczory', md: 'cal', u: 'Nie planuj mi nic na wtorki wieczorem, mam próby chóru', step: 'Czytam Kalendarz', ps: ['Dobrze. W najbliższy wtorek po 17:00 nic nie ma, więc niczego nie trzeba przenosić.'], sr: [['cal', 'Kalendarz', 'bloki z wtorku']], mm: 'We wtorki wieczorem mam próby chóru' },
   k1: { u: 'Pokaż, co mam jutro', step: 'Czytam Kalendarz', ps: ['Jutro masz trzy bloki: praca od 9:00 do 13:00, „Mój projekt” o 13:00 i zakupy o 17:30. Zakupy mogą poczekać do czwartku. Przenieść je?'], sr: [['cal', 'Kalendarz', 'bloki z 2 dni']] },
   k2: { u: 'Wszystko jest ważne', ps: ['To zostawmy jutro tak, jak jest. Która jedna rzecz musi się udać?'] },
-  k3: { u: 'Wolę pogadać o pracowni', ps: ['Chętnie. Co byłoby w niej pierwszą rzeczą, którą zrobisz własnymi rękami?'] }
+  k3: { u: 'Wolę pogadać o marzeniu', ps: ['Chętnie. Co byłoby pierwszą rzeczą, którą zrobisz tam własnymi rękami?'] },
+  h1: { u: 'W pracy albo nauce', ps: ['Rozumiem. Która jedna rzecz z pracy albo nauki ciąży Ci teraz najbardziej?'] },
+  h2: { u: 'W domu', ps: ['Rozumiem. Która jedna rzecz w domu ciąży Ci teraz najbardziej?'] },
+  h3: { u: 'Gdy chcę odpocząć', ps: ['Rozumiem. Kiedy w tym tygodniu chcesz mieć wolny wieczór?'] },
+  d1: { u: 'Nie wiem, od czego zacząć', ps: ['Zacznijmy od czegoś na pół godziny. Co już umiesz, a czego brakuje Ci do pracowni?'] },
+  d2: { u: 'Pokaż, kiedy mam czas', step: 'Czytam Kalendarz', ps: ['Wolne masz jutro od 13:30 do 15:00 i w czwartek od 8:00 do 10:00. Zarezerwować któryś z tych terminów?'], sr: [['cal', 'Kalendarz', 'bloki z 4 dni']] },
+  d3: { u: 'Wolę zacząć od planu dnia', step: 'Czytam Kalendarz', ps: ['Jutro masz trzy bloki: praca od 9:00 do 13:00, „Mój projekt” o 13:00 i zakupy o 17:30. Co musi się udać?'], sr: [['cal', 'Kalendarz', 'bloki z 2 dni']] }
 });
-const KNOWN = 'Cześć, Adam. Mówisz, że bierzesz na siebie za dużo, a marzy Ci się pracownia ceramiki. Co mogłoby jutro wypaść z planu, żeby zrobić na nią trochę miejsca?';
+// powitanie zależy od tego, na co ta osoba odpowiedziała: trudność i marzenie, sama trudność, samo marzenie
+const KNOWN = {
+  known: { t: 'Cześć, Adam. Mówisz, że bierzesz na siebie za dużo, a Twoje marzenie to „Otworzyć małą pracownię ceramiki”. Co mogłoby jutro wypaść z planu, żeby zrobić na nie trochę miejsca?', o: ['k1', 'k2', 'k3'] },
+  knownHard: { t: 'Cześć, Adam. Mówisz, że bierzesz na siebie za dużo. Gdzie najbardziej Ci to przeszkadza?', o: ['h1', 'h2', 'h3'] },
+  knownDream: { t: 'Cześć, Adam. Twoje marzenie to „Otworzyć małą pracownię ceramiki”. Co mogłoby być pierwszym małym krokiem?', o: ['d1', 'd2', 'd3'] }
+};
 const OLD = [
   { id: 'jedzenie', g: 'Dziś', tm: '9:12', t: 'Wydatki na jedzenie', md: 'mon', ai: 'ChatGPT', m: [{ day: 'Dziś, 9:12' }, { u: 'Ile w tym miesiącu poszło na jedzenie?' }, { a: 'ChatGPT', ps: ['Na jedzenie i zakupy poszło 371,90 zł w 4 wydatkach. W całym październiku było to 667 zł.'], sr: [['mon', 'Wydatki', '4 wydatki']] }] },
   { id: 'sesja', g: 'Wcześniej', tm: '12.11', t: 'Plan nauki na sesję', md: 'lea', ai: 'Claude', m: [{ day: 'Czwartek 12.11, 18:15' }, { u: 'Jak rozłożyć naukę do sesji?' }, { a: 'Claude', ps: ['Do pierwszego egzaminu jest niecałe 11 tygodni, a w Kalendarzu nauka zajmuje dziś 3 godziny tygodniowo. Ile godzin tygodniowo jest dla Ciebie realne?'], sr: [['lea', 'Nauka', '3 kursy'], ['cal', 'Kalendarz', '4 bloki nauki']] }] }
@@ -455,7 +465,7 @@ class Component extends DCLogic {
     const P = this.props || {}, bad = BAD[P.thread], k = bad ? bad.of : P.thread === 'remembered' ? 'remember' : P.thread || 'friend', ai = AI[P.ai] ? P.ai : 'ChatGPT', T = TALK[k], ths = k === 'off' || k === 'web' || k === 'mac' ? [] : OLD.slice();
     // po łączeniu odzywa się to AI, które zostało wybrane
     const own = AI[location.hash.slice(1)] ? location.hash.slice(1) : ai;
-    if (k === 'known') return { ths: [{ id: k, g: 'Dziś', tm: 'teraz', t: 'Pierwsza rozmowa', md: 'any', ai: own, m: [{ day: 'Dziś, 16:24' }, { a: own, ps: [KNOWN], opts: true }] }], cur: k, ai: own };
+    if (KNOWN[k]) return { ths: [{ id: k, g: 'Dziś', tm: 'teraz', t: 'Pierwsza rozmowa', md: 'any', ai: own, m: [{ day: 'Dziś, 16:24' }, { a: own, ps: [KNOWN[k].t], opts: KNOWN[k].o }] }], cur: k, ai: own };
     if (!T) return { ths, cur: null, ai };
     const a = { a: ai, ps: T.ps, sr: T.sr, open: T.open, z: T.z && Object.assign({}, T.z), mm: T.mm && { t: T.mm, s: P.thread === 'remembered' ? 'ok' : '' } };
     if (bad && bad.t) Object.assign(a, { ps: [], sr: null, z: null, er: P.thread });
@@ -508,7 +518,7 @@ class Component extends DCLogic {
       groups: ['Dziś', 'Wcześniej'].map((g) => ({ t: g, its: list.filter((t) => t.g === g).map((t) => ({ t: t.t, tm: t.tm, ic: MD[t.md][1], icS: tint(t.md), cur: t.id === D.cur ? 'true' : 'false', dL: 'Usuń rozmowę: ' + t.t, del: () => { set({ del: t.id, li: false, lq: '' }); this.focus('#rz-no'); }, go: () => { set({ cur: t.id, mo: false, li: false, lq: '' }); this.down(60); this.focus('#rz-q'); } })) })).map((g) => Object.assign(g, { n: g.its.length })).filter((g) => g.n),
       ais: Object.keys(AI).map((n) => ({ n, s: AI[n].s, st: AI[n].st, h: AI[n].h, href: (n === 'ChatGPT' ? 'CMDesktopAILinkWait' : 'CMDesktopAILinkAge') + '.dc.html#assistant-' + n })),
       has: !!th, thT: th ? th.t : 'Nowa rozmowa', fresh: !off && !th, ai, aiS: AI[ai].st, aiI: AI[ai].s,
-      msgs: th ? th.m.map((m, i) => { const ps = m.ps || [], op = m.open; return m.a ? { a: true, ai: m.a, s: AI[m.a].s, st: AI[m.a].st, stepOn: !!m.live && !!m.step, step: m.step, ps: ps.map((t, j) => ({ t, car: !!m.live && j === ps.length - 1 })), opOn: !!m.opts && i === th.m.length - 1, opts: OPTS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })), erOn: !!m.er, er: m.er ? err(m, i) : null, zOn: !!m.z, z: m.z ? card(m.z, i) : null, mmOn: !!m.mm && !m.live, mm: m.mm ? note(m.mm, i) : null, srOn: !!m.sr, srA: op ? 'true' : 'false', srT: 'Odczytane dane: ' + (m.sr || []).map((x) => x[1]).join(', '), srGo: () => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((x, j) => j === i ? Object.assign({}, x, { open: !op }) : x) })), sr: (m.sr || []).map((x) => ({ d: 'background: ' + MD[x[0]][0], t: x[1], n: x[2] })) } : Object.assign({ fsOn: !!(m.fs && m.fs.length) }, m); }) : [],
+      msgs: th ? th.m.map((m, i) => { const ps = m.ps || [], op = m.open; return m.a ? { a: true, ai: m.a, s: AI[m.a].s, st: AI[m.a].st, stepOn: !!m.live && !!m.step, step: m.step, ps: ps.map((t, j) => ({ t, car: !!m.live && j === ps.length - 1 })), opOn: !!m.opts && i === th.m.length - 1, opts: (m.opts || []).map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })), erOn: !!m.er, er: m.er ? err(m, i) : null, zOn: !!m.z, z: m.z ? card(m.z, i) : null, mmOn: !!m.mm && !m.live, mm: m.mm ? note(m.mm, i) : null, srOn: !!m.sr, srA: op ? 'true' : 'false', srT: 'Odczytane dane: ' + (m.sr || []).map((x) => x[1]).join(', '), srGo: () => this.patch(th.id, (t) => Object.assign({}, t, { m: t.m.map((x, j) => j === i ? Object.assign({}, x, { open: !op }) : x) })), sr: (m.sr || []).map((x) => ({ d: 'background: ' + MD[x[0]][0], t: x[1], n: x[2] })) } : Object.assign({ fsOn: !!(m.fs && m.fs.length) }, m); }) : [],
       sugs: SUGS.map((k) => ({ t: TALK[k].u, go: () => this.ask(TALK[k].u) })),
       reading: P.thread === 'many', drop: P.thread === 'drop', note: this.files().some((f) => !f.er) ? 'Pliki trafią tylko do ' + ai + ' na Twoim koncie. Humaday zapisze same nazwy.' : ai + ' może się mylić. Sprawdzaj liczby, zanim coś zmienisz.', afOn: this.files().length > 0, af: this.files().map((f) => Object.assign({}, f, { c: f.er ? 'er' : '', l: 'Usuń plik: ' + f.n, x: () => { set({ af: this.files().filter((x) => x !== f) }); this.focus('#rz-q'); } })), afAdd: () => { set({ af: this.files().concat([{ n: 'plan-zajec.xlsx', d: 'Excel · 24 KB' }]) }); this.focus('#rz-q'); },
       q, ph: th ? 'Odpowiedz albo dopytaj' : 'Napisz pytanie albo co zmienić', onQ: (e) => set({ q: e.target.value }), qKey: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.ask(e.target.value); } }, noSend: !q.trim() || !!busy || net, send: () => this.ask(q),
