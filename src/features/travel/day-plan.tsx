@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type Dispatch, type KeyboardEvent, type SetStateAction } from "react";
 import Link from "next/link";
-import { Bed, Calendar, CarFront, ChevronDown, Footprints, Landmark, Pencil, Plane, Plus, Route, TrainFront, Utensils, X, type LucideIcon } from "lucide-react";
+import { Bed, Calendar, CarFront, ChevronDown, ExternalLink, Footprints, Landmark, Pencil, Plane, Plus, Route, TrainFront, Utensils, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { SectionCard } from "@/components/section-card";
@@ -14,6 +14,7 @@ import { FERR } from "@/features/sport/sport-dialog";
 import { plPlural } from "@/features/sport/model";
 import { cn } from "@/lib/utils";
 import { calendarCount, dayColor, dayPoints, dayText, kmText, legText, parseTime, placeKey, pointCost, pointNumbers, pointPaid, stayNear, stayRows, timeText, tripBudget, tripDays, tripMoney, tripRoutes, tripStays, TRAVEL_NAME, tzShift, withStays, type PlanRow, type PointKind, type RouteLeg, type StayRow, type Trip, type TripPage, type TripPoint } from "./model";
+import { legLink, placeLink } from "./google-maps";
 import { PointPayment } from "./point-payment";
 import { TRAVELS, type Travel } from "./routes";
 import { ENTRANCE, FOOT } from "./trip-ui";
@@ -71,6 +72,22 @@ const rowClass = (clock: "12" | "24", isOnMap: boolean, isLit: boolean) =>
 const STAY_LABEL = { in: "Zameldowanie", out: "Wymeldowanie", night: "Nocleg" };
 const stayTitle = (r: StayRow) => `${STAY_LABEL[r.kind]}: ${r.stay.name}`;
 
+function GoogleLink({ href, label, title = "Otwórz w Google Maps" }: { href: string; label: string; title?: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      title={title}
+      aria-label={label}
+      onClick={(e) => e.stopPropagation()}
+      className="grid size-7 flex-none place-items-center rounded-[4px] text-muted-foreground outline-none hover:bg-black/[.05] hover:text-[#18181b] focus-visible:shadow-focus"
+    >
+      <ExternalLink aria-hidden="true" className="size-[13px]" />
+    </a>
+  );
+}
+
 function StayLine({
   row,
   trip,
@@ -120,6 +137,7 @@ function StayLine({
             {address}
           </small>
         )}
+        {at && <GoogleLink href={placeLink(at, row.stay.name, address)} label={`Otwórz w Google Maps: ${title}`} />}
         {!at && (
           <>
             <small className="flex-none text-[13px] text-muted-foreground">{address ? "nie ma na mapie" : "bez adresu"}</small>
@@ -306,6 +324,7 @@ export function DayPlan({
                 const place = p && placeKey(trip, p);
                 const stay = place === null ? undefined : allStays.find((s) => s.place === place);
                 const isStay = place === "bed" || stay !== undefined;
+                const at = stay ? stay.at : p?.at;
                 const Icon = flight ? Plane : isStay ? Bed : KIND_ICON[p!.kind];
                 const isSelected = place !== null && place === selected;
                 const inCalendar = trip.inCalendar && r.startMin !== null && (flight ?? p!).inCalendar;
@@ -347,7 +366,10 @@ export function DayPlan({
                       {flight ? (
                         <small className="min-w-10 shrink-[10] truncate text-[13px] text-muted-foreground">{[flight.number, `${flight.from.city} → ${flight.to.city}`, flight.endDate > flight.date && "ląduje następnego dnia"].filter(Boolean).join(" · ")}</small>
                       ) : isStay || p!.at ? (
-                        placeName && !saysPlace(r.title, placeName) && <small className="min-w-10 shrink-[10] truncate text-[13px] text-muted-foreground">{placeName}</small>
+                        <>
+                          {placeName && !saysPlace(r.title, placeName) && <small className="min-w-10 shrink-[10] truncate text-[13px] text-muted-foreground">{placeName}</small>}
+                          {at && <GoogleLink href={placeLink(at, placeName, stay ? stay.address : p!.address)} label={`Otwórz w Google Maps: ${placeName || r.title}`} />}
+                        </>
                       ) : (
                         <>
                           <small className="flex-none text-[13px] text-muted-foreground">bez adresu</small>
@@ -481,6 +503,7 @@ function Leg({ leg, title, wide, onTravel }: { leg: RouteLeg; title: string; wid
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      <GoogleLink href={legLink(leg)} label={`Otwórz w Google Maps dojazd do: ${title}`} title="Otwórz ten odcinek w Google Maps" />
     </div>
   );
 }

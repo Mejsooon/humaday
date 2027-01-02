@@ -1,6 +1,6 @@
 # Linki do Google Maps w wyjeździe
 
-Plansza: `CMTripMaps` (strona kanwy „Google Maps w wyjeździe”). Czeka na akceptację Mejsona, kod dopiero po niej.
+Plansza: `CMTripMaps` (strona kanwy „Google Maps w wyjeździe”). Zaakceptowana przez Mejsona 2.01.
 
 Zwykłe linki (`https://www.google.com/maps/…?api=1`), bez konta, klucza i opłat. Nic nie wysyłamy do Google, dopóki ktoś nie kliknie. Własna mapa zostaje.
 
