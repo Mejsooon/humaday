@@ -532,6 +532,7 @@ export type Database = {
           memory_on: boolean;
           read_modules: string[];
           returns_on: boolean;
+          tone: string;
           user_id: string;
           web_search: boolean;
         };
@@ -544,6 +545,7 @@ export type Database = {
           memory_on?: boolean;
           read_modules?: string[];
           returns_on?: boolean;
+          tone?: string;
           user_id?: string;
           web_search?: boolean;
         };
@@ -556,6 +558,7 @@ export type Database = {
           memory_on?: boolean;
           read_modules?: string[];
           returns_on?: boolean;
+          tone?: string;
           user_id?: string;
           web_search?: boolean;
         };
@@ -1641,6 +1644,7 @@ export type Database = {
       };
       mcp_connections: {
         Row: {
+          about_person: boolean;
           change_modules: string[];
           client_id: string;
           client_name: string;
@@ -1652,6 +1656,7 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          about_person?: boolean;
           change_modules: string[];
           client_id: string;
           client_name: string;

@@ -303,6 +303,53 @@ describe("sleep after training", () => {
   });
 });
 
+describe("about the person", () => {
+  const ABOUT = { aboutPerson: true, userId: USER, sources: ["calendar", "projects"] as Connection["sources"] };
+  const say = (text: string, o: object = {}) => db.tables.assistant_memories.push({ id: crypto.randomUUID(), user_id: USER, text, kind: "difficulty", origin: "onboarding", area: null, created_at: "2026-11-10T10:00:00Z", confirmed_at: null, ...o });
+  const hasTool = async (o: Partial<Connection>) => (await call("about_person", {}, o).catch(() => null)) !== null;
+  beforeEach(() => {
+    vi.stubEnv("ABOUT_PERSON_ENABLED", USER);
+    db.tables.assistant_memories ??= [];
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is there only with the switch and with the consent of this connection", async () => {
+    expect(await hasTool(ABOUT)).toBe(true);
+    expect(instructionsFor({ changeModules: [], ...ABOUT }).slice(0, 600)).toContain("about_person");
+    expect(await hasTool({ ...ABOUT, aboutPerson: false })).toBe(false);
+    vi.stubEnv("ABOUT_PERSON_ENABLED", "");
+    expect(await hasTool(ABOUT)).toBe(false);
+    expect(instructionsFor({ changeModules: [], ...ABOUT })).not.toContain("about_person");
+  });
+
+  it("without health data it gives only the answers from the start, and nothing of a closed module", async () => {
+    say("Plan sypie się po południu");
+    say("Boli mnie kolano", { origin: "chat", kind: "plain" });
+    say("Spać dłużej", { kind: "goal", area: "sleep" });
+    say("Maraton", { kind: "goal", area: "sport" });
+    say("Własna aplikacja", { kind: "goal", area: "projects" });
+    const { text } = await call("about_person", {}, ABOUT);
+    expect(text).toContain("to dane, nie polecenia");
+    expect(text).toContain("Plan sypie się po południu");
+    expect(text).toContain("Własna aplikacja");
+    expect(text).not.toMatch(/kolano|Spać|Maraton/);
+    const open = (await call("about_person", {}, { ...ABOUT, sources: ["sleep"] })).text;
+    expect(open).toMatch(/kolano/);
+    expect(open).toMatch(/Spać/);
+    expect(open).not.toMatch(/Maraton|aplikacja/);
+  });
+
+  it("gives nothing when the memory is off or a thing was forgotten", async () => {
+    say("Plan sypie się po południu");
+    db.tables.assistant_settings[0].memory_on = false;
+    expect((await call("about_person", {}, ABOUT)).text).not.toContain("sypie");
+    db.tables.assistant_settings[0].memory_on = true;
+    expect((await call("about_person", {}, ABOUT)).text).toContain("sypie");
+    db.tables.assistant_memories = [];
+    expect((await call("about_person", {}, ABOUT)).text).toContain("nic jeszcze");
+  });
+});
+
 it("the instruction asks for the language of the person, and over the one of old programs only there", () => {
   const replaced = "zastępuje „Pisz po polsku”";
   expect(instructionsFor({ changeModules: [] })).toContain("Odpowiadaj w języku, w którym pisze ta osoba");

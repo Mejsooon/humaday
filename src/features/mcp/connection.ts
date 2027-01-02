@@ -24,6 +24,8 @@ export type Connection = {
   // Only among the modules it may read
   changeModules: ChangeModule[];
   weightKg: number | null;
+  // Whether it may hear what the person said about themselves
+  aboutPerson: boolean;
   auth: AuthInfo;
 };
 // The conversation in the desktop app has no token of its own
@@ -31,12 +33,12 @@ export type Reach = Omit<Connection, "auth">;
 
 // What a consent opens now. weightKg goes with the consent to health data.
 export function reachOf(
-  { read_modules, change_modules, created_at }: { read_modules: string[]; change_modules: string[]; created_at: string },
+  { read_modules, change_modules, created_at, about_person }: { read_modules: string[]; change_modules: string[]; created_at: string; about_person: boolean },
   profile: { modules: string[]; health_consent: boolean | null; health_consent_at: string | null; weight_kg: number | null },
-): Pick<Connection, "sources" | "changeModules" | "weightKg"> {
+): Pick<Connection, "sources" | "changeModules" | "weightKg" | "aboutPerson"> {
   const health_consent = healthForApp(profile, created_at);
   const { readable, sources } = readableWith(read_modules, { modules: profile.modules, health_consent });
-  return { sources, changeModules: changeableModules(readable).filter((key) => change_modules.includes(key)), weightKg: health_consent === false ? null : profile.weight_kg };
+  return { sources, changeModules: changeableModules(readable).filter((key) => change_modules.includes(key)), weightKg: health_consent === false ? null : profile.weight_kg, aboutPerson: about_person };
 }
 
 // Who asks through a connected app. null = the app has to connect again. An outage throws: the app would otherwise
@@ -62,7 +64,7 @@ export async function readConnection(request: Request): Promise<Connection | nul
   const headers = { "x-mcp-secret": process.env.MCP_SECRET! };
   const supabase = markReadOnly(createTokenClient(token, null, { headers, fetch: readOnlyFetch }));
   const [connection, profile] = await Promise.all([
-    supabase.from("mcp_connections").select("id, read_modules, change_modules, created_at").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).gte("consent_version", MCP_CONSENT_VERSION).maybeSingle(),
+    supabase.from("mcp_connections").select("id, read_modules, change_modules, created_at, about_person").eq("user_id", userId).eq("client_id", clientId).is("ended_at", null).gte("consent_version", MCP_CONSENT_VERSION).maybeSingle(),
     supabase.from("profiles").select("modules, health_consent, health_consent_at, weight_kg").eq("user_id", userId).maybeSingle(),
   ]);
   const refused = connection.error ?? profile.error;

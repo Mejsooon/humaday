@@ -24,6 +24,7 @@ const READ: Record<string, string> = { calendar: "Kalendarz", projects: "Projekt
 // "Czytam Kalendarz, Projekty i Sport"
 function stepText(tool: string, reads: string[]): string {
   if (tool === "change" || tool === "act") return "Zmieniam plan";
+  if (tool === "about_person") return "Sprawdzam, co o Tobie wiem";
   if (tool === "find_foods") return "Szukam produktów";
   if (reads.length === 0) return "Czytam Twoje dane";
   return `Czytam ${reads.length > 1 ? `${reads.slice(0, -1).join(", ")} i ${reads.at(-1)}` : reads[0]}`;

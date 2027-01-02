@@ -1,10 +1,14 @@
 import "server-only";
 
 import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
 
 import { foodsText } from "@/features/assistant/agent/nutrition";
 import { startContext } from "@/features/assistant/context/load-context";
 import { startTargets, type TargetList } from "@/features/assistant/changes/targets";
+import { isAboutPersonFor } from "@/features/assistant/memory/about-person-switch";
+import { isForConnectedAi } from "@/features/assistant/memory/goals";
+import { loadModelMemories, memoryLines } from "@/features/assistant/memory/memory-store";
 import { sourceReader } from "@/features/assistant/simple/read-source";
 import { foodsSchema, readSchema, simpleTools, type SimpleDeps } from "@/features/assistant/simple/tools";
 import type { AnswerDetails } from "@/features/assistant/load-conversations";
@@ -17,7 +21,10 @@ import type { Connection, Reach } from "./connection";
 import type { ProgramRules } from "./program-rules";
 import { takeRead } from "./usage";
 
-export function instructionsFor({ changeModules }: Pick<Connection, "changeModules">, isProgram = false): string {
+const hearsAbout = ({ aboutPerson, userId }: Partial<Pick<Connection, "aboutPerson" | "userId">>) => aboutPerson === true && userId !== undefined && isAboutPersonFor(userId);
+
+// The order matters: Claude Code cuts the instructions of a server after about 2000 characters
+export function instructionsFor({ changeModules, ...person }: Pick<Connection, "changeModules"> & Partial<Pick<Connection, "aboutPerson" | "userId">>, isProgram = false): string {
   const changes =
     changeModules.length === 0
       ? [`Dane można tu tylko czytać. Gdy ta osoba prosi o zmianę, powiedz, że zrobi ją w aplikacji ${APP_NAME}.`]
@@ -34,7 +41,7 @@ export function instructionsFor({ changeModules }: Pick<Connection, "changeModul
             : "Usunięcie i duża zmiana najpierw tylko się przygotowują. Powiedz tej osobie, co się zmieni, i wywołaj confirm dopiero po jej wyraźnej zgodzie.",
           "O wyniku mów zgodnie z tym, co odpisało narzędzie. Gdy nic się nie zmieniło, powiedz to wprost.",
         ];
-  return `${APP_NAME} to plan dnia jednej osoby: kalendarz, treningi, sen, nawyki, projekty, wydatki i subskrypcje, nauka, podróże i jedzenie.
+  return `${APP_NAME} to plan dnia jednej osoby: kalendarz, treningi, sen, nawyki, projekty, wydatki i subskrypcje, nauka, podróże i jedzenie.${hearsAbout(person) ? "\n- Na początku rozmowy o planie albo celach wywołaj raz about_person i dopasuj odpowiedź do tego, co ta osoba o sobie powiedziała." : ""}
 - Odpowiadaj w języku, w którym pisze ta osoba: po angielsku na wiadomość po angielsku, po polsku na wiadomość po polsku.${isProgram ? " Ta zasada zastępuje „Pisz po polsku” ze starszych wersji programu." : ""} Nazw, które są już w danych, nie tłumacz, a nowym rzeczom, na przykład nawykom, blokom i wydatkom, daj nazwy w języku rozmowy.
 - Gdy ta osoba pyta o swój plan albo dane, przeczytaj je przez read. Gdy czegoś nie ma w jednym module, sprawdź inny: wizyta to zwykle blok w kalendarzu.
 - Dzisiejszy dzień i godzina stoją na początku każdego wyniku read, w strefie czasowej tej osoby. Od nich licz „jutro” i „w piątek”. „Na 14” to godzina 14:00, a nie czternasty dzień miesiąca.
@@ -62,8 +69,9 @@ export function addTools(server: McpServer, connection: Reach, rules?: ProgramRu
   const readSources: SourceKey[] = [];
   const used: SourceKey[] = [];
   const counts: AnswerDetails["counts"] = [];
-  const run = async (source: SourceKey, work: (now: Date) => Promise<string>) => {
-    if (!allowed.includes(source)) return off(source);
+  // source null: what the person said about themselves, which is no module
+  const run = async (source: SourceKey | null, work: (now: Date) => Promise<string>) => {
+    if (source && !allowed.includes(source)) return off(source);
     try {
       const taken = rules ? await rules.take("read") : null;
       if (taken ? !taken.ok : !(await takeRead(userId))) return answer(taken && !taken.ok && taken.reason !== "day" ? CLOSED[taken.reason] : TOO_MANY, true);
@@ -74,7 +82,7 @@ export function addTools(server: McpServer, connection: Reach, rules?: ProgramRu
       return answer(text);
     } catch (error) {
       // Without the message, which can hold the person's data
-      console.error("MCP tool failed", source, (error as Error)?.name);
+      console.error("MCP tool failed", source ?? "about_person", (error as Error)?.name);
       return answer(FAILED, true);
     }
   };
@@ -133,6 +141,29 @@ export function addTools(server: McpServer, connection: Reach, rules?: ProgramRu
         return foodsText(foods, await loadFood(supabase, userId, { now }));
       }),
   );
+
+  if (hearsAbout(connection)) {
+    server.registerTool(
+      "about_person",
+      {
+        title: "Co ta osoba o sobie powiedziała",
+        description: "Cele, trudności i to, na czym tej osobie zależy, jej własnymi słowami. Nie powtarzaj całej listy i nie stawiaj na jej podstawie diagnoz.",
+        inputSchema: z.object({}),
+        annotations: READ_ONLY,
+      },
+      () =>
+        run(null, async (now) => {
+          const [{ today }, memories, settings] = await Promise.all([
+            loadTripProfile(supabase, userId, now),
+            loadModelMemories(supabase, userId),
+            supabase.from("assistant_settings").select("memory_on").eq("user_id", userId).maybeSingle(),
+          ]);
+          if (settings.error) throw new Error(`Assistant settings: ${settings.error.code}`);
+          if (settings.data?.memory_on === false) return "Ta osoba wyłączyła pamięć. Odpowiadaj bez niej i nie pytaj dlaczego.";
+          return memoryLines(memories.filter((memory) => isForConnectedAi(memory, allowed, today)), today).join("\n") || "Ta osoba nic jeszcze o sobie nie powiedziała.";
+        }),
+    );
+  }
 
   if (changeModules.length > 0) addChangeTools(server, connection, () => makeDeps(new Date()), rules && { ...rules, used });
 }

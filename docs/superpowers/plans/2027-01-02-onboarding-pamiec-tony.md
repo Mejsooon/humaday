@@ -1,0 +1,17 @@
+# Onboarding, pamięć i tony: cztery pull requesty
+
+Projekt: `specs/2027-01-02-onboarding-pamiec-osobowosci-design.md`. Każde scalenie i migracja po zgodzie Mejsona.
+
+| PR | Co wchodzi | Warunek |
+|---|---|---|
+| 1. Baza i pamięć | migracja `20270202100000`, narzędzie `about_person`, wyłącznik `ABOUT_PERSON_ENABLED` | migracja na produkcji **przed** scaleniem |
+| 2. Ustawienia → Asystent | ton (wybór i instrukcja dla AI), lista „Co o Tobie wiem” | próba trzech tonów na prawdziwym AI, konto demo |
+| 3. Onboarding | nowe pytania, ton, podsumowanie, zapis po „Zapisz”, wiersz „O Tobie” w zgodzie | ocena dwóch plansz `CMOnboardingNewAccess*` |
+| 4. Karta „Zapamiętać?” | dopisywanie po kliknięciu, pierwsza rozmowa | |
+
+## Zasady
+
+- **Wyłącznik.** `ABOUT_PERSON_ENABLED` ma format `MCP_ENABLED`. Dopóki jest pusty, pytań o trudności, marzenia i wartości nie ma w onboardingu, a AI nie dostaje pamięci. Włącza go Mejson po odpowiedzi prawnika. Ton od niego nie zależy.
+- **Zgoda.** Osobna kolumna `mcp_connections.about_person`, na start `false`. Stare połączenia nie dostają pamięci. Wersje `MCP_CONSENT_VERSION` i `PROGRAM_CONSENT_VERSION` rosną raz, w PR 3. Zmiana modułów zakłada nowy wiersz, więc musi przepisać tę zgodę.
+- **Zdrowie.** AI bez żadnego modułu ze zdrowiem dostaje tylko odpowiedzi z onboardingu, bez samopoczucia i bez celów z zamkniętych modułów. Cel o śnie ma własny obszar `sleep`.
+- **Dlaczego narzędzie, a nie instrukcja.** Claude Code ucina instrukcje serwera po około 2 tysiącach znaków, a nasza ma już ponad 3. Pamięć na końcu by nie dotarła. Narzędzie czyta ją na bieżąco, więc „Zapomnij” działa od następnego odczytu. Z tego samego powodu ton w PR 2 musi stać na początku instrukcji.

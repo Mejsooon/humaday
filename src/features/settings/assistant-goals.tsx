@@ -10,7 +10,7 @@ import type { ChatClock } from "@/features/assistant/conversation-groups";
 import type { GoalLink, LinkOptions } from "@/features/assistant/memory/goal-links";
 import { GOAL_AREAS, MAX_GOALS } from "@/features/assistant/memory/goals";
 import { MAX_MEMORIES, type MemoryView } from "@/features/assistant/memory/memory-store";
-import { MODULES, type ReadModule } from "@/features/assistant/sources";
+import { MODULES, SOURCES, type ReadModule } from "@/features/assistant/sources";
 import { useHealthConsent } from "@/features/health/health-gate";
 import { plPlural } from "@/features/sport/model";
 import { sourceOf, whyOff } from "./assistant-memory";
@@ -87,7 +87,7 @@ export function AssistantGoals({ goals, links, total, isOn, allowed, clock }: { 
                 ) : (
                   <span className="flex flex-col gap-0.5 whitespace-normal">
                     {goal.reason && <span className="text-[#3f3f46]">{`„${goal.reason}”`}</span>}
-                    <span>{isUnused ? `nieużywany, bo asystent nie może czytać: ${MODULES[source].label}` : goalLine(goal, links.linked[goal.id], clock)}</span>
+                    <span>{isUnused ? `nieużywany, bo asystent nie może czytać: ${MODULES[SOURCES[source].module].label}` : goalLine(goal, links.linked[goal.id], clock)}</span>
                   </span>
                 )
               }
