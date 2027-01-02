@@ -11,7 +11,7 @@ const trip = (over: Partial<Trip> & Pick<Trip, "id" | "title" | "start" | "end" 
   keep: ["Czytanie"], restored: [], packingSeen: false, createdAt: "2026-11-10T10:00:00Z", ...over,
 });
 const booking = (r: Partial<TripBooking> & Pick<TripBooking, "id" | "kind" | "title">): TripBooking => ({
-  details: "", code: "", price: 0, per: "group", date: null, startMin: null, endMin: null, date2: null, start2: null, end2: null, inCalendar: false, dueDate: null, createdAt: "2026-11-14T10:00:00Z", ...r,
+  details: "", code: "", price: 0, per: "group", date: null, startMin: null, endMin: null, date2: null, start2: null, end2: null, inCalendar: false, dueDate: null, securityDeposit: 0, createdAt: "2026-11-14T10:00:00Z", ...r,
 });
 const payment = (id: string, bookingId: string | null, zloty: number, date: string, description: string): TripPayment => ({
   id, bookingId, amount: zloty * 100, date, description, createdAt: `${date}T12:00:00Z`,
@@ -51,6 +51,7 @@ export function lisbon(): TripData {
       booking({ id: "lis-card", kind: "ticket", title: "Lisboa Card 72 h", details: "13–15.02 · komunikacja i muzea", price: 10000, per: "person", dueDate: "2026-12-10" }),
     ],
     items: packingList("lis", "city", ["Paszport", "Karta EKUZ", "Wygodne buty"]),
+    expenses: [],
     payments: [
       payment("lis-t1", "lis-lot", 1380, "2026-11-14", "Lot WAW ⇄ LIS · TAP"),
       payment("lis-t2", "lis-casa", 300, "2026-11-14", "Casa Alfama, zaliczka"),
@@ -65,6 +66,7 @@ export const tatras = (): TripData => ({
   points: [],
   bookings: [booking({ id: "tat-dom", kind: "stay", title: "Pensjonat pod Reglami · 2 noce", price: 64000, dueDate: "2027-03-10" })],
   items: packingList("tat", "mountain", []),
+  expenses: [],
   payments: [],
 });
 
@@ -76,6 +78,7 @@ export const gdansk = (): TripData => ({
     booking({ id: "gdn-hot", kind: "stay", title: "Hotel na Długiej · 2 noce", price: 54000 }),
   ],
   items: packingList("gdn", "city", templateItems("city").map((i) => i.title)).slice(0, 8),
+  expenses: [],
   payments: [payment("gdn-t1", "gdn-poc", 320, "2026-09-21", "Pociąg Warszawa – Gdańsk"), payment("gdn-t2", "gdn-hot", 540, "2026-09-21", "Hotel na Długiej · 2 noce")],
 });
 
@@ -85,6 +88,7 @@ export const copenhagen = (): TripData => ({
   points: [],
   bookings: [],
   items: packingList("cph", "city", []),
+  expenses: [],
   payments: [],
 });
 
@@ -98,6 +102,7 @@ export const newYork = (): TripData => {
     points: [point("ny-1", "08:00", "Taksówka na lotnisko", 5), point("ny-2", "14:30", "Meldunek", 40), point("ny-3", "16:00", "Broadway", 90)],
     bookings: [booking({ id: "ny-lot", kind: "flight", title: "Lot WAW → JFK", date: "2027-02-12", startMin: minutesOf("10:00"), endMin: minutesOf("14:00"), inCalendar: true })],
     items: [],
+    expenses: [],
     payments: [],
   };
 };

@@ -77,14 +77,19 @@ export type TripBooking = {
   start2: number | null;
   end2: number | null;
   inCalendar: boolean;
+  // null = not known yet, so without a reminder
   dueDate: IsoDate | null;
+  // Blocked on the card and given back, outside the price and the budget; 0 = none
+  securityDeposit: number;
   createdAt: string;
 };
 export type TripItem = { id: string; grp: PackGroup; title: string; done: boolean; fromTemplate: boolean; position: number };
 // Negative = a refund. Without a booking and a plan point it is another expense. cancelled: a payment left by a booking
 // that is in the trash; it goes back to the booking when that is restored
-export type TripPayment = { id: string; bookingId: string | null; pointId?: string | null; cancelled?: boolean; amount: number; date: IsoDate; description: string; createdAt: string };
-export type TripData = { trip: Trip; points: TripPoint[]; bookings: TripBooking[]; items: TripItem[]; payments: TripPayment[] };
+export type TripPayment = { id: string; bookingId: string | null; pointId?: string | null; expenseId?: string | null; cancelled?: boolean; amount: number; date: IsoDate; description: string; createdAt: string };
+// A cost of the whole trip, such as fuel. Payments towards it have its expenseId.
+export type PlannedExpense = { id: string; name: string; amount: number; createdAt: string };
+export type TripData = { trip: Trip; points: TripPoint[]; bookings: TripBooking[]; items: TripItem[]; expenses: PlannedExpense[]; payments: TripPayment[] };
 
 export type Schedule = {
   blocks: BlockRow[];
@@ -309,6 +314,11 @@ export function bookingMoney(b: TripBooking, people: number, payments: TripPayme
 export const bookingCost = (b: TripBooking, people: number, payments: TripPayment[]) => bookingMoney(b, people, payments).cost;
 export const bookingLeft = (b: TripBooking, people: number, payments: TripPayment[]) => bookingMoney(b, people, payments).left;
 export const otherExpenses = (payments: TripPayment[]) => payments.filter((p) => p.bookingId === null && !p.pointId);
+// What is paid above the plan counts as it is
+export function expenseMoney(e: PlannedExpense, payments: TripPayment[]): { paid: number; left: number } {
+  const paid = payments.filter((p) => p.expenseId === e.id).reduce((a, p) => a + p.amount, 0);
+  return { paid, left: Math.max(0, e.amount - paid) };
+}
 // null = not paid yet, so its estimate counts
 export function pointPaid(pointId: string, payments: TripPayment[]): { amount: number; date: IsoDate } | null {
   const own = payments.filter((p) => p.pointId === pointId).sort(byDate);
@@ -321,18 +331,19 @@ export const paymentBooking = (bookingId: string | null, live: boolean): Pick<Tr
   bookingId !== null && !live ? { bookingId: null, cancelled: true } : { bookingId };
 export const paymentText = (p: { description: string; cancelled?: boolean }) => (p.cancelled ? `${p.description} (odwołane)` : p.description);
 
-// paid + planned = total, total + left = budget. due and duePlan: not paid yet for bookings and for the plan; a negative
-// left = over budget
-export type TripBudget = { bookings: number; plan: number; other: number; total: number; left: number; paidBookings: number; paid: number; due: number; duePlan: number; planned: number };
-export function tripBudget({ trip, points, bookings, payments }: TripData): TripBudget {
+// paid + planned = total, total + left = budget. due, duePlan and dueOther: not paid yet for bookings, for the plan and of the
+// planned expenses; a negative left = over budget
+export type TripBudget = { bookings: number; plan: number; other: number; total: number; left: number; paidBookings: number; paid: number; due: number; duePlan: number; dueOther: number; planned: number };
+export function tripBudget({ trip, points, bookings, expenses, payments }: TripData): TripBudget {
   const sums = bookings.map((b) => bookingMoney(b, trip.people, payments));
   const sumOf = (field: "cost" | "net" | "left") => sums.reduce((a, r) => a + r[field], 0);
   const plan = points.reduce((a, p) => a + pointCost(p, payments), 0);
   const duePlan = points.reduce((a, p) => a + (pointPaid(p.id, payments) ? 0 : p.cost), 0);
-  const other = otherExpenses(payments).reduce((a, p) => a + p.amount, 0);
+  const dueOther = expenses.reduce((a, e) => a + expenseMoney(e, payments).left, 0);
+  const other = otherExpenses(payments).reduce((a, p) => a + p.amount, 0) + dueOther;
   const total = sumOf("cost") + plan + other;
-  const planned = sumOf("left") + duePlan;
-  return { bookings: sumOf("cost"), plan, other, total, left: trip.budget - total, paidBookings: sumOf("net"), paid: total - planned, due: sumOf("left"), duePlan, planned };
+  const planned = sumOf("left") + duePlan + dueOther;
+  return { bookings: sumOf("cost"), plan, other, total, left: trip.budget - total, paidBookings: sumOf("net"), paid: total - planned, due: sumOf("left"), duePlan, dueOther, planned };
 }
 
 // deposit counts only in the deposit mode

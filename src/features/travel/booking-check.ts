@@ -28,6 +28,6 @@ export function bookingProblem(b: BookingInput, trip: Pick<Trip, "start" | "end"
   if (b.pay.mode === "deposit" && (b.pay.deposit <= 0 || b.pay.deposit >= total)) return { field: "pay", message: "Zaliczka musi być większa od zera i mniejsza niż cena." };
   if (b.pay.mode === "deposit" && b.pay.deposit < refunded) return { field: "pay", message: "Zaliczka nie może być mniejsza niż zapisane zwroty." };
   if (b.pay.mode !== "due" && (b.pay.date > today || b.pay.date < "2000-01-01")) return { field: "pay", message: "Data zapłaty: dd.mm.rrrr, najpóźniej dziś." };
-  if (b.pay.mode !== "paid" && (b.dueDate === null || (b.dueDate < today && b.dueDate !== oldDue))) return { field: "pay", message: "Termin: dd.mm.rrrr, od dziś." };
+  if (b.pay.mode !== "paid" && b.dueDate !== null && b.dueDate < today && b.dueDate !== oldDue) return { field: "pay", message: "Termin: dd.mm.rrrr, od dziś, albo puste pole." };
   return null;
 }

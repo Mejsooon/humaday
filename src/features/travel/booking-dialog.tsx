@@ -59,11 +59,12 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
       deposit: soFar?.paidIn && soFar.left ? toFieldValue(soFar.paidIn) : "",
       // null = the suggestion below, until someone changes it
       payDate: null as string | null,
-      due: formatDatePl(b.dueDate ?? (trip.start > today ? trip.start : today)),
+      due: b.dueDate ? formatDatePl(b.dueDate) : "",
+      securityDeposit: b.securityDeposit ? toFieldValue(b.securityDeposit) : "",
     };
   });
   const update = (change: Partial<typeof f>) => setF((s) => ({ ...s, ...change }));
-  const fieldProps = (k: "title" | "details" | "date" | "start" | "end" | "code" | "date2" | "start2" | "end2" | "price" | "deposit" | "payDate" | "due") => ({
+  const fieldProps = (k: "title" | "details" | "date" | "start" | "end" | "code" | "date2" | "start2" | "end2" | "price" | "deposit" | "payDate" | "due" | "securityDeposit") => ({
     value: f[k] ?? "",
     onChange: (e: ChangeEvent<HTMLInputElement>) => update({ [k]: e.target.value }),
   });
@@ -74,6 +75,8 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
   const isFlight = f.kind === "flight";
   const price = f.price.trim() ? parseAmount(f.price) : 0;
   const badPrice = price === null || price < 0;
+  const securityDeposit = f.securityDeposit.trim() ? parseAmount(f.securityDeposit) : 0;
+  const badDeposit = securityDeposit === null || securityDeposit < 0;
   const gross = (badPrice ? 0 : price) * (f.per === "person" ? trip.people : 1);
   const depositAmount = parseAmount(f.deposit) ?? 0;
 
@@ -111,7 +114,8 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
     start2: badReturn ? null : returnStart,
     end2: isStay ? (lastDay ? existing.end2 : null) : badReturn ? 0 : returnEnd === undefined ? returnStart : returnEnd,
     inCalendar: f.cal,
-    dueDate: dueDate ?? null,
+    dueDate: dueDate === undefined ? "0000-01-01" : dueDate,
+    securityDeposit: badDeposit ? 0 : securityDeposit,
     // At price zero we do not ask about the payment, so earlier ones stay (an overpayment)
     pay: gross === 0 ? { mode: "paid", date: today, deposit: 0 } : { mode: f.mode, date: f.mode === "due" ? today : (paymentDay ?? "9999-12-31"), deposit: f.mode === "deposit" ? depositAmount : 0 },
   };
@@ -128,7 +132,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
     "nb-te2": !!returnError && (returnEnd === undefined || (returnEnd !== null && returnEnd === returnStart)),
     "nb-dep": !!paymentError && f.mode === "deposit" && (depositAmount <= 0 || depositAmount >= gross || depositAmount < (soFar?.refunded ?? 0)),
     "nb-pd": !!paymentError && f.mode !== "due" && (!paymentDay || paymentDay > today),
-    "nb-du": !!paymentError && f.mode !== "paid" && (!dueDate || (dueDate < today && dueDate !== existing?.dueDate)),
+    "nb-du": !!paymentError && f.mode !== "paid" && (dueDate === undefined || (dueDate !== null && dueDate < today && dueDate !== existing?.dueDate)),
   };
   const errorProps = (id: keyof typeof invalidFields, errorId: string) => ({ "aria-invalid": invalidFields[id], "aria-describedby": invalidFields[id] ? `nb-e-${errorId}` : undefined });
   const noTitle = tried && !input.title;
@@ -139,11 +143,11 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
   const toBeAdded = nextPayments({ id: "", title: input.title }, payments, gross, input.pay, () => "new", "")
     .filter((p) => p.id === "new")
     .reduce((a, p) => a + p.amount, 0);
-  const reminder = trip.inCalendar ? " Przypomnimy w Kalendarzu dzień przed terminem." : "";
+  const reminder = !trip.inCalendar ? "" : f.due.trim() ? " Przypomnimy w Kalendarzu dzień przed terminem." : " Gdy podasz termin, przypomnimy w Kalendarzu dzień wcześniej.";
   let paymentNote: string;
   if (f.mode === "due") {
     const removal = paidBefore ? `Usunie ${payments.length > 1 ? plPlural(payments.length, "zapisaną płatność", "zapisane płatności", "zapisanych płatności") : "zapisaną zapłatę"} (${money(paidBefore)}). ` : "";
-    paymentNote = `${removal}Do zapłaty liczy się jako zaplanowane.${reminder}`;
+    paymentNote = `${removal}${f.due.trim() ? "Do zapłaty liczy się" : "Liczy się"} jako zaplanowane.${reminder}`;
   } else if (f.mode === "deposit") {
     paymentNote = depositAmount > 0 && depositAmount < gross ? `${depositAmount < paidBefore ? `Zapisane wpłaty (${money(paidBefore)}) zmienią się na ${money(depositAmount)}, zostanie` : `Teraz ${money(depositAmount)}, zostanie`} ${money(gross - depositAmount)}.${reminder}` : "Wpisz kwotę zaliczki.";
   } else if (paidBefore > gross) {
@@ -163,7 +167,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
 
   function submit() {
     const inSteps = !existing && step < 3;
-    const wrong = !inSteps ? !input.title || badPrice || !!problem : step === 1 ? !input.title : problem?.field === "when" || problem?.field === "back";
+    const wrong = !inSteps ? !input.title || badPrice || badDeposit || !!problem : step === 1 ? !input.title : problem?.field === "when" || problem?.field === "back";
     setTried(wrong);
     if (inSteps && !wrong) return setStep(step + 1);
     if (wrong) {
@@ -252,7 +256,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
             {f.mode !== "due" && (
               <Field id="nb-pd" label={f.mode === "deposit" ? "Data zaliczki" : "Zapłacone dnia"} placeholder="dd.mm.rrrr" {...fieldProps("payDate")} value={paidOn} {...errorProps("nb-pd", "pay")} />
             )}
-            {f.mode !== "paid" && <Field id="nb-du" label={f.mode === "deposit" ? "Reszta do" : "Termin płatności"} placeholder="dd.mm.rrrr" {...fieldProps("due")} {...errorProps("nb-du", "pay")} />}
+            {f.mode !== "paid" && <Field id="nb-du" label={f.mode === "deposit" ? "Reszta do" : "Termin płatności"} placeholder="jeszcze nie wiem" {...fieldProps("due")} {...errorProps("nb-du", "pay")} />}
           </div>
           {paymentError && (
             <span id="nb-e-pay" role="alert" className={FERR}>
@@ -262,6 +266,27 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
           {paymentNote && <span className={cn("text-xs leading-4", f.mode === "due" && paidBefore ? "text-[#b42318]" : "text-[#52525b]")}>{paymentNote}</span>}
         </div>
       )}
+      <div className="flex flex-col gap-1.5">
+        <Field
+          id="nb-sd"
+          label="Kaucja zwrotna"
+          unit={page.currency}
+          inputMode="decimal"
+          placeholder="0"
+          aria-invalid={tried && badDeposit}
+          aria-describedby={tried && badDeposit ? "nb-e-sd" : "nb-h-sd"}
+          {...fieldProps("securityDeposit")}
+        />
+        {tried && badDeposit ? (
+          <span id="nb-e-sd" role="alert" className={FERR}>
+            Kwota w złotych, np. 80 albo 79,90.
+          </span>
+        ) : (
+          <span id="nb-h-sd" className="text-xs leading-4 text-[#52525b]">
+            Blokada na karcie, na przykład przy wynajmie auta. Nie wlicza się do budżetu.
+          </span>
+        )}
+      </div>
       <div className={PREVIEW} aria-live="polite">
         <span className="kk-12">Do budżetu</span>
         <b className="font-mono text-[13px] font-medium">

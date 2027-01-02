@@ -85,6 +85,7 @@ test.describe("Travel", () => {
     await bookingDialog.getByRole("textbox", { name: "Cena" }).fill("80");
     await bookingDialog.getByRole("radio", { name: "za grupę" }).click();
     await expect(bookingDialog.getByRole("radio", { name: "Opłacona" })).toBeChecked();
+    await bookingDialog.getByRole("textbox", { name: "Kaucja zwrotna" }).fill("300");
     const booked = waitForSave(page);
     await bookingDialog.getByRole("button", { name: "Dodaj rezerwację" }).click();
     await expect(bookingDialog).toBeHidden();
@@ -102,6 +103,26 @@ test.describe("Travel", () => {
     await expect(left).toContainText(/2\s?900\szł/);
     await page.reload();
     await expect(left).toContainText(/2\s?900\szł/);
+    expect((await admin.from("trip_bookings").select("security_deposit").eq("user_id", userId)).data).toEqual([{ security_deposit: 300 }]);
+
+    // A cost of the whole trip: planned, then replaced by the real amount
+    await page.getByRole("button", { name: /^Budżet/ }).click();
+    await page.getByRole("radio", { name: "Zaplanowany" }).click();
+    await page.getByRole("textbox", { name: "Nowy wydatek: nazwa" }).fill("Paliwo");
+    await page.getByRole("textbox", { name: "Nowy wydatek: kwota" }).fill("100");
+    const planned = waitForSave(page);
+    await page.getByRole("button", { name: "Dodaj", exact: true }).click();
+    await planned;
+    await expect(left).toContainText(/2\s?800\szł/);
+    await page.getByRole("button", { name: "Zapłacone: Paliwo" }).click();
+    await page.getByRole("textbox", { name: "Zapłacona kwota" }).fill("90");
+    const replaced = waitForSave(page);
+    await page.getByRole("button", { name: "Zapisz", exact: true }).click();
+    await replaced;
+    await expect(left).toContainText(/2\s?810\szł/);
+    expect((await admin.from("trip_expenses").select("id").eq("user_id", userId)).data).toEqual([]);
+    expect((await admin.from("money_transactions").select("amount, expense_id").eq("user_id", userId).eq("description", "Paliwo")).data).toEqual([{ amount: 90, expense_id: null }]);
+    await page.keyboard.press("Escape");
 
     await checkCalendar(true);
 
@@ -136,6 +157,6 @@ test.describe("Travel", () => {
     expect(await loadSkipped()).toEqual([start, middle, end]);
     await checkCalendar(true);
     await page.goto(address);
-    await expect(left).toContainText(/2\s?900\szł/);
+    await expect(left).toContainText(/2\s?810\szł/);
   });
 });

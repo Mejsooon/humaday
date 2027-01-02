@@ -1850,6 +1850,7 @@ export type Database = {
           amount: number;
           booking_id: string | null;
           point_id: string | null;
+          expense_id: string | null;
           category_id: string | null;
           created_at: string;
           date: string;
@@ -1872,6 +1873,7 @@ export type Database = {
           amount: number;
           booking_id?: string | null;
           point_id?: string | null;
+          expense_id?: string | null;
           category_id?: string | null;
           created_at?: string;
           date: string;
@@ -1894,6 +1896,7 @@ export type Database = {
           amount?: number;
           booking_id?: string | null;
           point_id?: string | null;
+          expense_id?: string | null;
           category_id?: string | null;
           created_at?: string;
           date?: string;
@@ -1931,6 +1934,13 @@ export type Database = {
             columns: ["point_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "trip_points";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "money_transactions_expense_id_user_id_fkey";
+            columns: ["expense_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "trip_expenses";
             referencedColumns: ["id", "user_id"];
           },
           {
@@ -3447,6 +3457,7 @@ export type Database = {
           deleted_at: string | null;
           details: string;
           due_date: string | null;
+          security_deposit: number | null;
           end2: number | null;
           end_min: number | null;
           id: string;
@@ -3468,6 +3479,7 @@ export type Database = {
           deleted_at?: string | null;
           details?: string;
           due_date?: string | null;
+          security_deposit?: number | null;
           end2?: number | null;
           end_min?: number | null;
           id?: string;
@@ -3489,6 +3501,7 @@ export type Database = {
           deleted_at?: string | null;
           details?: string;
           due_date?: string | null;
+          security_deposit?: number | null;
           end2?: number | null;
           end_min?: number | null;
           id?: string;
@@ -3505,6 +3518,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "trip_bookings_trip_id_user_id_fkey";
+            columns: ["trip_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      trip_expenses: {
+        Row: {
+          amount: number;
+          created_at: string;
+          id: string;
+          name: string;
+          trip_id: string;
+          user_id: string;
+        };
+        Insert: {
+          amount: number;
+          created_at?: string;
+          id?: string;
+          name: string;
+          trip_id: string;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          trip_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_expenses_trip_id_user_id_fkey";
             columns: ["trip_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "trips";

@@ -5,14 +5,17 @@ import { useMemo, useRef } from "react";
 import { save, useSaves } from "@/lib/saves";
 import {
   addItem,
+  addPlannedExpense,
   addTripExpense,
   deleteBooking,
+  deletePlannedExpense,
   deletePoint,
   deleteTrip,
   deleteTripExpense,
   markPackingSeen,
   movePoint,
   payBooking,
+  payPlannedExpense,
   payPoint,
   refundBooking,
   saveBooking,
@@ -25,10 +28,10 @@ import {
   updateTrip,
   type TripResult,
 } from "./actions";
-import { bookingMoney, bookingName, lostPoints, nextPayments, nights, samePlace, tripSummary, type TravelData, type TripData, type TripPage, type TripPayment, type TripPoint, type TripSummary } from "./model";
+import { bookingMoney, bookingName, lostPoints, nextPayments, nights, samePlace, tripSummary, type PlannedExpense, type TravelData, type TripData, type TripPage, type TripPayment, type TripPoint, type TripSummary } from "./model";
 import { templateItems, type PackGroup } from "./packing";
 import type { Travel } from "./routes";
-import type { BookingInput, EditTripInput, ExpenseInput, MoveInput, PointInput, PointPayInput, RefundInput } from "./schemas";
+import type { BookingInput, EditTripInput, ExpenseInput, ExpensePayInput, MoveInput, PlannedExpenseInput, PointInput, PointPayInput, RefundInput } from "./schemas";
 
 // The data of every screen is a list of trips: all of them, or the one the screen shows
 const SCOPE = "travel";
@@ -126,6 +129,12 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
     ],
   });
 
+  const withoutPlanned = (d: TripData, expenseId: string): TripData => ({
+    ...d,
+    expenses: d.expenses.filter((e) => e.id !== expenseId),
+    payments: d.payments.map((p) => (p.expenseId === expenseId ? { ...p, expenseId: null } : p)),
+  });
+
   return {
     data,
 
@@ -182,6 +191,15 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
         ...d,
         payments: [...d.payments, withCreatedAt({ id: input.id, bookingId: null, amount: input.amount, date: input.date ?? page.today, description: input.description })],
       }), () => addTripExpense(id, input)),
+    addPlanned: (input: PlannedExpenseInput) =>
+      run(["planned", input], (d) => ({ ...d, expenses: [...d.expenses, { ...input, createdAt: new Date().toISOString() }] }), () => addPlannedExpense(id, input)),
+    payPlanned: (expense: PlannedExpense, pay: ExpensePayInput) =>
+      run(["pay planned", expense.id, pay], (d) => {
+        const payment = withCreatedAt({ id: pay.id, bookingId: null, expenseId: expense.id, amount: pay.amount, date: pay.date ?? page.today, description: expense.name });
+        const paid = { ...d, payments: [...d.payments, payment] };
+        return pay.isAll ? withoutPlanned(paid, expense.id) : paid;
+      }, () => payPlannedExpense(id, expense.id, pay)),
+    deletePlanned: (expenseId: string) => run(["planned-", expenseId], (d) => withoutPlanned(d, expenseId), () => deletePlannedExpense(id, expenseId), true),
     deleteExpense: (paymentId: string) =>
       run(["expense-", paymentId], (d) => ({ ...d, payments: d.payments.filter((p) => p.id !== paymentId) }), () => deleteTripExpense(id, paymentId), true),
 

@@ -1,18 +1,25 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { findAddress, findCity, findRoute, searchPlaces, timezoneAt } from "./geo";
+import type * as Geo from "./geo";
 
 const fetchMock = vi.fn();
-const json = (body: unknown, ok = true) => ({ ok, json: async () => body });
+const json = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 503, json: async () => body });
 const requestedUrl = (n = 0) => new URL(String(fetchMock.mock.calls[n][0]));
 const LISBON = { lat: 38.7118, lon: -9.13 };
 const nominatimLisbon = { lat: "38.7077507", lon: "-9.1365919", name: "Lizbona", display_name: "Lizbona, Portugalia", category: "boundary", type: "administrative", address: { city: "Lizbona", country: "Portugal", country_code: "pt" } };
 
-beforeEach(() => {
+// The questions to one server wait for their turn, and its answers are remembered as long as the module lives
+let { findAddress, findCity, findRoute, searchPlaces, timezoneAt } = {} as typeof Geo;
+beforeEach(async () => {
   fetchMock.mockReset();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.stubGlobal("setTimeout", (run: () => void, ms: number) => (vi.setSystemTime(Date.now() + ms), queueMicrotask(run)));
+  vi.resetModules();
+  ({ findAddress, findCity, findRoute, searchPlaces, timezoneAt } = await import("./geo"));
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -60,6 +67,8 @@ it("an outage, a timeout and a bad response differ from an unknown place", async
   fetchMock.mockResolvedValue(json([{ lat: "999", lon: "0", display_name: "x" }]));
   expect(await findCity("x")).toBeUndefined();
   fetchMock.mockResolvedValue(json([]));
+  // After repeated failures the server is left alone for a minute
+  vi.setSystemTime(Date.now() + 61_000);
   expect([await findCity("x"), await findAddress("x", null)]).toEqual([null, null]);
   expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
 });

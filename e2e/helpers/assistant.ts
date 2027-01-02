@@ -7,7 +7,7 @@ const TABLES = [
   "blocks", "block_exceptions", "block_statuses", "tasks", "categories", "habits", "habit_schedules", "habit_blocks", "habit_checks", "habit_progress", "habit_notes", "sleep_logs", "trash_items",
   "projects", "project_milestones", "project_tasks", "project_log", "project_blocks", "sport_sessions", "runs", "activities", "gym_sets", "workout_templates", "workout_template_items", "template_skips",
   "money_transactions", "money_categories", "money_limits", "money_subscriptions", "learn_courses", "learn_lesson_log", "learn_course_blocks", "learn_terms", "learn_books",
-  "trips", "trip_points", "trip_items", "trip_bookings", "food_entries", "food_recipes", "food_recipe_items",
+  "trips", "trip_points", "trip_items", "trip_bookings", "trip_expenses", "food_entries", "food_recipes", "food_recipe_items",
 ];
 // Set with every write, or by looking at a screen
 const VOLATILE = ["updated_at", "last_used_at", "packing_seen", "route"];
