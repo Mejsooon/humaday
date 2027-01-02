@@ -74,7 +74,7 @@ export function OwnWords({ label, placeholder, value, onChange }: { label: strin
         {label}
         <small className="ml-1.5 text-[13px] font-normal text-[#6b6b73]">nieobowiązkowe</small>
       </label>
-      <textarea id={id} aria-describedby={`${id}-hint`} className={cn(AREA, "h-[66px]")} maxLength={MAX_GOAL_CHARS} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <textarea id={id} aria-describedby={`${id}-hint`} className={cn(AREA, "h-[110px]")} maxLength={MAX_GOAL_CHARS} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
       <p id={`${id}-hint`} className={HINT}>
         Nie pisz tu o chorobach, lekach ani diagnozach.
       </p>
@@ -83,5 +83,5 @@ export function OwnWords({ label, placeholder, value, onChange }: { label: strin
 }
 
 export function BigText({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (text: string) => void }) {
-  return <textarea aria-label={label} className={cn(AREA, "h-[88px] text-base leading-6")} maxLength={MAX_GOAL_CHARS} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />;
+  return <textarea aria-label={label} className={cn(AREA, "h-[110px] text-base leading-6")} maxLength={MAX_GOAL_CHARS} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />;
 }

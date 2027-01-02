@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { aboutLines, GOALS, HEALTH_GOALS, STEP, type Line, type OnboardingDraft, type Step } from "../model";
 import { HINT, INPUT, StepHeading } from "./parts";
 
-const ROW = "flex min-h-11 items-center gap-3 border-t border-black/[.07] py-1 pr-2 pl-4 first:border-t-0";
+const ROW = "flex min-h-[49px] items-center gap-3 border-t border-black/[.07] py-1 pr-2 pl-4 first:border-t-0";
 const LABEL = "w-28 flex-none text-[12.5px] leading-[17px] text-[#6b6b73]";
 const TEXT = "min-w-0 flex-1 text-sm leading-5 font-medium [overflow-wrap:anywhere]";
 const ACTION = "h-8 px-2 text-[13.5px]";
