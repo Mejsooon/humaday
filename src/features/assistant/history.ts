@@ -3,7 +3,7 @@ import type { ChangeState, ChangeView } from "./changes/change-store";
 import { describePlan } from "./simple/plans/describe-plan";
 import { questionSchema } from "./simple/plans/question";
 import { repeatsChange } from "./repeats-change";
-import type { SourceKey } from "./sources";
+import type { UsedSource } from "./memory/goals";
 
 // A row of assistant_messages. Users can edit their own rows, so role, status and sources can be anything.
 export type StoredMessage = { role: string; status: string; text: string; sources: string[]; id?: string; details?: unknown };
@@ -54,7 +54,7 @@ function askLine(details: unknown): string {
 }
 
 // allowed: the sources the user lets the assistant read now; withdrawing consent also works for older answers
-export function historyForModel(messages: StoredMessage[], allowed: SourceKey[]): HistoryMessage[] {
+export function historyForModel(messages: StoredMessage[], allowed: UsedSource[]): HistoryMessage[] {
   const history: HistoryMessage[] = [];
   // From the newest, so that a long conversation is not cleaned only to be dropped
   for (let i = messages.length - 1; i >= 0 && history.length < MAX_HISTORY_MESSAGES; i--) {

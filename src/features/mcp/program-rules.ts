@@ -1,5 +1,5 @@
 import type { AnswerDetails } from "@/features/assistant/load-conversations";
-import type { SourceKey } from "@/features/assistant/sources";
+import type { UsedSource } from "@/features/assistant/memory/goals";
 
 export type Taken = { ok: true; day: string } | { ok: false; reason: "closed" | "ended" | "day" };
 
@@ -12,5 +12,5 @@ export type ProgramRules = {
   // Of a request that has changed nothing. day: from take
   returnChange: (day: string) => Promise<void>;
   // Saves with the answer what it was given. false = it has ended, so nothing may be handed over
-  note: (sources: readonly SourceKey[], counts?: AnswerDetails["counts"]) => Promise<boolean>;
+  note: (sources: readonly UsedSource[], counts?: AnswerDetails["counts"]) => Promise<boolean>;
 };

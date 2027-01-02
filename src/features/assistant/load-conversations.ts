@@ -10,6 +10,7 @@ import type { Database } from "@/types/database";
 import { loadConversationChanges, type ChangeView } from "./changes/change-store";
 import type { Card } from "./changes/cards";
 import { ABANDONED_AFTER_MS } from "./limits";
+import { ABOUT_PERSON } from "./memory/goals";
 import { loadMemories, type MemoryView } from "./memory/memory-store";
 import { plainAnswer } from "./plain-answer";
 import type { ReturnDay } from "./returns/return-dates";
@@ -85,6 +86,9 @@ const currentStatus = ({ status, created_at }: Pick<MessageRow, "status" | "crea
   (status === "pending" && now - Date.parse(created_at) > ABANDONED_AFTER_MS ? "error" : status) as MessageStatus;
 
 
+// Without the mark of the memory, which is no module
+const modulesOf = (sources: string[]) => sources.filter((source): source is SourceKey => source !== ABOUT_PERSON);
+
 export function toMessage(row: MessageRow, now = Date.now()): Message {
   const details = detailsSchema.safeParse(row.details);
   const asked = row.role === "user" ? (row.details as { about?: unknown; voice?: unknown } | null) : null;
@@ -95,7 +99,7 @@ export function toMessage(row: MessageRow, now = Date.now()): Message {
     role: row.role as Message["role"],
     status: currentStatus(row, now),
     text: row.text,
-    sources: row.sources as SourceKey[],
+    sources: modulesOf(row.sources),
     details: details.success ? details.data : null,
     ...(about.success && { about: about.data }),
     ...(voice.success && { voice: voice.data }),
@@ -136,7 +140,7 @@ export async function loadConversations(supabase: Db, userId: string, by: Conver
     return {
       id: c.id,
       title: c.title,
-      sources: (by === "program" ? [...new Set(c.assistant_messages.flatMap((m) => m.sources))] : c.sources) as SourceKey[],
+      sources: modulesOf(by === "program" ? [...new Set(c.assistant_messages.flatMap((m) => m.sources))] : c.sources),
       lastMessageAt: c.last_message_at,
       preview: shown ? previewOf(shown) : "",
       isNew: last?.role === "assistant" && last.status === "done" && Date.parse(c.last_message_at) > Date.parse(c.opened_at),

@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000ab001', 'about-a@test.pl'),
@@ -30,6 +30,14 @@ select lives_ok(
 select lives_ok($$insert into public.assistant_memories (text, kind, area, origin) values ('Sleep longer', 'goal', 'sleep', 'onboarding')$$, 'sleep is an area of a goal');
 select throws_ok($$insert into public.assistant_memories (text, kind, area) values ('x', 'goal', 'health')$$, '23514', null, 'an unknown area is not');
 select is((select count(*)::int from public.assistant_memories as m where m.text = 'B secret'), 0, 'the answers of B are not seen');
+
+insert into public.assistant_conversations (id, title) values ('00000000-0000-0000-0000-0000000ad001', 'Talk');
+select lives_ok(
+  $$insert into public.assistant_messages (conversation_id, role, text, sources) values ('00000000-0000-0000-0000-0000000ad001', 'assistant', 'x', '{calendar,about_person}')$$,
+  'an answer can be marked as made of the memory');
+select throws_ok(
+  $$insert into public.assistant_messages (conversation_id, role, text, sources) values ('00000000-0000-0000-0000-0000000ad001', 'assistant', 'x', '{passwords}')$$,
+  '23514', null, 'and still with no unknown source');
 
 -- ---------- Consent of an app ----------
 insert into public.mcp_connections (client_id, client_name, read_modules, change_modules, consent_version)

@@ -63,7 +63,7 @@ export function AssistantGoals({ goals, links, total, isOn, allowed, clock }: { 
         {[...shown].sort((a, b) => Number(b.memory.isMain ?? false) - Number(a.memory.isMain ?? false)).map((row) => {
           const { memory: goal, isForgotten } = row;
           const source = goal.area && GOAL_AREAS[goal.area].source;
-          const isUnused = source && allowed && !allowed.some((key) => key === source);
+          const isUnused = source && allowed && !allowed.some((key) => key === SOURCES[source].module);
           return (
             <Row
               key={goal.id}

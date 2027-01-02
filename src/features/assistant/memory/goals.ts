@@ -96,8 +96,17 @@ export const isForModel = (memory: Remembered, sources: readonly SourceKey[], to
 // What an AI of the person may hear. Notes from conversations can be about health, so without a module with health data it
 // gets only the answers from the start, which never ask about it.
 const HEALTH_SOURCES: readonly SourceKey[] = ["sport", "sleep", "food"];
+// Stands among the sources of an answer made of the memory, so that the answer goes away together with the consent
+export const ABOUT_PERSON = "about_person";
+export type UsedSource = SourceKey | typeof ABOUT_PERSON;
+const isFromStart = ({ origin, kind }: Remembered) => origin === "onboarding" && kind !== "mood";
+// Whose consent let it in
+export const sourcesOf = (memory: Remembered, allowed: readonly SourceKey[]): SourceKey[] => [
+  ...(memory.area ? [GOAL_AREAS[memory.area].source] : []),
+  ...(isFromStart(memory) ? [] : allowed.filter((source) => HEALTH_SOURCES.includes(source))),
+];
 export const isForConnectedAi = (memory: Remembered, sources: readonly SourceKey[], today: IsoDate): boolean =>
-  isForModel(memory, sources, today) && (sources.some((source) => HEALTH_SOURCES.includes(source)) || (memory.origin === "onboarding" && memory.kind !== "mood"));
+  isForModel(memory, sources, today) && (sources.some((source) => HEALTH_SOURCES.includes(source)) || isFromStart(memory));
 
 // perMonth: over the calendar months that are left, at least one
 export function goalNumbers({ amount, balance, on, today }: { amount: number; balance: number; on: IsoDate | null; today: IsoDate }): { missing: number; perMonth: number | null } {

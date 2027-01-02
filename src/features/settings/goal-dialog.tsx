@@ -36,7 +36,7 @@ export function GoalDialog({ goal, links: { linked, options, weekStart }, today,
   const items = linkKind ? (options[linkKind] ?? []) : [];
   // An archived account or a finished project can still be the one that is chosen
   const choices = own && !items.some((item) => item.id === own.id) ? [own, ...items] : items;
-  const areas = AREA_KEYS.filter((key) => key === goal?.area || GOAL_AREAS[key].link === null || options[GOAL_AREAS[key].link!] !== undefined);
+  const areas = AREA_KEYS.filter((key) => key === goal?.area || (GOAL_AREAS[key].link === null && key !== "sleep") || options[GOAL_AREAS[key].link!] !== undefined);
   const isBadAmount = area === "money" && amount.trim() !== "" && !(numberOf(amount) > 0);
 
   async function save(e: React.FormEvent) {

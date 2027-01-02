@@ -6,6 +6,8 @@ import { loadConversationChanges } from "@/features/assistant/changes/change-sto
 import { localDate } from "@/features/assistant/chat-texts";
 import { historyForModel, withChanges, type StoredMessage } from "@/features/assistant/history";
 import { MESSAGE_COLUMNS, toMessage } from "@/features/assistant/load-conversations";
+import { isMemoryOpen } from "@/features/assistant/memory/about-person-switch";
+import { ABOUT_PERSON, type UsedSource } from "@/features/assistant/memory/goals";
 import { hideAccounts } from "@/features/assistant/context/facts";
 import { SOURCES, type SourceKey } from "@/features/assistant/sources";
 import { titleOf } from "@/features/assistant/store-question";
@@ -32,7 +34,7 @@ function placeText({ module, label, ref }: AskAbout, allowed: SourceKey[]): stri
 
 // allowed: what the consent opens now, so an answer made of data withdrawn since then is left out. A stopped or failed
 // answer counts too: what it has changed is real. sources: whose data the history holds.
-export function historyFor(messages: StoredMessage[], allowed: SourceKey[]): { history: AiTurn[]; sources: string[] } {
+export function historyFor(messages: StoredMessage[], allowed: UsedSource[]): { history: AiTurn[]; sources: string[] } {
   const ended = messages.map((m) => (m.role === "assistant" && m.status !== "pending" ? { ...m, status: "done" } : m));
   const history = historyForModel(ended, allowed);
   let chars = 0;
@@ -44,7 +46,7 @@ export function historyFor(messages: StoredMessage[], allowed: SourceKey[]): { h
 }
 
 // Saves the question and starts its answer. null = no such conversation, or nothing to answer again.
-export async function startQuestion({ supabase, changer, userId, sources }: Reach, name: string | null, body: QuestionBody): Promise<QuestionReply | null> {
+export async function startQuestion({ supabase, changer, userId, sources, aboutPerson }: Reach, name: string | null, body: QuestionBody): Promise<QuestionReply | null> {
   const messages = () => changer.from("assistant_messages");
   const now = new Date().toISOString();
   let conversation: { id: string; title: string };
@@ -88,9 +90,10 @@ export async function startQuestion({ supabase, changer, userId, sources }: Reac
   // With the question also the list is up to date. The person has the conversation open, so it is never "new".
   if (body.conversationId) check("conversation time not saved", (await changer.from("assistant_conversations").update({ last_message_at: now, opened_at: now }).eq("id", conversation.id).eq("user_id", userId)).error);
 
-  const [earlier, changes, { timezone }, first] = await Promise.all([loadHistory({ supabase, userId, conversation, question }), loadConversationChanges(supabase, userId, conversation.id), loadTripProfile(supabase, userId),
+  const [earlier, changes, { timezone }, first, isOpen] = await Promise.all([loadHistory({ supabase, userId, conversation, question }), loadConversationChanges(supabase, userId, conversation.id), loadTripProfile(supabase, userId),
     // Of the whole conversation, so the next questions are about the same place
     supabase.from("assistant_messages").select("details").eq("conversation_id", conversation.id).eq("user_id", userId).eq("role", "user").order("seq").limit(1).maybeSingle(),
+    isMemoryOpen(supabase, { userId, aboutPerson }),
   ]);
   check("place not read", first.error);
   const { data: about } = aboutSchema.safeParse((first.data?.details as { about?: unknown } | null)?.about);
@@ -103,7 +106,7 @@ export async function startQuestion({ supabase, changer, userId, sources }: Reac
     if (error) console.error("Desktop AI older answers not deleted", error.code);
   }
   const before: StoredMessage[] = [...earlier, ...(changed.length > 0 ? [{ role: "user", status: "done", text: question.text, sources: [] }, ...changed] : [])];
-  const { history, sources: earlierSources } = historyFor(withChanges(before, changes, (createdAt) => localDate(createdAt, timezone)), sources);
+  const { history, sources: earlierSources } = historyFor(withChanges(before, changes, (createdAt) => localDate(createdAt, timezone)), isOpen ? [...sources, ABOUT_PERSON] : sources);
   // The answer can repeat what is there, so it has to go together with it. Nothing else can write them yet: the tools need the id.
   if (earlierSources.length > 0) check("sources not saved", (await messages().update({ sources: earlierSources }).eq("id", messageId).eq("user_id", userId)).error);
   return {

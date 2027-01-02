@@ -24,7 +24,7 @@ export function rulesFor({ id: connectionId, userId }: { id: string; userId: str
       if (error) console.error("Desktop AI change not returned", error.code);
     },
     note: async (sources, counts = []) => {
-      const known = new Map(counts);
+      const known = new Map<string, string>(counts);
       for (const source of new Set(sources)) {
         const { data, error } = await secretClient().rpc("note_desktop_read", { ...answer, p_source: source, p_count: known.get(source) ?? null });
         if (error) throw new Error(`Desktop AI read not noted: ${error.code}`);

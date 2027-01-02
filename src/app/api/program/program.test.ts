@@ -80,6 +80,30 @@ const tool = async (messageId: string, name: string, input: object) => {
 };
 const numberOf = async (messageId: string, name: string) => /^\[(\w+)\]/.exec((await tool(messageId, "read", { module: "calendar" })).text.split("\n").find((line) => line.startsWith("[") && line.includes(name))!)![1];
 
+it("an answer made of the memory goes to the AI only while the memory is open", async () => {
+  vi.stubEnv("ABOUT_PERSON_ENABLED", "1");
+  link().about_person = true;
+  db.tables.assistant_memories = [{ id: uid("knee"), user_id: USER, text: "Boli mnie kolano", kind: "plain", origin: "chat", area: null, created_at: "2026-11-10T10:00:00Z", confirmed_at: null }];
+  const { body } = await start({ text: "Co o mnie wiesz?" });
+  expect((await tool(body.messageId, "about_person", {})).text).toContain("kolano");
+  expect((await end(body.messageId, "Boli Cię kolano.")).message.sources).not.toContain("about_person");
+  const next = async () => JSON.stringify((await start({ conversationId: body.conversationId, text: "Coś jeszcze?" })).body.history);
+  expect(await next()).toContain("Boli Cię kolano.");
+
+  const settings = db.tables.assistant_settings[0];
+  settings.memory_on = false;
+  expect(await next()).not.toContain("kolano");
+  settings.memory_on = true;
+  link().about_person = false;
+  expect(await next()).not.toContain("kolano");
+  link().about_person = true;
+  profile().health_consent = false;
+  expect(await next()).not.toContain("kolano");
+  profile().health_consent = true;
+  vi.stubEnv("ABOUT_PERSON_ENABLED", "");
+  expect(await next()).not.toContain("kolano");
+});
+
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   vi.spyOn(console, "error").mockImplementation(() => {});

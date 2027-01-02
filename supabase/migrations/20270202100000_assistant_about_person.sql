@@ -22,3 +22,11 @@ alter table public.assistant_memories
 -- A consent of its own, "O Tobie". It is not one of read_modules, because nothing in it can be changed without a click.
 alter table public.mcp_connections add column about_person boolean not null default false;
 grant insert (about_person) on public.mcp_connections to authenticated;
+
+-- The mark of an answer that was made of the memory, so that it goes away together with the consent
+alter table public.assistant_messages
+  drop constraint assistant_messages_sources_check,
+  add constraint assistant_messages_sources_check check (
+    sources <@ array['calendar', 'projects', 'sport', 'sleep', 'habits', 'money', 'learn', 'travel', 'food', 'about_person']
+    and cardinality(sources) <= 10
+  );
