@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
+import { useConfirm } from "@/components/controls";
 import { KpiRow, type Kpi } from "@/components/kpi-row";
 import { HEADING_BUTTON, HeadingPanel, PageHeading } from "@/components/page-heading";
 import { SectionCard } from "@/components/section-card";
@@ -14,11 +15,11 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { minutesNow } from "@/features/calendar/load-calendar";
 import { SlotDialog } from "@/features/calendar/slot-dialog";
-import { slotText, type Slot } from "@/features/calendar/slot-model";
+import { type Slot } from "@/features/calendar/slot-model";
 import { showLimit } from "@/features/plan/limits";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
-import { deleteTemplate, saveSessionAsTemplate } from "./actions";
+import { saveSessionAsTemplate } from "./actions";
 import { exerciseSessions, nextGoal } from "./exercise-stats";
 import { openGymLog } from "./gym-actions";
 import { ExerciseIcon } from "./gym-dialogs";
@@ -47,8 +48,8 @@ import {
   sessionVolume,
   setLabels,
 } from "./model";
-import { SAVE_ERROR, BTN, difficultyText, useUndoToast } from "./sport-dialog";
-import { copyWorkout } from "./sport-saves";
+import { SAVE_ERROR, BTN, difficultyText } from "./sport-dialog";
+import { copyWorkout, deleteQuestion } from "./sport-saves";
 import { shortDay } from "./week-model";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
@@ -68,7 +69,7 @@ const round = (x: number) => Math.round(x * 100) / 100;
 
 export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => void }) {
   const router = useRouter();
-  const undoToast = useUndoToast();
+  const { confirm, confirmDialog } = useConfirm();
   const { session, profile, today } = data;
   // The minutes of the click that opened "Wybierz termin"
   const [copyAt, setCopyAt] = useState<number | null>(null);
@@ -231,12 +232,11 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
       if (!showLimit(result)) toast.error(result && !result.ok ? result.message : SAVE_ERROR);
       return;
     }
-    const id = result.id;
-    undoToast(`Zapisano szablon „${templateTitle}”`, id ? () => deleteTemplate(id) : undefined);
+    toast(`Zapisano szablon „${templateTitle}”`);
   }
 
   async function copy(to: Slot) {
-    copyWorkout(sessionItems([session], [])[0], to, `Skopiowano „${session.title}” na ${slotText(to, profile.clock)}`);
+    copyWorkout(sessionItems([session], [])[0], to);
     setCopyAt(null);
   }
 
@@ -278,10 +278,15 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
                   <b className="text-[13px] leading-5 font-medium">Duplikuj</b>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-[#f0f0f2]" />
-                <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:bg-[#fdecec] focus:text-[#b42318]")} onSelect={() => {
-                  askSport(`usun:s:${session.id}`);
-                  router.push(`${backHref}&usun=s:${session.id}`);
-                }}>
+                <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:bg-[#fdecec] focus:text-[#b42318]")} onSelect={() =>
+                  confirm({
+                    ...deleteQuestion(sessionItems([session], [])),
+                    onConfirm: () => {
+                      askSport(`usun:s:${session.id}`);
+                      router.push(`${backHref}&usun=s:${session.id}`);
+                    },
+                  })
+                }>
                   <b className="text-[13px] leading-5 font-medium">Usuń trening</b>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -514,6 +519,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
           onClose={() => setCopyAt(null)}
         />
       )}
+      {confirmDialog}
     </div>
   );
 }

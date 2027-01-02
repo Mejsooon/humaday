@@ -15,9 +15,9 @@ import { dayTotals, entryValue, mealOf, weekDays, type EntryOp, type FoodData, t
 
 const BUTTON = "h-9 border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]";
 
-export function PendingBar({ data, index, save }: { data: FoodData; index: FoodIndex; save: (ops: EntryOp[], text: string) => Promise<boolean> }) {
+export function PendingBar({ data, index, save }: { data: FoodData; index: FoodIndex; save: (ops: EntryOp[]) => Promise<boolean> }) {
   const yesterday = addDays(data.today, -1);
-  const { pending, pendingKcal } = dayTotals(data.entries, yesterday, data.today, index);
+  const { pending } = dayTotals(data.entries, yesterday, data.today, index);
   if (!pending.length) return null;
   const entryRows = [...pending].sort((a, b) => mealOf(a.meal).startMin - mealOf(b.meal).startMin || a.position - b.position);
   // On the first day of the week yesterday is in the previous one
@@ -43,10 +43,7 @@ export function PendingBar({ data, index, save }: { data: FoodData; index: FoodI
             size="sm"
             className={BUTTON}
             onClick={() =>
-              void save(
-                entryRows.map((e) => ({ op: "status", id: e.id, status: "eaten" })),
-                `Wczoraj: wszystkie zjedzone · +${fmt(pendingKcal)} kcal`,
-              )
+              void save(entryRows.map((e) => ({ op: "status", id: e.id, status: "eaten" })))
             }
           >
             Wszystkie zjedzone
@@ -69,7 +66,7 @@ export function PendingBar({ data, index, save }: { data: FoodData; index: FoodI
                   size="sm"
                   aria-label={`Zjedzone: ${name}`}
                   className={BUTTON}
-                  onClick={() => void save([{ op: "status", id: e.id, status: "eaten" }], `„${name}” zjedzone wczoraj · +${fmt(kcal)} kcal`)}
+                  onClick={() => void save([{ op: "status", id: e.id, status: "eaten" }])}
                 >
                   Zjedzone
                 </Button>
@@ -78,7 +75,7 @@ export function PendingBar({ data, index, save }: { data: FoodData; index: FoodI
                   size="sm"
                   aria-label={`Pominięte: ${name}`}
                   className="h-9 px-3.5 hover:bg-black/[.04]"
-                  onClick={() => void save([{ op: "status", id: e.id, status: "skipped" }], `„${name}” pominięte wczoraj`)}
+                  onClick={() => void save([{ op: "status", id: e.id, status: "skipped" }])}
                 >
                   Pominięte
                 </Button>

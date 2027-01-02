@@ -11,7 +11,7 @@ import type { IsoDate } from "@/components/controls/calendar-math";
 import { Button, FIELD, Kbd } from "@/components/controls";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { setHabitCheck, setHabitPinned, setHabitProgress } from "@/features/habits/actions";
+import { setHabitCheck, setHabitPinned } from "@/features/habits/actions";
 import type { PageSummary } from "@/features/pages/load-pages";
 import { PageIcon } from "@/features/pages/page-icon";
 import { PageMenu } from "@/features/pages/page-menu";
@@ -112,30 +112,12 @@ export function AppSidebar({
     setOverrides({});
   }
   const isDone = (h: { id: string; doneToday: boolean }) => overrides[h.id] ?? h.doneToday;
-  // `undo`: called from "Cofnij" in the toast, so no second toast; `qty` and `minutes`: the partial amount or the
-  // minutes of the day that it restores
-  async function check(h: { id: string; name: string }, done: boolean, undo = false, qty?: number, minutes?: number) {
+  async function check(h: { id: string }, done: boolean) {
     setOverrides((n) => ({ ...n, [h.id]: done }));
-    const request: ReturnType<typeof setHabitCheck> =
-      qty !== undefined
-        ? setHabitProgress(h.id, today, qty)
-        : minutes === undefined
-          ? setHabitCheck(h.id, today, done)
-          : setHabitCheck(h.id, today, done, minutes);
-    const result = await request.catch(() => null);
-    if (!result?.ok) {
-      setOverrides((n) => ({ ...n, [h.id]: !done }));
-      toast.error("Nie udało się zapisać. Spróbuj ponownie.", {
-        action: { label: "Ponów", onClick: () => void check(h, done, undo, qty, minutes) },
-      });
-      return;
-    }
-    if (!undo) {
-      toast(`„${h.name}” ${done ? "odhaczone" : "odznaczone"}`, {
-        duration: 6000,
-        action: { label: "Cofnij", onClick: () => void check(h, !done, true, done ? result.removedQty : undefined, result.removedMinutes) },
-      });
-    }
+    const result = await setHabitCheck(h.id, today, done).catch(() => null);
+    if (result?.ok) return;
+    setOverrides((n) => ({ ...n, [h.id]: !done }));
+    toast.error("Nie udało się zapisać. Spróbuj ponownie.", { action: { label: "Ponów", onClick: () => void check(h, done) } });
   }
   // Pins show right away. An override lives as long as saves of that habit run (pending). Saves of one habit run in
   // order, so the last click wins. An error restores the last confirmed value.

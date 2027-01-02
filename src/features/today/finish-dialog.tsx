@@ -27,7 +27,8 @@ export type FinishChoice = {
   checked: string[];
   // Habits checked in the dialog (the parent saves them for the occurrence's day, also before finishBlock)
   checkedHabits: string[];
-  rest: "tomorrow" | "next" | "drop";
+  // null = nothing chosen; the dialog lets it through only when no task is left
+  rest: "tomorrow" | "next" | "drop" | null;
   status: "done" | "partial" | "missed";
 };
 
@@ -60,13 +61,12 @@ export function FinishDialog({
 }) {
   const [checkedTasks, setCheckedTasks] = useState<string[]>([]);
   const [checkedHabits, setCheckedHabits] = useState<string[]>([]);
-  const [rest, setRest] = useState<FinishChoice["rest"]>(
-    targets.tomorrow ? "tomorrow" : targets.next ? "next" : "drop",
-  );
+  // Deleting the tasks is never preselected, they do not go to the Trash
+  const [rest, setRest] = useState<FinishChoice["rest"]>(targets.tomorrow ? "tomorrow" : targets.next ? "next" : null);
   const [status, setStatus] = useState<FinishChoice["status"]>("partial");
   const remaining = tasks.length - checkedTasks.length;
   const allDone = remaining === 0;
-  const options: { v: FinishChoice["rest"]; t: string; m: string; off: boolean }[] = [
+  const options: { v: NonNullable<FinishChoice["rest"]>; t: string; m: string; off: boolean }[] = [
     {
       v: "tomorrow",
       t: "Przenieś na jutro",
@@ -156,7 +156,7 @@ export function FinishDialog({
             <span className="kk-12">Co z resztą?</span>
             <RadioGroup
               aria-label="Co z niezrobionymi zadaniami"
-              value={rest}
+              value={rest ?? ""}
               onValueChange={(v) => setRest(v as FinishChoice["rest"])}
               className="mb-1.5 gap-2"
             >
@@ -195,7 +195,7 @@ export function FinishDialog({
           <Button variant="outline" onClick={onClose}>
             Wróć
           </Button>
-          <Button onClick={() => onSubmit({ checked: checkedTasks, checkedHabits, rest, status: allDone ? "done" : status })}>
+          <Button disabled={!allDone && rest === null} onClick={() => onSubmit({ checked: checkedTasks, checkedHabits, rest, status: allDone ? "done" : status })}>
             {allDone ? "Zakończ jako zrobiony" : "Zakończ blok"}
           </Button>
         </div>

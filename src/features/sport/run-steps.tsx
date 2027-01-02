@@ -30,7 +30,7 @@ export function RunSteps({
   items,
   week,
   avgPaceS,
-  flush,
+  shown,
   onPlan,
   onClose,
 }: {
@@ -45,8 +45,7 @@ export function RunSteps({
   week: { from: IsoDate; km: number; goal: number | null };
   // Average pace (s/km) of recent runs for the badge at the pace
   avgPaceS: number | null;
-  // Deferred deletions go before the save
-  flush?: () => Promise<boolean>;
+  shown: string;
   onPlan: (prefill: PlanPrefill) => void;
   onClose: () => void;
 }) {
@@ -87,7 +86,7 @@ export function RunSteps({
     };
     const problem = inputError(runInputSchema, input);
     if (problem) return setError(problem);
-    addRun(input, profile.weightKg, { text: `Zapisano bieg ${formatNumber(runResult.km)} km · ${formatPace(runResult.pace)} /km`, flush });
+    addRun(input, profile.weightKg, { shown });
     onClose();
   }
 

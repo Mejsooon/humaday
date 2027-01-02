@@ -13,9 +13,8 @@ import {
 import { isMinutes } from "@/features/habits/model";
 import { showLimit } from "@/features/plan/limits";
 import { applyChange, saveDay, type DayQueue } from "@/features/habits/use-habits-store";
-import { duplicateSession, moveSession, undoSession, type SessionBefore } from "@/features/sport/session-actions";
+import { duplicateSession, moveSession } from "@/features/sport/session-actions";
 import { hhmm, sportStatus, type SportItem } from "@/features/sport/model";
-import { useUndoToast } from "@/features/sport/sport-dialog";
 import { targetOf } from "@/features/sport/week-model";
 import { movePoint, restoreSkipped, setBookingCalendar, setPointCalendar, type TripResult } from "@/features/travel/actions";
 import { saveTripChange, useTripData } from "@/features/travel/use-trip-save";
@@ -23,7 +22,7 @@ import { tripDays, tripEvents, type TripData, type TripEvent } from "@/features/
 import { formatClockTime } from "@/lib/time/timezones";
 import { changeOccurrence, createBlock, loadMoveBusy } from "./actions";
 import { addBlock, changeBlock, changeBlockLater } from "./block-change";
-import { afterBlockSaves, realBlockId, saveBlock } from "./block-saves";
+import { afterBlockSaves, saveBlock } from "./block-saves";
 import { AgendaView } from "./agenda-view";
 import { BlockDialog, type BlockDialogInitial } from "./block-dialog";
 import { BlockPopover, TEMP_PREFIX } from "./block-popover";
@@ -45,11 +44,10 @@ import { MonthGrid } from "./month-grid";
 import { NewEntryPopover } from "./new-entry-popover";
 import { MoveDialog } from "@/features/today/move-dialog";
 import type { Busy } from "@/features/today/slots-model";
-import { previousStatus, saveMove, setStatusRow } from "@/features/today/block-moves";
+import { saveMove, setStatusRow } from "@/features/today/block-moves";
 import { setBlockStatus } from "@/features/today/status-actions";
 import {
   buildTodayBlocks,
-  MISS_REASONS,
   type MissReason,
   type TodayBlock,
 } from "@/features/today/status-model";
@@ -65,16 +63,13 @@ import { ScopeDialog } from "./scope-dialog";
 import { SlotDialog } from "./slot-dialog";
 import { slotText, type Slot, type SlotItem } from "./slot-model";
 import {
-  isHiddenByJob,
   DAY_CHANGE_NOT_FOLLOWING,
   DAY_CHANGE_WEEKLY_ONLY,
   type BlockPatch,
-  type DeleteJob,
   type Scope,
 } from "./scope";
 import { TimeGrid } from "./time-grid";
 import { useCalendarStore } from "./use-calendar-store";
-import { useDeferredDelete } from "./use-deferred-delete";
 import { viewRange, weekdayOf, type CalendarView } from "./view-range";
 import { hoursText, weekHours } from "./week-hours";
 import { WeekTable } from "./week-table";
@@ -130,12 +125,8 @@ export function CalendarView({
     setLayersFor(settings);
     setLayers(settings);
   }
-  // `value` is passed by Undo after "Ukryj odnowienia" and "Ukryj daty ze Stron" (the toast closure sees the old
-  // layers)
-  async function toggleLayer(
-    setting: "showSport" | "showRenewals" | "showPages",
-    value = !layers[setting],
-  ) {
+  async function toggleLayer(setting: "showSport" | "showRenewals" | "showPages") {
+    const value = !layers[setting];
     setLayers((current) => ({ ...current, [setting]: value }));
     let saved = false;
     try {
@@ -149,8 +140,7 @@ export function CalendarView({
   // The entry the focus would return to disappears with its layer, so the focus goes to the layer switch in the header
   function hideLayer(setting: "showRenewals" | "showPages", name: string) {
     setOpenEntry(null);
-    void toggleLayer(setting, false);
-    toast(`Ukryto warstwę „${name}”`, { action: { label: "Cofnij", onClick: () => void toggleLayer(setting, true) } });
+    void toggleLayer(setting);
     window.setTimeout(() => document.querySelector<HTMLElement>(`[role="switch"][aria-label="${name}"]`)?.focus());
   }
   // Renewals are part of the store data, so that toggling a source is optimistic like a category
@@ -159,16 +149,6 @@ export function CalendarView({
     [serverData, serverRenewals],
   );
   const { data, applyOptimistic } = useCalendarStore(storeData);
-  const deferredDelete = useDeferredDelete<DeleteJob & { occurrence: Occurrence }>({
-    commit: async (j) =>
-      (await saveBlock({
-        blockId: j.blockId,
-        change: changeBlockLater({ occurrence: j.occurrence, scope: j.scope, delete: true }),
-        send: (id) => changeOccurrence({ blockId: id, date: j.date, scope: j.scope, delete: true, currentDay: true }),
-      }))
-        ? { ok: true }
-        : { ok: false, message: SAVE_ERROR, superseded: true },
-  });
   const { weekStart } = data.profile;
 
   // The clock starts from the server value (no hydration mismatch), then ticks every minute in the profile time zone
@@ -246,10 +226,9 @@ export function CalendarView({
     () =>
       occurrences.filter(
         (o) =>
-          (!o.categoryId || !hiddenCategories.has(o.categoryId)) &&
-          !deferredDelete.hidden.some((j) => isHiddenByJob(o, j) || isHiddenByJob(o, { ...j, blockId: realBlockId(j.blockId) })),
+          !o.categoryId || !hiddenCategories.has(o.categoryId),
       ),
-    [occurrences, hiddenCategories, deferredDelete.hidden],
+    [occurrences, hiddenCategories],
   );
   const blockHabits = useMemo(
     () =>
@@ -342,11 +321,10 @@ export function CalendarView({
     setOpenEntry({ key, anchor: entry });
   }, [view, date]);
 
-  const undoToast = useUndoToast();
-  function saveTrip(tripId: string, text: string, patch: (t: TripData) => TripData, action: () => Promise<TripResult>) {
+  async function saveTrip(tripId: string, patch: (t: TripData) => TripData, action: () => Promise<TripResult>) {
     setOpenEntry(null);
     const before = trips.find((t) => t.trip.id === tripId);
-    if (before) void saveTripChange(before, patch, action, text);
+    return before !== undefined && (await saveTripChange(before, patch, action));
   }
 
   // A dragged plan point is saved in the trip plan; the times of a flight or a ticket are changed in the booking
@@ -367,42 +345,39 @@ export function CalendarView({
       return;
     }
     const to = { day: tripDay.day, startMin: result.startMin, endMin: result.startMin + result.durationMin };
-    const clockText = (min: number) => formatClockTime(Math.floor(min / 60), min % 60, data.profile.clock);
-    const moved = result.date !== e.date || result.startMin !== e.startMin;
-    saveTrip(
+    void saveTrip(
       trip.id,
-      `„${e.title}” · ${moved ? `${WEEKDAYS_SHORT[weekdayOf(result.date)]} ` : ""}${clockText(to.startMin)}–${clockText(to.endMin)} · w planie wyjazdu też`,
       (t) => ({ ...t, points: t.points.map((p) => (p.id === pointId ? { ...p, ...to } : p)) }),
       () => movePoint(trip.id, pointId, to),
     );
   }
 
-  function removeFromCalendar(e: TripEvent) {
+  // The screen does not show that the entry stays in the trip, hence the message
+  async function removeFromCalendar(e: TripEvent) {
     const { tripId, pointId, bookingId } = e;
     if (pointId) {
-      saveTrip(
+      const saved = await saveTrip(
         tripId,
-        "Usunięto z Kalendarza. Punkt zostaje w planie wyjazdu.",
         (t) => ({ ...t, points: t.points.map((p) => (p.id === pointId ? { ...p, inCalendar: false } : p)) }),
         () => setPointCalendar(tripId, pointId, false),
       );
+      if (saved) toast("Usunięto z Kalendarza. Punkt zostaje w planie wyjazdu.");
     } else if (bookingId) {
       const booking = tripCalendar?.trips.flatMap((t) => t.bookings).find((b) => b.id === bookingId);
-      saveTrip(
+      const saved = await saveTrip(
         tripId,
-        // A return booking has one switch, so both flights disappear
-        `Usunięto z Kalendarza. ${e.kind !== "flight" ? "Rezerwacja zostaje w wyjeździe." : booking?.date2 ? "Oba loty zostają w rezerwacjach." : "Lot zostaje w rezerwacjach."}`,
         (t) => ({ ...t, bookings: t.bookings.map((b) => (b.id === bookingId ? { ...b, inCalendar: false } : b)) }),
         () => setBookingCalendar(tripId, bookingId, false),
       );
+      // A return booking has one switch, so both flights disappear
+      if (saved) toast(`Usunięto z Kalendarza. ${e.kind !== "flight" ? "Rezerwacja zostaje w wyjeździe." : booking?.date2 ? "Oba loty zostają w rezerwacjach." : "Lot zostaje w rezerwacjach."}`);
     }
   }
 
   // The occurrence returns with the server data (the database removes the exception), so nothing is guessed on screen
   function restoreSkippedItem(s: SkippedItem) {
-    saveTrip(
+    void saveTrip(
       s.tripId,
-      `„${s.title}” wraca do planu · ${WEEKDAYS_SHORT[weekdayOf(s.date)]} ${s.date.slice(8)}.${s.date.slice(5, 7)}`,
       (t) => t,
       () => restoreSkipped(s.tripId, s.key),
     );
@@ -457,15 +432,7 @@ export function CalendarView({
     );
   }
 
-  function saveDrag(
-    o: Occurrence,
-    scope: Scope,
-    result: DragResult,
-    { undo = false, onSaved }: { undo?: boolean; onSaved?: () => void } = {},
-  ) {
-    // A drag has no toast of its own: hide the Undo of an earlier edit of this block (the id as in BlockDialog), so
-    // that it cannot overwrite the new place
-    toast.dismiss(`edit-block-${o.blockId}`);
+  function saveDrag(o: Occurrence, scope: Scope, result: DragResult) {
     // The key holds the original date of the occurrence (the block may have been moved)
     const originalDate = o.key.slice(o.blockId.length + 1);
     const patch: BlockPatch = {};
@@ -478,9 +445,7 @@ export function CalendarView({
     const block = data.blocks.find((b) => b.id === o.blockId);
     if (!block) return;
     const newId = crypto.randomUUID();
-    const planned = undo
-      ? { change: changeBlockLater({ occurrence: o, scope, patch }), splits: false, startDay: undefined }
-      : changeBlock({ block, occurrence: o, scope, patch, newId });
+    const planned = changeBlock({ block, occurrence: o, scope, patch, newId });
     if ("message" in planned) {
       toast.error(planned.message);
       return;
@@ -489,8 +454,7 @@ export function CalendarView({
       blockId: o.blockId,
       change: planned.change,
       splitId: planned.splits ? newId : undefined,
-      send: (id) => changeOccurrence({ blockId: id, date: originalDate, scope, patch, currentDay: true, startDay: planned.startDay, ...(undo && { undo }) }),
-      onSaved,
+      send: (id) => changeOccurrence({ blockId: id, date: originalDate, scope, patch, currentDay: true, startDay: planned.startDay }),
     });
   }
 
@@ -504,30 +468,7 @@ export function CalendarView({
       return;
     if (!o.recurring) {
       setDialog((current) => (current?.type === "entry" ? null : current));
-      // A one-off block has its current date in the key: after a move it is `blockId:new date`
-      const moved: Occurrence = {
-        ...o,
-        ...result,
-        key: `${o.blockId}:${result.date}`,
-      };
-      saveDrag(o, "all", result, { onSaved: () => {
-        // The id as in BlockDialog: the next edit, drag or delete of this block hides this Undo. The resize handle
-        // changes only the end, so the toast gives the new end time.
-        const end = result.startMin + result.durationMin;
-        toast(
-          result.date === o.date && result.startMin === o.startMin
-            ? `„${o.title}” do ${formatClockTime(Math.floor(end / 60), end % 60, data.profile.clock)}`
-            : `„${o.title}” przeniesiony na ${WEEKDAYS_SHORT[weekdayOf(result.date)]} ${formatClockTime(Math.floor(result.startMin / 60), result.startMin % 60, data.profile.clock)}`,
-          {
-            id: `edit-block-${o.blockId}`,
-            action: {
-              label: "Cofnij",
-              onClick: () =>
-                saveDrag(moved, "all", { date: o.date, startMin: o.startMin, durationMin: o.durationMin }, { undo: true }),
-            },
-          },
-        );
-      } });
+      saveDrag(o, "all", result);
       return;
     }
     setBlockPreview({ key: o.key, ...result });
@@ -732,19 +673,13 @@ export function CalendarView({
     />
   );
 
-  function scheduleDelete(o: Occurrence, scope: Scope) {
-    const originalDate = o.key.slice(o.blockId.length + 1) as IsoDate;
-    const dayText = `${originalDate.slice(8, 10)}.${originalDate.slice(5, 7)}`;
-    deferredDelete.schedule(
-      { id: `${o.key}:${scope}:${Date.now()}`, blockId: o.blockId, date: originalDate, scope, occurrence: o },
-      scope === "all" && !o.recurrence
-        ? `Usunięto „${o.title}”`
-        : scope === "all"
-          ? `Usunięto wszystkie „${o.title}”`
-          : scope === "following"
-            ? `Usunięto „${o.title}” od ${dayText}`
-            : `Usunięto „${o.title}” z ${dayText}`,
-    );
+  function removeBlock(o: Occurrence, scope: Scope) {
+    void saveBlock({
+      blockId: o.blockId,
+      deletes: true,
+      change: changeBlockLater({ occurrence: o, scope, delete: true }),
+      send: (id) => changeOccurrence({ blockId: id, date: o.key.slice(o.blockId.length + 1), scope, delete: true, currentDay: true }),
+    });
   }
 
   function newBlockToday() {
@@ -766,18 +701,17 @@ export function CalendarView({
     });
   }
 
-  function announce(text: string, undo: (() => void) | null) {
-    if (undo) toast(text, { duration: 6000, action: { label: "Cofnij", onClick: undo } });
-    else toast(text, { duration: 6000 });
+  // Says where something went only when this view does not show that day
+  function announceSlot(text: string, to: Slot) {
+    if (to.date < range.from || to.date > range.to) toast(`${text} na ${slotText(to, data.profile.clock)}`);
   }
   // A status goes through the block's own queue, so it also waits for a block that is still being added
-  function saveStatus(b: TodayBlock, status: "done" | "missed" | "partial" | null, reason: MissReason | null, onSaved?: () => void) {
+  function saveStatus(b: TodayBlock, status: "done" | "missed" | "partial" | null, reason: MissReason | null) {
     const decidedAt = status === null ? null : new Date().toISOString();
     void saveBlock({
       blockId: b.blockId,
       change: setStatusRow({ blockId: b.blockId, date: b.origDate, status, reason, moves: b.moves, movedAt: b.movedAt, decidedAt }),
       send: (id) => setBlockStatus({ blockId: id, date: b.origDate, status, reason, currentDay: true }),
-      onSaved,
     });
   }
   const habitQueue = useRef<DayQueue>(new Map());
@@ -796,26 +730,16 @@ export function CalendarView({
       true,
     );
   }
-  function confirmDone(b: TodayBlock) {
-    const prev = previousStatus(data.statuses, b);
-    saveStatus(b, "done", null, () => announce(`„${b.title}” — zrobione`, () => saveStatus(b, prev?.status ?? null, prev?.reason ?? null)));
-  }
   async function leaveMissed(b: TodayBlock, reason: MissReason | null) {
-    const prev = previousStatus(data.statuses, b);
     setMoving(null);
-    saveStatus(b, "missed", reason, () =>
-      announce(
-        `„${b.title}” niezrobione${reason ? ` · ${MISS_REASONS[reason].toLowerCase()}` : ""}`,
-        () => saveStatus(b, prev?.status ?? null, prev?.reason ?? null),
-      ),
-    );
+    saveStatus(b, "missed", reason);
   }
   async function moveBlock(b: TodayBlock, to: { date: IsoDate; startMin: number }, scope: "all" | "rest") {
     const occurrence = occurrences.find((o) => o.key === b.key);
     if (!occurrence) return;
     setMoving(null);
     setPicking(null);
-    void saveMove({ data, block: b, occurrence, to, scope }, (undo) => announce(`„${b.title}” przeniesiony na ${slotText(to, data.profile.clock)}`, undo));
+    void saveMove({ data, block: b, occurrence, to, scope }, () => announceSlot(`„${b.title}” przeniesiony`, to));
   }
   const [picking, setPicking] = useState<{ item: SlotItem; duplicate: boolean; save: (to: Slot) => Promise<unknown> } | null>(null);
   function pickSlot(next: NonNullable<typeof picking>) {
@@ -824,9 +748,9 @@ export function CalendarView({
   }
   // Workouts. Not optimistic: an error leaves the dialog open
   async function saveSlot(
-    action: Promise<{ ok: true; id?: string; before?: SessionBefore } | { ok: false; message: string }>,
+    action: ReturnType<typeof moveSession>,
     text: string,
-    undo: (id: string, before: SessionBefore) => ReturnType<typeof undoSession>,
+    to: Slot,
   ) {
     const result = await action.catch(() => null);
     if (!result?.ok) {
@@ -834,8 +758,7 @@ export function CalendarView({
       return;
     }
     setPicking(null);
-    const { id, before = null } = result;
-    undoToast(text, id ? () => undo(id, before) : undefined);
+    announceSlot(text, to);
   }
   // A one-off copy with its own tasks to do again; project tasks stay with the original
   async function copyBlock(o: Occurrence, to: Slot) {
@@ -867,16 +790,7 @@ export function CalendarView({
         tasks: [...d.tasks, ...tasks.map((t) => ({ ...t, id: `${TEMP_PREFIX}${id}-${t.id}`, done: false, done_at: null, block_id: id, occurrence_date: to.date, due_date: to.date }))],
       }),
       send: () => createBlock({ ...fields, tasks: tasks.map((t) => t.title), project: linked ? { id: linked.id, origin: linked.origin } : undefined }),
-      onSaved: () =>
-        announce(
-          `Skopiowano „${o.title}” na ${slotText(to, data.profile.clock)}`,
-          () =>
-            void saveBlock({
-              blockId: id,
-              change: (d) => ({ ...d, blocks: d.blocks.filter((b) => b.id !== id) }),
-              send: () => changeOccurrence({ blockId: id, date: to.date, scope: "all", delete: true, discard: true, currentDay: true }),
-            }),
-        ),
+      onSaved: () => announceSlot(`Skopiowano „${o.title}”`, to),
     });
   }
   function pickWorkout(item: SportItem, duplicate: boolean) {
@@ -886,8 +800,8 @@ export function CalendarView({
       save: (to) =>
         saveSlot(
           (duplicate ? duplicateSession : moveSession)(targetOf(item), to.date, hhmm(to.startMin)),
-          duplicate ? `Skopiowano „${item.title}” na ${slotText(to, data.profile.clock)}` : `„${item.title}” przeniesiony na ${slotText(to, data.profile.clock)}`,
-          undoSession,
+          duplicate ? `Skopiowano „${item.title}”` : `„${item.title}” przeniesiony`,
+          to,
         ),
     });
   }
@@ -1055,7 +969,7 @@ export function CalendarView({
           status={todayBlockByKey.get(selectedOccurrence.key)?.status ?? "planned"}
           onConfirm={() => {
             const b = todayBlockByKey.get(selectedOccurrence.key);
-            if (b) confirmDone(b);
+            if (b) saveStatus(b, "done", null);
           }}
           onMissed={() => {
             const b = todayBlockByKey.get(selectedOccurrence.key);
@@ -1082,18 +996,7 @@ export function CalendarView({
             if (selectedOccurrence.recurrence) deleteBlock(selectedOccurrence);
             else {
               setSelectedKey(null);
-              // The Undo of an earlier edit of this block has nothing to undo any more
-              toast.dismiss(`edit-block-${selectedOccurrence.blockId}`);
-              scheduleDelete(selectedOccurrence, "all");
-              // The block the focus would return to is gone: focus the Undo in the newest toast (sonner mounts it a
-              // moment later, the newest one has data-index 0)
-              window.setTimeout(() =>
-                document
-                  .querySelector<HTMLElement>(
-                    '[data-sonner-toast][data-index="0"] [data-button]',
-                  )
-                  ?.focus(),
-              );
+              removeBlock(selectedOccurrence, "all");
             }
           }}
           // Closes only its own selection: a late close after a click on another entry does not clear the new popover
@@ -1244,7 +1147,7 @@ export function CalendarView({
           onCategoryCreated={addCategory}
           onSaved={closeBlockDialog}
           onCancel={closeBlockDialog}
-          onUndone={() => router.refresh()}
+          shownDays={range}
         />
       )}
       {dialog?.type === "drag" && (
@@ -1290,13 +1193,16 @@ export function CalendarView({
           }}
         />
       )}
-      {dialog?.type === "delete" && (
+      {dialog?.type === "delete" && dialog.occurrence.recurrence && (
         <DeleteBlockDialog
           occurrence={dialog.occurrence}
+          recurrence={dialog.occurrence.recurrence}
           clock={data.profile.clock}
-          onDeleted={() => setDialog(null)}
+          onPick={(scope) => {
+            setDialog(null);
+            removeBlock(dialog.occurrence, scope);
+          }}
           onCancel={() => setDialog(null)}
-          onSchedule={(scope) => scheduleDelete(dialog.occurrence, scope)}
         />
       )}
     </>

@@ -83,7 +83,7 @@ function PayForm({ page, save, point, onClose }: { page: TripPage; save: ReturnT
     const { amount, date } = checked;
     const pay: PointPayInput = { id, amount, date };
     onClose();
-    save.payPoint(point, pay, `Zapłacone: ${point.title}, ${money(amount)}`);
+    save.payPoint(point, pay);
   }
 
   return (
@@ -114,7 +114,7 @@ function PayForm({ page, save, point, onClose }: { page: TripPage; save: ReturnT
             className="mr-auto px-3.5"
             onClick={() => {
               onClose();
-              save.payPoint(point, null, `Cofnięto zapłatę: ${point.title}`);
+              save.payPoint(point, null);
             }}
           >
             Cofnij zapłatę

@@ -513,12 +513,12 @@ describe("setHabitCheck", () => {
     expect(tables.habit_checks.upsert).not.toHaveBeenCalled();
   });
 
-  it.each([true, false])("a habit with an amount (done = %s): returns the deleted partial amount", async (done) => {
+  it.each([true, false])("a habit with an amount (done = %s): deletes the partial amount", async (done) => {
     tables.habits = fakeTable({
       single: { id: HABIT, name: "Woda", remind_at: null, show_on_today: true, created_at: null, goal_qty: 2, goal_unit: "l" },
     });
     tables.habit_progress = fakeTable({ data: [{ qty: 1.5 }] });
-    expect(await setHabitCheck(HABIT, "2026-11-17", done)).toEqual({ ok: true, removedQty: 1.5 });
+    expect(await setHabitCheck(HABIT, "2026-11-17", done)).toEqual({ ok: true });
     expect(tables.habit_progress.delete).toHaveBeenCalledOnce();
     tables.habit_progress = fakeTable({ data: [] });
     expect(await setHabitCheck(HABIT, "2026-11-17", done)).toEqual({ ok: true });
@@ -541,35 +541,25 @@ describe("setHabitCheck", () => {
       expect(tables.habit_checks.upsert).toHaveBeenCalledWith({ ...key, minutes: 20 }, { onConflict: "habit_id,date", ignoreDuplicates: true });
     });
 
-    it("goal raised from 20 to 30 between unchecking and the undo: the day is checked again with 20 min", async () => {
-      setGoal(20, "min", { minutes: 20 });
-      const result = await setHabitCheck(HABIT, D, false);
-      expect(result).toEqual({ ok: true, removedMinutes: 20 });
-      setGoal(30, "min");
-      expect(await setHabitCheck(HABIT, D, true, result.removedMinutes)).toEqual({ ok: true });
-      expect(tables.habit_checks.upsert).toHaveBeenCalledWith({ ...key, minutes: 20 }, { onConflict: "habit_id,date", ignoreDuplicates: false });
-      expect(tables.habit_progress.upsert).not.toHaveBeenCalled();
-    });
-
-    it("45 of 20 min on a checked day updates the entry and returns the previous minutes", async () => {
+    it("45 of 20 min on a checked day updates the entry", async () => {
       setGoal(20, "min", { minutes: 25 });
-      expect(await setHabitProgress(HABIT, D, 45)).toEqual({ ok: true, removedMinutes: 25 });
+      expect(await setHabitProgress(HABIT, D, 45)).toEqual({ ok: true });
       expect(tables.habit_checks.upsert).toHaveBeenCalledWith({ ...key, minutes: 45 }, { onConflict: "habit_id,date", ignoreDuplicates: false });
       expect(tables.habit_progress.delete).toHaveBeenCalled();
       expect(tables.habit_progress.upsert).not.toHaveBeenCalled();
     });
 
-    it("dropping to a partial amount returns the minutes of the deleted check; without saved minutes the goal counts", async () => {
+    it("dropping to a partial amount deletes the check", async () => {
       setGoal(20, "min", { minutes: 45 });
-      expect(await setHabitProgress(HABIT, D, 10)).toEqual({ ok: true, removedMinutes: 45 });
+      expect(await setHabitProgress(HABIT, D, 10)).toEqual({ ok: true });
       expect(tables.habit_progress.upsert).toHaveBeenCalledWith({ ...key, qty: 10 }, { onConflict: "habit_id,date" });
       setGoal(20, "min", { minutes: null });
-      expect(await setHabitProgress(HABIT, D, 0)).toEqual({ ok: true, removedMinutes: 20 });
+      expect(await setHabitProgress(HABIT, D, 0)).toEqual({ ok: true });
       setGoal(20, "min", { minutes: null });
-      expect(await setHabitCheck(HABIT, D, false)).toEqual({ ok: true, removedMinutes: 20 });
+      expect(await setHabitCheck(HABIT, D, false)).toEqual({ ok: true });
     });
 
-    it("a goal of 2 l neither saves nor returns minutes", async () => {
+    it("a goal of 2 l saves no minutes", async () => {
       setGoal(2, "l", { minutes: 5 });
       await setHabitCheck(HABIT, D, true, 5);
       await setHabitProgress(HABIT, D, 3);

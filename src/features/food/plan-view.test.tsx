@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), push: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
-  actions: { changeEntries: vi.fn(), undoEntries: vi.fn(), setShopping: vi.fn(), undoShopping: vi.fn() },
+  actions: { changeEntries: vi.fn(), setShopping: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
@@ -20,9 +20,8 @@ import { entry, foodData } from "./test-data";
 beforeEach(() => {
   clearSaves();
   vi.resetAllMocks();
-  actions.changeEntries.mockResolvedValue({ ok: true, undo: { upsert: [], remove: ["x"] } });
-  actions.undoEntries.mockResolvedValue({ ok: true });
-  actions.setShopping.mockResolvedValue({ ok: true, undo: {} });
+  actions.changeEntries.mockResolvedValue({ ok: true });
+  actions.setShopping.mockResolvedValue({ ok: true });
 });
 
 const show = (o: Partial<FoodData> = {}) => {
@@ -37,7 +36,7 @@ const saved = () => actions.changeEntries.mock.calls.flatMap((c) => c[0] as Entr
 const LAST_WEEK = () => [entry("2026-11-09", "lu", "mak", 1, "eaten"), entry("2026-11-10", "br", "jaj", 1, "eaten"), entry("2026-11-10", "di", "bow", 1.5, "eaten"), entry("2026-11-15", "br", "ow", 2, "eaten")];
 
 describe("copying the previous week", () => {
-  it("fills only empty meals from today and can be undone", async () => {
+  it("fills only empty meals from today", async () => {
     const user = userEvent.setup();
     const baseEntries = foodData().entries;
     show({ entries: [...baseEntries, ...LAST_WEEK()] });
@@ -48,9 +47,6 @@ describe("copying the previous week", () => {
       { op: "add", date: "2026-11-17", meal: "di", recipeId: "bow", qty: 1.5 },
       { op: "add", date: "2026-11-22", meal: "br", recipeId: "ow", qty: 2 },
     ]);
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Skopiowano z 9–15.11: 2 posiłki", expect.anything()));
-    await toast.mock.lastCall![1].action.onClick();
-    expect(actions.undoEntries).toHaveBeenCalledExactlyOnceWith({ upsert: [], remove: ["x"] });
   });
 
   it("an empty Sunday takes the meals from last week", async () => {
@@ -97,6 +93,8 @@ describe("meal card", () => {
     button(/^Akcje: Makaron.*czw · Obiad$/).focus();
     await user.keyboard("{Enter}");
     button("Usuń z planu").focus();
+    await user.keyboard("{Enter}");
+    button("Usuń posiłek").focus();
     await user.keyboard("{Enter}");
     await waitFor(() => expect(button("Dodaj do: czw · Obiad")).toHaveFocus());
   });

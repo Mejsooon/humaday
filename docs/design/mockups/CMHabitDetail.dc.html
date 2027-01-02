@@ -966,13 +966,13 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   <sc-if value="{{delOn}}" hint-placeholder-val="{{false}}">
     <div class="scrim" onClick="{{noDel}}"></div>
     <div class="dlg sm2" role="alertdialog" aria-modal="true" aria-labelledby="dl-t" aria-describedby="dl-d">
-      <div class="dlg-h"><div><h2 id="dl-t">Usunąć „{{name}}”?</h2><p class="sm mut" id="dl-d">Trafi do Kosza razem z historią: {{doneTot}} odhaczeń i notatki ({{noteN}}). Przywrócisz go przez 30 dni. Zadanie zniknie z bloku Poranna rutyna. Jeśli chcesz tylko przestać go śledzić, wybierz Archiwizuj.</p></div><button type="button" class="xbtn" aria-label="Zamknij" onClick="{{noDel}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <div class="dlg-h"><div><h2 id="dl-t">Usunąć nawyk „{{name}}”?</h2><p class="sm mut" id="dl-d">Trafi do Kosza razem z historią: {{doneTot}} odhaczeń i notatki ({{noteN}}). Przywrócisz go przez 30 dni. Zadanie zniknie z bloku Poranna rutyna. Jeśli chcesz tylko przestać go śledzić, wybierz Archiwizuj.</p></div><button type="button" class="xbtn" aria-label="Zamknij" onClick="{{noDel}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       <div class="dlg-f"><button type="button" class="btn" onClick="{{noDel}}">Anuluj</button><button type="button" class="btn" onClick="{{archive}}">Archiwizuj</button><a href="CMHabits.dc.html" class="btn danger">Usuń nawyk</a></div>
     </div>
   </sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -1116,8 +1116,7 @@ class Component extends DCLogic {
       doneTot: String(doneTot),
       popOn: mOn, closePop: () => set({ menu: false }),
       escKey: (e) => { if (e && e.key === 'Escape') set({ menu: false, del: false }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      undo: () => { const l = st.last || {}; set({ ov: l.ov || {}, notes: l.notes || notes, arch: st.wasArch ? false : st.arch, wasArch: false, toast: null, last: null }); }
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }

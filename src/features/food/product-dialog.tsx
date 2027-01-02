@@ -11,7 +11,6 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { StepDialog } from "@/components/step-dialog";
 import { FERR, FLD, INPUT, LBL as LABEL, SportDialog, useSave } from "@/features/sport/sport-dialog";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
-import { savedToast } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { removeProduct, saveProductChange } from "./food-saves";
 import { dec, fmt, parseNumber } from "./format";
@@ -135,10 +134,8 @@ export function ProductDialog({
     const result = await submit(() => saveProduct(null, input));
     if (!result) return;
     if (!result.ok) return setError(result.message);
-    if (!("undo" in result)) return;
-    // No undo: it would take the ingredient out of the open recipe
-    savedToast(`Dodano produkt: ${title} · jest już w składnikach`);
-    onSaved(saved(result.undo.id));
+    if (!("id" in result) || !result.id) return;
+    onSaved(saved(result.id));
     onClose();
   }
 

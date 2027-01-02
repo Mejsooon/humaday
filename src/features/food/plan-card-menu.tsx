@@ -5,6 +5,7 @@
 import { useLayoutEffect, useState, type CSSProperties, type DragEvent } from "react";
 import { Check, Ellipsis, Minus, Plus, Trash2 } from "lucide-react";
 
+import { useConfirm } from "@/components/controls";
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -38,7 +39,7 @@ export function PlanCard({
   data: FoodData;
   index: FoodIndex;
   dragged: boolean;
-  onSave: (ops: EntryOp[], text: string) => void;
+  onSave: (ops: EntryOp[], text?: string) => void;
   onDrag: (e: Entry | null) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -59,9 +60,23 @@ export function PlanCard({
   const measure = e.measureQty !== null && product?.measure ? measureText(e.measureQty, product.measure) : null;
   const grams = `${fmt(e.qty)} ${product?.unit ?? "g"}`;
 
-  const save = (op: EntryOp, text: string) => {
+  const save = (op: EntryOp, text?: string) => {
     setOpen(false);
     onSave([op], text);
+  };
+  const { confirm, confirmDialog } = useConfirm();
+  const askToRemove = () => {
+    setOpen(false);
+    confirm({
+      title: `Usunąć posiłek „${value.name}”?`,
+      description: `Zniknie z planu na stałe: ${where}.`,
+      confirmLabel: "Usuń posiłek",
+      onConfirm: () => {
+        onSave([{ op: "remove", id: e.id }]);
+        // The card and its button disappear together with the meal; the timer, because the open dialog holds focus
+        setTimeout(() => document.getElementById(addKey(e.date, e.meal))?.focus());
+      },
+    });
   };
   const step = (direction: 1 | -1) => {
     const next = stepAmount(e, product, direction);
@@ -71,7 +86,7 @@ export function PlanCard({
         aria-label={direction > 0 ? "Więcej" : "Mniej"}
         aria-disabled={next === null}
         className={STEP_BUTTON}
-        onClick={() => next && onSave([{ op: "qty", id: e.id, ...next }], `Zmieniono ilość: ${value.name}`)}
+        onClick={() => next && onSave([{ op: "qty", id: e.id, ...next }])}
       >
         {direction > 0 ? <Plus aria-hidden="true" className="size-[13px]" /> : <Minus aria-hidden="true" className="size-[13px]" />}
       </button>
@@ -85,7 +100,7 @@ export function PlanCard({
           type="button"
           aria-label={`${op === "move" ? "Przenieś na" : "Duplikuj na"} ${isNextWeek ? dayDate(date) : dayShort(date)} · ${mealLabel}`}
           disabled={date < data.today || (op === "move" && date === e.date)}
-          onClick={() => save({ op, id: e.id, date, meal: e.meal }, `„${value.name}” ${op === "move" ? "→ " : "zduplikowane na "}${isNextWeek ? dayDate(date) : dayShort(date)} · ${mealLabel}`)}
+          onClick={() => save({ op, id: e.id, date, meal: e.meal }, isNextWeek ? `„${value.name}” ${op === "move" ? "→ " : "zduplikowane na "}${dayDate(date)} · ${mealLabel}` : undefined)}
           className="h-8 cursor-pointer rounded-[4px] border border-black/10 bg-white p-0 font-mono text-xs text-[#18181b] outline-none hover:border-[#3f7350] hover:bg-[#ecf5ee] focus-visible:shadow-[0_0_0_2px_#18181b] disabled:cursor-not-allowed disabled:border-black/10 disabled:bg-[#fafafa] disabled:opacity-35"
         >
           {isNextWeek ? Number(date.slice(8)) : dayShort(date)}
@@ -161,7 +176,7 @@ export function PlanCard({
                   type="single"
                   aria-label="Stan posiłku"
                   value={e.status === "plan" ? "" : e.status}
-                  onValueChange={(v) => v && save({ op: "status", id: e.id, status: v as Entry["status"] }, `„${value.name}” ${v === "eaten" ? "zjedzone" : "pominięte"} · ${where}`)}
+                  onValueChange={(v) => v && save({ op: "status", id: e.id, status: v as Entry["status"] })}
                   className="grid w-full grid-cols-2 gap-1.5 px-1 pt-0.5 pb-1.5"
                 >
                   {(["eaten", "skipped"] as const).map((s) => (
@@ -195,13 +210,14 @@ export function PlanCard({
               </>
             )}
             <div className="my-1 h-px bg-black/[.07]" />
-            <button type="button" className={cn(ITEM, "text-[#b42318]")} onClick={() => save({ op: "remove", id: e.id }, `Usunięto „${value.name}” z ${where}`)}>
+            <button type="button" className={cn(ITEM, "text-[#b42318]")} onClick={askToRemove}>
               <Trash2 aria-hidden="true" className="size-3.5" />
               Usuń z planu
             </button>
           </PopoverContent>
         </Popover>
       )}
+      {confirmDialog}
     </div>
   );
 }

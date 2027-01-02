@@ -17,7 +17,7 @@ import type { FoodData } from "./model";
 import { dayDate, items, lastDay, weekRange } from "./plan-model";
 import { AISLES, buyText, periodDays, type Period, type ShoppingRow } from "./shopping";
 
-type Shop = (productId: string, shop: { atHome?: boolean; boughtQty?: number }, text: string | null) => void;
+type Shop = (productId: string, shop: { atHome?: boolean; boughtQty?: number }) => void;
 
 // Partly bought already: the missing rest stays on the list
 const count = (r: ShoppingRow) => (r.have > 0 && !r.done ? `jeszcze ${buyText(r.product, r.need - r.have)}` : buyText(r.product, r.need));
@@ -103,7 +103,7 @@ export function ShoppingList({ data, rows, period, periodText, onPeriod, onShop 
                   type="button"
                   aria-label={`Wróć na listę: ${r.product.name}`}
                   title="Wróć na listę"
-                  onClick={() => onShop(r.product.id, { atHome: false }, `${r.product.name} wraca na listę zakupów`)}
+                  onClick={() => onShop(r.product.id, { atHome: false })}
                   className="relative grid size-7 after:absolute after:-inset-1 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.06] hover:text-[#18181b] focus-visible:shadow-[0_0_0_2px_#3f7350]"
                 >
                   <Undo2 aria-hidden="true" className="size-3" />
@@ -136,7 +136,7 @@ function Row({ r, onShop }: { r: ShoppingRow; onShop: Shop }) {
         aria-describedby={tooltipId}
         // We save as much as is needed now (together with meals before this period); when the plan grows the list shows
         // "jeszcze …". Unticking leaves the purchase for earlier days.
-        onCheckedChange={(v) => onShop(p.id, { boughtQty: v ? r.reserved + r.need : r.reserved }, v ? null : `Niekupione: ${p.name}`)}
+        onCheckedChange={(v) => onShop(p.id, { boughtQty: v ? r.reserved + r.need : r.reserved })}
         className="cursor-pointer after:-inset-3 data-[state=checked]:border-[#3f7350] data-[state=checked]:bg-[#3f7350]"
       />
       <span className={cn("min-w-0 flex-1 truncate text-sm", r.done && "text-muted-foreground line-through")}>{p.name}</span>
@@ -145,7 +145,7 @@ function Row({ r, onShop }: { r: ShoppingRow; onShop: Shop }) {
         type="button"
         aria-label={`Mam w domu: ${p.name}`}
         title="Mam w domu"
-        onClick={() => onShop(p.id, { atHome: true }, `${p.name} → Mam w domu`)}
+        onClick={() => onShop(p.id, { atHome: true })}
         className="grid size-9 flex-none cursor-pointer place-items-center rounded-[5px] border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-black/[.04] hover:text-[#18181b] focus-visible:shadow-[0_0_0_2px_#3f7350]"
       >
         <House aria-hidden="true" className="size-3.5" />

@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ellipsis, PenLine } from "lucide-react";
-import { toast } from "sonner";
 
+import { useConfirm } from "@/components/controls";
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { KpiRow, type Kpi } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
@@ -28,14 +28,13 @@ import { APP_NAME } from "@/lib/brand";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { DeleteHabitDialog } from "./delete-habit-dialog";
-import { HabitDayPanel, DAY_STATE_LABELS } from "./habit-day-panel";
+import { HabitDayPanel } from "./habit-day-panel";
 import { dayState } from "./habit-day-toggle";
 import { LastWeeks, SchedulePanel } from "./habit-detail-panels";
 import { HabitDialog } from "./habit-dialog";
 import { HabitIcon } from "./habit-icon";
 import { HabitMonth } from "./habit-month";
 import { HabitNotes } from "./habit-notes";
-import { formatQty } from "./habit-qty-popover";
 import { archiveHabit, pinHabit, removeHabit, removeNote, restoreHabit, saveNewNote } from "./habit-saves";
 import type { HabitDetailData } from "./load-habits";
 import {
@@ -71,6 +70,7 @@ export function HabitDetail({ data: server }: { data: HabitDetailData }) {
   // A habit being deleted is gone from the data, but the screen shows it until the list opens
   const habit = data.habits.find((h) => h.id === server.habits[0].id) ?? server.habits[0];
   const { push } = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
   // Only to refresh after midnight, so that yesterday is not still shown as today
   useSportClock({ today, nowMin: data.nowMin, timezone: data.timezone });
   const [range, setRange] = useState<7 | 30 | "all">(30);
@@ -103,31 +103,10 @@ export function HabitDetail({ data: server }: { data: HabitDetailData }) {
     const before = dayState(habit, checks, progress, date, today);
     // A checked day may have more minutes than the goal, so entering the goal is a change too
     if (before.done === value.done && before.qty === value.qty && !(value.done && isMinutes(habit.goalUnit ?? null))) return;
-    const id = `${habit.id}|${date}`;
-    const saveValue = (v: DayValue) => {
-      const saving = save(habit.id, date, v);
-      void saving.then(({ ok }) => !ok && toast.dismiss(id));
-      return saving;
-    };
-    const undoes = saveValue(value);
-    const stateText = value.done
-      ? DAY_STATE_LABELS.done
-      : value.qty
-        ? `${formatQty(value.qty)} z ${formatQty(habit.goalQty ?? 0)} ${habit.goalUnit}`
-        : DAY_STATE_LABELS[monthDayState(habit, new Map(), date, today)];
-    toast(`${shortDate(date)}: ${stateText}`, {
-      id,
-      // The server will not take back checks outside the current plan
-      action: canCheck(habit, date, today)
-        ? {
-            label: "Cofnij",
-            onClick: () => void saveValue(before.done ? { done: true, qty: null, undoes } : { done: false, qty: before.qty }),
-          }
-        : undefined,
-    });
+    void save(habit.id, date, value);
   }
 
-  const archive = () => archiveHabit(habit.id, today, `Zarchiwizowano „${habit.name}”. Znajdziesz go w Archiwum.`);
+  const archive = () => archiveHabit(habit.id, today);
 
   const streak = currentStreak(habit, checks, today, weekStart);
   const record = recordStreak(habit, checks, today, weekStart);
@@ -223,10 +202,10 @@ export function HabitDetail({ data: server }: { data: HabitDetailData }) {
               sideOffset={6}
               className="flex w-60 flex-col gap-0.5 rounded-lg border-black/[.07] shadow-lg data-[state=open]:[animation:rh-mnin_.18s_cubic-bezier(.16,1,.3,1)_both]!"
             >
-              <DropdownMenuItem className={MENU_ITEM} onSelect={() => pinHabit(habit, habit.pinned ? "Odpięto z paska bocznego" : "Przypięto w pasku bocznym", false)}>
+              <DropdownMenuItem className={MENU_ITEM} onSelect={() => pinHabit(habit)}>
                 {habit.pinned ? "Odepnij z paska bocznego" : "Przypnij w pasku bocznym"}
               </DropdownMenuItem>
-              <DropdownMenuItem className={cn(MENU_ITEM, "flex-col items-start justify-center gap-0 py-2")} onSelect={() => (isArchived ? void restoreHabit(habit.id, today, `Przywrócono „${habit.name}”`) : archive())}>
+              <DropdownMenuItem className={cn(MENU_ITEM, "flex-col items-start justify-center gap-0 py-2")} onSelect={() => (isArchived ? void restoreHabit(habit.id, today, habit.name) : archive())}>
                 {isArchived ? "Przywróć" : "Archiwizuj"}
                 {!isArchived && (
                   <span className="block text-xs leading-4 font-normal text-[#52525b]">historia zostaje, przestaje przypominać</span>
@@ -307,8 +286,10 @@ export function HabitDetail({ data: server }: { data: HabitDetailData }) {
                 showDay(selected);
                 changeDay(selected, v);
               }}
-              onAddNote={(date, text) => saveNewNote(habit.id, date, text, `Dodano notatkę do ${longDate(date, today)}`)}
-              onDeleteNote={(n) => removeNote(habit.id, n, `Usunięto notatkę z ${shortDate(n.date)}`)}
+              onAddNote={(date, text) => saveNewNote(habit.id, date, text)}
+              onDeleteNote={(n) =>
+                confirm({ title: `Usunąć notatkę z ${shortDate(n.date)}?`, description: "Zniknie na stałe.", confirmLabel: "Usuń notatkę", onConfirm: () => removeNote(n) })
+              }
             />
           </HabitMonth>
         </div>
@@ -322,6 +303,7 @@ export function HabitDetail({ data: server }: { data: HabitDetailData }) {
         </div>
       </div>
 
+      {confirmDialog}
       {dialog === "edit" && (
         <HabitDialog
           open

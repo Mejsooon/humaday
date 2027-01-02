@@ -1,21 +1,16 @@
 "use client";
 
-// Messages with an entry name: after the vault locks or the screen is left the name disappears, and "Cofnij" still
-// works
+// Messages with an entry name: they disappear after the vault locks or the screen is left
 import { useLayoutEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { useUndoToast } from "@/features/sport/sport-dialog";
 import { useVault } from "@/features/vault/vault-provider";
 
 let counter = 0;
 
-// `neutral`: text without the name, such as "Usunięto wpis z sejfu". A message without `undo` closes after a lock.
+// `neutral`: text without the name, such as "Skopiowano"
 export function useEntryToast() {
   const { status } = useVault();
-  const undoToast = useUndoToast();
-  const router = useRouter();
   const open = useRef(false);
   const shown = useRef(new Map<string, () => void>());
 
@@ -33,17 +28,15 @@ export function useEntryToast() {
     };
   }, [status]);
 
-  return (text: string, neutral: string, undo?: Parameters<typeof undoToast>[1]) => {
+  return (text: string, neutral: string) => {
     const id = `entry-${++counter}`;
-    // Vault entries are saved without refreshing the screen
-    const undoAndRefresh = undo && (() => undo().finally(() => router.refresh()));
-    const show = (t: string) => undoToast(t, undoAndRefresh, undefined, id);
-    // The save ended after a lock
+    const show = (t: string) => toast(t, { id });
+    // The copy ended after a lock
     if (!open.current) return show(neutral);
     shown.current.set(id, () => {
       // The text first: in a background tab sonner closes a message only after the return to it
       show(neutral);
-      if (!undo) toast.dismiss(id);
+      toast.dismiss(id);
     });
     show(text);
   };

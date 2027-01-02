@@ -798,14 +798,14 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   <sc-if value="{{delOn}}" hint-placeholder-val="{{false}}">
     <div class="scrim" onClick="{{noDel}}"></div>
     <div class="dlg sm2" role="alertdialog" aria-modal="true" aria-labelledby="dl-t" aria-describedby="dl-d">
-      <div class="dlg-h"><div><h2 id="dl-t">Usunąć „{{delName}}” na zawsze?</h2><p class="sm mut" id="dl-d">{{delTxt}} Tego nie da się cofnąć.</p></div><button type="button" class="xbtn" aria-label="Zamknij" onClick="{{noDel}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <div class="dlg-h"><div><h2 id="dl-t">Usunąć nawyk „{{delName}}” na zawsze?</h2><p class="sm mut" id="dl-d">{{delTxt}} Tego nie da się cofnąć.</p></div><button type="button" class="xbtn" aria-label="Zamknij" onClick="{{noDel}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       <button type="button" class="cfm" role="checkbox" aria-checked="{{cfmA}}" onClick="{{togCfm}}"><span class="cbx2" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="sm">Rozumiem, historia zniknie</span></button>
       <div class="dlg-f"><button type="button" class="btn" onClick="{{noDel}}">Anuluj</button><button type="button" class="btn danger" aria-disabled="{{cfmDis}}" onClick="{{doDel}}">Usuń na zawsze</button></div>
     </div>
   </sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -902,8 +902,7 @@ class Component extends DCLogic {
       doDel: () => { if (!st.cfm || !del) return; set({ gone: Object.assign({}, gone, { [del[0]]: 'd' }), del: null, toast: 'Usunięto „' + del[1] + '” z historią.', canUndo: false }); },
       popOn: false, closePop: () => {},
       escKey: (e) => { if (e && e.key === 'Escape') set({ del: null }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      undo: () => set({ gone: st.last || {}, toast: null, last: null })
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }

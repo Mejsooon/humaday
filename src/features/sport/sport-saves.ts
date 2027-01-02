@@ -4,21 +4,24 @@
 import { toast } from "sonner";
 
 import type { Slot } from "@/features/calendar/slot-model";
-import type { ActionResult } from "@/lib/action-result";
-import { afterSaves, realId, save, savedToast, useSaves } from "@/lib/saves";
+import { afterSaves, realId, save, useSaves } from "@/lib/saves";
 import { planGymSession, saveRun, type RunInput } from "./actions";
 import { saveActivity, type ActivityInput } from "./activity-actions";
 import type { SportData } from "./load-sport";
-import { hhmm, type SessionBefore, type SkipReason, type SportItem } from "./model";
-import { deleteItems, duplicateSession, extendRun, markMissed, moveSession, restoreToPlan, undoSession, type SportTarget } from "./session-actions";
+import { hhmm, plPlural, type SkipReason, type SportItem } from "./model";
+import { cancelGymLog } from "./gym-actions";
+import { deleteItems, duplicateSession, extendRun, markMissed, moveSession, restoreToPlan, type SportTarget } from "./session-actions";
 import { activityFields, addItem, changeItem, newItem, runFields, schedule } from "./sport-changes";
-import { targetOf, type ExtendableRun } from "./week-model";
+import { shortDay, targetOf, type ExtendableRun } from "./week-model";
 
 const SCOPE = "sport";
-type Answer = { ok: true; id?: string; before?: SessionBefore } | { ok: false; message: string };
-// Deferred deletions of the screen: they are sent before the save
-type Flush = (() => Promise<unknown>) | undefined;
-type NewOptions = { text: string; flush?: Flush; onSaved?: () => void };
+type Answer = { ok: true; id?: string } | { ok: false; message: string };
+// `shown`: the month or day on the screen ("" = all of them). A workout that lands outside of it is not visible, so a
+// message says where it is.
+type NewOptions = { shown?: string; onSaved?: () => void };
+const sayWhere = (title: string, date: string, shown = "elsewhere") => {
+  if (!date.startsWith(shown)) toast(`Zapisano „${title}” · ${shortDay(date)}`);
+};
 
 export const useSportSaves = (server: SportData): SportData => useSaves(SCOPE, server, server);
 
@@ -34,15 +37,48 @@ const serverTarget = (i: SportItem): SportTarget => {
   return id === i.key ? targetOf(i) : { sessionId: id };
 };
 
-export async function deleteWorkouts(items: SportItem[]): Promise<ActionResult> {
-  await Promise.all(items.map(workoutSaved));
-  const targets = items.map(serverTarget);
-  return deleteItems({
-    sessionIds: targets.flatMap((t) => ("sessionId" in t ? [t.sessionId] : [])),
-    occurrences: targets.flatMap((t) => ("sessionId" in t ? [] : [t])),
+// Only an occurrence of a template stays without a trace: its template and other days are not touched
+export function deleteQuestion(items: SportItem[]) {
+  const [item] = items;
+  const results = items.some((i) => !i.planned) ? " razem z wynikami" : "";
+  if (items.length > 1)
+    return { title: `Usunąć ${plPlural(items.length, "trening", "treningi", "treningów")}?`, description: `Znikną na stałe${results}.`, confirmLabel: "Usuń treningi" };
+  return {
+    title: `Usunąć trening „${item.title}”?`,
+    description: item.sessionId ? `Zniknie na stałe${results}.` : `Zniknie z planu na ${shortDay(item.date)}. Szablon i inne dni zostają.`,
+    confirmLabel: "Usuń trening",
+  };
+}
+
+// One workout is deleted in its own queue, several of them wait for the saves of each
+export function deleteWorkouts(items: SportItem[]) {
+  void save({
+    scope: SCOPE,
+    key: items.length === 1 ? workoutKey(items[0]) : crypto.randomUUID(),
+    deletes: true,
+    change: (d: SportData) => ({
+      ...d,
+      items: items.reduce((list, i) => changeItem(list, [i.key, sessionKey(i)], () => null), d.items),
+      // Records do not count its sets any more
+      setsHistory: d.setsHistory.filter((s) => !items.some((i) => s.sessionId === realId(workoutKey(i)))),
+    }),
+    send: async () => {
+      if (items.length > 1) await Promise.all(items.map(workoutSaved));
+      const targets = items.map(serverTarget);
+      return deleteItems({
+        sessionIds: targets.flatMap((t) => ("sessionId" in t ? [t.sessionId] : [])),
+        occurrences: targets.flatMap((t) => ("sessionId" in t ? [] : [t])),
+      });
+    },
   });
 }
 
+// A plan or a log of the same day could take over the draft that is being deleted, so they wait for it
+export const afterDiscard = <R extends Answer>(action: () => Promise<R>) => afterSaves("draft", action);
+
+export function discardDraft(id: string) {
+  void save({ scope: SCOPE, key: "draft", creates: true, deletes: true, change: (d: SportData) => (d.draft?.id === id ? { ...d, draft: null } : d), send: () => cancelGymLog(id) });
+}
 
 const updated = (item: SportItem, update: (item: SportItem) => SportItem | null) => (d: SportData) => ({
   ...d,
@@ -50,133 +86,44 @@ const updated = (item: SportItem, update: (item: SportItem) => SportItem | null)
 });
 
 // The id of the answer may differ: a plan takes over the unfinished log of its template day (splitId)
-// Only the newest change of a workout can be undone: an older "Cofnij" would overwrite it
-const newestToast = new Map<string, string>();
-let toasts = 0;
-function nextToast(key: string) {
-  const previous = newestToast.get(key);
-  if (previous) toast.dismiss(previous);
-  const toastId = `workout-${++toasts}`;
-  newestToast.set(key, toastId);
-  return toastId;
-}
-
-function addWorkout(item: SportItem, send: (id: string) => Promise<Answer>, { text, flush, onSaved }: NewOptions) {
+function addWorkout(item: SportItem, send: (id: string) => Promise<Answer>, { shown, onSaved }: NewOptions) {
   const id = item.sessionId!;
-  const toastId = nextToast(id);
-  const flushed = flush?.();
   void save<SportData, Answer>({
     scope: SCOPE,
     key: id,
     splitId: id,
     creates: true,
     change: (d) => ({ ...d, items: addItem(d.items, item) }),
-    send: async () => {
-      await flushed;
-      return send(id);
-    },
-    onSaved: ({ id: savedId, before }) => {
-      if (savedId && newestToast.get(id) === toastId) newestToast.set(savedId, toastId);
-      if (onSaved) return onSaved();
-      const undo = () =>
-        save({
-          scope: SCOPE,
-          key: id,
-          change: updated(item, () => null),
-          send: (saved) => (item.planned ? undoSession(saved, before ?? null) : deleteItems({ sessionIds: [saved], occurrences: [] })),
-        });
-      // A gym plan without `before` took over a log that was there
-      const canUndo = newestToast.get(id) === toastId && (item.kind !== "gym" || before !== undefined);
-      savedToast(text, canUndo ? undo : undefined, toastId);
-    },
+    send: () => afterDiscard(() => send(id)),
+    onSaved: onSaved ?? (() => sayWhere(item.title, item.date, shown)),
   });
 }
 
-// The state before the change as the screen had it: after a repeated save the server would give the changed one. An
-// occurrence had no session, unless the plan took over an unfinished log.
-function stateBefore(item: SportItem, patch: Partial<SportItem>, before: SessionBefore = null): SessionBefore {
-  if (!item.sessionId) return before?.draft ? before : null;
-  return {
-    startLocal: item.startLocal ?? `${item.date}T${hhmm(item.startMin)}:00`,
-    endLocal: item.endLocal,
-    showInCalendar: item.showInCalendar,
-    skippedAt: item.skippedAt ?? null,
-    skipReason: item.skipReason,
-    ...("distanceKm" in patch && { distanceKm: item.distanceKm }),
-  };
-}
-
-type ChangeOptions = {
-  patch: Partial<SportItem>;
-  send: (target: SportTarget) => Promise<Answer>;
-  text: string;
-  flush?: Flush;
-  // null = cannot be undone; without it the schedule goes back
-  undo?: (() => Promise<ActionResult>) | null;
-};
-function changeWorkout(item: SportItem, { patch, send, text, flush, undo }: ChangeOptions) {
+function changeWorkout(item: SportItem, patch: Partial<SportItem>, send: (target: SportTarget) => Promise<Answer>, shown?: string) {
   const key = workoutKey(item);
-  const occurrence = item.sessionId ? undefined : key;
-  const toastId = nextToast(key);
-  const flushed = flush?.();
   void save<SportData, Answer>({
     scope: SCOPE,
     key,
     // An occurrence becomes a session, and its later changes belong to the same queue
-    splitId: occurrence,
+    splitId: item.sessionId ? undefined : key,
     change: updated(item, (i) => ({ ...i, ...patch })),
-    send: async () => {
-      await flushed;
-      return send(serverTarget(item));
-    },
-    onSaved: ({ id, before }) => {
-      const isNewest = newestToast.get(key) === toastId;
-      // The same workout under the id it has just got
-      if (id && isNewest) newestToast.set(id, toastId);
-      savedToast(
-        text,
-        undo === null || !isNewest
-          ? undefined
-          : () =>
-              save({
-                scope: SCOPE,
-                key,
-                splitId: occurrence,
-                change: updated(item, () => item),
-                send: async () => {
-                  const result = await (undo ? undo() : undoSession(id ?? realId(key), stateBefore(item, patch, before)));
-                  // The session is gone, so the occurrence is known by its day again
-                  return result.ok && occurrence ? { ...result, id: occurrence } : result;
-                },
-              }),
-        toastId,
-      );
+    send: () => afterDiscard(() => send(serverTarget(item))),
+    onSaved: () => {
+      if (patch.date && patch.date !== item.date) sayWhere(patch.title ?? item.title, patch.date, shown);
     },
   });
 }
 
-// A run or another sport goes back to the plan `item`, and then gets the exact schedule and skip from before the change
-async function backToPlan(item: SportItem): Promise<ActionResult> {
-  const id = realId(workoutKey(item));
-  const shared = { id, date: item.date, start: hhmm(item.startMin), distanceKm: item.distanceKm, difficulty: item.difficulty, note: item.note ?? "", showInCalendar: item.showInCalendar };
-  const blockMin = item.endLocal !== null ? item.durationMin : null;
-  const result =
-    item.kind === "run"
-      ? await saveRun({ ...shared, kind: item.runKind ?? "easy", durationS: null, plannedMin: blockMin, feeling: item.feeling })
-      : await saveActivity({ ...shared, kind: item.title, color: item.color!, hasDistance: item.distanceKm !== null, done: false, durationS: item.durationS });
-  return result.ok ? undoSession(id, stateBefore(item, {})) : result;
-}
-
-export function addRun(input: RunInput, weightKg: number | null, options: NewOptions) {
+export function addRun(input: RunInput, weightKg: number | null, options: NewOptions = {}) {
   addWorkout(newItem("run", runFields(input, null, weightKg)), (id) => saveRun(input, id), options);
 }
 
-export function addActivity(input: ActivityInput, met: number, weightKg: number | null, options: NewOptions) {
+export function addActivity(input: ActivityInput, met: number, weightKg: number | null, options: NewOptions = {}) {
   addWorkout(newItem("other", activityFields(input, null, met, weightKg)), (id) => saveActivity(input, id), options);
 }
 
 type GymPlan = Parameters<typeof planGymSession>[0];
-export function addGymPlan(input: GymPlan, template: { id: string; name: string } | null, startMin: number, durationMin: number, options: NewOptions) {
+export function addGymPlan(input: GymPlan, template: { id: string; name: string } | null, startMin: number, durationMin: number, options: NewOptions = {}) {
   const item = newItem("gym", {
     ...schedule(input.date, startMin, durationMin),
     title: template?.name ?? "Trening siłowy",
@@ -189,80 +136,64 @@ export function addGymPlan(input: GymPlan, template: { id: string; name: string 
 
 const idOf = (target: SportTarget) => ("sessionId" in target ? target.sessionId : undefined);
 
-// An edited result has no undo: the save has overwritten the previous values
-export function changeRun(item: SportItem, input: RunInput, weightKg: number | null, options: { text: string; flush?: Flush; undoable: boolean }) {
-  changeWorkout(item, {
-    ...options,
-    patch: runFields(input, item, weightKg),
-    send: (target) => saveRun({ ...input, id: idOf(target) }),
-    undo: options.undoable ? () => backToPlan(item) : null,
-  });
+export function changeRun(item: SportItem, input: RunInput, weightKg: number | null, shown: string) {
+  changeWorkout(item, runFields(input, item, weightKg), (target) => saveRun({ ...input, id: idOf(target) }), shown);
 }
 
-export function changeActivity(item: SportItem, input: ActivityInput, met: number, weightKg: number | null, options: { text: string; flush?: Flush; undoable: boolean }) {
-  changeWorkout(item, {
-    ...options,
-    patch: activityFields(input, item, met, weightKg),
-    send: (target) => saveActivity({ ...input, id: idOf(target) }),
-    undo: options.undoable ? () => backToPlan(item) : null,
-  });
+export function changeActivity(item: SportItem, input: ActivityInput, met: number, weightKg: number | null, shown: string) {
+  changeWorkout(item, activityFields(input, item, met, weightKg), (target) => saveActivity({ ...input, id: idOf(target) }), shown);
 }
 
-// `template`: the picked one when it changed. That cannot be undone safely: it replaced the exercises and the plan day.
+// `template`: the picked one when it changed
 export function changeGymPlan(
   item: SportItem,
   input: GymPlan,
   template: { id: string | null; name: string } | undefined,
   startMin: number,
   durationMin: number,
-  options: { text: string; flush?: Flush },
+  shown: string,
 ) {
   const newId = crypto.randomUUID();
-  changeWorkout(item, {
-    ...options,
-    patch: {
+  changeWorkout(
+    item,
+    {
       ...schedule(input.date, startMin, durationMin),
       skippedAt: null,
       skipReason: null,
       ...(template && { title: template.name, templateId: template.id, templateDate: template.id && input.date }),
     },
-    send: (target) => planGymSession({ ...input, sessionId: idOf(target) }, newId),
-    ...(template && { undo: null }),
-  });
+    (target) => planGymSession({ ...input, sessionId: idOf(target) }, newId),
+    shown,
+  );
 }
 
-export function missWorkout(item: SportItem, skipReason: SkipReason | null, text: string, flush?: Flush) {
-  changeWorkout(item, { text, flush, patch: { skippedAt: new Date().toISOString(), skipReason }, send: (target) => markMissed(target, skipReason) });
+export function missWorkout(item: SportItem, skipReason: SkipReason | null) {
+  changeWorkout(item, { skippedAt: new Date().toISOString(), skipReason }, (target) => markMissed(target, skipReason));
 }
 
-export function moveWorkout(item: SportItem, to: Slot, text: string, flush?: Flush) {
+export function moveWorkout(item: SportItem, to: Slot, shown: string) {
   // Only a session may have no end; an occurrence gets the estimated one
   const durationMin = item.sessionId && item.endLocal === null ? null : item.durationMin;
-  changeWorkout(item, {
-    text,
-    flush,
-    patch: { ...schedule(to.date, to.startMin, durationMin), skippedAt: null, skipReason: null },
-    send: (target) => moveSession(target, to.date, hhmm(to.startMin)),
-  });
+  changeWorkout(
+    item,
+    { ...schedule(to.date, to.startMin, durationMin), skippedAt: null, skipReason: null },
+    (target) => moveSession(target, to.date, hhmm(to.startMin)),
+    shown,
+  );
 }
 
-export function restoreWorkout(item: SportItem, text: string, flush?: Flush) {
-  changeWorkout(item, { text, flush, patch: { skippedAt: null, skipReason: null }, send: (target) => restoreToPlan(idOf(target) ?? "") });
+export function restoreWorkout(item: SportItem) {
+  changeWorkout(item, { skippedAt: null, skipReason: null }, (target) => restoreToPlan(idOf(target) ?? ""));
 }
 
 // The block grows in proportion to the distance, as in extendRun
-export function extendWorkout(item: ExtendableRun, km: number, text: string, flush?: Flush) {
+export function extendWorkout(item: ExtendableRun, km: number) {
   const durationMin = item.endLocal !== null && item.distanceKm ? Math.max(1, Math.round((item.durationMin * km) / item.distanceKm)) : null;
-  changeWorkout(item, {
-    text,
-    flush,
-    patch: { distanceKm: km, ...(durationMin !== null && schedule(item.date, item.startMin, durationMin)) },
-    send: (target) => extendRun(idOf(target) ?? "", km),
-  });
+  changeWorkout(item, { distanceKm: km, ...(durationMin !== null && schedule(item.date, item.startMin, durationMin)) }, (target) => extendRun(idOf(target) ?? "", km));
 }
 
 // A copy without results and the note; it does not take a plan day of the template
-export function copyWorkout(item: SportItem, to: Slot, text: string, flush?: Flush) {
+export function copyWorkout(item: SportItem, to: Slot, shown?: string) {
   const copy = newItem(item.kind, {
     ...schedule(to.date, to.startMin, item.durationMin),
     title: item.title,
@@ -276,6 +207,6 @@ export function copyWorkout(item: SportItem, to: Slot, text: string, flush?: Flu
   addWorkout(
     copy,
     (newId) => afterSaves(workoutKey(item), () => duplicateSession(serverTarget(item), to.date, hhmm(to.startMin), newId)),
-    { text, flush },
+    { shown },
   );
 }

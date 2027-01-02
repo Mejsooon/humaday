@@ -133,11 +133,7 @@ function SleepForm({ onOpenChange, date: initialDate, logs, goalMin, clock, toda
           ? { sleptAt: hhmm(sleptMin), wokeAt: hhmm(wokeMin), minutes: null }
           : null;
     if (time === null || minutes === null) return focusBadTime();
-    saveSleep(
-      savedEntry ?? null,
-      { date, ...time, feeling, tags, note: note?.trim() ? note : null, wakeups },
-      `Zapisano sen: ${formatDuration(minutes)} h, ${nightShort(date)}`,
-    );
+    saveSleep({ date, ...time, feeling, tags, note: note?.trim() ? note : null, wakeups });
     onOpenChange(false);
   }
 

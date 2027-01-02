@@ -1,6 +1,6 @@
 "use client";
 
-// Trash: four tiles, module tabs, search and a table from the soonest to disappear. "Przywróć" at once with "Cofnij",
+// Trash: four tiles, module tabs, search and a table from the soonest to disappear. "Przywróć" at once,
 // "Usuń na zawsze" after a question, emptying after typing "OPRÓŻNIJ".
 import * as React from "react";
 import {
@@ -41,7 +41,7 @@ import { plPlural } from "@/features/sport/model";
 import { FERR, FLD, LBL, INPUT, SportDialog } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
 import { BTN_S } from "./section";
-import { emptyTrash, forgetRestore, noteRestore } from "./trash-actions";
+import { emptyTrash, noteRestore } from "./trash-actions";
 import { TRASH_ACTIONS, type TrashAction } from "./trash-kinds";
 import { daysLeft, DAYS_IN_TRASH, filterTrash, leftLabel, TRASH_EFFECTS, TRASH_MODULES, trashTabs, type TrashFilter, type TrashItem, type TrashKind } from "./trash-model";
 
@@ -135,24 +135,9 @@ export function TrashView({
   }
 
   async function restore(i: TrashItem) {
-    const { restore: action, revert } = TRASH_ACTIONS[i.kind];
-    if (!(await run(i, action))) return;
-    const logEntry = noteRestore(i.title).catch(() => ({ id: null }));
-    toast.success(
-      `Przywrócono „${i.title}” do modułu ${TRASH_MODULES[i.module].name}`,
-      revert && {
-        action: {
-          label: "Cofnij",
-          onClick: () =>
-            void (async () => {
-              const result = await revert(i.id).catch(() => null);
-              if (!result?.ok) return toast.error(result?.message ?? SAVE_ERROR);
-              const { id } = await logEntry;
-              if (id) await forgetRestore(id).catch(() => undefined);
-            })(),
-        },
-      },
-    );
+    if (!(await run(i, TRASH_ACTIONS[i.kind].restore))) return;
+    void noteRestore(i.title).catch(() => undefined);
+    toast.success(`Przywrócono „${i.title}” do modułu ${TRASH_MODULES[i.module].name}`);
   }
 
   const header = (

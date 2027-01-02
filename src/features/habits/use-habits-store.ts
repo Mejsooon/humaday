@@ -11,9 +11,8 @@ import { HABITS_SCOPE, useHabitSaves } from "./habit-saves";
 import type { HabitQty, HabitsPageData } from "./load-habits";
 import type { Checks } from "./model";
 
-// qty = the amount of a habit with an amount goal (setHabitProgress), null = an ordinary check (setHabitCheck). undoes
-// = the save that the undo reverts: a day checked again gets the minutes which that save removed
-export type DayValue = { done: boolean; qty: number | null; undoes?: Promise<{ removedMinutes?: number }> };
+// qty = the amount of a habit with an amount goal (setHabitProgress), null = an ordinary check (setHabitCheck)
+export type DayValue = { done: boolean; qty: number | null };
 type Change = DayValue & { habitId: string; date: IsoDate };
 type Data = { checks: Checks; progress: HabitQty[] };
 
@@ -45,19 +44,13 @@ export function applyChange({ checks, progress }: Data, change: Change): Data {
   return { checks: map, progress: changeProgress(progress, change) };
 }
 
-async function sendDay({ habitId, date, done, qty, undoes }: Change) {
-  // The save being undone has already finished (it went earlier in the same queue), so this does not wait for the
-  // network
-  const minutes = undoes && (await undoes).removedMinutes;
-  if (qty !== null) return setHabitProgress(habitId, date, qty);
-  return minutes === undefined ? setHabitCheck(habitId, date, done) : setHabitCheck(habitId, date, done, minutes);
-}
+const sendDay = ({ habitId, date, done, qty }: Change) => (qty !== null ? setHabitProgress(habitId, date, qty) : setHabitCheck(habitId, date, done));
 
 // The key "habit|day" → the choice that waits for the running save to finish
 type Entry = { waiting: { change: Change; resolve: (result: DayResult) => void } | null };
 export type DayQueue = Map<string, Entry>;
 // superseded = there is a newer choice for this day, so this one has nothing left to announce (no toast)
-export type DayResult = (ActionResult & { removedMinutes?: number }) | { ok: false; message: string; superseded: true };
+export type DayResult = ActionResult | { ok: false; message: string; superseded: true };
 const SUPERSEDED = { ok: false, message: "", superseded: true } as const;
 
 // Shared by the calendar and the today screen: saves of one day go in order, and of the waiting clicks only the
@@ -97,12 +90,10 @@ export function useHabitsStore<D extends HabitsPageData>(server: D) {
   const data = useHabitSaves(server);
   const checks = useMemo(() => toChecks(data.checks), [data.checks]);
 
-  // The queue shows an error, so the caller only takes back its own toast. `ok` tells about the first try, and
-  // `removedMinutes` also comes from one after "Ponów": the undo waits for it.
-  async function save(habitId: string, date: IsoDate, value: DayValue): Promise<{ ok: boolean; removedMinutes?: number }> {
+  // The promise tells whether the first try succeeded; the queue shows an error
+  function save(habitId: string, date: IsoDate, value: DayValue): Promise<boolean> {
     const change: Change = { ...value, habitId, date };
-    const result: { ok: boolean; removedMinutes?: number } = { ok: false };
-    result.ok = await saveInBackground({
+    return saveInBackground({
       scope: HABITS_SCOPE,
       // The whole habit: a new one must be saved before its checks
       key: habitId,
@@ -110,14 +101,8 @@ export function useHabitsStore<D extends HabitsPageData>(server: D) {
         const rest = d.checks.filter((c) => c.habitId !== habitId || c.date !== date);
         return { ...d, checks: change.done ? [...rest, { habitId, date }] : rest, progress: changeProgress(d.progress, change) };
       },
-      send: async () => {
-        const sent = await sendDay(change);
-        // A repeated save finds nothing left to remove
-        if (sent?.ok) result.removedMinutes = sent.removedMinutes ?? result.removedMinutes;
-        return sent;
-      },
+      send: () => sendDay(change),
     });
-    return result;
   }
 
   // A click reverses what the user sees right now

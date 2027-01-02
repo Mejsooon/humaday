@@ -955,7 +955,7 @@ a{color:#2f5239}a:hover{color:#1f3a28}
 .tk li.dn span.sm{color:#6b6b73;text-decoration:line-through}
 .tk li span.sm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ls-n{min-width:20px;text-align:right;font-family:var(--mono)}
-/* „Cofnij” działa też przy otwartym panelu */
+/* „Nie licz czasu” działa też przy otwartym panelu */
 .toast{z-index:70}
 /* terminy kursu: wiersz w karcie 05 otwiera panel, w panelu lista z odhaczaniem */
 .up li{position:relative}
@@ -1415,7 +1415,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     </div>
   </sc-if>
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if><sc-if value="{{noTimeOn}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{noTime}}">Nie licz czasu</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{noTimeOn}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{noTime}}">Nie licz czasu</button></sc-if></div>
   </sc-if>
 </div>
 </x-dc>
@@ -1558,7 +1558,7 @@ class Component extends DCLogic {
     // zmiana listy kursu: postęp idzie po kolei, ukończony kurs z nową lekcją wraca do „W trakcie”
     const setList = (c, l, done, o) => { const v = Math.min(done, l.length), fin = v >= l.length; set(Object.assign({ ls: Object.assign({}, LS, { [c.id]: l }), d: Object.assign({}, D, { [c.id]: v }), s: Object.assign({}, SS, { [c.id]: fin ? 'fin' : c.s === 'fin' ? 'active' : c.s }), le: null, pl: null, canUndo: true, last: snap }, o, { toast: o.toast + (fin && c.s !== 'fin' ? ' · kurs ukończony' : !fin && c.s === 'fin' ? ' · kurs wraca do „W trakcie”' : '') })); };
     const pctOf = (c) => Math.round(c.done / c.tot * 100);
-    const setDone = (c, n, extra) => { const v = Math.max(0, Math.min(c.tot, n)); const fin = v >= c.tot, k = v - c.done, add = k > 1 ? ' · +' + hmS(k * c.mins) + ' dziś' : ''; set(Object.assign({ d: Object.assign({}, D, { [c.id]: v }), s: Object.assign({}, SS, { [c.id]: fin ? 'fin' : v > 0 && c.s === 'plan' ? 'active' : SS[c.id] || c.s }), toast: fin ? 'Ukończono kurs „' + c.t + '” — certyfikat dodany' + (c.bl ? ', przyszłe bloki usunięte' : '') + add : k > 1 ? 'Ukończono ' + k + ' ' + plural(k, ['lekcję', 'lekcje', 'lekcji']) + add : v > c.done ? 'Ukończono: ' + lname(c, v - 1) : 'Cofnięto postęp w „' + c.t + '”', canUndo: true, last: snap, ntq: k > 1 ? { id: c.id, n: k, last: snap } : null, menu: null }, extra || {})); };
+    const setDone = (c, n, extra) => { const v = Math.max(0, Math.min(c.tot, n)); const fin = v >= c.tot, k = v - c.done, add = k > 1 ? ' · +' + hmS(k * c.mins) + ' dziś' : ''; set(Object.assign({ d: Object.assign({}, D, { [c.id]: v }), s: Object.assign({}, SS, { [c.id]: fin ? 'fin' : v > 0 && c.s === 'plan' ? 'active' : SS[c.id] || c.s }), toast: fin ? 'Ukończono kurs „' + c.t + '”, certyfikat dodany' + (c.bl ? ', przyszłe bloki usunięte' : '') + add : k > 1 ? 'Ukończono ' + k + ' ' + plural(k, ['lekcję', 'lekcje', 'lekcji']) + add : v > c.done ? 'Ukończono: ' + lname(c, v - 1) : 'Cofnięto postęp w „' + c.t + '”', canUndo: !fin, last: snap, ntq: k > 1 ? { id: c.id, n: k, last: snap } : null, menu: null }, extra || {})); };
     const hmS = (m) => m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m + ' min';
     const active = C.filter((c) => c.s === 'active');
     const featId = active.find((c) => c.id === st.feat) ? st.feat : (active[0] || {}).id;
@@ -1665,7 +1665,7 @@ class Component extends DCLogic {
         crs: C.filter((c) => c.s !== 'fin').map((c) => ({ t: c.t, d: 'background:' + c.col, on: c.id === tf.cid ? 'true' : 'false', pick: () => setT({ cid: c.id }) })),
         saveT: old ? 'Zapisz termin' : 'Dodaj termin', stop: () => set({ tf: null }),
         save: () => { if (nBad || dBad || hBad) return setT({ tried: true }); const r = { id: old ? old.id : 'u' + Date.now(), n: tf.n.trim(), d: tf.d, h: tf.h.trim() ? hT(hOf(tf.h)) : '', ok: old ? old.ok : false };
-          setTm(tf.cid, old ? l.map((m) => m.id === old.id ? r : m) : l.concat([r]), (old ? 'Zapisano termin „' : 'Dodano termin „') + r.n + '” · ' + r.d.slice(0, 5) + (r.h ? ', ' + r.h : ''), { tf: null }); } };
+          setTm(tf.cid, old ? l.map((m) => m.id === old.id ? r : m) : l.concat([r]), (old ? 'Zapisano termin „' : 'Dodano termin „') + r.n + '” · ' + r.d.slice(0, 5) + (r.h ? ', ' + r.h : ''), { tf: null, canUndo: !!old }); } };
     }
     if (sc) {
       const l = tmOf(sc.id), open = l.filter((m) => !m.ok).length;
@@ -1713,7 +1713,7 @@ class Component extends DCLogic {
           active: c.s === 'active', plan: c.s === 'plan', fin: c.s === 'fin', doneL: 'Ukończ lekcję: ' + c.t,
           done: () => setDone(c, c.done + 1), start: () => set({ s: Object.assign({}, SS, { [c.id]: 'active' }), feat: c.id, tab: 'active', toast: 'Zaczynasz „' + c.t + '”' + (c.bl ? ' · bloki: ' + blT(c.bl) : ''), canUndo: true, last: snap }), open: () => open(c), edit: () => set({ dlg: 'add', toast: null, menu: null, f: editF(c) }),
           mOn, mE: mOn ? 'true' : 'false', menu: () => set({ menu: mOn ? null : c.id }),
-          moves: ['active', 'plan'].filter((k) => k !== c.s).map((k) => ({ t: SL[k], go: () => set({ s: Object.assign({}, SS, { [c.id]: k }), d: c.s === 'fin' ? Object.assign({}, D, { [c.id]: Math.max(0, c.tot - 1) }) : D, menu: null, toast: '„' + c.t + '” → ' + SL[k], canUndo: true, last: snap }) })),
+          moves: ['active', 'plan'].filter((k) => k !== c.s).map((k) => ({ t: SL[k], go: () => set({ s: Object.assign({}, SS, { [c.id]: k }), d: c.s === 'fin' ? Object.assign({}, D, { [c.id]: Math.max(0, c.tot - 1) }) : D, menu: null, toast: '„' + c.t + '” → ' + SL[k], canUndo: false, last: snap }) })),
           del: () => set({ gone: Object.assign({}, gone, { [c.id]: true }), menu: null, toast: 'Usunięto kurs „' + c.t + '”' + (c.bl && c.s === 'active' ? ' i przyszłe bloki' : ''), canUndo: true, last: snap }) }; }),
       noHit: !vis.length, noHitT: q ? 'Brak kursów pasujących do „' + st.q.trim() + '”.' : tab === 'plan' ? 'Nie masz planowanych kursów.' : tab === 'fin' ? 'Jeszcze żaden kurs nie jest ukończony.' : 'Nie masz kursów w trakcie.',
       listFt: vis.length + ' z ' + C.length + ' kursów · ' + SL[tab].toLowerCase() + (q ? ' · szukasz „' + st.q.trim() + '”' : ''),
@@ -1736,9 +1736,8 @@ class Component extends DCLogic {
       dlgKey: (e) => { if (e && e.key === 'Escape') set(st.dp ? { dp: null } : fx ? { dlg: null, f: null } : st.le || st.pl || st.be || S0.tf ? { le: null, pl: null, be: null, tf: null } : { dlg: null, f: null, sh: null }); },
       popOn: !!st.menu, closePop: () => set({ menu: null }),
       escKey: (e) => { if (e && e.key === 'Escape') set(st.dp ? { dp: null } : fx ? { dlg: null, f: null } : st.le || st.pl || st.be || S0.tf ? { le: null, pl: null, be: null, tf: null } : { menu: null, dlg: null, f: null, sh: null }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      noTimeOn: !!st.toast && !!st.ntq, noTime: () => set({ nt: Object.assign({}, NT, { [st.ntq.id]: (NT[st.ntq.id] || 0) + st.ntq.n }), toast: 'Czas tych lekcji nie jest liczony', canUndo: true, last: st.ntq.last }), dp: this._dp(),
-      undo: () => { const l = st.last || {}; set({ d: l.d || {}, s: l.s || {}, gone: l.gone || {}, added: l.added || [], ls: l.ls || {}, bl: l.bl || {}, tm: l.tm || {}, det: l.det || {}, nt: l.nt || {}, tf: null, le: null, pl: null, be: null, toast: null, last: null }); }
+      toastOn: !!st.toast && (!st.canUndo || !!st.ntq), toast: st.toast || '',
+      noTimeOn: !!st.toast && !!st.ntq, noTime: () => set({ nt: Object.assign({}, NT, { [st.ntq.id]: (NT[st.ntq.id] || 0) + st.ntq.n }), toast: 'Czas tych lekcji nie jest liczony', canUndo: true, last: st.ntq.last }), dp: this._dp()
     };
   }
 }

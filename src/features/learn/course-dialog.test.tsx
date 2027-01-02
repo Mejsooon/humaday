@@ -125,7 +125,6 @@ describe("study blocks", () => {
     expect(screen.getByText(/jest wolny/)).toBeInTheDocument();
     await user.click(add());
     expect(actions.addCourse.mock.calls[0][0].plan).toEqual({ days: [1, 3], startMin: 1140, durationMin: 45 });
-    expect(toast.mock.lastCall![0]).toBe("Dodano kurs „Kryptografia” · bloki: pn i śr, 19:00, od startu kursu");
   });
 
   it("a late busy answer does not change the chosen times, only warns", async () => {
@@ -190,7 +189,7 @@ describe("saving", () => {
     expect(actions.addCourse).not.toHaveBeenCalled();
   });
 
-  it("a double Enter adds one course; a started one goes to \"Kontynuuj naukę\", and \"Cofnij\" removes it", async () => {
+  it("a double Enter adds one course; a started one goes to \"Kontynuuj naukę\"", async () => {
     const { user, view } = await open();
     await user.type(field("Liczba lekcji"), "10{Enter}");
     await user.click(screen.getByRole("radio", { name: "Zaczynam teraz" }));
@@ -203,9 +202,6 @@ describe("saving", () => {
 
     view.rerender(<CoursesView data={learnData({ courses: [...COURSES, makeCourse({ id: "new", title: "Kryptografia" })] })} openCourse={null} />);
     expect(screen.getByRole("heading", { name: "Kryptografia" })).toBeInTheDocument();
-    await act(async () => toast.mock.lastCall![1].action.onClick());
-    expect(actions.undoCourse).toHaveBeenCalledExactlyOnceWith(UNDO);
-    expect(screen.queryByRole("heading", { name: "Kryptografia" })).toBeNull();
   });
 
   it("a planned one opens its tab, also when the search hides it", async () => {
@@ -247,7 +243,6 @@ describe("editing", () => {
     await user.click(screen.getByRole("radio", { name: "YouTube" }));
     await user.click(button("Zapisz zmiany"));
     expect(actions.changeCourse).toHaveBeenCalledExactlyOnceWith("k", { kind: "details", title: "Git", platform: "YouTube", lessonMin: 45, due: "2026-11-01" }, "v0");
-    expect(toast.mock.lastCall![0]).toBe("Zapisano „Git”");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

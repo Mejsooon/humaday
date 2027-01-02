@@ -1275,7 +1275,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -1539,7 +1539,7 @@ class Component extends DCLogic {
       const rec = { name: nm, ic: hd.ic, col: hd.col, sch, due: dueT, rem: hd.rem ? hd.time : null, g: { goal: hd.goal, qty: hd.qty, unit: hd.unit, read: isMin && hd.read } };
       if (editId) return set({ ed: Object.assign({}, ed, { [editId]: rec }), dlg: null, editId: null, toast: 'Zapisano zmiany w „' + nm + '”', canUndo: true, last: snap });
       const id = 'n' + (add.length + 1);
-      set({ add: add.concat([Object.assign({ id }, rec)]), dlg: null, toast: 'Dodano „' + nm + '”' + (dueT ? ', jest już na dziś' : ''), canUndo: true, last: snap });
+      set({ add: add.concat([Object.assign({ id }, rec)]), dlg: null, toast: 'Dodano „' + nm + '” do Nawyków', canUndo: tab === 'all' || dueT, last: snap });
     };
     const HDv = {
       title: editId ? 'Edytuj nawyk' : 'Nowy nawyk', desc: editId ? 'Zmiana harmonogramu i celu nie przelicza przeszłych dni.' : 'Pojawi się w tabeli nawyków i na ekranie Dziś.',
@@ -1689,8 +1689,7 @@ class Component extends DCLogic {
       ghostSl: [62, 70, 55, 74, 66, 58, 72, 68, 60, 76].map((v) => ({ s: 'height:' + v + '%' })),
       popOn: !!st.pop, closePop: () => set({ pop: null, menu: null }),
       escKey: (e) => { if (e && e.key === 'Escape') set({ pop: null, menu: null, dlg: null, editId: null }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      undo: () => { const l = st.last || {}; set({ done: l.done || {}, hist: l.hist || {}, gone: l.gone || {}, pins: l.pins, add: l.add || [], ed: l.ed || {}, sleep: l.sleep || null, toast: null, last: null }); }
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }

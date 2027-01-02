@@ -1,11 +1,11 @@
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
-  actions: { addSubscription: vi.fn(), undoAddSubscription: vi.fn(), updateSubscription: vi.fn(), undoSubscription: vi.fn() },
+  actions: { addSubscription: vi.fn(), updateSubscription: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
@@ -16,15 +16,12 @@ import { SubscriptionDialog } from "./subscription-dialog";
 import type { Subscription } from "./subscriptions";
 import { moneyData } from "./test-data";
 
-const undo = { rowId: "s1", at: "2026-11-17T12:00:00+00:00", values: { n: "Netflix" }, remind: true, accountId: null };
 const onClose = vi.fn();
 beforeEach(() => {
   clearSaves();
   vi.resetAllMocks();
   actions.addSubscription.mockResolvedValue({ ok: true, id: "new" });
-  actions.updateSubscription.mockResolvedValue({ ok: true, undo });
-  actions.undoAddSubscription.mockResolvedValue({ ok: true });
-  actions.undoSubscription.mockResolvedValue({ ok: true });
+  actions.updateSubscription.mockResolvedValue({ ok: true });
 });
 
 function openDialog(name?: string, changes: Partial<Subscription> = {}) {
@@ -34,7 +31,6 @@ function openDialog(name?: string, changes: Partial<Subscription> = {}) {
   return userEvent.setup();
 }
 const save = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: /^(Zapisz zmiany|Dodaj)$/ }));
-const clickUndo = () => act(() => (toast.mock.lastCall![1] as { action: { onClick: () => Promise<void> } }).action.onClick());
 const cost = () => screen.getByRole("group", { name: "Koszt" }).textContent!.replace(/\s/g, " ");
 
 it("an edit shows the next renewal and does not send it unchanged", async () => {
@@ -50,8 +46,6 @@ it("an edit shows the next renewal and does not send it unchanged", async () => 
     name: "Netflix", price: 4999, cycle: "month", next: "2026-11-30", kindId: "Rozrywka", remind: true,
   });
   expect(onClose).toHaveBeenCalled();
-  await clickUndo();
-  expect(actions.undoSubscription).toHaveBeenCalledWith(undo);
 });
 
 it("rejects today's date and an earlier one", async () => {
@@ -83,7 +77,7 @@ it("an edit without a date and a price asks for both", async () => {
   expect(actions.updateSubscription).not.toHaveBeenCalled();
 });
 
-it("adding in three steps: each step checks only its fields, default fields, live sums and \"Cofnij\"", async () => {
+it("adding in three steps: each step checks only its fields, default fields, live sums", async () => {
   const user = openDialog();
   const next = () => user.click(screen.getByRole("button", { name: "Dalej" }));
   await next();
@@ -99,9 +93,6 @@ it("adding in three steps: each step checks only its fields, default fields, liv
   expect(actions.addSubscription).toHaveBeenCalledWith({
     name: "Notion Plus", price: 4200, cycle: "month", next: "2026-11-24", kindId: "Rozrywka", remind: true,
   });
-  expect(toast.mock.lastCall![0].replace(/\s/g, " ")).toBe("Dodano „Notion Plus” · 42,00 zł / mies.");
-  await clickUndo();
-  expect(actions.undoAddSubscription).toHaveBeenCalledWith("new");
 });
 
 it("editing a paused one does not add it to the total", () => {

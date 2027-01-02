@@ -5,6 +5,7 @@ import { Fragment, useId } from "react";
 import Link from "next/link";
 import { MoreHorizontal, Plus, Trash2 } from "lucide-react";
 
+import { useConfirm } from "@/components/controls";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -23,6 +24,7 @@ import {
   formatDuration,
   formatKg,
   formatSet,
+  plPlural,
   previousSets,
   SET_TYPES,
   setLabels,
@@ -77,6 +79,7 @@ export function ExerciseCard({
   className?: string;
 }) {
   const headerId = useId();
+  const { confirm, confirmDialog } = useConfirm();
   const { id, name, kind, sets } = exercise;
   const isNew = isTempId(id);
   const kindInfo = EXERCISE_KINDS[kind];
@@ -87,6 +90,22 @@ export function ExerciseCard({
   const filled = sets.filter((s) => s.done).length;
   const fieldA: DraftField | null = kind === "dist" ? "km" : kindInfo.a ? "kg" : null;
   const fieldB: DraftField = kind === "dist" || kind === "dur" ? "time" : "reps";
+
+  function removeExercise() {
+    const filledSets = sets.filter(store.isFilled).length;
+    confirm({
+      title: `Usunąć ćwiczenie „${name}” z treningu?`,
+      description: filledSets > 0 ? `Zniknie na stałe razem z wynikami (${plPlural(filledSets, "seria", "serie", "serii")}).` : "Zniknie z tego treningu.",
+      confirmLabel: "Usuń ćwiczenie",
+      onConfirm: () => store.deleteSets(sets.map((s) => s.id)),
+    });
+  }
+  // An empty set disappears at once
+  function removeSet(s: GymSetRow, setLabel: string) {
+    const remove = () => store.deleteSets([s.id]);
+    if (!store.isFilled(s)) return remove();
+    confirm({ title: `Usunąć serię ${setLabel}?`, description: `Zniknie na stałe razem z wynikiem. Ćwiczenie: ${name}.`, confirmLabel: "Usuń serię", onConfirm: remove });
+  }
 
   function renderField(s: GymSetRow, field: DraftField, label: string, p: GymSetRow | undefined) {
     const valueOf = (x: GymSetRow | undefined) =>
@@ -169,7 +188,7 @@ export function ExerciseCard({
                 Przesuń wyżej
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => store.removeExercise(exercise)}>
+              <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={removeExercise}>
                 Usuń z treningu
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -242,7 +261,7 @@ export function ExerciseCard({
                       </td>
                       <td className="px-2">{renderField(s, fieldB, label, p)}</td>
                       <td className="text-right">
-                        <Button variant="ghost" size="icon-sm" aria-label={`Usuń: ${label}`} disabled={waiting || isNew} onClick={() => store.deleteSet(s.id)}>
+                        <Button variant="ghost" size="icon-sm" aria-label={`Usuń: ${label}`} disabled={waiting || isNew} onClick={() => removeSet(s, labels[j])}>
                           <Trash2 aria-hidden="true" className="size-3.5" />
                         </Button>
                       </td>
@@ -292,6 +311,7 @@ export function ExerciseCard({
         </Button>
         <span className="kk-12">{`${filled} z ${sets.length} serii`}</span>
       </div>
+      {confirmDialog}
     </section>
   );
 }

@@ -1,11 +1,11 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const actions = vi.hoisted(() => {
   const ok = () => vi.fn(async () => ({ ok: true }) as { ok: boolean; message?: string; limit?: string });
   return {
-    trash: { restoreTrashItem: ok(), trashBlock: ok(), deleteTrashItem: ok(), deleteTransactionForever: ok(), restoreTransaction: ok(), trashTransaction: ok(), emptyTrash: ok(), noteRestore: vi.fn(async () => ({ id: "w1" })), forgetRestore: vi.fn(async () => {}) },
+    trash: { restoreTrashItem: ok(), deleteTrashItem: ok(), deleteTransactionForever: ok(), restoreTransaction: ok(), emptyTrash: ok(), noteRestore: vi.fn(async () => {}) },
     habits: { deleteHabit: ok() },
     pages: { restorePage: ok(), deletePage: ok(), deletePageForever: ok(), restoreRow: ok(), deleteRow: ok(), deleteRowForever: ok() },
     doc: { restoreDatabase: ok(), deleteDatabaseForever: ok() },
@@ -39,16 +39,12 @@ describe("trash", () => {
   const user = userEvent.setup();
   beforeEach(() => vi.clearAllMocks());
 
-  it("restores at once, and \"Cofnij\" deletes again and erases the log entry", async () => {
+  it("restores at once and notes it in the log", async () => {
     show();
     await user.click(button("Przywróć: Medytacja"));
     expect(actions.trash.restoreTrashItem).toHaveBeenCalledWith("n");
     expect(screen.queryByText("Medytacja")).not.toBeInTheDocument();
     expect(actions.trash.noteRestore).toHaveBeenCalledWith("Medytacja");
-    const [, options] = actions.toast.success.mock.calls[0];
-    await act(async () => options.action.onClick());
-    expect(actions.habits.deleteHabit).toHaveBeenCalledWith("n");
-    expect(actions.trash.forgetRestore).toHaveBeenCalledWith("w1");
   });
 
   it("a restore error returns the item and shows the reason; a plan limit opens the dialog instead of a message", async () => {

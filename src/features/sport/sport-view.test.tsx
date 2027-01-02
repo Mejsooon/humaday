@@ -12,7 +12,6 @@ const m = vi.hoisted(() => ({
   duplicateSession: vi.fn(),
   restoreToPlan: vi.fn(),
   extendRun: vi.fn(),
-  undoSession: vi.fn(),
   openGymLog: vi.fn(),
   cancelGymLog: vi.fn(),
   deleteItems: vi.fn(),
@@ -26,7 +25,6 @@ vi.mock("./session-actions", () => ({
   duplicateSession: m.duplicateSession,
   restoreToPlan: m.restoreToPlan,
   extendRun: m.extendRun,
-  undoSession: m.undoSession,
   deleteItems: m.deleteItems,
 }));
 vi.mock("./gym-actions", () => ({ openGymLog: m.openGymLog, cancelGymLog: m.cancelGymLog }));
@@ -74,8 +72,8 @@ const panel = async (name: string) => {
   return screen.getByRole("dialog", { name });
 };
 const tile = (name: RegExp) => within(card()).getByRole("button", { name });
-const undo = () => act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
-const lastToast = () => m.toast.mock.calls.at(-1)?.[0];
+// The answer to the question of a deletion
+const answer = (name: string) => userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -83,7 +81,7 @@ beforeEach(() => {
   const ok = { ok: true, id: "s1", before: BEFORE };
   for (const action of [m.markMissed, m.moveSession, m.restoreToPlan, m.extendRun]) action.mockResolvedValue(ok);
   m.duplicateSession.mockResolvedValue({ ok: true, id: "s2", before: null });
-  for (const action of [m.undoSession, m.cancelGymLog, m.deleteItems]) action.mockResolvedValue({ ok: true });
+  for (const action of [m.cancelGymLog, m.deleteItems]) action.mockResolvedValue({ ok: true });
   m.openGymLog.mockResolvedValue({ ok: true, id: "wpis" });
 });
 afterEach(() => vi.useRealTimers());
@@ -102,17 +100,16 @@ describe("missed workout", () => {
     expect(m.markMissed).not.toHaveBeenCalled();
   });
 
-  it("the live workout: \"Niezrobiony\" opens the same dialog, and \"Pomiń\" at the next one saves with \"Cofnij\"", async () => {
+  it("the live workout: \"Niezrobiony\" opens the same dialog, and \"Pomiń\" at the next one saves", async () => {
     renderView();
     await userEvent.click(screen.getByRole("button", { name: "Niezrobiony" }));
     expect(screen.getByRole("dialog", { name: "Spokojny — niezrobiony?" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(within(await panel("Nadchodzące")).getByRole("button", { name: /^Pomiń: Push/ }));
     await waitFor(() => expect(m.markMissed).toHaveBeenCalledWith({ templateId: TEMPLATE_PUSH, date: "2026-11-19" }, null));
-    expect(lastToast()).toMatch(/^Pominięto „Push”/);
   });
 
-  it("leaving it with a reason saves the reason, and \"Cofnij\" restores the workout", async () => {
+  it("leaving it with a reason saves the reason", async () => {
     renderView();
     await userEvent.click(tile(/^Spokojny, wt\. 17\.11/));
     await userEvent.click(screen.getByRole("button", { name: "Niezrobione" }));
@@ -122,12 +119,9 @@ describe("missed workout", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Zostaw jako niezrobiony" }));
     expect(m.markMissed).toHaveBeenCalledWith({ sessionId: RUN_TODAY }, "tired");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(lastToast()).toBe("„Spokojny” niezrobiony · zmęczenie"));
-    await undo();
-    expect(m.undoSession).toHaveBeenCalledWith("s1", BEFORE);
   });
 
-  it("a move and \"Cofnij\" restore the schedule", async () => {
+  it("a move to another day", async () => {
     renderView();
     await userEvent.click(tile(/^Push, czw\. 19\.11/));
     await userEvent.click(screen.getByRole("button", { name: "Przenieś" }));
@@ -138,37 +132,25 @@ describe("missed workout", () => {
     await userEvent.keyboard("{ArrowLeft}{ArrowDown}");
     await userEvent.click(dialog.getByRole("button", { name: "Przenieś na śr. 18.11, 15:15" }));
     expect(m.moveSession).toHaveBeenCalledWith({ templateId: TEMPLATE_PUSH, date: "2026-11-19" }, "2026-11-18", "15:15");
-    await waitFor(() => expect(lastToast()).toBe("„Push” przeniesiony na śr. 18.11, 15:15"));
-    await undo();
-    // The occurrence had no session before
-    expect(m.undoSession).toHaveBeenCalledWith("s1", null);
   });
 
-  it("\"Duplikuj\" plans a copy on the nearest free day, and \"Cofnij\" removes it", async () => {
+  it("\"Duplikuj\" plans a copy on the nearest free day", async () => {
     renderView();
     await userEvent.click(tile(/^Push, czw\. 19\.11/));
     await userEvent.click(screen.getByRole("button", { name: "Duplikuj" }));
     const dialog = within(screen.getByRole("dialog", { name: "Duplikuj „Push”" }));
     await userEvent.click(await dialog.findByRole("button", { name: "Duplikuj na pt. 20.11, 15:00" }));
     expect(m.duplicateSession).toHaveBeenCalledWith({ templateId: TEMPLATE_PUSH, date: "2026-11-19" }, "2026-11-20", "15:00", expect.any(String));
-    await waitFor(() => expect(lastToast()).toBe("Skopiowano „Push” na pt. 20.11, 15:00"));
-    await undo();
-    expect(m.undoSession).toHaveBeenCalledWith("s2", null);
   });
 
-  it("\"Pomiń\" at a plan works at once and has \"Cofnij\"", async () => {
-    let finish: (r: unknown) => void = () => {};
-    m.markMissed.mockReturnValue(new Promise((r) => (finish = r)));
+  it("\"Pomiń\" at a plan works at once", async () => {
+    m.markMissed.mockReturnValue(new Promise(() => {}));
     renderView();
     await userEvent.click(tile(/^Push, czw\. 19\.11/));
     await userEvent.click(screen.getByRole("button", { name: "Pomiń" }));
     // The tile changes its state before the server responds
     expect(tile(/^Push, czw\. 19\.11, niezrobiony/)).toBeInTheDocument();
     expect(m.markMissed).toHaveBeenCalledWith({ templateId: TEMPLATE_PUSH, date: "2026-11-19" }, null);
-    await act(async () => finish({ ok: true, id: "s9", before: null }));
-    await waitFor(() => expect(lastToast()).toBe("Pominięto „Push” · czw. 19.11"));
-    await undo();
-    expect(m.undoSession).toHaveBeenCalledWith("s9", null);
   });
 
   it("a save error shows a message and restores the workout", async () => {
@@ -193,19 +175,6 @@ describe("missed workout", () => {
     expect(m.restoreToPlan).not.toHaveBeenCalled();
     await act(async () => finish({ ok: true, id: "s9", before: null }));
     expect(m.restoreToPlan).toHaveBeenCalledWith("s9");
-  });
-
-  it("a newer change takes \"Cofnij\" away from the older one", async () => {
-    let finish: (r: unknown) => void = () => {};
-    m.markMissed.mockReturnValueOnce(new Promise((r) => (finish = r)));
-    m.restoreToPlan.mockReturnValueOnce(new Promise(() => {}));
-    renderView();
-    await userEvent.click(tile(/^Push, czw\. 19\.11/));
-    await userEvent.click(screen.getByRole("button", { name: "Pomiń" }));
-    await userEvent.click(tile(/^Push, czw\. 19\.11, niezrobiony/));
-    await userEvent.click(screen.getByRole("button", { name: "Przywróć do planu" }));
-    await act(async () => finish({ ok: true, id: "s9", before: null }));
-    expect(m.toast).toHaveBeenLastCalledWith("Pominięto „Push” · czw. 19.11", expect.objectContaining({ action: undefined }));
   });
 
   it("a past template day without a log asks about a move or a result and creates no log on its own", async () => {
@@ -275,8 +244,9 @@ describe("a new workout before the server answers", () => {
   it("deleted before it is saved: the deletion waits for the save", async () => {
     const finish = await saveNewRun();
     await userEvent.click(screen.getByRole("button", { name: "Usuń: Spokojny, pon. 16.11" }));
+    await answer("Usuń trening");
     expect(newTile()).toBeNull();
-    // Leaving the screen sends the deletion
+    // Leaving the screen does not lose the deletion
     cleanup();
     await act(async () => {});
     expect(m.deleteItems).not.toHaveBeenCalled();
@@ -294,14 +264,11 @@ describe("workout missed through \"Pomiń\"", () => {
     return data;
   };
 
-  it("\"Przywróć do planu\" restores the schedule and has \"Cofnij\"", async () => {
+  it("\"Przywróć do planu\" restores the workout", async () => {
     renderView(skippedData());
     await userEvent.click(tile(/^Push, czw\. 19\.11, niezrobiony/));
     await userEvent.click(screen.getByRole("button", { name: "Przywróć do planu" }));
     expect(m.restoreToPlan).toHaveBeenCalledWith("p1");
-    await waitFor(() => expect(lastToast()).toBe("Przywrócono „Push”"));
-    await undo();
-    expect(m.undoSession).toHaveBeenCalledWith("s1", expect.objectContaining({ skippedAt: "2026-11-17T10:00:00Z", skipReason: "tired" }));
   });
 
   it("\"Zapisz wynik\" at a missed one opens its log and does not clear the skip", async () => {
@@ -320,7 +287,6 @@ describe("week goal", () => {
     const { rerender } = renderView(data);
     await userEvent.click(screen.getByRole("button", { name: "Wydłuż do 15 km" }));
     expect(m.extendRun).toHaveBeenCalledWith(LONG_RUN, 15);
-    await waitFor(() => expect(lastToast()).toBe("„Długi bieg” wydłużony do 15 km · plan pokrywa cel"));
     rerender(
       <SportView
         data={{ ...data, items: data.items.map((i) => (i.sessionId === LONG_RUN ? { ...i, distanceKm: 15 } : i)) }}
@@ -329,33 +295,26 @@ describe("week goal", () => {
       />,
     );
     expect(screen.getByText("Plan na resztę tygodnia pokrywa cel.")).toBeInTheDocument();
-    await undo();
-    expect(m.undoSession).toHaveBeenCalledWith("s1", expect.objectContaining({ distanceKm: 14 }));
   });
 });
 
 describe("unfinished log", () => {
   const draft = { id: "szkic", title: "Push", date: "2026-11-17" };
 
-  it("an unfinished log has \"Dokończ\" and \"Odrzuć\"", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+  it("an unfinished log has \"Dokończ\" and \"Odrzuć\", which asks first", async () => {
     renderView(weekData({ draft }));
     expect(screen.getByRole("link", { name: "Dokończ" })).toHaveAttribute("href", "/sport/trening/szkic");
-    const discard = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole("button", { name: "Odrzuć" }));
-    await discard();
-    expect(screen.queryByRole("link", { name: "Dokończ" })).toBeNull();
-    await undo();
-    expect(screen.getByRole("link", { name: "Dokończ" })).toBeInTheDocument();
-    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    await userEvent.click(screen.getByRole("button", { name: "Odrzuć" }));
     expect(m.cancelGymLog).not.toHaveBeenCalled();
-    await discard();
-    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    await answer("Odrzuć wpis");
+    expect(screen.queryByRole("link", { name: "Dokończ" })).toBeNull();
     expect(m.cancelGymLog).toHaveBeenCalledWith("szkic");
   });
 
   async function discardAndLog() {
     renderView(weekData({ draft }));
     await userEvent.click(screen.getByRole("button", { name: "Odrzuć" }));
+    await answer("Odrzuć wpis");
     await userEvent.click(screen.getByRole("button", { name: "Dodaj trening" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Push" }));
   }
@@ -367,13 +326,15 @@ describe("unfinished log", () => {
     expect(m.cancelGymLog).toHaveBeenCalledTimes(1);
     expect(m.openGymLog).not.toHaveBeenCalled();
     await act(async () => finish({ ok: true }));
-    expect(m.openGymLog).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(m.openGymLog).toHaveBeenCalledTimes(1));
   });
 
   it("a failed discard does not open a log", async () => {
-    m.cancelGymLog.mockResolvedValue({ ok: false, message: "Błąd" });
+    let finish: (r: unknown) => void = () => {};
+    m.cancelGymLog.mockReturnValue(new Promise((r) => (finish = r)));
     await discardAndLog();
-    await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith("Błąd"));
+    await act(async () => finish({ ok: false, message: "Błąd" }));
+    await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith("Błąd", expect.anything()));
     expect(m.openGymLog).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Dokończ" })).toBeInTheDocument();
   });
@@ -383,6 +344,7 @@ describe("unfinished log", () => {
     m.cancelGymLog.mockReturnValue(new Promise((r) => (finish = r)));
     renderView(weekData({ draft }));
     await userEvent.click(screen.getByRole("button", { name: "Odrzuć" }));
+    await answer("Odrzuć wpis");
     await userEvent.click(tile(/^Push, czw\. 19\.11/));
     await userEvent.click(screen.getByRole("button", { name: "Pomiń" }));
     expect(m.markMissed).not.toHaveBeenCalled();
@@ -392,7 +354,7 @@ describe("unfinished log", () => {
 });
 
 describe("address parameters", () => {
-  it("`?usun=` hides the workout, clears the address and deletes only after the time for \"Cofnij\"", async () => {
+  it("`?usun=` hides the workout, clears the address and deletes without asking again", async () => {
     vi.useFakeTimers();
     askSport(`usun:t:${TEMPLATE_PUSH}:2026-11-19`);
     renderView(weekData(), { deleteKey: `t:${TEMPLATE_PUSH}:2026-11-19` });
@@ -400,22 +362,7 @@ describe("address parameters", () => {
     expect(push()).toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(10));
     expect(m.replace).toHaveBeenCalledWith("/sport?miesiac=2026-11", { scroll: false });
-    expect(m.deleteItems).not.toHaveBeenCalled();
-    await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(m.deleteItems).toHaveBeenCalledWith({ sessionIds: [], occurrences: [{ templateId: TEMPLATE_PUSH, date: "2026-11-19" }] });
-  });
-
-  it("`?usun=` and \"Cofnij\" keep the workout", async () => {
-    vi.useFakeTimers();
-    const data = weekData();
-    askSport(`usun:s:${RUN_TODAY}`);
-    const { rerender } = renderView(data, { deleteKey: `s:${RUN_TODAY}` });
-    await act(() => vi.advanceTimersByTimeAsync(10));
-    rerender(<SportView data={data} selectedKey={null} newGym={null} />);
-    await undo();
-    expect(tile(/^Spokojny, wt\. 17\.11/)).toBeInTheDocument();
-    await act(() => vi.advanceTimersByTimeAsync(10_000));
-    expect(m.deleteItems).not.toHaveBeenCalled();
   });
 
   it("`?nowy=silownia` opens the log once and goes to it", async () => {
@@ -526,44 +473,34 @@ describe("address parameters", () => {
 describe("history", () => {
   const history = () => screen.getByRole("region", { name: /Treningi/ });
   const row = (name: RegExp) => within(history()).queryByRole("row", { name });
-  const click = (el: HTMLElement) => userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(el);
   const button = (name: RegExp | string) => within(history()).getByRole("button", { name });
 
-  it("deleting from the table and \"Cofnij\" restores the row, the server is not called", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+  it("deleting a workout asks, and only the answer sends it; a failed delete brings it back", async () => {
+    m.deleteItems.mockResolvedValue({ ok: false, message: "Nie udało się usunąć." });
     renderView();
-    await click(button(/^Usuń: Interwały/));
-    expect(row(/Interwały/)).toBeNull();
-    await undo();
-    expect(row(/Interwały/)).toBeInTheDocument();
-    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    await userEvent.click(button(/^Usuń: Interwały/));
+    await answer("Anuluj");
     expect(m.deleteItems).not.toHaveBeenCalled();
+    await userEvent.click(button(/^Usuń: Interwały/));
+    await answer("Usuń trening");
+    expect(m.deleteItems).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(m.toast.error).toHaveBeenCalled());
+    expect(row(/Interwały/)).toBeInTheDocument();
   });
 
-  it("deleting the selected ones undoes all at once", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+  it("deleting the selected ones asks once and sends one call", async () => {
     const data = weekData();
     const push = data.items.find((i) => i.sessionId === null)!;
     data.items = [...data.items, { ...push, key: `t:${TEMPLATE_PUSH}:2026-11-05`, date: "2026-11-05" }];
     renderView(data);
-    const selectRows = async () => {
-      await click(within(history()).getByRole("checkbox", { name: /^Zaznacz: Interwały/ }));
-      await click(within(history()).getByRole("checkbox", { name: /^Zaznacz: Push, czw\. 5\.11/ }));
-      await click(button("Usuń zaznaczone"));
-    };
-    await selectRows();
-    expect(m.toast).toHaveBeenCalledTimes(1);
-    expect(lastToast()).toBe("Usunięto 2 treningi");
+    await userEvent.click(within(history()).getByRole("checkbox", { name: /^Zaznacz: Interwały/ }));
+    await userEvent.click(within(history()).getByRole("checkbox", { name: /^Zaznacz: Push, czw\. 5\.11/ }));
+    await userEvent.click(button("Usuń zaznaczone"));
+    expect(screen.getByRole("alertdialog", { name: "Usunąć 2 treningi?" })).toBeInTheDocument();
+    await answer("Usuń treningi");
     expect(row(/Interwały/)).toBeNull();
-    await undo();
-    expect(row(/Interwały/)).toBeInTheDocument();
-    expect(row(/Push.*czw\. 05\.11/)).toBeInTheDocument();
-    await act(() => vi.advanceTimersByTimeAsync(10_000));
-    expect(m.deleteItems).not.toHaveBeenCalled();
-    // Without undo everything goes in one call
-    await selectRows();
-    await act(() => vi.advanceTimersByTimeAsync(10_000));
-    expect(m.deleteItems).toHaveBeenCalledTimes(1);
+    expect(row(/Push.*czw\. 05\.11/)).toBeNull();
+    await waitFor(() => expect(m.deleteItems).toHaveBeenCalledTimes(1));
     expect(m.deleteItems).toHaveBeenCalledWith({
       sessionIds: ["a1000000-0000-4000-8000-000000000010"],
       occurrences: [{ templateId: TEMPLATE_PUSH, date: "2026-11-05" }],
@@ -575,6 +512,7 @@ describe("history", () => {
     expect(within(await panel("Rekordy")).getByText(/Wyciskanie/i)).toHaveTextContent("84,5 kg");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(button(/^Usuń: Push, czw\. 12\.11/));
+    await answer("Usuń trening");
     expect(history()).toHaveFocus();
     expect(within(await panel("Rekordy")).getByText(/Wyciskanie/i)).not.toHaveTextContent("84,5 kg");
   });
@@ -656,13 +594,14 @@ describe("plan and result dialogs", () => {
     expect(within(await screen.findByRole("dialog", { name: "Kiedy?" })).getByRole("button", { name: "Zmień: Bez szablonu" })).toBeInTheDocument();
   });
 
-  it("\"Edytuj\" and \"Usuń trening\" delete the occurrence with \"Cofnij\"", async () => {
+  it("\"Edytuj\" and \"Usuń trening\" ask and delete the occurrence", async () => {
     renderView();
     await userEvent.click(within(await panel("Nadchodzące")).getByRole("button", { name: /^Edytuj: Push/ }));
     await userEvent.click(within(screen.getByRole("dialog", { name: "Edytuj trening" })).getByRole("button", { name: "Usuń trening" }));
+    expect(m.deleteItems).not.toHaveBeenCalled();
+    await answer("Usuń trening");
+    expect(m.deleteItems).toHaveBeenCalledWith({ sessionIds: [], occurrences: [{ templateId: TEMPLATE_PUSH, date: "2026-11-19" }] });
     expect(within(card()).queryByRole("button", { name: /^Push, czw\. 19\.11/ })).toBeNull();
-    await undo();
-    expect(tile(/^Push, czw\. 19\.11/)).toBeInTheDocument();
   });
 });
 

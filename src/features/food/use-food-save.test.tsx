@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const { changeEntries, undoEntries, toast } = vi.hoisted(() => ({ changeEntries: vi.fn(), undoEntries: vi.fn(), toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }) }));
+const { changeEntries, toast } = vi.hoisted(() => ({ changeEntries: vi.fn(), toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast }));
-vi.mock("./entry-actions", () => ({ changeEntries, undoEntries, setShopping: vi.fn(), undoShopping: vi.fn() }));
+vi.mock("./entry-actions", () => ({ changeEntries, setShopping: vi.fn() }));
 
 import { clearSaves } from "@/lib/saves";
 import type { EntryOp } from "./model";
@@ -19,7 +19,7 @@ it("a repeated click is dropped, and eat – undo – eat saves in order", async
   const data = foodData();
   const id = data.entries.find((e) => e.date === data.today && e.recipeId === "kur")!.id;
   const releases: (() => void)[] = [];
-  changeEntries.mockImplementation(() => new Promise((ok) => releases.push(() => ok({ ok: true, undo: { upsert: [], remove: [] } }))));
+  changeEntries.mockImplementation(() => new Promise((ok) => releases.push(() => ok({ ok: true }))));
   const { result } = renderHook(() => useFoodSave(data));
   const state = (status: "eaten" | "plan"): EntryOp[] => [{ op: "status", id, status }];
 

@@ -254,7 +254,7 @@ describe("createAi", () => {
     await vi.waitFor(() => expect(logins()).toHaveLength(1), 10_000);
     const second = ai.signIn("claude");
     expect(await first).toBe("signed-out");
-    expect(alive(logins()[0].pid)).toBe(false);
+    await vi.waitFor(() => expect(alive(logins()[0].pid)).toBe(false), 5000);
     expect(await second).toBe("signed-out");
     expect(logins()).toHaveLength(2);
     await vi.waitFor(() => expect(alive(logins()[1].pid)).toBe(false), 5000);

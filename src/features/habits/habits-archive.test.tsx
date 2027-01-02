@@ -1,11 +1,11 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), push: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
-  actions: { setHabitArchived: vi.fn(), undoHabitArchive: vi.fn(), discardHabit: vi.fn() },
+  actions: { setHabitArchived: vi.fn(), discardHabit: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
@@ -62,8 +62,7 @@ vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduc
 beforeEach(() => {
   vi.clearAllMocks();
   clearSaves();
-  actions.setHabitArchived.mockResolvedValue({ ok: true, undo: { day: "2026-11-17" } });
-  actions.undoHabitArchive.mockResolvedValue({ ok: true });
+  actions.setHabitArchived.mockResolvedValue({ ok: true });
   actions.discardHabit.mockResolvedValue({ ok: true });
 });
 
@@ -79,7 +78,7 @@ describe("habit archive", () => {
     expect(screen.getByRole("status")).toHaveTextContent("„joga”");
   });
 
-  it("restoring shows at once, the undo brings the row back; after new data the row does not stay hidden", async () => {
+  it("restoring shows at once; after new data the row does not stay hidden", async () => {
     const { rerender } = render(<HabitsArchive data={pageData()} plan="free" />);
     await restore("Medytacja");
     expect(actions.setHabitArchived).toHaveBeenCalledWith("med", false, { fitToday: true });
@@ -88,12 +87,7 @@ describe("habit archive", () => {
     expect(within(card("Aktywne nawyki")).getByText("7 z 10")).toBeInTheDocument();
     expect(table()).toHaveFocus();
 
-    await act(async () => toast.mock.calls[0][1].action.onClick());
-    expect(actions.undoHabitArchive).toHaveBeenCalledWith("med", { day: "2026-11-17" });
-    expect(row("Medytacja")).toBeInTheDocument();
-
     // Restored, refreshed and archived again on another screen
-    await restore("Medytacja");
     rerender(<HabitsArchive data={pageData(6, [makeHabit("med", "Medytacja"), makeHabit("cw", "Ćwiczenia", "2025-10-18")])} plan="free" />);
     expect(within(card("Aktywne nawyki")).getByText("7 z 10")).toBeInTheDocument();
     rerender(<HabitsArchive data={pageData()} plan="free" />);
@@ -147,7 +141,7 @@ describe("habit archive", () => {
     window.removeEventListener(LIMIT_EVENT, limit);
   });
 
-  it("permanent deletion only after consent; the row disappears, no undo", async () => {
+  it("permanent deletion only after consent; the row disappears", async () => {
     render(<HabitsArchive data={pageData()} plan="free" />);
     await userEvent.click(screen.getByRole("button", { name: "Usuń na zawsze „Medytacja”" }));
     const dialog = screen.getByRole("alertdialog");
@@ -162,7 +156,6 @@ describe("habit archive", () => {
     expect(actions.discardHabit).toHaveBeenCalledWith("med");
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(row("Medytacja")).toBeNull();
-    expect(toast.mock.calls[0][1]?.action).toBeUndefined();
     await vi.waitFor(() => expect(table()).toHaveFocus());
   });
 });

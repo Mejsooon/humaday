@@ -1,11 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
-  actions: { changeProject: vi.fn(), undoProject: vi.fn(), planAttention: vi.fn(), loadProjectBusy: vi.fn() },
+  actions: { changeProject: vi.fn(), planAttention: vi.fn(), loadProjectBusy: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
@@ -24,7 +24,6 @@ beforeEach(() => {
   clearSaves();
   clearVersions();
   actions.changeProject.mockResolvedValue({ ok: true, undo: UNDO, updatedAt: "2026-11-17T15:00:00+00:00" });
-  actions.undoProject.mockResolvedValue({ ok: true });
   actions.loadProjectBusy.mockResolvedValue({ ok: true, busy: [] });
 });
 
@@ -92,16 +91,13 @@ describe("Repository", () => {
 describe("Finish project", () => {
   const ready = makeProject({ id: "g", title: "Sieci", start: "2026-11-01", due: "2026-12-01", tasks: makeTasks(2, { doneOn: "2026-11-16" }) });
 
-  it("without blocks finishes right away, and undo reverts it", async () => {
+  it("without blocks finishes right away", async () => {
     const user = userEvent.setup();
     render(view(ready));
     await user.click(button("Zakończ projekt"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Zakończono „Sieci” · 2/2", expect.anything()));
     expect(actions.changeProject).toHaveBeenCalledExactlyOnceWith("g", { kind: "status", to: "done", leave: { closeOpen: false, removeCalendar: false } }, ready.updatedAt);
 
-    await act(async () => toast.mock.lastCall![1].action.onClick());
-    expect(actions.undoProject).toHaveBeenCalledExactlyOnceWith(UNDO);
   });
 
   it("with a calendar block asks first", async () => {

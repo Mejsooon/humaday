@@ -14,7 +14,7 @@ import { AddMealDialog } from "./add-meal-dialog";
 import { DayBalance, WeekChart } from "./day-charts";
 import { FoodPage, ENTRANCE } from "./food-ui";
 import { dec, fmt } from "./format";
-import { dayTarget, dayTotals, goalOn, GOALS, mealEntries, mealOf, MEALS, recipeMacro, type DayTarget, type DayTotals, type FoodData, type Meal, type Recipe } from "./model";
+import { dayTarget, dayTotals, goalOn, GOALS, mealEntries, mealOf, MEALS, type DayTarget, type DayTotals, type FoodData, type Meal, type Recipe } from "./model";
 import { PendingBar } from "./pending-bar";
 import { Plate } from "./plate";
 import { FrequentPanel, ShoppingPanel } from "./today-panels";
@@ -97,13 +97,7 @@ export function TodayView({ data: serverData, openAdd }: { data: FoodData; openA
   const left = target.kcal - totals.total.kcal;
   const freeMeals = MEALS.filter((m) => !mealEntries(data.entries, data.today, m.key).length).map((m) => m.key);
 
-  const addRecipe = (r: Recipe, meal: Meal) => {
-    const remaining = left - Math.round(recipeMacro(r, index.products).kcal);
-    void save(
-      [{ op: "add", date: data.today, meal, recipeId: r.id, qty: 1 }],
-      `„${r.name}” na ${mealOf(meal).acc} · ${remaining >= 0 ? `zostanie ${fmt(remaining)}` : `ponad o ${fmt(-remaining)}`} kcal`,
-    );
-  };
+  const addRecipe = (r: Recipe, meal: Meal) => void save([{ op: "add", date: data.today, meal, recipeId: r.id, qty: 1 }]);
 
   return (
     <FoodPage
@@ -140,9 +134,9 @@ export function TodayView({ data: serverData, openAdd }: { data: FoodData; openA
           left={left}
           start={{ tab: dialog.tab, meal: dialog.meal ?? freeMeals[0] ?? "sn" }}
           onClose={close}
-          onAdd={(op, text) => {
+          onAdd={(op) => {
             close();
-            void save([op], text);
+            void save([op]);
           }}
         />
       )}

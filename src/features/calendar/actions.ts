@@ -142,8 +142,6 @@ export async function changeOccurrence(input: {
   scope: Scope;
   patch?: BlockPatch;
   delete?: boolean;
-  discard?: boolean;
-  undo?: boolean;
   currentDay?: boolean;
   startDay?: IsoDate;
 }): Promise<ActionResult & { date?: IsoDate }> {
@@ -285,15 +283,10 @@ export async function changeOccurrence(input: {
   }
 
   if (plan.kind === "deleteBlock") {
-    // To the Trash with tasks, statuses and links; undoing an add deletes at once (a foreign key removes the tasks)
-    if (fields.discard) {
-      const { data: deleted, error } = await supabase.from("blocks").delete().eq("id", block.id).select("id");
-      if (error || !deleted || deleted.length === 0) return { ok: false, message: SAVE_ERROR };
-    } else {
-      const { error } = await supabase.rpc("trash_block", { p_id: block.id });
-      if (error) return { ok: false, message: SAVE_ERROR };
-      refreshApp();
-    }
+    // To the Trash with tasks, statuses and links
+    const { error } = await supabase.rpc("trash_block", { p_id: block.id });
+    if (error) return { ok: false, message: SAVE_ERROR };
+    refreshApp();
   }
 
   let newId: string | null = null;
@@ -531,16 +524,14 @@ export async function changeOccurrence(input: {
   // counter is secondary. The status is left alone.
   const isOneOff = block.recurrence === null && !patch.recurrence;
   if (!fields.delete && patch.date !== undefined && (isOneOff || (block.recurrence !== null && fields.scope === "this"))) {
-    if (fields.undo ? patch.date < occurrence.date : patch.date > occurrence.date) {
+    if (patch.date > occurrence.date) {
       const key = isOneOff ? patch.date : fields.date;
       const { data: row, error } = await supabase.from("block_statuses").select("moves").eq("block_id", block.id).eq("occurrence_date", key).maybeSingle();
       const moves = row?.moves ?? 0;
-      if (!error && !fields.undo) {
+      if (!error) {
         await supabase
           .from("block_statuses")
           .upsert({ block_id: block.id, user_id: user.id, occurrence_date: key, moves: moves + 1, moved_at: new Date().toISOString() }, { onConflict: "block_id,occurrence_date" });
-      } else if (!error && moves > 0) {
-        await supabase.from("block_statuses").update({ moves: moves - 1 }).eq("block_id", block.id).eq("occurrence_date", key);
       }
     }
   }

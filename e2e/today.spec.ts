@@ -69,7 +69,7 @@ test.describe("Today (web)", () => {
   test.use({ actionTimeout: 10_000 });
   test.skip(!process.env.E2E_SUPABASE, "needs a local Supabase");
 
-  test("✓ on yesterday's block in \"Przebieg dnia\" → the row disappears, toast, done in the database, also after a reload", async ({
+  test("✓ on yesterday's block in \"Przebieg dnia\" → the row disappears, done in the database, also after a reload", async ({
     page,
   }, info) => {
     const { blockId, yesterday } = await createFullToday(page, info.project.name);
@@ -81,7 +81,6 @@ test.describe("Today (web)", () => {
     const saved = waitForSave(page);
     await doneButton.click();
     await expect(doneButton).toBeHidden();
-    await expect(page.getByText("Matematyka (wczoraj) · zrobione", { exact: true })).toBeVisible();
     await saved;
     await expect.poll(() => blockStatus(blockId, yesterday)).toEqual({ status: "done", reason: null });
 
@@ -142,7 +141,6 @@ test.describe("Today (web)", () => {
     await dialog.getByRole("button", { name: "Resztę oznacz jako zrobione" }).click();
     await dialog.getByRole("button", { name: "Zapisz (2)" }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByText("Zapisano podsumowanie: 2 zrobione", { exact: true })).toBeVisible();
     await expect
       .poll(async () => {
         const { data } = await adminClient()

@@ -1,16 +1,14 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   saveRun: vi.fn(),
-  undoSession: vi.fn(),
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("./actions", () => ({ saveRun: m.saveRun }));
-vi.mock("./session-actions", () => ({ undoSession: m.undoSession }));
 
 import { clearSaves } from "@/lib/saves";
 import type { SportItem } from "./model";
@@ -40,11 +38,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   clearSaves();
   m.saveRun.mockResolvedValue({ ok: true, id: "b1" });
-  m.undoSession.mockResolvedValue({ ok: true });
 });
 
 describe("RunResultDialog", () => {
-  it("a result before the planned day is saved today, at the start typed in, and \"Cofnij\" gives the plan back", async () => {
+  it("a result before the planned day is saved today, at the start typed in", async () => {
     render(
       <RunResultDialog
         item={run("b1", "2026-11-21", { ...PLAN, startLocal: "2026-11-21T16:00:00", endLocal: "2026-11-21T16:55:00" })}
@@ -63,8 +60,6 @@ describe("RunResultDialog", () => {
     await userEvent.click(screen.getByRole("radio", { name: "6" }));
     await userEvent.click(screen.getByRole("button", { name: "Zapisz wynik" }));
     expect(m.saveRun).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-17", start: "07:30", durationS: 3300 }));
-    await act(() => m.toast.mock.calls.at(-1)![1].action.onClick());
-    expect(m.saveRun).toHaveBeenLastCalledWith(expect.objectContaining({ date: "2026-11-21", start: "16:00", durationS: null }));
   });
 
   it("a result of 57:20 over 10 km with a plan of 55:00 shows slower and saves the feeling", async () => {
@@ -105,25 +100,5 @@ describe("RunResultDialog", () => {
     expect(screen.getByRole("dialog", { name: "Jaki wynik?" })).toBeInTheDocument();
     await userEvent.type(durationField(), "57:20");
     expect(screen.queryByText(/w planie|wolniej|szybciej/)).toBeNull();
-  });
-
-  it("\"Oznacz jako zrobiony\" has \"Cofnij\", which gives the plan back together with the skip", async () => {
-    renderDialog({ skippedAt: "2026-11-17T18:00:00+00:00", skipReason: "tired" }, "done");
-    await next();
-    await userEvent.click(screen.getByRole("radio", { name: "5" }));
-    await userEvent.click(screen.getByRole("button", { name: "Oznacz jako zrobiony" }));
-    await waitFor(() => expect(m.toast).toHaveBeenCalled());
-    expect(m.toast.mock.calls[0][0]).toBe("Zrobione: Bieg 10 km · 10 km · 5:30 /km");
-    await act(async () => m.toast.mock.calls[0][1].action.onClick());
-    expect(m.saveRun).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: "b1", distanceKm: 10, durationS: null, plannedMin: 55, feeling: null, note: "nad rzeką" }),
-    );
-    expect(m.undoSession).toHaveBeenCalledWith("b1", {
-      startLocal: "2026-11-17T16:00:00",
-      endLocal: "2026-11-17T16:55:00",
-      showInCalendar: true,
-      skippedAt: "2026-11-17T18:00:00+00:00",
-      skipReason: "tired",
-    });
   });
 });

@@ -6,7 +6,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { useDeferredDelete } from "@/features/calendar/use-deferred-delete";
 import type { ActionResult } from "@/lib/action-result";
 import {
   addExercise as addExerciseAction,
@@ -29,7 +28,6 @@ import {
   parseKm,
   parseRepsInput,
   sessionVolume,
-  setLabels,
   type ExerciseKind,
   type GymSetRow,
   type SetType,
@@ -104,10 +102,6 @@ type State = {
   notes: Map<string, string>; // exercise id → note text changed on this screen
   errors: Set<string>; // ids of sets and exercises whose last save failed
 };
-
-// A whole exercise or one set (exerciseId = null). Hides and deletes exactly the sets from setIds: a set restored on
-// its own and an exercise added again stay.
-type Deletion = { id: string; exerciseId: string | null; setIds: string[] };
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 
@@ -230,26 +224,19 @@ export function useGymStore(data: WorkoutData) {
     setState(current);
   }
 
-  const deferred = useDeferredDelete<Deletion>({
-    delayMs: 6000,
-    commit: ({ setIds }) => run({ type: "removeSets", setIds }, () => deleteSetsAction(setIds)),
-  });
-  const hidden = new Set(deferred.hidden.flatMap((j) => j.setIds));
-
   // Sets after changes in progress (without drafts): committing fields compares with them
   const afterChanges = current.waiting.reduce(
     (b, c) => applyOperation(b, c.op),
     current.base,
   );
   // Readable drafts count at once. The result decides whether a set is done, as on the server.
-  const sets = afterChanges.sets.flatMap((s) => {
-    if (hidden.has(s.id)) return [];
+  const sets = afterChanges.sets.map((s) => {
     const result = { ...s };
     for (const [field, text] of Object.entries(current.drafts.get(s.id) ?? {}) as [DraftField, string][]) {
       const value = FIELDS[field].read(text);
       if (value !== undefined) result[FIELDS[field].column] = value;
     }
-    return [{ ...result, done: [result.reps, result.duration_s, result.distance_km].some((v) => v !== null && v > 0) }];
+    return { ...result, done: [result.reps, result.duration_s, result.distance_km].some((v) => v !== null && v > 0) };
   });
   const isFilled = (s: GymSetRow) =>
     [s.weight_kg, s.reps, s.duration_s, s.distance_km].some((v) => v !== null) ||
@@ -416,20 +403,9 @@ export function useGymStore(data: WorkoutData) {
     );
   }
 
-  function removeExercise({ id, name, sets }: GymExercise) {
-    deferred.schedule({ id: `${id}:${++counter.current}`, exerciseId: id, setIds: sets.map((s) => s.id) }, `Usunięto „${name}” z treningu`);
-  }
-
-  // An empty set disappears at once, a filled one with undo. An exercise without sets does not exist, so the last set
-  // removes it whole.
-  function deleteSet(setId: string) {
-    const exercise = exercises.find((e) => e.sets.some((s) => s.id === setId));
-    const setIndex = exercise?.sets.findIndex((s) => s.id === setId) ?? -1;
-    if (!exercise || isTempId(setId)) return;
-    if (exercise.sets.length === 1) removeExercise(exercise);
-    else if (isFilled(exercise.sets[setIndex]))
-      deferred.schedule({ id: setId, exerciseId: null, setIds: [setId] }, `Usunięto serię ${setLabels(exercise.sets)[setIndex]} · ${exercise.name}`);
-    else void runWithToast({ type: "removeSets", setIds: [setId] }, () => deleteSetsAction([setId]));
+  // An exercise without sets does not exist, so the last set removes it whole
+  function deleteSets(setIds: string[]) {
+    void runWithToast({ type: "removeSets", setIds }, () => deleteSetsAction(setIds));
   }
 
   async function moveUp(exerciseId: string) {
@@ -439,10 +415,6 @@ export function useGymStore(data: WorkoutData) {
 
   // The set ids come with the refresh of server data
   async function addExercise(name: string) {
-    // Removed a moment ago and added again: finish the removal first, because the server does not add an exercise that
-    // still has sets
-    const deleting = deferred.hidden.some((j) => j.exerciseId && current.base.names.get(j.exerciseId)?.toLowerCase() === name.toLowerCase());
-    if (deleting && !(await deferred.flush())) return;
     const n = ++counter.current;
     const op: Operation = {
       type: "exercise",
@@ -479,19 +451,17 @@ export function useGymStore(data: WorkoutData) {
     };
   }, []);
 
-  // Sends unsent fields and deferred deletions and waits for all saves in progress. false = something was not saved or
+  // Sends unsent fields and waits for all saves in progress. false = something was not saved or
   // a field has an unreadable value; the texts stay in the fields.
   async function flush(): Promise<boolean> {
     sendDrafts();
-    const deletions = deferred.flush();
     // The list before the first await: a save that fails during the wait leaves pendingSaves
-    const results = await Promise.all([deletions, ...pendingSaves.current]);
+    const results = await Promise.all(pendingSaves.current);
     return results.every(Boolean) && !sets.some((s) => isInvalid(s.id));
   }
 
   // Unsent fields are dropped only after success
   async function replaceAll(action: () => Promise<ActionResult>): Promise<ActionResult> {
-    await deferred.flush();
     const result = await enqueue(action);
     if (result.ok) {
       setState((s) => ({ ...s, drafts: new Map(), errors: new Set() }));
@@ -515,6 +485,7 @@ export function useGymStore(data: WorkoutData) {
     totalCount: sets.length,
     // Sets with anything in their fields (a weight alone too) that are lost when discarding
     filledCount: sets.filter(isFilled).length,
+    isFilled,
     isInvalid,
     setDraft,
     commitSet,
@@ -524,9 +495,8 @@ export function useGymStore(data: WorkoutData) {
     setNote,
     commitNote,
     addSet,
-    deleteSet,
+    deleteSets,
     moveUp,
-    removeExercise,
     addExercise,
     flush,
     replaceAll,

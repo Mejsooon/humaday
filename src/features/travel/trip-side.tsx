@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useState } from "react";
 
+import { useConfirm } from "@/components/controls";
 import { HeadingPanel } from "@/components/page-heading";
 import { plPlural } from "@/features/sport/model";
 import { BookingsPanel } from "./bookings-panel";
@@ -32,6 +33,7 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
   const budget = tripBudget(page.data);
   const packed = items.filter((i) => i.done).length;
   // The dialogs live here, because the block with the menu closes under them
+  const { confirm, confirmDialog } = useConfirm();
   const [refundId, setRefundId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [expense, setExpense] = useState(EMPTY_EXPENSE);
@@ -49,10 +51,8 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
   const panelProps = (id: TripPanel) => ({ open: panel === id, onOpenChange: (open: boolean) => onPanel(open ? id : null) });
 
   function remove(b: TripBooking, keep: boolean) {
-    const { net } = bookingMoney(b, trip.people, payments);
-    const paymentNote = net <= 0 ? "" : keep ? ` · ${money(net)} zostaje w kosztach` : ` razem z zapłatą ${money(net)}`;
     setDeletingId(null);
-    save.deleteBooking(b.id, keep, `Usunięto „${b.title}”${paymentNote}`);
+    save.deleteBooking(b.id, keep);
   }
 
   return (
@@ -98,7 +98,15 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
             type="button"
             className="cursor-pointer rounded-sm border-0 bg-transparent p-0 text-[13px] font-medium text-[#3f7350] outline-none hover:underline focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-50"
             disabled={packed === 0}
-            onClick={() => save.uncheckItems("Odznaczono listę pakowania")}
+            onClick={() =>
+              confirm({
+                title: "Odznaczyć całą listę?",
+                description: `Zaznaczenie zniknie z ${packed} rzeczy. Nie da się go przywrócić.`,
+                confirmLabel: "Odznacz wszystko",
+                hasTrash: false,
+                onConfirm: save.uncheckItems,
+              })
+            }
           >
             Odznacz wszystko
           </button>
@@ -107,6 +115,7 @@ export function TripSide({ page, save, onBooking, onEdit, panel, onPanel }: Trip
         className="w-[440px]"
       >
         <PackingPanel page={page} save={save} onEdit={onEdit} newItem={newItem} setNewItem={setNewItem} />
+        {confirmDialog}
       </HeadingPanel>
       {refunding && <RefundDialog key={refunding.id} page={page} save={save} booking={refunding} onClose={() => setRefundId(null)} />}
       {deleting && (

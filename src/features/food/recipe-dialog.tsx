@@ -12,7 +12,7 @@ import { StepDialog } from "@/components/step-dialog";
 import { FERR, FLD, INPUT, LBL as LABEL, SportDialog, useSave } from "@/features/sport/sport-dialog";
 import { inputError } from "@/lib/input-error";
 import { cn } from "@/lib/utils";
-import { createRecipe, recipeSavedToast, saveRecipeChange } from "./food-saves";
+import { createRecipe, saveRecipeChange } from "./food-saves";
 import { AmountField, dominant } from "./food-ui";
 import { amountGrams, dec, fmt, measureHint, parseNumber, startAmount, type Amount } from "./format";
 import { plain } from "./library";
@@ -128,21 +128,18 @@ export function RecipeDialog({
     }
     const steps = stepsText.split("\n").map((k) => k.trim()).filter(Boolean);
     const input = { name: title, meal, timeMin: minutes, servings, steps, items: valid };
-    const text = `Zapisano przepis: ${title} · ${fmt(m.kcal)} kcal na porcję`;
     if (recipe) {
       const problem = inputError(recipeInputSchema.pick({ steps: true }), input) || (valid.length > MAX_ITEMS ? TOO_MANY_ITEMS : "");
       if (problem) return setError(problem);
-      saveRecipeChange(recipe.id, input, text);
+      saveRecipeChange(recipe.id, input);
       return onClose();
     }
     setError("");
     const result = await submit(() => createRecipe(input));
     if (!result) return;
     if (!result.ok) return setError(result.message);
-    if (!("undo" in result)) return;
-    const { undo } = result;
-    recipeSavedToast(text, undo);
-    onSaved(undo.id);
+    if (!("id" in result) || !result.id) return;
+    onSaved(result.id);
     onClose();
   }
 

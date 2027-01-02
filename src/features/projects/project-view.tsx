@@ -11,22 +11,20 @@ import { SectionCard } from "@/components/section-card";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { plPlural } from "@/features/sport/model";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
 import { afterSaves } from "@/lib/saves";
 import { cn } from "@/lib/utils";
-import { blockLabel } from "./blocks-model";
 import { EditProjectDialog } from "./edit-project-dialog";
 import { Milestones } from "./milestones";
-import { condition, currentMilestone, dm, milestoneLabel, milestoneState, type Project, type ProjectsData, type Task, type TaskStatus } from "./model";
+import { condition, currentMilestone, milestoneLabel, type Project, type ProjectsData, type Task, type TaskStatus } from "./model";
 import { useProjectSave } from "./portfolio-view";
 import { projectKpis } from "./kpis";
 import type { SaveResult } from "./project-actions";
-import { inProject, insertAt, saveVersioned, type Described } from "./project-saves";
+import { inProject, saveVersioned, type Described } from "./project-saves";
 import { ProjectPanels } from "./project-side";
 import { addTask, deleteTask, saveTask, setTaskStatus, type TaskInput } from "./task-actions";
 import { TaskDialog } from "./task-dialog";
-import { MORE_ID, checkId, TASK_STATUS, TasksBoard } from "./tasks-board";
+import { MORE_ID, checkId, TasksBoard } from "./tasks-board";
 import { TasksList } from "./tasks-list";
 
 const ENTRANCE = "animate-[rh-rise_.6s_cubic-bezier(.16,1,.3,1)_both]";
@@ -37,7 +35,7 @@ const repoUrl = (r: string) =>
 
 // null = deleted
 const withTask = (p: Project, id: string, changed: Partial<Task> | null): Project => ({ ...p, tasks: p.tasks.flatMap((x) => (x.id !== id ? x : changed ? { ...x, ...changed } : [])) });
-const withNewTask = (p: Project, t: Task, index: number): Project => (p.tasks.some((x) => x.id === t.id) ? p : { ...p, tasks: insertAt(p.tasks, index, t) });
+const withNewTask = (p: Project, t: Task): Project => (p.tasks.some((x) => x.id === t.id) ? p : { ...p, tasks: [...p.tasks, t] });
 
 // "Zakończ projekt" clicked in the toast after leaving the page: the project page completes it when it opens
 let toFinish: { id: string; at: number } | null = null;
@@ -124,18 +122,10 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
     if (taskId !== null) router.replace(`/projekty/${p.id}`, { scroll: false });
   }
 
-  function describeStatus(t: Task, after: Project): Described {
+  // The last finished task suggests finishing the project; any other change is visible on the screen
+  function describeStatus(after: Project): Described | null {
     const a = condition(after, data.today);
-    if (after.status === "wip" && a.open === 0)
-      return [
-        `Wszystkie zadania zrobione · ${a.done}/${a.total}`,
-        { label: "Zakończ projekt", onClick: finish },
-      ];
-    const forecastText = ` · prognoza ${a.forecast ? dm(a.forecast) : "—"}`;
-    const m = after.milestones.find((x) => x.id === t.milestoneId);
-    const state = m && milestoneState(after, m, data.today);
-    if (m && state?.label === "zrobiony" && milestoneState(p, m, data.today).label !== "zrobiony") return [`Kamień „${m.name}” zrobiony · ${state.done}/${state.total}${forecastText}`];
-    return [`„${t.title}” → ${TASK_STATUS[t.status].label} · ${a.done}/${a.total}${forecastText}`];
+    return after.status === "wip" && a.open === 0 ? [`Wszystkie zadania zrobione · ${a.done}/${a.total}`, { label: "Zakończ projekt", onClick: finish }] : null;
   }
 
   function changeStatus(t: Task, status: TaskStatus, byMouse = false) {
@@ -144,20 +134,18 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
     if (!byMouse) followCard(t.id);
     const newFocus = focusTarget.current;
     const changed = { status, doneOn: status === "done" ? data.today : null };
-    const description = describeStatus({ ...t, ...changed }, withTask(p, t.id, changed));
+    const description = describeStatus(withTask(p, t.id, changed));
     void saveTaskChange(t, status, changed, () => setTaskStatus(t.id, status), description).then((ok) => {
       // A rejected repeat does not rerender anything, so only the next render would take the focus
       if (!ok && focusTarget.current === newFocus) focusTarget.current = previousFocus;
     });
   }
 
-  function saveTaskChange(t: Task, what: string, changed: Partial<Task>, action: (version: string) => Promise<SaveResult>, description: Described) {
-    const previous = Object.fromEntries(Object.keys(changed).map((k) => [k, t[k as keyof Task]]));
+  function saveTaskChange(t: Task, what: string, changed: Partial<Task>, action: (version: string) => Promise<SaveResult>, description: Described | null) {
     return saveVersioned({
       thing: t,
       what,
       change: inProject(p.id, (x) => withTask(x, t.id, changed)),
-      revert: inProject(p.id, (x) => withTask(x, t.id, previous)),
       action,
       describe: () => description,
       refresh: router.refresh,
@@ -165,31 +153,25 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
   }
 
   function removeTask(t: Task) {
-    const index = p.tasks.findIndex((x) => x.id === t.id);
     void saveVersioned({
       thing: t,
       what: "delete",
+      deletes: true,
       change: inProject(p.id, (x) => withTask(x, t.id, null)),
-      revert: inProject(p.id, (x) => withNewTask(x, t, index)),
       action: () => deleteTask(t.id),
-      describe: () => [`Usunięto zadanie „${t.title}”`],
       refresh: router.refresh,
     });
   }
 
-  function addNewTask(i: TaskInput, suffix = "") {
-    const { block, ...fields } = i;
-    const t: Task = { ...fields, id: crypto.randomUUID(), doneOn: i.status === "done" ? data.today : null, updatedAt: "", block: null, future: [] };
-    const description = `Dodano „${i.title}”${suffix} · ${plPlural(p.tasks.length + 1, "zadanie", "zadania", "zadań")}${block ? ` · blok ${blockLabel(block, data.today)}` : ""}`;
+  function addNewTask(i: TaskInput) {
+    const t: Task = { ...i, id: crypto.randomUUID(), doneOn: i.status === "done" ? data.today : null, updatedAt: "", block: null, future: [] };
     void saveVersioned({
       thing: t,
       what: "add",
       creates: true,
-      change: inProject(p.id, (x) => withNewTask(x, t, x.tasks.length)),
-      revert: inProject(p.id, (x) => withTask(x, t.id, null)),
+      change: inProject(p.id, (x) => withNewTask(x, t)),
       // Its milestone may still be on its way with the project
       action: () => afterSaves(p.id, () => addTask(p.id, i, t.id)),
-      describe: () => [description],
       refresh: router.refresh,
     });
   }
@@ -206,15 +188,8 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
       block: block && t.block && { ...t.block, ...block },
     };
     if (i.status !== t.status) followCard(t.id);
-    const [text, extra] = i.status === t.status ? [`Zapisano „${i.title}”`] : describeStatus({ ...t, ...changed }, withTask(p, t.id, changed));
-    const blockText =
-      block && (!seen || blockLabel(block, data.today) !== blockLabel(seen, data.today))
-        ? ` · blok ${blockLabel(block, data.today)}`
-        : t.block && !block
-          ? // A block that is not the task's own stays, only the task leaves it
-            t.block.own ? " · blok zdjęty z Kalendarza" : " · zadanie zdjęte z bloku"
-          : "";
-    void saveTaskChange(t, `dialog ${JSON.stringify(i)}`, changed, (version) => afterSaves(p.id, () => saveTask(t.id, i, { updatedAt: version, block: seen })), [text + blockText, extra]);
+    const description = i.status === t.status ? null : describeStatus(withTask(p, t.id, changed));
+    void saveTaskChange(t, `dialog ${JSON.stringify(i)}`, changed, (version) => afterSaves(p.id, () => saveTask(t.id, i, { updatedAt: version, block: seen })), description);
   }
 
   const actions = { onStatus: (t: Task, to: TaskStatus) => changeStatus(t, to), onOpen: open, onDelete: removeTask };
@@ -314,8 +289,7 @@ export function ProjectView({ data: serverData, taskId = null }: { data: Project
                   {...actions}
                   onDrop={(t, to) => changeStatus(t, to, true)}
                   onAdd={(title, status) => {
-                    const m = p.milestones.find((x) => x.id === newTaskMilestone);
-                    addNewTask({ title, milestoneId: newTaskMilestone, status, priority: "mid", due: null, note: "", block: null }, m ? ` · ${milestoneLabel(m, p.milestones)}` : "");
+                    addNewTask({ title, milestoneId: newTaskMilestone, status, priority: "mid", due: null, note: "", block: null });
                   }}
                 />
               ) : (

@@ -1,6 +1,7 @@
 import { expect, test } from "./helpers/test";
 
 import { adminClient } from "./helpers/account";
+import { waitForSave } from "./helpers/calendar";
 import { warsawToday, shiftDate, createAccount } from "./helpers/habits";
 
 test.describe("Exercises", () => {
@@ -20,13 +21,14 @@ test.describe("Exercises", () => {
     await expect(dialog.getByText("Wybierz partię mięśni.")).toBeVisible();
     await dialog.getByRole("radio", { name: "Plecy" }).click();
     await dialog.getByRole("button", { name: "Dalej" }).click();
+    const added = waitForSave(page);
     await dialog.getByRole("button", { name: "Dodaj ćwiczenie" }).click();
     await expect(dialog).toBeHidden();
 
     const row = page.getByRole("row", { name: "Spacer farmera" });
     await expect(row).toBeVisible();
     // The exercise is listed before the save ends
-    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Dodano „Spacer farmera”" })).toBeVisible();
+    await added;
 
     // An exercise from a template can only be hidden
     const { data: exercise } = await adminClient().from("exercises").select("id").eq("user_id", userId).eq("name", "Spacer farmera").single();
@@ -70,9 +72,10 @@ test.describe("Exercises", () => {
     await plan.getByRole("textbox", { name: "Do", exact: true }).fill("07:00");
     await plan.getByRole("button", { name: /^Zaplanuj na/ }).click();
     await expect(plan).toBeHidden();
-    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Zaplanowano" })).toBeVisible();
-    const { data } = await adminClient().from("sport_sessions").select("title, start_local, end_local").eq("user_id", userId);
     const tomorrow = shiftDate(warsawToday(), 1);
-    expect(data).toEqual([{ title: "Poranny", start_local: `${tomorrow}T06:15:00`, end_local: `${tomorrow}T07:00:00` }]);
+    // Saving the template is a request of its own, so wait for the row, not for the next save
+    await expect
+      .poll(async () => (await adminClient().from("sport_sessions").select("title, start_local, end_local").eq("user_id", userId)).data)
+      .toEqual([{ title: "Poranny", start_local: `${tomorrow}T06:15:00`, end_local: `${tomorrow}T07:00:00` }]);
   });
 });

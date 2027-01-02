@@ -53,7 +53,7 @@ export function CoursesTable({
   onTab: (s: Course["status"]) => void;
   onNext: (c: Course) => void;
   onStart: (c: Course) => void;
-  onChange: (c: Course, ch: CourseChange) => void;
+  onChange: (c: Course, ch: CourseChange, text?: string) => void;
   onOpen: (c: Course) => void;
   onEdit: (c: Course) => void;
   onAdd: () => void;
@@ -221,7 +221,7 @@ export function CoursesTable({
                                 {(["active", "plan"] as const)
                                   .filter((s) => s !== c.status)
                                   .map((s) => (
-                                    <DropdownMenuItem key={s} className={MENU_ITEM} onSelect={() => onChange(c, { kind: "status", to: s })}>
+                                    <DropdownMenuItem key={s} className={MENU_ITEM} onSelect={() => onChange(c, { kind: "status", to: s }, `„${c.title}” → ${COURSE_STATUS[s]}`)}>
                                       {COURSE_STATUS[s]}
                                     </DropdownMenuItem>
                                   ))}

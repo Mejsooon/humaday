@@ -17,7 +17,7 @@ import { DESCRIPTION, OptionalDate } from "./add-project-dialog";
 import { AreaField, focusUnsavedArea, NEW_AREA_ID, LABEL } from "./area-field";
 import { NO_ROOM, duration } from "./blocks-model";
 import { LeaveDialog } from "./leave-dialog";
-import { condition, dm, PROJECT_STATUS, type Project, type ProjectsData, type ProjectStatus } from "./model";
+import { PROJECT_STATUS, type Project, type ProjectsData, type ProjectStatus } from "./model";
 import { describeChange } from "./portfolio-view";
 import type { SaveResult } from "./project-actions";
 import { leaveQuestion, projectChange, projectError, type LeaveChoice, type ProjectInput } from "./project-change";
@@ -110,21 +110,22 @@ export function EditProjectDialog({ project, data, onClose }: { project: Project
     if (problem) return setError(problem);
 
     const ch = { kind: "edit" as const, values, ...(leave && { leave }) };
-    const c = condition({ ...project, status: state, start, due, resumedOn: state === "wip" && p.status !== "wip" ? data.today : p.resumedOn }, data.today);
     const describe = (result: SaveResult) =>
       state !== p.status && state !== "wip"
-        ? describeChange({ ...project, title }, { kind: "status", to: state, leave }, data, result, false)
-        : `Zapisano projekt · ${c.key === "none" ? PROJECT_STATUS[state] : c.label}${c.forecast && due ? ` · prognoza ${dm(c.forecast)} · termin ${dm(due)}` : ""}${result.notice ? NO_ROOM : ""}`;
+        ? describeChange({ ...project, title }, { kind: "status", to: state, leave }, data, result, true)
+        : result.notice
+          ? `Zapisano projekt${NO_ROOM}`
+          : "";
 
     // A change of the live series may delete tasks from outside the project: only the server can count them, and then it
     // asks
     const mayAsk = p.status === "wip" && state === "wip" && p.series !== null && !p.series.ended && projectChange(p, ch, data).change.blocks?.length;
     if (mayAsk) {
-      const result = await send(() => saveProjectNow(data, p, ch, describe, acceptLost));
+      const result = await send(() => saveProjectNow(p, ch, describe, acceptLost));
       if (!result) return;
       if ("confirmLost" in result && result.confirmLost) return setLostCount(result.confirmLost);
       if (!result.ok) return setError(result.message);
-    } else saveProject(data, p, ch, describe, router.refresh);
+    } else saveProject(p, ch, describe, router.refresh);
     onClose();
   }
 

@@ -4,19 +4,16 @@ import { refreshApp } from "@/lib/refresh-app";
 import { limitResult } from "@/features/plan/limits";
 import type { ActionResult } from "@/lib/action-result";
 import type { Json } from "@/types/database";
-import { SAVE_ERROR, ensureProducts, authenticate, rowState, type Saved } from "./food-db";
+import { SAVE_ERROR, ensureProducts, authenticate, rowState } from "./food-db";
 import { loadCatalog, loadFoodProfile } from "./load-food";
-import { foodIndex, itemGrams, type Meal } from "./model";
-import { idSchema, recipeInputSchema, recipeUndoSchema, type EntryRow, type RecipeInput, type RecipeUndo } from "./schemas";
+import { foodIndex, itemGrams } from "./model";
+import { idSchema, recipeInputSchema, type RecipeInput } from "./schemas";
 
 const RECIPE_NOT_FOUND = "Nie znaleziono przepisu.";
 const NAME_TAKEN = "Taki przepis już jest w bazie.";
 const BAD_AMOUNT = "Ilość każdego składnika: od 1 do 2000 g (także po przeliczeniu miary).";
 
-// Previous content; null = the recipe was created in this action
-export type RecipeSaveUndo = { id: string; before: RecipeInput | null };
-
-export async function saveRecipe(id: string | null, input: RecipeInput): Promise<(Saved<RecipeSaveUndo> & { id?: string })> {
+export async function saveRecipe(id: string | null, input: RecipeInput): Promise<ActionResult & { id?: string }> {
   const { supabase, userId } = await authenticate();
   if (id !== null && !idSchema.safeParse(id).success) return { ok: false, message: RECIPE_NOT_FOUND };
   const parsed = recipeInputSchema.safeParse(input);
@@ -28,17 +25,15 @@ export async function saveRecipe(id: string | null, input: RecipeInput): Promise
   const items = p.items.map((i) => ({ ...i, productId: idMap.get(i.productId) ?? i.productId }));
   if (new Set(items.map((i) => i.productId)).size < items.length) return { ok: false, message: "Ten sam składnik jest na liście dwa razy." };
 
-  let previous;
   try {
     const catalog = await loadCatalog(supabase, userId);
     const { products } = foodIndex({ ...catalog, gone: { products: [], recipes: [] } });
     if (items.some((i) => !products.has(i.productId))) return { ok: false, message: "Jednego ze składników nie ma już w bazie." };
     if (items.some((i) => (i.inMeasure && !products.get(i.productId)!.measure) || itemGrams(i, products) < 1 || itemGrams(i, products) > 2000)) return { ok: false, message: BAD_AMOUNT };
-    previous = catalog.recipes.find((r) => r.id === id);
+    if (id && !catalog.recipes.some((r) => r.id === id)) return { ok: false, message: RECIPE_NOT_FOUND };
   } catch {
     return { ok: false, message: SAVE_ERROR };
   }
-  if (id && !previous) return { ok: false, message: RECIPE_NOT_FOUND };
 
   const { data, error } = await supabase.rpc("save_food_recipe", {
     p_id: id,
@@ -47,21 +42,7 @@ export async function saveRecipe(id: string | null, input: RecipeInput): Promise
   });
   if (error) return limitResult(error) ?? { ok: false, message: error.code === "23505" ? NAME_TAKEN : error.code === "P0002" ? RECIPE_NOT_FOUND : SAVE_ERROR };
   refreshApp();
-  return {
-    ok: true,
-    id: data,
-    undo: { id: data, before: previous ? { name: previous.name, meal: previous.meal as Meal, timeMin: previous.timeMin, servings: previous.servings, steps: previous.steps, items: previous.items } : null },
-  };
-}
-
-export async function undoSaveRecipe(u: RecipeSaveUndo): Promise<ActionResult> {
-  if (u.before) {
-    const result = await saveRecipe(u.id, u.before);
-    return result.ok ? { ok: true } : result;
-  }
-  // To the Trash, because the recipe may already be in the plan
-  const result = await deleteRecipe(u.id);
-  return result.ok ? { ok: true } : result;
+  return { ok: true, id: data };
 }
 
 export async function toggleFavorite(id: string, on: boolean): Promise<ActionResult> {
@@ -74,14 +55,13 @@ export async function toggleFavorite(id: string, on: boolean): Promise<ActionRes
   return { ok: true };
 }
 
-// To the Trash together with uneaten entries from today; `removed`: how many there were. Without `undo` it was in the
-// Trash already (a repeated save), and those entries are not known any more.
-export async function deleteRecipe(id: string): Promise<ActionResult & { undo?: RecipeUndo; removed?: number }> {
+// To the Trash together with uneaten entries from today. In the Trash already = a repeated save.
+export async function deleteRecipe(id: string): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(id).success) return { ok: false, message: RECIPE_NOT_FOUND };
   const profile = await loadFoodProfile(supabase, userId).catch(() => null);
   if (!profile) return { ok: false, message: SAVE_ERROR };
-  const { data, error } = await supabase.rpc("delete_food_recipe", { p_id: id, p_from: profile.today });
+  const { error } = await supabase.rpc("delete_food_recipe", { p_id: id, p_from: profile.today });
   if (error) {
     const state = error.code === "P0002" ? await rowState(supabase, userId, "food_recipes", id) : "error";
     if (state === "trashed") {
@@ -90,18 +70,17 @@ export async function deleteRecipe(id: string): Promise<ActionResult & { undo?: 
     }
     return { ok: false, message: state === "none" ? RECIPE_NOT_FOUND : SAVE_ERROR };
   }
-  const entries = data as unknown as EntryRow[];
   refreshApp();
-  return { ok: true, undo: { id, entries }, removed: entries.length };
+  return { ok: true };
 }
 
-export async function undoDeleteRecipe(u: RecipeUndo): Promise<ActionResult> {
+// The recipe comes back from the Trash alone, without its plan entries
+export async function restoreRecipe(id: string): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
-  const parsed = recipeUndoSchema.safeParse(u);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  const { error } = await supabase.rpc("undo_delete_food_recipe", { p_id: parsed.data.id, p_entries: parsed.data.entries as unknown as Json });
+  if (!idSchema.safeParse(id).success) return { ok: false, message: SAVE_ERROR };
+  const { error } = await supabase.rpc("undo_delete_food_recipe", { p_id: id, p_entries: [] });
   if (error?.code === "P0002") {
-    const state = await rowState(supabase, userId, "food_recipes", parsed.data.id);
+    const state = await rowState(supabase, userId, "food_recipes", id);
     if (state === "live") {
       refreshApp();
       return { ok: true };
@@ -111,11 +90,6 @@ export async function undoDeleteRecipe(u: RecipeUndo): Promise<ActionResult> {
   if (error) return limitResult(error) ?? { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
   refreshApp();
   return { ok: true };
-}
-
-// The recipe comes back from the Trash alone, without its plan entries
-export async function restoreRecipe(id: string): Promise<ActionResult> {
-  return undoDeleteRecipe({ id, entries: [] });
 }
 
 export async function deleteRecipeForever(id: string): Promise<ActionResult> {

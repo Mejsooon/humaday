@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Database, Json } from "@/types/database";
 import { syncRenewals } from "./renewals-sync";
-import { subInputSchema, subUndoSchema } from "./schemas";
+import { subInputSchema } from "./schemas";
 import { loadSubscriptions, subscriptionFields, type Subscription, type SubscriptionsData } from "./subscriptions";
 
 const NO_SUBSCRIPTION = "Nie znaleziono subskrypcji.";
@@ -27,9 +27,6 @@ export type SubInput = {
   kindId: string | null;
   remind: boolean;
 };
-// The state before the change; at = the moment of the change (ISO, the database's clock). accountId: of the renewals;
-// the screen no longer shows it, but an older choice stays.
-export type SubUndo = { rowId: string; at: string; values: Record<string, unknown>; remind: boolean; accountId: string | null };
 
 async function authenticate() {
   const supabase = await createClient();
@@ -64,14 +61,7 @@ function refresh() {
 
 const dateError = (today: IsoDate) => `Data od jutra, np. ${formatDatePl(addDays(today, 1))}.`;
 
-async function saveChange(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-  data: SubscriptionsData,
-  sub: Subscription,
-  values: Record<string, CellValue>,
-  remind: boolean,
-): Promise<ActionResult & { undo?: SubUndo }> {
+async function saveChange(supabase: SupabaseClient<Database>, sub: Subscription, values: Record<string, CellValue>, remind: boolean): Promise<ActionResult> {
   const { error } = await supabase.rpc("save_money_subscription", {
     p_row: sub.rowId,
     p_block: null,
@@ -81,25 +71,7 @@ async function saveChange(
   });
   if (error) return { ok: false, message: error.message === "row_not_found" ? NO_SUBSCRIPTION : SAVE_ERROR };
   refresh();
-
-  // The moment of the change from the database's clock, because renewals' created_at is compared with it; without it
-  // there is no undo
-  const { data: row } = await supabase.from("page_rows").select("updated_at").eq("id", sub.rowId).eq("user_id", userId).maybeSingle();
-  if (!row?.updated_at) {
-    refresh();
-    return { ok: true };
-  }
-  const before = data.rows.find((r) => r.id === sub.rowId)?.values ?? {};
-  return {
-    ok: true,
-    undo: {
-      rowId: sub.rowId,
-      at: row.updated_at,
-      values: Object.fromEntries(Object.keys(values).map((id) => [id, before[id] ?? null])),
-      remind: sub.remind,
-      accountId: sub.accountId,
-    },
-  };
+  return { ok: true };
 }
 
 export async function addSubscription(input: SubInput): Promise<ActionResult> {
@@ -134,7 +106,7 @@ export async function addSubscription(input: SubInput): Promise<ActionResult> {
   return { ok: true, id: data };
 }
 
-export async function updateSubscription(rowId: string, input: SubInput): Promise<ActionResult & { undo?: SubUndo }> {
+export async function updateSubscription(rowId: string, input: SubInput): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   const parsed = subInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
@@ -158,10 +130,10 @@ export async function updateSubscription(rowId: string, input: SubInput): Promis
   if (categoryField) values[categoryField.id] = kind;
   // Without a date or cycle change the anchor stays, otherwise a payment on the 31st would move to the 28th for good
   if (newAnchor) values[renewalField.id] = normalizeValue(renewalField, s.next);
-  return saveChange(supabase, userId, loaded.data, sub, values, s.remind);
+  return saveChange(supabase, sub, values, s.remind);
 }
 
-export async function setSubscriptionActive(rowId: string, active: boolean): Promise<ActionResult & { undo?: SubUndo }> {
+export async function setSubscriptionActive(rowId: string, active: boolean): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   if (typeof active !== "boolean") return { ok: false, message: SAVE_ERROR };
   const loaded = await loadAndSyncRenewals(supabase, userId);
@@ -169,40 +141,17 @@ export async function setSubscriptionActive(rowId: string, active: boolean): Pro
   if (!loaded || !activeField) return { ok: false, message: SAVE_ERROR };
   const sub = loaded.data.subs.find((x) => x.rowId === rowId);
   if (!sub) return { ok: false, message: NO_SUBSCRIPTION };
-  return saveChange(supabase, userId, loaded.data, sub, { [activeField.id]: active }, sub.remind);
+  return saveChange(supabase, sub, { [activeField.id]: active }, sub.remind);
 }
 
-export async function setSubscriptionRemind(rowId: string, remind: boolean): Promise<ActionResult & { undo?: SubUndo }> {
+export async function setSubscriptionRemind(rowId: string, remind: boolean): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   if (typeof remind !== "boolean") return { ok: false, message: SAVE_ERROR };
   const loaded = await loadAndSyncRenewals(supabase, userId);
   if (!loaded) return { ok: false, message: SAVE_ERROR };
   const sub = loaded.data.subs.find((x) => x.rowId === rowId);
   if (!sub) return { ok: false, message: NO_SUBSCRIPTION };
-  return saveChange(supabase, userId, loaded.data, sub, {}, remind);
-}
-
-// The fields, reminder and account return, and renewals saved after the change are gone, in one write
-export async function undoSubscription(undo: SubUndo): Promise<ActionResult> {
-  const { supabase, userId } = await authenticate();
-  const parsed = subUndoSchema.safeParse(undo);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  const u = parsed.data;
-  const loaded = await loadData(supabase, userId);
-  if (!loaded) return { ok: false, message: SAVE_ERROR };
-  if (!loaded.data.rows.some((r) => r.id === u.rowId)) return { ok: false, message: NO_SUBSCRIPTION };
-
-  const fields = loaded.data.fields.filter((f) => f.id in u.values);
-  const { error } = await supabase.rpc("undo_money_subscription", {
-    p_row: u.rowId,
-    p_values: Object.fromEntries(fields.map((f) => [f.id, normalizeValue(f, u.values[f.id])])) as Json,
-    p_remind: u.remind,
-    p_account: u.accountId,
-    p_at: u.at,
-  });
-  if (error) return { ok: false, message: error.message === "row_not_found" ? NO_SUBSCRIPTION : SAVE_ERROR };
-  refresh();
-  return { ok: true };
+  return saveChange(supabase, sub, {}, remind);
 }
 
 // Deletes for good a row added a moment ago, together with a renewal if one got saved (undo after midnight)
@@ -224,7 +173,7 @@ export async function undoAddSubscription(rowId: string): Promise<ActionResult> 
   return { ok: true };
 }
 
-// To the trash; undo = restoreRow
+// To the trash
 export async function deleteSubscription(rowId: string): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   const loaded = await loadAndSyncRenewals(supabase, userId);

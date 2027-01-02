@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { ModuleHeader } from "@/components/shell/module-header";
 import { loadFood } from "@/features/food/load-food";
+import { MAX_WEEKS_AHEAD } from "@/features/food/model";
 import { RecipesView } from "@/features/food/recipes-view";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,7 +20,8 @@ async function Recipes({ searchParams }: { searchParams: Query }) {
 
   // `?przepis=<id>` opens the recipe panel (for example from Ctrl K), `?nowy=1` the new recipe dialog
   const { przepis: recipe, nowy: openNew } = await searchParams;
-  return <RecipesView data={await loadFood(supabase, user.id)} openRecipe={typeof recipe === "string" ? recipe : null} openNew={openNew === "1"} />;
+  // The whole plan ahead: the question before deleting a recipe counts its planned meals
+  return <RecipesView data={await loadFood(supabase, user.id, { weeksAhead: MAX_WEEKS_AHEAD })} openRecipe={typeof recipe === "string" ? recipe : null} openNew={openNew === "1"} />;
 }
 
 export default function RecipesPage({ searchParams }: { searchParams: Query }) {

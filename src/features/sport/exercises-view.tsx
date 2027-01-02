@@ -2,9 +2,9 @@
 
 import { useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { MoreHorizontal, PlusIcon, SearchIcon } from "lucide-react";
 
+import { useConfirm } from "@/components/controls";
 import { KpiRow, type Kpi } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
 import { ModuleHeader } from "@/components/shell/module-header";
@@ -12,13 +12,10 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useDeferredDelete } from "@/features/calendar/use-deferred-delete";
 import { CHIP } from "@/features/today/move-dialog";
-import { afterSaves } from "@/lib/saves";
 import { cn } from "@/lib/utils";
-import { deleteExercise } from "./exercise-actions";
 import { ExerciseDialog } from "./exercise-dialog";
-import { addExercise, changeExercise, hideExercise, useExerciseSaves } from "./exercise-saves";
+import { addExercise, changeExercise, hideExercise, removeExercise, useExerciseSaves } from "./exercise-saves";
 import { bestSet, exerciseSessions } from "./exercise-stats";
 import { ExerciseIcon } from "./gym-dialogs";
 import { exerciseCatalog, MUSCLE_GROUPS, type CatalogItem } from "./library";
@@ -38,7 +35,7 @@ const MENU_ITEM = "cursor-pointer rounded-[8px] text-sm font-medium";
 type Tab = "all" | "own" | "hidden";
 
 export function ExercisesView({ data: server }: { data: ExercisesData }) {
-  const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
   const data = useExerciseSaves(server);
   const { today, profile, templates, setsHistory, draftSets } = data;
 
@@ -48,15 +45,6 @@ export function ExercisesView({ data: server }: { data: ExercisesData }) {
   const [dialog, setDialog] = useState<{ item: CatalogItem; used: boolean } | { item: null } | null>(null);
   // A left screen stays in <Activity> with its state, so close the dialog here
   useLayoutEffect(() => () => setDialog(null), []);
-
-  const deferred = useDeferredDelete<{ id: string }>({
-    delayMs: 6000,
-    commit: async ({ id }) => {
-      const result = await afterSaves(id, deleteExercise).catch(() => null);
-      if (!result?.ok) router.refresh();
-      return result ?? { ok: false, message: "" };
-    },
-  });
 
   const rows = useMemo(() => {
     const dayText = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}${d.slice(0, 4) === today.slice(0, 4) ? "" : `.${d.slice(0, 4)}`}`;
@@ -76,10 +64,8 @@ export function ExercisesView({ data: server }: { data: ExercisesData }) {
     });
   }, [data.exercises, setsHistory, draftSets, templates, profile.weightKg, today]);
 
-  const deleting = new Set(deferred.hidden.map((j) => j.id));
-  const all = rows.filter((r) => r.c.id === null || !deleting.has(r.c.id));
-  const visible = all.filter((r) => !r.c.hidden);
-  const hidden = all.filter((r) => r.c.hidden);
+  const visible = rows.filter((r) => !r.c.hidden);
+  const hidden = rows.filter((r) => r.c.hidden);
   const own = visible.filter((r) => r.c.own);
   // The tab disappears after the last hidden exercise is restored
   const selected = tab === "hidden" && hidden.length === 0 ? "all" : tab;
@@ -89,7 +75,7 @@ export function ExercisesView({ data: server }: { data: ExercisesData }) {
   );
   // One added a moment ago has no page until it is saved
   const withPage = new Set(server.exercises.map((e) => e.id));
-  const nameFree = q.trim() !== "" && !all.some((r) => r.c.name.toLowerCase() === q.trim().toLowerCase());
+  const nameFree = q.trim() !== "" && !rows.some((r) => r.c.name.toLowerCase() === q.trim().toLowerCase());
   const month = today.slice(0, 7);
   const workouts = setsHistory.filter((h) => h.completed && h.startLocal.slice(0, 7) === month).length;
 
@@ -98,22 +84,20 @@ export function ExercisesView({ data: server }: { data: ExercisesData }) {
     { name: "Moje ćwiczenia", value: String(own.length), text: "dodane przez Ciebie" },
     {
       name: "Ćwiczenia w szablonach",
-      value: String(all.filter((r) => r.templates.length > 0).length),
+      value: String(rows.filter((r) => r.templates.length > 0).length),
       text: `w ${plPlural(templates.length, "szablonie", "szablonach", "szablonach")}`,
     },
     {
       name: `Trenowane ${inMonthOf(today)}`,
-      value: String(all.filter((r) => r.last?.slice(0, 7) === month).length),
+      value: String(rows.filter((r) => r.last?.slice(0, 7) === month).length),
       text: `na ${plPlural(workouts, "treningu", "treningach", "treningach")}`,
     },
   ];
 
-  const hide = (c: CatalogItem, hidden: boolean) => hideExercise(c, hidden, `${hidden ? "Ukryto" : "Przywrócono"} „${c.name}”`);
-
   function submit(item: CatalogItem, previous: CatalogItem | null) {
     setDialog(null);
-    if (previous) return changeExercise(item, previous, `Zapisano „${item.name}”`, { flush: deferred.flush, undoable: true });
-    addExercise(item, `Dodano „${item.name}” do Ćwiczeń`, deferred.flush);
+    if (previous) return changeExercise(item, previous);
+    addExercise(item);
     setQ("");
     setTab("own");
     setMuscleGroup("Wszystkie");
@@ -252,7 +236,7 @@ export function ExercisesView({ data: server }: { data: ExercisesData }) {
                       <td className={TD}>
                         <span className="flex items-center justify-end gap-1.5">
                           {c.hidden ? (
-                            <Button variant="outline" size="sm" className="border-black/10 bg-white" aria-label={`Przywróć: ${c.name}`} onClick={() => hide(c, false)}>
+                            <Button variant="outline" size="sm" className="border-black/10 bg-white" aria-label={`Przywróć: ${c.name}`} onClick={() => hideExercise(c, false)}>
                               Przywróć
                             </Button>
                           ) : (
@@ -276,11 +260,13 @@ export function ExercisesView({ data: server }: { data: ExercisesData }) {
                                     </>
                                   )}
                                   {c.own && c.id && !used && templates.length === 0 ? (
-                                    <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() => deferred.schedule({ id: c.id as string }, `Usunięto „${c.name}”`)}>
+                                    <DropdownMenuItem className={cn(MENU_ITEM, "text-[#b42318] focus:text-[#b42318]")} onSelect={() =>
+                                        confirm({ title: `Usunąć ćwiczenie „${c.name}”?`, description: "Zniknie na stałe.", confirmLabel: "Usuń ćwiczenie", onConfirm: () => removeExercise(c) })
+                                      }>
                                       Usuń
                                     </DropdownMenuItem>
                                   ) : (
-                                    <DropdownMenuItem className={MENU_ITEM} onSelect={() => hide(c, true)}>
+                                    <DropdownMenuItem className={MENU_ITEM} onSelect={() => hideExercise(c, true)}>
                                       <span className="flex flex-col">
                                         <b className="font-medium">Ukryj z wyboru</b>
                                         <small className="text-xs leading-4 font-normal text-[#52525b]">historia, rekordy i szablony zostają</small>
@@ -319,11 +305,12 @@ export function ExercisesView({ data: server }: { data: ExercisesData }) {
           {...dialog}
           name={nameFree ? q.trim() : ""}
           group={muscleGroup === "Wszystkie" ? "" : muscleGroup}
-          catalog={all.map((r) => r.c)}
+          catalog={rows.map((r) => r.c)}
           onSubmit={submit}
           onClose={() => setDialog(null)}
         />
       )}
+      {confirmDialog}
     </div>
   );
 }

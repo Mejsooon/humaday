@@ -475,8 +475,9 @@ export function ExerciseDetail({ data: server }: { data: ExerciseData }) {
           catalog={catalog}
           onSubmit={(item, previous) => {
             setDialog(false);
-            if (previous) changeExercise(item, previous, `Zapisano „${item.name}”`, { undoable: false });
-            else addExercise(item, `Zapisano „${item.name}”`);
+            if (previous) changeExercise(item, previous);
+            // The page shows another exercise
+            else addExercise(item, () => toast(`Dodano „${item.name}” do Ćwiczeń`));
           }}
           onClose={() => setDialog(false)}
         />

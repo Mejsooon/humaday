@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useRef } from "react";
-import { toast } from "sonner";
 
-import { save, savedToast, useSaves } from "@/lib/saves";
+import { save, useSaves } from "@/lib/saves";
 import {
   addItem,
   addTripExpense,
@@ -16,7 +15,6 @@ import {
   payBooking,
   payPoint,
   refundBooking,
-  restoreTrip,
   saveBooking,
   savePoint,
   setBookingCalendar,
@@ -24,7 +22,6 @@ import {
   setTravel,
   toggleItem,
   uncheckItems,
-  undoTrip,
   updateTrip,
   type TripResult,
 } from "./actions";
@@ -42,29 +39,15 @@ export function useTrips({ trips, today }: Pick<TravelData, "trips" | "today">):
   return useMemo(() => (shown === trips ? trips : shown.map((t) => tripSummary(t, today))), [shown, trips, today]);
 }
 
-export function removeTrip(trip: TripSummary, text: string) {
-  const { id } = trip.trip;
+export function removeTrip(id: string) {
   void save({
     scope: SCOPE,
     key: id,
+    deletes: true,
     change: (trips: TripData[]) => trips.filter((t) => t.trip.id !== id),
     send: () => deleteTrip(id),
-    onSaved: () =>
-      savedToast(text, () =>
-        save({ scope: SCOPE, key: id, change: (trips: TripData[]) => (trips.some((t) => t.trip.id === id) ? trips : [...trips, trip]), send: () => restoreTrip(id) }),
-      ),
   });
 }
-
-// Undo returns the whole trip from before the change, so an older one would wipe a newer save. Every save (here and in
-// the calendar) therefore hides the previous toast. The id differs each time, because sonner loses a toast shown under
-// one that is just being hidden.
-let toastCounter = 0;
-export function nextTripToast(): string {
-  toast.dismiss(`podroze-${toastCounter}`);
-  return `podroze-${++toastCounter}`;
-}
-export const isLastTripToast = (id: string) => id === `podroze-${toastCounter}`;
 
 // The same change for the screen and for the preview in the dialogs
 export function applyTrip(d: TripData, input: EditTripInput): TripData {
@@ -103,29 +86,15 @@ export function applyBooking(d: TripData, input: BookingInput): TripData {
 
 export const useTripData = (server: unknown, trips: TripData[]) => useSaves<TripData[]>(SCOPE, server, trips);
 
-// One change of a trip. All of them share the key of the trip, because undo restores the whole trip (`before`). message
-// null = no toast and no undo. A refused addition must not take the other changes of the trip with it, so none `creates`.
-export function saveTripChange(before: TripData, patch: (d: TripData) => TripData, send: () => Promise<TripResult>, message: string | null): Promise<boolean> {
+// One change of a trip. A refused addition must not take the other changes of the trip with it, so none `creates`.
+export function saveTripChange(before: TripData, patch: (d: TripData) => TripData, send: () => Promise<TripResult>, deletes = false): Promise<boolean> {
   const { id } = before.trip;
-  const toastId = nextTripToast();
-  const change = (next: (d: TripData) => TripData) => (trips: TripData[]) => trips.map((t) => (t.trip.id === id ? next(t) : t));
-  let tries = 0;
   return save({
     scope: SCOPE,
     key: id,
-    change: change(patch),
-    send: () => {
-      tries++;
-      return send();
-    },
-    onSaved: ({ undo }) => {
-      // When the next save has already started, it shows the toast
-      if (message === null || !isLastTripToast(toastId)) return;
-      // The first try may have been saved although its answer was lost, and then the state read by the second one
-      // already has this change
-      const canUndo = undo !== undefined && tries === 1;
-      savedToast(message, canUndo ? () => isLastTripToast(toastId) && save({ scope: SCOPE, key: id, change: change(() => before), send: () => undoTrip(undo) }) : undefined, toastId);
-    },
+    deletes,
+    change: (trips: TripData[]) => trips.map((t) => (t.trip.id === id ? patch(t) : t)),
+    send,
   });
 }
 
@@ -138,11 +107,11 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
   // The running action: a second click on the same thing is dropped
   const lastAction = useRef("");
 
-  function run(action: unknown[], patch: (d: TripData) => TripData, send: () => Promise<TripResult>, message: string | null) {
+  function run(action: unknown[], patch: (d: TripData) => TripData, send: () => Promise<TripResult>, deletes = false) {
     const actionKey = JSON.stringify(action);
     if (lastAction.current === actionKey) return;
     lastAction.current = actionKey;
-    void saveTripChange(data, patch, send, message).then(() => {
+    void saveTripChange(data, patch, send, deletes).then(() => {
       if (lastAction.current === actionKey) lastAction.current = "";
     });
   }
@@ -160,37 +129,37 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
   return {
     data,
 
-    updateTrip: (input: EditTripInput, message: string | null) =>
-      run(["trip", input], (d) => applyTrip(d, input), () => updateTrip(id, input, { title: data.trip.title, route: data.trip.route }), message),
+    updateTrip: (input: EditTripInput) =>
+      run(["trip", input], (d) => applyTrip(d, input), () => updateTrip(id, input, { title: data.trip.title, route: data.trip.route })),
 
-    savePoint: (input: PointInput, message: string | null, pay?: PointPayInput | null) =>
+    savePoint: (input: PointInput, pay?: PointPayInput | null) =>
       run(["point", input, pay], (before) => {
         const d = pay === undefined ? before : withPointPayment(before, input, pay);
         return d.points.some((p) => p.id === input.id) ? { ...d, points: d.points.map((p) => (p.id === input.id ? { ...p, ...input, travel: samePlace(p, input) ? p.travel : null } : p)) } : { ...d, points: [...d.points, { ...input, createdAt: new Date().toISOString() }] };
-      }, () => savePoint(id, input, pay), message),
-    payPoint: (point: Pick<TripPoint, "id" | "title">, pay: PointPayInput | null, message: string | null) =>
-      run(["pay point", point.id, pay], (d) => withPointPayment(d, point, pay), () => payPoint(id, point.id, pay), message),
-    deletePoint: (pointId: string, keep: boolean, message: string | null) =>
+      }, () => savePoint(id, input, pay)),
+    payPoint: (point: Pick<TripPoint, "id" | "title">, pay: PointPayInput | null) =>
+      run(["pay point", point.id, pay], (d) => withPointPayment(d, point, pay), () => payPoint(id, point.id, pay)),
+    deletePoint: (pointId: string, keep: boolean) =>
       run(["point-", pointId, keep], (d) => ({
         ...d,
         points: d.points.filter((p) => p.id !== pointId),
         payments: d.payments.flatMap((p) => (p.pointId !== pointId ? p : keep ? { ...p, pointId: null } : [])),
-      }), () => deletePoint(id, pointId, keep), message),
-    movePoint: (pointId: string, to: MoveInput, message: string | null) => run(["move", pointId, to], patchPoint(pointId, to), () => movePoint(id, pointId, to), message),
-    setPointCalendar: (pointId: string, on: boolean, message: string | null) => run(["cal", pointId, on], patchPoint(pointId, { inCalendar: on }), () => setPointCalendar(id, pointId, on), message),
+      }), () => deletePoint(id, pointId, keep), true),
+    movePoint: (pointId: string, to: MoveInput) => run(["move", pointId, to], patchPoint(pointId, to), () => movePoint(id, pointId, to)),
+    setPointCalendar: (pointId: string, on: boolean) => run(["cal", pointId, on], patchPoint(pointId, { inCalendar: on }), () => setPointCalendar(id, pointId, on)),
 
-    setTravel: (pointIds: string[], travel: Travel | null, message: string | null) =>
-      run(["travel", pointIds, travel], (d) => ({ ...d, points: d.points.map((p) => (pointIds.includes(p.id) ? { ...p, travel } : p)) }), () => setTravel(id, pointIds, travel), message),
+    setTravel: (pointIds: string[], travel: Travel | null) =>
+      run(["travel", pointIds, travel], (d) => ({ ...d, points: d.points.map((p) => (pointIds.includes(p.id) ? { ...p, travel } : p)) }), () => setTravel(id, pointIds, travel)),
 
-    saveBooking: (input: BookingInput, message: string | null) =>
-      run(["booking", input], (d) => applyBooking(d, input), () => saveBooking(id, input), message),
-    deleteBooking: (bookingId: string, keep: boolean, message: string | null) =>
+    saveBooking: (input: BookingInput) =>
+      run(["booking", input], (d) => applyBooking(d, input), () => saveBooking(id, input)),
+    deleteBooking: (bookingId: string, keep: boolean) =>
       run(["booking-", bookingId, keep], (d) => ({
         ...d,
         bookings: d.bookings.filter((b) => b.id !== bookingId),
         payments: d.payments.flatMap((p) => (p.bookingId !== bookingId ? p : keep ? { ...p, bookingId: null, cancelled: true } : [])),
-      }), () => deleteBooking(id, bookingId, keep), message),
-    payBooking: (bookingId: string, message: string | null) =>
+      }), () => deleteBooking(id, bookingId, keep), true),
+    payBooking: (bookingId: string) =>
       run(["pay", bookingId], (d) => {
         const b = d.bookings.find((x) => x.id === bookingId);
         if (!b) return d;
@@ -199,30 +168,30 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
         const ownPayments = d.payments.filter((p) => p.bookingId === bookingId);
         const pay = { mode: "paid" as const, date: page.today, deposit: 0 };
         return { ...d, payments: [...d.payments.filter((p) => p.bookingId !== bookingId), ...nextPayments(b, ownPayments, gross, pay, () => crypto.randomUUID(), new Date().toISOString())] };
-      }, () => payBooking(id, bookingId), message),
-    refundBooking: (bookingId: string, input: RefundInput, message: string | null) =>
+      }, () => payBooking(id, bookingId)),
+    refundBooking: (bookingId: string, input: RefundInput) =>
       run(["refund", bookingId, input], (d) => {
         const b = d.bookings.find((x) => x.id === bookingId);
         return b ? { ...d, payments: [...d.payments, withCreatedAt({ id: input.id, bookingId, amount: -input.amount, date: page.today, description: `${bookingName(b.title)}, zwrot` })] } : d;
-      }, () => refundBooking(id, bookingId, input), message),
-    setBookingCalendar: (bookingId: string, on: boolean, message: string | null) =>
-      run(["bcal", bookingId, on], (d) => ({ ...d, bookings: d.bookings.map((b) => (b.id === bookingId ? { ...b, inCalendar: on } : b)) }), () => setBookingCalendar(id, bookingId, on), message),
+      }, () => refundBooking(id, bookingId, input)),
+    setBookingCalendar: (bookingId: string, on: boolean) =>
+      run(["bcal", bookingId, on], (d) => ({ ...d, bookings: d.bookings.map((b) => (b.id === bookingId ? { ...b, inCalendar: on } : b)) }), () => setBookingCalendar(id, bookingId, on)),
 
-    addExpense: (input: ExpenseInput, message: string | null) =>
+    addExpense: (input: ExpenseInput) =>
       run(["expense", input], (d) => ({
         ...d,
         payments: [...d.payments, withCreatedAt({ id: input.id, bookingId: null, amount: input.amount, date: input.date ?? page.today, description: input.description })],
-      }), () => addTripExpense(id, input), message),
-    deleteExpense: (paymentId: string, message: string | null) =>
-      run(["expense-", paymentId], (d) => ({ ...d, payments: d.payments.filter((p) => p.id !== paymentId) }), () => deleteTripExpense(id, paymentId), message),
+      }), () => addTripExpense(id, input)),
+    deleteExpense: (paymentId: string) =>
+      run(["expense-", paymentId], (d) => ({ ...d, payments: d.payments.filter((p) => p.id !== paymentId) }), () => deleteTripExpense(id, paymentId), true),
 
-    toggleItem: (itemId: string, done: boolean, message: string | null = null) =>
-      run(["item", itemId, done], (d) => ({ ...d, items: d.items.map((i) => (i.id === itemId ? { ...i, done } : i)) }), () => toggleItem(id, itemId, done), message),
-    addItem: (grp: PackGroup, title: string, message: string | null = null) => {
+    toggleItem: (itemId: string, done: boolean) =>
+      run(["item", itemId, done], (d) => ({ ...d, items: d.items.map((i) => (i.id === itemId ? { ...i, done } : i)) }), () => toggleItem(id, itemId, done)),
+    addItem: (grp: PackGroup, title: string) => {
       const item = { id: crypto.randomUUID(), grp, title: title.trim() };
-      run(["item+", grp, title], (d) => ({ ...d, items: [...d.items, { ...item, done: false, fromTemplate: false, position: 2000 }] }), () => addItem(id, item), message);
+      run(["item+", grp, title], (d) => ({ ...d, items: [...d.items, { ...item, done: false, fromTemplate: false, position: 2000 }] }), () => addItem(id, item));
     },
-    uncheckItems: (message: string | null) => run(["uncheck"], (d) => ({ ...d, items: d.items.map((i) => ({ ...i, done: false })) }), () => uncheckItems(id), message),
-    markPackingSeen: () => run(["seen"], (d) => ({ ...d, trip: { ...d.trip, packingSeen: true } }), () => markPackingSeen(id), null),
+    uncheckItems: () => run(["uncheck"], (d) => ({ ...d, items: d.items.map((i) => ({ ...i, done: false })) }), () => uncheckItems(id)),
+    markPackingSeen: () => run(["seen"], (d) => ({ ...d, trip: { ...d.trip, packingSeen: true } }), () => markPackingSeen(id)),
   };
 }

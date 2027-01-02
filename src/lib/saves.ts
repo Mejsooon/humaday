@@ -22,6 +22,7 @@ type Save = {
   change: Change;
   ids: string[];
   creates: boolean;
+  deletes: boolean;
   // Only marks a place in the queue (afterSaves)
   waits?: boolean;
   splitId?: string;
@@ -92,11 +93,18 @@ export function clearSaves() {
 }
 
 function enqueue(key: string, saves: Save[], retrying = false) {
-  // What failed earlier goes first and in its order, so the last choice still wins and nothing is lost
+  // What failed earlier goes first and in its order, so the last choice still wins and nothing is lost. Not a failed
+  // delete: what it was to delete is back on the screen, and the user goes on with it. Only "Ponów" sends it again.
   const failure = takeFailed(key);
+  let orphaned = false;
   for (const save of failure?.saves ?? []) {
     if (failure!.refused && !retrying) save.end();
-    else if (save.retry) {
+    else if (!retrying && (save.deletes || orphaned)) {
+      if (!save.deletes) toast.error(SAVE_ERROR);
+      // The later changes counted on it
+      orphaned ||= save.creates;
+      save.end();
+    } else if (save.retry) {
       save.end();
       save.retry();
     } else push(key, [save]);
@@ -175,8 +183,8 @@ async function run(key: string, queue: Save[]) {
 
 // `change` is applied to the data of every screen of the scope, so it has to skip what the screen does not have. `send`
 // gets the id the server knows. onSaved runs after every success, also one after "Ponów"; the promise tells about the
-// first try. `creates`: the later changes of the key need this one. `retry` replaces sending the save again after an
-// error.
+// first try. `creates`: the later changes of the key need this one. `deletes`: after an error only "Ponów" sends it
+// again, a newer change does not. `retry` replaces sending the save again after an error.
 export function save<D, R extends ActionResult>({
   scope,
   key: id,
@@ -184,6 +192,7 @@ export function save<D, R extends ActionResult>({
   send,
   onSaved,
   creates = false,
+  deletes = false,
   splitId,
   retry,
 }: {
@@ -193,6 +202,7 @@ export function save<D, R extends ActionResult>({
   send: (realId: string) => Promise<R | null>;
   onSaved?: (result: Extract<R, { ok: true }>) => void;
   creates?: boolean;
+  deletes?: boolean;
   splitId?: string;
   retry?: () => void;
 }): Promise<boolean> {
@@ -207,6 +217,7 @@ export function save<D, R extends ActionResult>({
         change,
         ids: splitId ? [id, splitId] : [id],
         creates,
+        deletes,
         splitId,
         retry,
         send: async () => (result = await send(realId(id))),
@@ -218,18 +229,13 @@ export function save<D, R extends ActionResult>({
   });
 }
 
-// After a save. `undo` is one more save of the same key, so it also shows at once and waits its turn.
-export function savedToast(text: string, undo?: () => unknown, id?: string) {
-  toast(text, { id, action: undo && { label: "Cofnij", onClick: () => void undo() } });
-}
-
 // For saves kept elsewhere (statuses on Today, tasks): they wait until the thing itself is saved. `superseded` = it was
 // not, and its own message is already on the screen.
 export async function afterSaves<R extends ActionResult>(key: string, action: (realId: string) => Promise<R>): Promise<R | { ok: false; message: string; superseded: true }> {
   const queue = queues.get(queueKey(key));
   if (queue && queue.length > 0) {
     const created = await new Promise<boolean>((resolve) => {
-      queue.push({ id: ++lastId, scope: "", change: (d) => d, ids: [], creates: false, waits: true, send: async () => ({ ok: true }), finish: resolve, end: () => {} });
+      queue.push({ id: ++lastId, scope: "", change: (d) => d, ids: [], creates: false, deletes: false, waits: true, send: async () => ({ ok: true }), finish: resolve, end: () => {} });
     });
     if (!created) return { ok: false, message: SAVE_ERROR, superseded: true };
   }

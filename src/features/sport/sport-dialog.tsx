@@ -1,10 +1,8 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { CalendarIcon } from "lucide-react";
 import { Dialog as DialogPrimitive, Popover as PopoverPrimitive } from "radix-ui";
-import { toast } from "sonner";
 
 import { formatDatePl } from "@/components/controls/calendar-math";
 import { Button } from "@/components/ui/button";
@@ -14,7 +12,6 @@ import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { showLimit } from "@/features/plan/limits";
-import type { ActionResult } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
 import type { IsoDate } from "./model";
 import { shortDay } from "./week-model";
@@ -32,28 +29,8 @@ export const SEGMENT = cn(SEG, "text-[13.3px]");
 export const STEP = "size-10 rounded-[8px] border-[#e4e4e7] p-0 text-base font-normal shadow-none hover:bg-[#f4f4f5]";
 export const BTN = "border-black/10 bg-white px-4 hover:bg-[#f4f4f5] hover:text-foreground";
 
-// Undo calls the server and refreshes the screen; without `undo` only the message. `extra`: another button beside undo;
-// `id`: the next call replaces the same message
-export function useUndoToast() {
-  const router = useRouter();
-  return (text: string, undo?: () => Promise<ActionResult>, extra?: { label: string; onClick: () => void }, id?: string) => {
-    const button = undo && {
-      label: "Cofnij",
-      onClick: async () => {
-        const result = await undo().catch(() => null);
-        if (result?.ok) return;
-        if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
-        // A saved change refreshes the screens by itself; here the answer may have been lost
-        router.refresh();
-      },
-    };
-    const options = extra ? { action: extra, cancel: button } : button && { action: button };
-    toast(text, id === undefined ? options : { ...options, id });
-  };
-}
-
-// One save at a time, after deferred deletions (`flush`: false = they failed and the message was already shown, the
-// result is null). After a successful save the dialog stays locked, because it is about to close.
+// One save at a time, after `flush` (false = it failed and the message was already shown, the result is null). After a
+// successful save the dialog stays locked, because it is about to close.
 export function useSave(flush?: () => Promise<boolean>) {
   const inProgress = useRef(false);
   const [pending, setPending] = useState(false);

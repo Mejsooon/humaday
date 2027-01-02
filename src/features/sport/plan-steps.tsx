@@ -44,15 +44,12 @@ export function PlanSteps({
   prefill,
   data,
   ownSport,
-  flush,
   onLogNow,
   onClose,
 }: {
   prefill: PlanPrefill;
   data: SportData;
   ownSport?: string;
-  // Deferred deletions go before the save
-  flush?: () => Promise<boolean>;
   // Log of a gym workout from the selected template
   onLogNow?: (templateId: string | null) => void;
   onClose: () => void;
@@ -85,7 +82,6 @@ export function PlanSteps({
   const runError = !isRunKm(km) ? DISTANCE_ERROR : !paceS ? "Tempo wpisz jako m:ss, np. 5:45." : "";
   const workoutMin = kind === "gym" ? estimateMinutes(selected?.items ?? []) : kind === "run" ? (runMin ?? 60) : 60;
   const runTile = RUN_KINDS.find(([k]) => k === runKind)!;
-  const name = kind === "gym" ? (selected?.name ?? "Siłownia") : kind === "run" ? runTile[2] : sport;
 
   const dayBusy = useDayBusy(day, null);
   const slots = dayBusy ? freeTimes(dayBusy, day, workoutMin, { today, nowMin }) : [];
@@ -127,11 +123,7 @@ export function PlanSteps({
 
   function save() {
     if (!scheduleOk) return;
-    const whenText = `${shortDay(day)} · ${hhmm(start)}`;
-    const options = {
-      text: kind === "run" ? `Zaplanowano „${name}” · ${formatNumber(km ?? 0)} km · ${whenText}` : `Zaplanowano „${name}” · ${whenText}–${hhmm((start + durationMin) % 1440)}`,
-      flush,
-    };
+    const options = { shown: data.month };
     const shared = { date: day, start: hhmm(start), difficulty: null, note: "", showInCalendar: true };
     if (kind === "gym") {
       const end = start + durationMin;

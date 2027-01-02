@@ -123,14 +123,6 @@ export function courseAfter(c: Course, ch: CourseChange, d: LearnData): Course |
   return updated;
 }
 
-// "Cofnij": the whole course from before the change. Its terms are saved on their own, so they stay as they are.
-export const putCourse = (course: Course, index: number) => (d: LearnData): LearnData => ({
-  ...d,
-  courses: d.courses.some((c) => c.id === course.id)
-    ? d.courses.map((c) => (c.id === course.id ? { ...course, terms: c.terms } : c))
-    : d.courses.toSpliced(index, 0, course),
-});
-
 // Busy slots that the blocks would hit in the 14 days from today; one title once per weekday
 export function planHits(plan: BlockPlan, busy: BusySlot[], today: IsoDate): { day: number; title: string }[] {
   const result: { day: number; title: string }[] = [];

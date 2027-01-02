@@ -29,7 +29,6 @@ import {
   setSubscriptionRemind,
   setTodayRenewals,
   undoAddSubscription,
-  undoSubscription,
   updateSubscription,
   type SubInput,
 } from "./subscription-actions";
@@ -70,22 +69,16 @@ afterEach(() => vi.useRealTimers());
 
 describe("editing a subscription", () => {
   it("an edit without a date or cycle change does not send the date", async () => {
-    expect(await updateSubscription(SUB, input)).toEqual({
-      ok: true,
-      undo: { rowId: SUB, at: CHANGED_AT, values: { n: "Netflix", p: { amount: 43.99, cycle: "month" }, k: "Rozrywka" }, remind: true, accountId: null },
-    });
+    expect(await updateSubscription(SUB, input)).toEqual({ ok: true });
     expect(rpc).toHaveBeenCalledWith("save_money_subscription", {
       p_row: SUB, p_block: null, p_values: { n: "Netflix", p: { amount: 49, cycle: "month" }, k: "Rozrywka" }, p_remind: true, p_account: null,
     });
     expect(refresh).toHaveBeenCalled();
-    expect(tables.page_rows.select).toHaveBeenCalledWith("updated_at");
-    expect(tables.page_rows.eq).toHaveBeenCalledWith("user_id", "u1");
   });
 
   it("a cycle change saves the date from the dialog as the anchor", async () => {
-    const result = await updateSubscription(SUB, { ...input, cycle: "year" });
+    await updateSubscription(SUB, { ...input, cycle: "year" });
     expect(sentArgs().p_values).toMatchObject({ p: { amount: 49, cycle: "year" }, r: "2026-11-30" });
-    expect(result).toMatchObject({ undo: { values: { r: "2026-10-31" } } });
   });
 
   it("a changed date is tomorrow at the earliest, today's unchanged one passes", async () => {
@@ -119,19 +112,12 @@ describe("switches and deleting", () => {
     expect(syncRenewals).toHaveBeenCalledWith(expect.anything(), "u1", "2026-11-17", expect.objectContaining({ blockId: "block" }));
     expect(syncRenewals.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
     expect(sentArgs()).toMatchObject({ p_values: { a: false }, p_remind: true, p_account: null });
-    expect(result).toMatchObject({ ok: true, undo: { values: { a: true }, at: CHANGED_AT } });
+    expect(result).toEqual({ ok: true });
   });
 
   it("the reminder changes only the reminder", async () => {
-    expect(await setSubscriptionRemind(SUB, false)).toMatchObject({ undo: { values: {}, remind: true } });
+    expect(await setSubscriptionRemind(SUB, false)).toEqual({ ok: true });
     expect(sentArgs()).toMatchObject({ p_values: {}, p_remind: false });
-  });
-
-  it("undoing a resume deletes the renewal saved after it", async () => {
-    expect(await undoSubscription({ rowId: SUB, at: CHANGED_AT, values: { a: false, foreign: 1 }, remind: true, accountId: null })).toEqual({ ok: true });
-    expect(syncRenewals).not.toHaveBeenCalled();
-    expect(rpc.mock.calls).toEqual([["undo_money_subscription", { p_row: SUB, p_values: { a: false }, p_remind: true, p_account: null, p_at: CHANGED_AT }]]);
-    expect(from).not.toHaveBeenCalledWith("money_transactions");
   });
 
   it("deleting saves overdue renewals and moves to the trash", async () => {

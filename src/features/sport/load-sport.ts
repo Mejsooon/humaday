@@ -270,7 +270,7 @@ export async function loadSport(
   // A bad month or a future beyond MONTHS_AHEAD (each day up to the end of the grid counts template occurrences) →
   // current month
   const monthNumber = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
-  const shownMonth =
+  const shown =
     /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month >= "2000-01" && monthNumber(month) - monthNumber(today) <= MONTHS_AHEAD
       ? month
       : today.slice(0, 7);
@@ -316,14 +316,14 @@ export async function loadSport(
   const filled = await sessionsWithValues(supabase, userId, drafts.map((s) => s.id));
   if (!filled) throw new Error("Nie udało się wczytać niedokończonego wpisu.");
   const draft = drafts.find((s) => filled.has(s.id));
-  const gridEnd = monthGrid(shownMonth, profile.weekStart)[5][6];
+  const gridEnd = monthGrid(shown, profile.weekStart)[5][6];
   const inTwoWeeks = addDays(today, 14);
   const oldestPlan = templates.map((t) => t.plan_since).sort()[0] ?? today;
 
   return {
     today,
     nowMin: minutesNow(profile.timezone, now),
-    month: shownMonth,
+    month: shown,
     profile,
     items: [
       ...items,

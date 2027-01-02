@@ -734,7 +734,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   <sc-if value="{{ovCmd}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelCmd" on-close="{{closeOv}}" on-done="{{ovDone}}" hint-size="100%,100%"></dc-import></div></sc-if>
   <sc-if value="{{ovBlock}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMCalendar" only="{{ovBlock}}" demo="{{false}}" open="newblock" on-close="{{closeOv}}" on-done="{{saved}}" hint-size="100%,100%"></dc-import></div></sc-if>
   <sc-if value="{{ovHab}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMHabits" only="{{ovHab}}" open="{{habDlg}}" on-close="{{closeOv}}" on-done="{{saved}}" hint-size="100%,100%"></dc-import></div></sc-if>
-  <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="toast in" role="status"><span>{{toast}}</span><sc-if value="{{undoOn}}" hint-placeholder-val="{{false}}"><button type="button" class="tb" onClick="{{undo}}">Cofnij</button></sc-if><button type="button" class="tb" aria-label="Zamknij" onClick="{{closeToast}}">✕</button></div></sc-if>
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="toast in" role="status"><span>{{toast}}</span><button type="button" class="tb" aria-label="Zamknij" onClick="{{closeToast}}">✕</button></div></sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":null},"ov":{"editor":"enum","options":["","notif","help","quick","cmd","block","habit","sleep"],"default":""},"$preview":{"width":1440,"height":1510}}'>
@@ -776,7 +776,6 @@ class Component extends DCLogic {
       addBlock: open('block'), addHabit: open('habit'),
       // dopiero zapis w oknie dodaje wpis i odhacza krok
       saved: (m, r) => say(m, Object.assign({ ov: null, undoTo: snap }, r.blocks ? { blk: blk.concat(r.blocks), dn: Object.assign({}, dn, { blk: true }) } : r.habit ? { hab: hab.concat([r.habit]), dn: Object.assign({}, dn, { hab: true }) } : { slp: r.sleep, dn: Object.assign({}, dn, { slp: true }) })),
-      undoOn: !!st.undoTo, undo: () => set(Object.assign({ toast: '', undoTo: null }, st.undoTo)),
       ovBlock: ov === 'block', ovHab: ov === 'habit' || ov === 'sleep', habDlg: ov === 'sleep' ? 'sleep' : 'habit',
       lgT: tB.length ? tB.length + ' w planie' : 'brak bloków', lgE: !tB.length, lgH: !!tB.length,
       segs: tB.map((b) => ({ s: 'left:' + Math.max(0, (b.s - 6) / .18).toFixed(2) + '%;width:' + ((b.e - b.s) / .18).toFixed(2) + '%;background:' + b.col })),
@@ -789,7 +788,7 @@ class Component extends DCLogic {
       ovNotif: ov === 'notif', ovHelp: ov === 'help', ovQuick: ov === 'quick', ovCmd: ov === 'cmd', notifNone: false,
       openNotif: () => set({ ov: ov === 'notif' ? null : 'notif' }), openHelp: (e) => { if (e && e.preventDefault) e.preventDefault(); set({ ov: ov === 'help' ? null : 'help' }); },
       openQuick: () => set({ ov: 'quick' }), openBlock: open('block'), openCmd: (e) => { if (e && e.preventDefault) e.preventDefault(); set({ ov: 'cmd' }); }, closeOv: () => set({ ov: null }), ovDone: (m) => { set({ ov: null }); say(m); },
-      toastOn: !!st.toast, toast: st.toast || '', closeToast: () => set({ toast: '' })
+      toastOn: !!st.toast && !st.undoTo, toast: st.toast || '', closeToast: () => set({ toast: '' })
     }, vals);
   }
 }

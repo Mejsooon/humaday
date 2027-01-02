@@ -2,7 +2,7 @@
 
 // Saves of exercises: the change shows at once on the list and on the page of the exercise, and the save runs in the
 // background
-import { realId, save, savedToast, useSaves } from "@/lib/saves";
+import { realId, save, useSaves } from "@/lib/saves";
 import { setExerciseBodyweight } from "./actions";
 import { deleteExercise, saveExercise, setExerciseHidden, type ExerciseInput } from "./exercise-actions";
 import type { CatalogItem } from "./library";
@@ -10,7 +10,6 @@ import { isBodyweightKind, type ExerciseRow } from "./model";
 
 const SCOPE = "exercises";
 type Data = { exercises: ExerciseRow[] } | { exercise: ExerciseRow };
-type Flush = () => Promise<unknown>;
 
 export const useExerciseSaves = <D extends Data>(server: D): D => useSaves(SCOPE, server, server);
 
@@ -55,10 +54,9 @@ const put = (c: CatalogItem, row: ExerciseRow | null) => (d: Data): Data => {
   return { ...d, exercises: at < 0 ? [...d.exercises, row] : d.exercises.with(at, { ...row, id: d.exercises[at].id || row.id }) };
 };
 
-export function addExercise(item: CatalogItem, text: string, flush?: Flush) {
+export function addExercise(item: CatalogItem, onSaved?: () => void) {
   const id = crypto.randomUUID();
   const added = { ...item, id };
-  const flushed = flush?.();
   void save<Data, Awaited<ReturnType<typeof saveExercise>>>({
     scope: SCOPE,
     key: id,
@@ -66,56 +64,37 @@ export function addExercise(item: CatalogItem, text: string, flush?: Flush) {
     splitId: id,
     creates: true,
     change: put(added, rowOf(added)),
-    send: async () => {
-      await flushed;
-      return saveExercise(exerciseInput({ ...item, id: null }), id);
-    },
-    onSaved: () => savedToast(text, () => save({ scope: SCOPE, key: id, change: put(added, null), send: deleteExercise })),
+    send: () => saveExercise(exerciseInput({ ...item, id: null }), id),
+    onSaved,
   });
 }
 
-export function changeExercise(item: CatalogItem, previous: CatalogItem, text: string, { flush, undoable }: { flush?: Flush; undoable: boolean }) {
+export function changeExercise(item: CatalogItem, previous: CatalogItem) {
   const key = keyOf(previous);
-  const flushed = flush?.();
   void save<Data, Awaited<ReturnType<typeof saveExercise>>>({
     scope: SCOPE,
     key,
     splitId: previous.id ? undefined : key,
     change: put(previous, rowOf({ ...item, id: previous.id })),
-    send: async () => {
-      await flushed;
-      return saveExercise(exerciseInput({ ...item, id: knownId(previous) }));
-    },
-    onSaved: ({ id, targets }) =>
-      savedToast(
-        text,
-        undoable
-          ? () =>
-              save({
-                scope: SCOPE,
-                key,
-                change: put({ ...previous, id }, rowOf(previous)),
-                send: () => saveExercise({ ...exerciseInput(previous), id, ...(targets && { targets }) }),
-              })
-          : undefined,
-      ),
+    send: () => saveExercise(exerciseInput({ ...item, id: knownId(previous) })),
   });
 }
 
-export function hideExercise(c: CatalogItem, hidden: boolean, text: string) {
-  const hide = (value: boolean, onSaved?: () => void) =>
-    save<Data, Awaited<ReturnType<typeof setExerciseHidden>>>({
-      scope: SCOPE,
-      key: keyOf(c),
-      splitId: c.id ? undefined : keyOf(c),
-      change: put(c, rowOf({ ...c, hidden: value })),
-      send: () => {
-        const id = knownId(c);
-        return setExerciseHidden(id ? { id } : { name: c.name }, value);
-      },
-      onSaved,
-    });
-  void hide(hidden, () => savedToast(text, () => hide(!hidden)));
+export function removeExercise(c: CatalogItem) {
+  void save({ scope: SCOPE, key: keyOf(c), deletes: true, change: put(c, null), send: deleteExercise });
+}
+
+export function hideExercise(c: CatalogItem, hidden: boolean) {
+  void save<Data, Awaited<ReturnType<typeof setExerciseHidden>>>({
+    scope: SCOPE,
+    key: keyOf(c),
+    splitId: c.id ? undefined : keyOf(c),
+    change: put(c, rowOf({ ...c, hidden })),
+    send: () => {
+      const id = knownId(c);
+      return setExerciseHidden(id ? { id } : { name: c.name }, hidden);
+    },
+  });
 }
 
 export function changeBodyweight(exercise: ExerciseRow, bodyweight: boolean) {

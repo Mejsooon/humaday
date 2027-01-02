@@ -42,14 +42,11 @@ export function RunResultDialog({
   item,
   mode,
   data,
-  flush,
   onClose,
 }: {
   item: SportItem;
   mode: "save" | "done";
   data: SportData;
-  // Deferred deletions go before the save
-  flush?: () => Promise<boolean>;
   onClose: () => void;
 }) {
   const { profile } = data;
@@ -114,11 +111,7 @@ export function RunResultDialog({
     };
     const problem = inputError(runInputSchema, input);
     if (problem) return setError(problem);
-    changeRun(item, input, profile.weightKg, {
-      text: `${mode === "done" ? `Zrobione: ${item.title}` : "Zapisano bieg"} · ${formatNumber(runResult.km)} km · ${formatPace(runResult.pace)} /km`,
-      undoable: true,
-      flush,
-    });
+    changeRun(item, input, profile.weightKg, data.month);
     onClose();
   }
 

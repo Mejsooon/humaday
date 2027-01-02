@@ -4,14 +4,13 @@ import { refreshApp } from "@/lib/refresh-app";
 import { addDays } from "@/features/calendar/view-range";
 import type { ActionResult } from "@/lib/action-result";
 import type { Json } from "@/types/database";
-import { SAVE_ERROR, ensureProducts, authenticate, type Saved } from "./food-db";
+import { SAVE_ERROR, ensureProducts, authenticate } from "./food-db";
 import { loadCatalog, loadEntries, loadFoodProfile, toEntryRow } from "./load-food";
 import { applyOps, foodIndex, MAX_DAYS_BACK, MAX_WEEKS_AHEAD, weekDays, type EntryOp } from "./model";
-import { entriesUndoSchema, idSchema, opsSchema, shoppingSchema, type EntriesUndo } from "./schemas";
-import type { ShoppingState } from "./shopping";
+import { idSchema, opsSchema, shoppingSchema } from "./schemas";
 
 // Every plate and plan change: add, tick, amount, move, copy and delete. All or nothing.
-export async function changeEntries(ops: EntryOp[]): Promise<Saved<EntriesUndo>> {
+export async function changeEntries(ops: EntryOp[]): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   const parsed = opsSchema.safeParse(ops);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
@@ -32,33 +31,17 @@ export async function changeEntries(ops: EntryOp[]): Promise<Saved<EntriesUndo>>
       return { ok: false, message: "Tego przepisu albo produktu już nie ma." };
     const result = applyOps(entries, changes, { today, weekStart, index: foodIndex(catalog), now: new Date().toISOString(), newId: () => crypto.randomUUID() });
     if (!result.ok) return result;
-    const saved = await save(supabase, result.upsert.map(toEntryRow), result.remove);
-    // What an earlier try of this save added also goes away with "Cofnij"
-    const addedBefore = changes.flatMap((o) => ("newId" in o && o.newId && entries.some((e) => e.id === o.newId) ? [o.newId] : []));
-    return saved.ok ? { ok: true, undo: { ...saved.undo, remove: [...saved.undo.remove, ...addedBefore] } } : saved;
+    const { error } = await supabase.rpc("food_apply_entries", { p_upsert: result.upsert.map(toEntryRow) as unknown as Json, p_delete: result.remove });
+    if (error) return { ok: false, message: SAVE_ERROR };
+    refreshApp();
+    return { ok: true };
   } catch {
     return { ok: false, message: SAVE_ERROR };
   }
 }
 
-async function save(supabase: Awaited<ReturnType<typeof authenticate>>["supabase"], upsert: EntriesUndo["upsert"], remove: string[]): Promise<Saved<EntriesUndo>> {
-  const { data, error } = await supabase.rpc("food_apply_entries", { p_upsert: upsert as unknown as Json, p_delete: remove });
-  if (error) return { ok: false, message: SAVE_ERROR };
-  const { before, added } = data as unknown as { before: EntriesUndo["upsert"]; added: string[] };
-  refreshApp();
-  return { ok: true, undo: { upsert: before, remove: added } };
-}
-
-export async function undoEntries(undo: EntriesUndo): Promise<ActionResult> {
-  const { supabase } = await authenticate();
-  const parsed = entriesUndoSchema.safeParse(undo);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  const result = await save(supabase, parsed.data.upsert, parsed.data.remove);
-  return result.ok ? { ok: true } : result;
-}
-
 // "Mam w domu" and "Kupione". boughtQty: the amount needed at purchase time; 0 = unticked.
-export async function setShopping(selected: string, change: { atHome?: boolean; boughtQty?: number }): Promise<Saved<ShoppingState>> {
+export async function setShopping(selected: string, change: { atHome?: boolean; boughtQty?: number }): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   const parsed = shoppingSchema.safeParse(change);
   const idMap = await ensureProducts(supabase, userId, [selected]);
@@ -66,28 +49,17 @@ export async function setShopping(selected: string, change: { atHome?: boolean; 
   if (!parsed.success || !idMap || !idSchema.safeParse(productId).success) return { ok: false, message: SAVE_ERROR };
   const { data: previous, error } = await supabase.from("food_shopping").select("*").eq("user_id", userId).eq("product_id", productId).maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
-  const undo = { productId, atHome: previous?.at_home ?? false, boughtQty: previous?.bought_qty ?? 0, boughtAt: previous?.bought_at ?? null };
-  const { atHome = undo.atHome, boughtQty } = parsed.data;
-  return (await writePurchase(supabase, {
-    productId,
-    atHome,
-    boughtQty: boughtQty ?? undo.boughtQty,
-    boughtAt: boughtQty === undefined ? undo.boughtAt : boughtQty > 0 ? new Date().toISOString() : null,
-  }))
-    ? { ok: true, undo }
-    : { ok: false, message: SAVE_ERROR };
-}
-
-async function writePurchase(supabase: Awaited<ReturnType<typeof authenticate>>["supabase"], s: ShoppingState): Promise<boolean> {
-  const { error } = await supabase
-    .from("food_shopping")
-    .upsert({ product_id: s.productId, at_home: s.atHome, bought_qty: s.boughtQty, bought_at: s.boughtAt }, { onConflict: "user_id,product_id" });
-  if (!error) refreshApp();
-  return !error;
-}
-
-export async function undoShopping(s: ShoppingState): Promise<ActionResult> {
-  const { supabase } = await authenticate();
-  const valid = idSchema.safeParse(s.productId).success && Number.isFinite(s.boughtQty) && s.boughtQty >= 0 && (s.boughtAt === null || !Number.isNaN(Date.parse(s.boughtAt)));
-  return valid && (await writePurchase(supabase, s)) ? { ok: true } : { ok: false, message: SAVE_ERROR };
+  const { atHome, boughtQty } = parsed.data;
+  const { error: saveError } = await supabase.from("food_shopping").upsert(
+    {
+      product_id: productId,
+      at_home: atHome ?? previous?.at_home ?? false,
+      bought_qty: boughtQty ?? previous?.bought_qty ?? 0,
+      bought_at: boughtQty === undefined ? (previous?.bought_at ?? null) : boughtQty > 0 ? new Date().toISOString() : null,
+    },
+    { onConflict: "user_id,product_id" },
+  );
+  if (saveError) return { ok: false, message: SAVE_ERROR };
+  refreshApp();
+  return { ok: true };
 }

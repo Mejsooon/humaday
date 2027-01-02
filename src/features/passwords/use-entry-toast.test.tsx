@@ -35,50 +35,36 @@ function start() {
     hide: () => rerender(tree("hidden")),
   };
 }
-const deleted = (undo: () => Promise<{ ok: true }>) => act(async () => show("Usunięto „GitHub” z sejfu", "Usunięto wpis z sejfu", undo));
+const copied = () => act(async () => show("Skopiowano hasło do GitHub", "Skopiowano"));
 
 beforeEach(async () => {
   vault.status = "unlocked";
   router.refresh.mockClear();
 });
 
-it.each(["lock", "hide"] as const)("%s: the entry name disappears from the message, and \"Cofnij\" works", async (action) => {
+it.each(["lock", "hide"] as const)("%s: the message loses the entry name at once and closes", async (action) => {
   const tree = start();
-  const undo = vi.fn(async () => ({ ok: true as const }));
-  await deleted(undo);
-  expect(await screen.findByText("Usunięto „GitHub” z sejfu")).toBeInTheDocument();
-  tree[action]();
-  expect(await screen.findByText("Usunięto wpis z sejfu")).toBeInTheDocument();
-  expect(document.body.textContent).not.toContain("GitHub");
-  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Cofnij" })));
-  expect(undo).toHaveBeenCalledTimes(1);
-  expect(router.refresh).toHaveBeenCalledTimes(1);
-  await waitFor(() => expect(screen.queryByText("Usunięto wpis z sejfu")).not.toBeInTheDocument());
-});
-
-it("a message without \"Cofnij\" loses the name at once after a lock and closes", async () => {
-  const tree = start();
-  await act(async () => show("Skopiowano hasło do GitHub", "Skopiowano"));
+  await copied();
   expect(await screen.findByText("Skopiowano hasło do GitHub")).toBeInTheDocument();
-  tree.lock();
+  tree[action]();
   await waitFor(() => expect(document.body.textContent).not.toContain("GitHub"));
   await waitFor(() => expect(screen.queryByText("Skopiowano")).not.toBeInTheDocument());
 });
 
-it("a save finished after a lock does not give the name from the start", async () => {
+it("a copy finished after a lock does not give the name from the start", async () => {
   start().lock();
-  await deleted(async () => ({ ok: true }));
-  expect(await screen.findByText("Usunięto wpis z sejfu")).toBeInTheDocument();
+  await copied();
+  expect(await screen.findByText("Skopiowano")).toBeInTheDocument();
   expect(document.body.textContent).not.toContain("GitHub");
 });
 
 it("a message closed earlier does not return on a lock", async () => {
   const tree = start();
-  await deleted(async () => ({ ok: true }));
-  await screen.findByText("Usunięto „GitHub” z sejfu");
+  await copied();
+  await screen.findByText("Skopiowano hasło do GitHub");
   act(() => void toast.dismiss());
-  await waitFor(() => expect(screen.queryByText("Usunięto „GitHub” z sejfu")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText("Skopiowano hasło do GitHub")).not.toBeInTheDocument());
   tree.lock();
   await act(() => new Promise((r) => setTimeout(r, 50)));
-  expect(screen.queryByText("Usunięto wpis z sejfu")).not.toBeInTheDocument();
+  expect(screen.queryByText("Skopiowano")).not.toBeInTheDocument();
 });

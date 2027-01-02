@@ -1168,7 +1168,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -1320,7 +1320,7 @@ class Component extends DCLogic {
         pauseT: on ? 'Wstrzymaj' : 'Wznów',
         pause: () => set({ paused: Object.assign({}, paused, { [x[0]]: on }), menu: null, toast: (on ? 'Wstrzymano „' : 'Wznowiono „') + x[1] + '”' + (on ? ', nie liczy się do sum' : ''), canUndo: true, last: snap }),
         calTxt: cal ? 'Nie pokazuj w kalendarzu' : 'Pokazuj w kalendarzu',
-        calT: () => set({ noCal: Object.assign({}, noCal, { [x[0]]: cal }), menu: null, toast: '„' + x[1] + '”: ' + (cal ? 'usunięto z kalendarza' : 'odnowienia w kalendarzu'), canUndo: true, last: snap }),
+        calT: () => set({ noCal: Object.assign({}, noCal, { [x[0]]: cal }), menu: null, toast: '„' + x[1] + '”: ' + (cal ? 'usunięto z kalendarza' : 'odnowienia w kalendarzu'), canUndo: false, last: snap }),
         edit: () => set({ dlg: 'add', menu: null, f: { id: x[0], name: x[1], price: x[2].toFixed(2).replace('.', ','), cy: x[3], date: x[4], cat: x[5], cal, tried: false } }),
         del: () => set({ askDel: x[0], menu: null })
       };
@@ -1455,8 +1455,7 @@ class Component extends DCLogic {
       I, dp: this._dp(), importCsv: () => set({ dlg: 'import', im: { s: 1 }, menu: null, hp: null, toast: null }),
       popOn: !!(st.menu || st.fOn), closePop: () => set({ menu: null, fOn: false }),
       escKey: (e) => { if (e && e.key === 'Escape') set({ menu: null, fOn: false, askDel: null }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      undo: () => { const l = st.last || {}; set({ ed: l.ed || {}, gone: l.gone || {}, paused: l.paused || {}, noCal: l.noCal || {}, added: l.added || [], toast: null, last: null }); }
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }

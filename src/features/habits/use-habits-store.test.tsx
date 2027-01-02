@@ -98,19 +98,6 @@ describe("useHabitsStore", () => {
     expect(result.current.checks.get("h1")?.has("2026-11-17") ?? false).toBe(false);
   });
 
-  it("an undo of unchecking gives back the minutes also when the unchecking was saved only after \"Ponów\"", async () => {
-    setHabitProgress.mockResolvedValueOnce(null).mockResolvedValue({ ok: true, removedMinutes: 45 });
-    setHabitCheck.mockResolvedValue({ ok: true });
-    const d = pageData([{ habitId: "h1", date: "2026-11-16" }]);
-    const { result } = renderHook(() => useHabitsStore(d));
-    let undoes!: ReturnType<typeof result.current.save>;
-    act(() => void (undoes = result.current.save("h1", "2026-11-16", { done: false, qty: 0 })));
-    await act(async () => void (await result.current.save("h1", "2026-11-16", { done: true, qty: null, undoes })));
-    expect(setHabitCheck).not.toHaveBeenCalled();
-    await act(async () => toastError.mock.lastCall![1].action.onClick());
-    expect(setHabitCheck).toHaveBeenCalledExactlyOnceWith("h1", "2026-11-16", true, 45);
-  });
-
   it("new data during a save do not lose the last choice, and an error returns to the saved state", async () => {
     const responses: ((result: { ok: boolean; message?: string }) => void)[] = [];
     setHabitCheck.mockImplementation(() => new Promise((r) => responses.push(r)));

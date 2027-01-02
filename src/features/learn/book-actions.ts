@@ -11,12 +11,11 @@ import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Database } from "@/types/database";
-import { savedBook, type Book, type BookFields, type Genre } from "./model";
+import { savedBook, type Book, type BookFields } from "./model";
 import { ownRow } from "./own-row";
 import {
   bookGoalSchema,
   bookInputSchema,
-  bookUndoSchema,
   finishInputSchema,
   genreInputSchema,
   idSchema,
@@ -31,8 +30,6 @@ const GENRE_TAKEN = "Taki gatunek już jest.";
 const BAD_PAGES = "Podaj liczbę stron od 1 do 4999.";
 
 export type BookInput = BookFields;
-// Everything a book save changes; "Cofnij" writes these fields back
-export type BookUndo = Pick<Book, "id" | "title" | "author" | "status" | "pages" | "page" | "pct" | "genreId" | "rating" | "finishedOn" | "note">;
 
 const COLUMNS = "id, title, author, status, pages, page, progress_pct, genre_id, rating, finished_on, note";
 
@@ -66,10 +63,6 @@ async function loadBook(
   return { ok: true, state: data };
 }
 
-const toUndo = (s: StoredBook): BookUndo => ({
-  id: s.id, title: s.title, author: s.author, status: s.status as Book["status"], pages: s.pages, page: s.page, pct: s.progress_pct,
-  genreId: s.genre_id, rating: s.rating, finishedOn: s.finished_on as IsoDate | null, note: s.note,
-});
 const toInput = (s: StoredBook): BookInput => ({
   title: s.title, author: s.author, status: s.status as Book["status"], pages: s.pages, page: s.page, genreId: s.genre_id,
   rating: s.rating, finishedOn: s.finished_on as IsoDate | null, note: s.note,
@@ -136,7 +129,7 @@ export async function addBook(input: BookInput, newId?: string): Promise<ActionR
 async function persistBook(
   id: string,
   patch: (state: StoredBook) => BookInput | { message: string },
-): Promise<ActionResult & { undo?: BookUndo }> {
+): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   const stored = await loadBook(supabase, userId, id);
   if (!stored.ok) return stored;
@@ -155,7 +148,7 @@ async function persistBook(
   if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: BOOK_NOT_FOUND };
   refreshApp();
-  return { ok: true, undo: toUndo(stored.state) };
+  return { ok: true };
 }
 
 export async function updateBook(id: string, input: BookInput) {
@@ -172,28 +165,6 @@ export async function finishBook(id: string, i: { rating: number; finishedOn: Is
   const parsed = finishInputSchema.safeParse(i);
   if (!parsed.success) return { ok: false as const, message: parsed.error.issues[0]?.message ?? SAVE_ERROR };
   return persistBook(id, (state) => ({ ...toInput(state), status: "read", ...parsed.data }));
-}
-
-export async function undoBook(u: BookUndo): Promise<ActionResult> {
-  const { supabase, userId } = await authenticate();
-  const parsed = bookUndoSchema.safeParse(u);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  const book = parsed.data;
-  const { data, error } = await supabase
-    .from("learn_books")
-    .update({
-      title: book.title, author: book.author, status: book.status, pages: book.pages, page: book.page, progress_pct: book.pct,
-      genre_id: book.genreId, rating: book.rating, finished_on: book.finishedOn, note: book.note,
-    })
-    .eq("id", book.id)
-    .eq("user_id", userId)
-    .is("deleted_at", null)
-    .select("id")
-    .maybeSingle();
-  if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
-  if (!data) return { ok: false, message: BOOK_NOT_FOUND };
-  refreshApp();
-  return { ok: true };
 }
 
 // Deleting touches only a live row (a repeated one does not renew the 30 days in the trash), restoring only a deleted
@@ -253,11 +224,11 @@ export async function setBookGoal(n: number): Promise<ActionResult> {
 }
 
 
-// "Cofnij" of a change = saveGenre with `before`, of a new genre = deleteGenre. `newId` as in addBook.
+// `newId` as in addBook
 export async function saveGenre(
   i: { id: string | null; name: string; color: string },
   newId?: string,
-): Promise<ActionResult & { id?: string; before?: Genre }> {
+): Promise<ActionResult & { id?: string }> {
   const { supabase, userId } = await authenticate();
   if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
   const parsed = genreInputSchema.safeParse(i);
@@ -287,15 +258,6 @@ export async function saveGenre(
     return { ok: true, id: data.id };
   }
 
-  const { data: previous, error: readError } = await supabase
-    .from("learn_genres")
-    .select("id, name, color")
-    .eq("id", g.id)
-    .eq("user_id", userId)
-    .is("deleted_at", null)
-    .maybeSingle();
-  if (readError) return { ok: false, message: SAVE_ERROR };
-  if (!previous) return { ok: false, message: GENRE_NOT_FOUND };
   const { data: saved, error } = await supabase
     .from("learn_genres")
     .update({ name: g.name, color: g.color })
@@ -307,31 +269,28 @@ export async function saveGenre(
   if (error) return { ok: false, message: error.code === "23505" ? GENRE_TAKEN : SAVE_ERROR };
   if (!saved) return { ok: false, message: GENRE_NOT_FOUND };
   refreshApp();
-  return { ok: true, id: g.id, before: { id: previous.id, name: previous.name, color: previous.color } };
+  return { ok: true, id: g.id };
 }
 
 // Soft: books keep the genre in the database, and the loader and the screen treat a deleted one as missing
-async function setGenreDeletion(id: string, deletedAt: string | null): Promise<ActionResult> {
+export async function deleteGenre(id: string): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(id).success) return { ok: false, message: GENRE_NOT_FOUND };
-  const request = supabase.from("learn_genres").update({ deleted_at: deletedAt }).eq("id", id).eq("user_id", userId);
-  const { data, error } = await (deletedAt === null ? request.not("deleted_at", "is", null) : request.is("deleted_at", null))
+  const { data, error } = await supabase
+    .from("learn_genres")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", userId)
+    .is("deleted_at", null)
     .select("id")
     .maybeSingle();
-  if (error) return { ok: false, message: error.code === "23505" ? GENRE_TAKEN : SAVE_ERROR };
+  if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) {
+    // Deleting again is fine: the answer of the first try may have been lost
     const row = await ownRow(supabase, "learn_genres", userId, id);
     if (row === "error") return { ok: false, message: SAVE_ERROR };
-    if (row?.deleted !== (deletedAt !== null)) return { ok: false, message: GENRE_NOT_FOUND };
+    if (!row?.deleted) return { ok: false, message: GENRE_NOT_FOUND };
   }
   refreshApp();
   return { ok: true };
-}
-
-export async function deleteGenre(id: string): Promise<ActionResult> {
-  return setGenreDeletion(id, new Date().toISOString());
-}
-
-export async function restoreGenre(id: string): Promise<ActionResult> {
-  return setGenreDeletion(id, null);
 }

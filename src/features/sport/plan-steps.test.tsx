@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,7 +6,6 @@ const m = vi.hoisted(() => ({
   saveRun: vi.fn(),
   planGymSession: vi.fn(),
   saveActivity: vi.fn(),
-  undoSession: vi.fn(),
   loadMoveBusy: vi.fn(),
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
 }));
@@ -15,7 +14,6 @@ vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("@/features/calendar/actions", () => ({ loadMoveBusy: m.loadMoveBusy }));
 vi.mock("./actions", () => ({ saveRun: m.saveRun, planGymSession: m.planGymSession }));
 vi.mock("./activity-actions", () => ({ saveActivity: m.saveActivity }));
-vi.mock("./session-actions", () => ({ undoSession: m.undoSession }));
 
 import { clearSaves } from "@/lib/saves";
 import { PlanSteps } from "./plan-steps";
@@ -42,11 +40,10 @@ beforeEach(() => {
   m.saveRun.mockResolvedValue({ ok: true, id: "r1" });
   m.saveActivity.mockResolvedValue({ ok: true, id: "a1" });
   m.planGymSession.mockResolvedValue({ ok: true, id: "g1", before: null });
-  m.undoSession.mockResolvedValue({ ok: true });
 });
 
 describe("Plan a workout in steps", () => {
-  it("gym from a template: tomorrow, the latest free slot and the template duration, with \"Cofnij\"", async () => {
+  it("gym from a template: tomorrow, the latest free slot and the template duration", async () => {
     const { onClose } = renderDialog();
     await click(/^Siłownia/, "radio");
     await click(/^Push/, "radio");
@@ -56,18 +53,6 @@ describe("Plan a workout in steps", () => {
       expect.any(String),
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    await act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
-    expect(m.undoSession).toHaveBeenCalledWith("g1", null);
-  });
-
-  it("\"Cofnij\" restores an unfinished log that the plan took over instead of deleting it", async () => {
-    const before = { startLocal: "2026-11-17T10:00:00", endLocal: null, showInCalendar: true, skippedAt: null, skipReason: null, draft: true };
-    m.planGymSession.mockResolvedValue({ ok: true, id: "g1", before });
-    renderDialog({ prefill: { kind: "gym", templateId: TEMPLATE_PUSH } });
-    await submitPlan();
-    await waitFor(() => expect(m.toast).toHaveBeenCalled());
-    await act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
-    expect(m.undoSession).toHaveBeenCalledWith("g1", before);
   });
 
   it("run: a bad distance stops, and 8 km at 5:45 sends 46 minutes", async () => {

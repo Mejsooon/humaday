@@ -107,7 +107,7 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
   const [hovered, setHovered] = useState<string | null>(null);
   const [adding, setAdding] = useState<Adding | null>(null);
   const [panel, setPanel] = useState<TripPanel | null>(null);
-  // The last booking went away: "Cofnij" must not open its block again
+  // The last booking went away
   if (panel === "book" && !bookings.length) setPanel(null);
 
   // A shortened trip no longer has the chosen day
@@ -135,7 +135,7 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
       setDialog({ kind: "deletePoint", pointId: p.id });
       return false;
     }
-    save.deletePoint(p.id, false, `Usunięto „${p.title}”`);
+    save.deletePoint(p.id, false);
     return true;
   }
 
@@ -279,7 +279,7 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
           onDay={showDay}
           onSelect={(key) => select(key)}
           onHover={setHovered}
-          onTravel={(ids, travel, message) => save.setTravel(ids, travel, message)}
+          onTravel={save.setTravel}
         />
         <DayPlan
           page={page}
@@ -311,9 +311,8 @@ export function TripView({ page: serverPage, entry = null }: { page: TripPage; e
           paidIn={deletingPaid.amount}
           currency={page.currency}
           onDelete={(keep) => {
-            const paid = tripMoney(deletingPaid.amount, page.currency);
             setDialog(null);
-            save.deletePoint(deleting.id, keep, `Usunięto „${deleting.title}” · ${paid} ${keep ? "zostaje w wydatkach" : "też usunięte"}`);
+            save.deletePoint(deleting.id, keep);
           }}
           onClose={() => setDialog(null)}
         />

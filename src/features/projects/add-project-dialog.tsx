@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
+import { toast } from "sonner";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { StepDialog } from "@/components/step-dialog";
@@ -9,18 +10,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ReasonField, saveReason, undoBoth } from "@/features/assistant/memory/reason-field";
+import { ReasonField, saveReason } from "@/features/assistant/memory/reason-field";
 import { LINK } from "@/features/learn/courses-side";
 import { plPlural } from "@/features/sport/model";
 import { DateField, FERR, FLD, INPUT, SEG, SwitchRow, useSave } from "@/features/sport/sport-dialog";
-import { afterSaves, savedToast } from "@/lib/saves";
+import { afterSaves } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { AreaField, focusUnsavedArea, NEW_AREA_ID, LABEL } from "./area-field";
 import { NO_ROOM, seriesLabel } from "./blocks-model";
 import { axisPct, dm, daysBetween, timelineAxis, timelineMonths, type ProjectsData } from "./model";
-import { addProject, undoProject } from "./project-actions";
+import { addProject } from "./project-actions";
 import { milestoneStarts, type ProjectInput } from "./project-change";
-import { undoNewProject } from "./project-saves";
 import { repoOk, BAD_REPO } from "./schemas";
 import { HoursStepper, SeriesForm, useSeries } from "./series-form";
 
@@ -203,10 +203,10 @@ export function AddProjectDialog({
     const result = await send(() => afterSaves(area, () => addProject(values)));
     if (!result) return;
     if (!result.ok) return setError(result.message);
-    const { undo, notice, id } = "undo" in result ? result : {};
-    const goalId = id ? await saveReason({ text: title, reason, area: "projects", linkKind: "project", linkId: id, targetOn: due }) : null;
-    const blocks = notice ? NO_ROOM : values.series ? ` · bloki: ${seriesLabel(values.series)}${state === "plan" ? ", od startu" : ""}` : "";
-    savedToast(`Dodano „${title}”${valid.length > 0 ? ` · ${milestonesLabel(valid.length)}` : ""}${blocks}`, undo === undefined || !id ? undefined : () => undoNewProject(id, () => undoBoth(() => undoProject(undo), goalId)));
+    const { notice, id } = "undo" in result ? result : {};
+    if (id) await saveReason({ text: title, reason, area: "projects", linkKind: "project", linkId: id, targetOn: due });
+    // The list shows the project, but not its blocks in the Calendar
+    if (notice || values.series) toast(`Dodano „${title}”${notice ? NO_ROOM : ` · bloki: ${seriesLabel(values.series!)}${state === "plan" ? ", od startu" : ""}`}`);
     onSaved(values);
     onClose();
   }

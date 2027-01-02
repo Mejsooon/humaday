@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { router, toast, actions } = vi.hoisted(() => ({
   router: { refresh: vi.fn(), replace: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }),
-  actions: { changeEntries: vi.fn(), undoEntries: vi.fn(), setShopping: vi.fn(), undoShopping: vi.fn() },
+  actions: { changeEntries: vi.fn(), setShopping: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
@@ -18,13 +18,11 @@ import { TodayView } from "./today-view";
 
 const TODAY = "2026-11-17";
 const YESTERDAY = "2026-11-16";
-const UNDO = { upsert: [], remove: ["x"] };
 beforeEach(() => {
   clearSaves();
   vi.resetAllMocks();
-  actions.changeEntries.mockResolvedValue({ ok: true, undo: UNDO });
-  actions.undoEntries.mockResolvedValue({ ok: true });
-  actions.setShopping.mockResolvedValue({ ok: true, undo: {} });
+  actions.changeEntries.mockResolvedValue({ ok: true });
+  actions.setShopping.mockResolvedValue({ ok: true });
 });
 
 const show = (changes: Partial<FoodData> = {}, openAdd = false) => render(<TodayView data={foodData(changes)} openAdd={openAdd} />);
@@ -35,13 +33,13 @@ const ops = () => actions.changeEntries.mock.calls.map((c) => c[0]);
 // The save the test responds to
 function deferred() {
   let end!: () => void;
-  actions.changeEntries.mockReturnValueOnce(new Promise((r) => (end = () => r({ ok: true, undo: UNDO }))));
+  actions.changeEntries.mockReturnValueOnce(new Promise((r) => (end = () => r({ ok: true }))));
   return () => act(async () => end());
 }
 const runWorkout = (overrides: Partial<Training> = {}): Training => ({ key: "s:1", title: "Bieg 10 km", kind: "run", kcal: 720, missing: null, status: "planned", startMin: 1080, durationMin: 60, href: "/sport?wybrany=s:1", ...overrides });
 
 describe("Plate", () => {
-  it("\"zjedz\" changes the screen at once, and \"Cofnij\" restores the previous state", async () => {
+  it("\"zjedz\" changes the screen at once, without a message", async () => {
     const user = userEvent.setup();
     const end = deferred();
     show();
@@ -52,10 +50,7 @@ describe("Plate", () => {
     expect(ops()).toEqual([[expect.objectContaining({ op: "status", status: "eaten" })]]);
 
     await end();
-    const [text, { action }] = toast.mock.calls[0];
-    expect(text).toBe("„Kurczak teriyaki z ryżem” zjedzone · +630 kcal");
-    await act(async () => action.onClick());
-    expect(actions.undoEntries).toHaveBeenCalledWith(UNDO);
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it("two clicks at once save once, and the second after a refresh reverses the first", async () => {
@@ -81,7 +76,6 @@ describe("Plate", () => {
     show();
     await user.click(plate().getByRole("button", { name: "Wstaw na kolację: Bowl z łososiem" }));
     expect(ops()).toEqual([[expect.objectContaining({ op: "add", date: TODAY, meal: "di", recipeId: "bow", qty: 1 })]]);
-    expect(toast).toHaveBeenCalledWith("„Bowl z łososiem” na kolację · zostanie 957 kcal", expect.anything());
   });
 
   it("an account without recipes and meals invites the first recipe and counts nothing from nothing", () => {

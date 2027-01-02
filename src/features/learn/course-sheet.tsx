@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type R
 import { Check, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { useConfirm } from "@/components/controls";
 import { formatDatePl } from "@/components/controls/calendar-math";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,7 +20,7 @@ import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { BlocksForm, blocksPlan, blocksValue, DAYS_ID, TIME_ID, type BlocksValue } from "./blocks-form";
 import { loadStudyBusy } from "./course-actions";
-import { cleanLessons, courseChange, lessonName, planLabel, sameList, suggestPlan, type BusySlot, type CourseChange } from "./course-model";
+import { cleanLessons, lessonName, planLabel, sameList, suggestPlan, type BusySlot, type CourseChange } from "./course-model";
 import { LINK } from "./courses-side";
 import { LIST_ID, LessonListField, LESSON_LIMIT } from "./lesson-list-field";
 import { saveTermDone, saveTermFields, trashTerm } from "./learn-saves";
@@ -29,7 +30,7 @@ import { TermForm } from "./term-form";
 // `name` and `count` from the moment the field was opened: they show that the list shifted under it
 type NameEdit = { kind: "lesson"; index: number; name: string; count: number };
 type Edit = NameEdit | { kind: "list" } | { kind: "blocks" } | { kind: "term"; term: Term | null };
-type ChangeFn = (ch: CourseChange, text: string) => void;
+type ChangeFn = (ch: CourseChange) => void;
 
 const CARD = "flex flex-none flex-col gap-3 rounded-[8px] border border-black/[.07] p-5";
 const SMALL = "border-black/10 bg-white px-3.5 hover:bg-[#f6f6f6]";
@@ -55,7 +56,7 @@ export function CourseSheet({
   data: LearnData;
   course: Course;
   onNext: (c: Course) => void;
-  onChange: (c: Course, ch: CourseChange, text?: string) => void;
+  onChange: (c: Course, ch: CourseChange) => void;
   onEdit: (c: Course) => void;
   onClose: () => void;
 }) {
@@ -65,10 +66,24 @@ export function CourseSheet({
   // Only this form: the next one may already be open after the save
   const close = () => setEdit((e) => (e === edit ? null : e));
 
-  const change: ChangeFn = (ch, text) => {
-    const { status } = courseChange(course, ch, data.today).course;
-    const effect = status === "fin" ? " · kurs ukończony" : status === "active" ? " · kurs wraca do „W trakcie”" : "";
-    onChange(course, ch, text + effect);
+  const { confirm, confirmDialog } = useConfirm();
+  // The list may change while the question is open, and the index would then point at another lesson
+  const current = useRef({ course, onChange });
+  useLayoutEffect(() => {
+    current.current = { course, onChange };
+  });
+  const change: ChangeFn = (ch) => {
+    if (ch.kind !== "removeLesson") return onChange(course, ch);
+    confirm({
+      title: `Usunąć lekcję „${lessonName(course, ch.index)}”?`,
+      description: "Zniknie na stałe.",
+      confirmLabel: "Usuń lekcję",
+      onConfirm: () => {
+        const now = current.current;
+        if (!sameList(now.course.lessons, course.lessons)) return void toast.error(LIST_CHANGED);
+        now.onChange(now.course, ch);
+      },
+    });
   };
 
   const pct = Math.round((course.done / n) * 100);
@@ -202,10 +217,17 @@ export function CourseSheet({
                       type="button"
                       aria-label={`Usuń termin: ${t.name}`}
                       className={TRASH}
-                      onClick={() => {
-                        if (edit?.kind === "term" && edit.term?.id === t.id) setEdit(null);
-                        trashTerm(t);
-                      }}
+                      onClick={() =>
+                        confirm({
+                          title: `Usunąć termin „${t.name}”?`,
+                          description: "Zniknie na stałe.",
+                          confirmLabel: "Usuń termin",
+                          onConfirm: () => {
+                            if (edit?.kind === "term" && edit.term?.id === t.id) setEdit(null);
+                            trashTerm(t);
+                          },
+                        })
+                      }
                     >
                       <Trash2 aria-hidden="true" className="size-3.5" />
                     </button>
@@ -219,7 +241,7 @@ export function CourseSheet({
                 value={edit.term}
                 data={data}
                 onSave={(t) => {
-                  saveTermFields(data.clock, course.id, edit.term, t);
+                  saveTermFields(course.id, edit.term, t);
                   close();
                 }}
                 onCancel={close}
@@ -266,15 +288,7 @@ export function CourseSheet({
         </div>
 
         <div className="flex flex-none justify-between border-t border-black/[.07] px-7 py-[18px]">
-          <Button
-            size="sm"
-            variant="ghost"
-            className={REMOVE}
-            onClick={() => {
-              onClose();
-              onChange(course, { kind: "delete" });
-            }}
-          >
+          <Button size="sm" variant="ghost" className={REMOVE} onClick={() => onChange(course, { kind: "delete" })}>
             Usuń kurs
           </Button>
           <Button size="sm" className="has-[>svg]:px-3.5" disabled={course.status === "fin"} onClick={() => onNext(course)}>
@@ -282,6 +296,7 @@ export function CourseSheet({
             Ukończ następną
           </Button>
         </div>
+        {confirmDialog}
       </SheetContent>
     </Sheet>
   );
@@ -342,15 +357,12 @@ function Lessons({
     if (action === "check") return onProgress(i < done ? i : i + 1);
     if (action === "type") return void (typed.current = name);
     if (action === "edit") return onEdit({ kind: "lesson", index: i, name: lessons[i], count: lessons.length });
-    if (action === "remove") return change({ kind: "removeLesson", index: i }, `Usunięto lekcję „${lessonName(course, i)}”`);
+    if (action === "remove") return change({ kind: "removeLesson", index: i });
     onEdit(null);
     const trimmed = name.trim();
     if (action === "cancel" || !edited || trimmed === edited.name) return;
     if (lessons[i] !== edited.name || lessons.length !== edited.count) return void toast.error(LIST_CHANGED);
-    change(
-      { kind: "lessons", lessons: lessons.map((x, j) => (j === i ? trimmed : x)) },
-      trimmed ? `Zmieniono nazwę lekcji ${i + 1}` : `Lekcja ${i + 1} jest bez nazwy`,
-    );
+    change({ kind: "lessons", lessons: lessons.map((x, j) => (j === i ? trimmed : x)) });
   }
   // The rows get one constant function, so with 500 lessons only the changed ones render
   const latest = useRef(run);
@@ -392,7 +404,7 @@ function Lessons({
         className="self-start has-[>svg]:px-3.5"
         onClick={() => {
           if (lessons.length >= LESSON_LIMIT) return void toast(`Kurs może mieć najwyżej ${LESSON_LIMIT} lekcji.`);
-          change({ kind: "lessons", lessons: [...lessons, ""] }, `Dodano lekcję ${lessons.length + 1}`);
+          change({ kind: "lessons", lessons: [...lessons, ""] });
           onEdit({ kind: "lesson", index: lessons.length, name: "", count: lessons.length + 1 });
         }}
       >
@@ -446,8 +458,7 @@ const LessonRow = memo(function LessonRow({
               type="button"
               aria-label={`Usuń lekcję ${i + 1}`}
               className={TRASH}
-              // After the first click the next lesson stands here, so the second click of a double one does nothing
-              onClick={(e) => e.detail <= 1 && onAction("remove", i)}
+              onClick={() => onAction("remove", i)}
             >
               <Trash2 aria-hidden="true" className="size-3.5" />
             </button>
@@ -535,7 +546,7 @@ function ListEdit({ course, change, onClose }: { course: Course; change: ChangeF
     setTried(true);
     if (n === 0 || n > LESSON_LIMIT) return document.getElementById(LIST_ID)?.focus();
     if (!sameList(course.lessons, opened)) return void toast.error(LIST_CHANGED);
-    change({ kind: "lessons", lessons }, `Zapisano listę: ${plPlural(n, "lekcja", "lekcje", "lekcji")}`);
+    change({ kind: "lessons", lessons });
     onClose();
   }
 
@@ -591,10 +602,7 @@ function BlocksEdit({ data, course, change, onClose }: { data: LearnData; course
       setTried(true);
       return (blocks.days.length === 0 ? document.getElementById(DAYS_ID)?.querySelector("button") : document.getElementById(TIME_ID))?.focus();
     }
-    const text = plan
-      ? `Bloki nauki: ${planLabel(plan, data.clock)}${course.status === "plan" ? ", od startu kursu" : ""}`
-      : `Usunięto przyszłe bloki kursu „${course.title}”`;
-    change({ kind: "plan", plan }, text);
+    change({ kind: "plan", plan });
     onClose();
   }
 

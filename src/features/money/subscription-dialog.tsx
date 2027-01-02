@@ -12,11 +12,10 @@ import { addDays } from "@/features/calendar/view-range";
 import { nextRenewal } from "@/features/pages/fields";
 import { DateField, FERR, FLD, LBL, INPUT, SEG, SportDialog, SwitchRow, useSave } from "@/features/sport/sport-dialog";
 import { CHIP } from "@/features/today/move-dialog";
-import { savedToast } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { dayMonth, formatMoney, parseAmount, type MoneyData } from "./model";
 import { addSubscription, updateSubscription, type SubInput } from "./subscription-actions";
-import { changeSubscription, undoNewSubscription } from "./subscription-saves";
+import { changeSubscription } from "./subscription-saves";
 import { initials, SUB_KINDS, subscriptionFields, subsTotals, type Subscription } from "./subscriptions";
 
 const LABEL = cn(LBL, "leading-5");
@@ -103,14 +102,12 @@ export function SubscriptionDialog({
       // The same date leaves the anchor alone, as on the server
       if (dueDate !== edit.next || cycle !== edit.cycle)
         Object.assign(patch, { anchor: dueDate, next: dueDate, days: Math.round((Date.parse(dueDate) - Date.parse(data.today)) / 86_400_000) });
-      changeSubscription(edit, patch, () => updateSubscription(edit.rowId, input), `Zapisano „${title}”`);
+      changeSubscription(edit, patch, () => updateSubscription(edit.rowId, input));
     } else {
       // Waits for the answer: the database gives a new subscription its id
       const result = await send(() => addSubscription(input));
       if (!result) return;
       if (!result.ok) return setError(result.message);
-      const { id } = result;
-      savedToast(`Dodano „${title}” · ${money(Math.round(yearly / 12))} / mies.`, id === undefined ? undefined : () => undoNewSubscription(id));
       onAdded?.();
     }
     onClose();

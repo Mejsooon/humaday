@@ -66,7 +66,7 @@ describe("trash: actions", () => {
 
   it("noteRestore: a log error does not throw", async () => {
     from.mockReturnValue(fakeTable({ data: null, error: { message: "x" } }));
-    expect(await noteRestore("Medytacja")).toEqual({ id: null });
+    expect(await noteRestore("Medytacja")).toBeUndefined();
   });
 
   it("without a session redirects", async () => {

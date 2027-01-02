@@ -170,9 +170,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
       // The first invalid field, once the errors are drawn
       return requestAnimationFrame(() => document.querySelector<HTMLElement>("#nb-form [aria-invalid=true]")?.focus());
     }
-    const amountNote = gross === 0 ? "" : ` · ${f.mode === "paid" ? `${money(gross)} opłacone` : f.mode === "deposit" ? `zaliczka ${money(depositAmount)}` : `${money(gross)} do opłacenia`}`;
-    const message = `${existing ? "Zapisano" : "Dodano rezerwację"} „${input.title}”${amountNote}${f.cal && hasTime && trip.inCalendar ? " · w Kalendarzu" : ""}`;
-    save.saveBooking(input, message);
+    save.saveBooking(input);
     onClose();
   }
 

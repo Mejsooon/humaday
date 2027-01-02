@@ -26,7 +26,6 @@ beforeEach(() => {
   for (const a of Object.values(actions)) a.mockResolvedValue({ ok: true });
 });
 
-const undo = () => act(async () => toast.mock.calls.at(-1)![1].action.onClick());
 // A server response that waits to be called
 function deferredResult<T>() {
   let respond!: (v: T) => void;
@@ -197,7 +196,7 @@ describe("useGymStore", () => {
     const id = benchSets(result)[4].id;
     act(() => {
       void result.current.commitSet(id, { reps: "5" });
-      void result.current.deleteSet(id);
+      void result.current.deleteSets([id]);
     });
     expect(updateSet).not.toHaveBeenCalled();
     expect(deleteSets).not.toHaveBeenCalled();
@@ -265,7 +264,7 @@ describe("useGymStore", () => {
     deleteSets.mockRejectedValue(new Error("sieć"));
     const d = workoutData();
     const { result } = renderHook(() => useGymStore(d));
-    await act(async () => result.current.deleteSet("w4"));
+    await act(async () => result.current.deleteSets(["w4"]));
     expect(benchSets(result)).toHaveLength(4);
     expect(toast.error).toHaveBeenCalledWith("Nie udało się zapisać. Spróbuj ponownie.");
   });
@@ -403,55 +402,10 @@ describe("saving sets", () => {
 });
 
 describe("deleting and order", () => {
-  it("a filled set disappears with \"Cofnij\", and flush finishes the deletion", async () => {
-    const d = workoutData();
-    const { result } = renderHook(() => useGymStore(d));
-    await act(async () => result.current.deleteSet("w3"));
-    expect(benchSets(result).map((s) => s.id)).toEqual(["w1", "w2", "w4"]);
-    expect(deleteSets).not.toHaveBeenCalled();
-    await undo();
-    expect(benchSets(result)[2]).toMatchObject({ id: "w3", reps: 5 });
-
-    await act(async () => result.current.deleteSet("w3"));
-    await act(async () => void (await result.current.flush()));
-    expect(deleteSets).toHaveBeenCalledWith(["w3"]);
-  });
-
-  const undoInToast = (text: RegExp) =>
-    act(async () => toast.mock.calls.find(([t]) => text.test(t))![1].action.onClick());
-  const twoSets = () => workoutData({ sets: workoutData().sets.filter((s) => ["w1", "w2", "p1", "p2"].includes(s.id)) });
-
-  it("\"Cofnij\" of one set after deleting the last one: the restored one stays, only the second disappears", async () => {
-    const d = twoSets();
-    const { result } = renderHook(() => useGymStore(d));
-    await act(async () => result.current.deleteSet("w1"));
-    await act(async () => result.current.deleteSet("w2"));
-    expect(benchSets(result)).toHaveLength(0);
-    await undoInToast(/^Usunięto serię 1/);
-    act(() => result.current.setDraft("w1", "reps", "9"));
-    let succeeded: boolean | undefined;
-    await act(async () => void (succeeded = await result.current.flush()));
-    expect(succeeded).toBe(true);
-    expect(deleteSets.mock.calls).toEqual([[["w2"]]]);
-    expect(updateSet).toHaveBeenCalledWith("w1", { reps: 9 });
-    expect(benchSets(result)).toMatchObject([{ id: "w1", weight_kg: 70, reps: 9 }]);
-  });
-
-  it("\"Cofnij\" of a set after \"Usuń z treningu\" restores only that set", async () => {
-    const d = twoSets();
-    const { result } = renderHook(() => useGymStore(d));
-    await act(async () => result.current.deleteSet("w1"));
-    await act(async () => result.current.removeExercise(result.current.exercises[0]));
-    await undoInToast(/^Usunięto serię 1/);
-    await act(async () => void (await result.current.flush()));
-    expect(deleteSets.mock.calls).toEqual([[["w2"]]]);
-    expect(benchSets(result).map((s) => s.id)).toEqual(["w1"]);
-  });
-
   it("an exercise removed and added right away: the removal goes first, and the exercise is visible", async () => {
     const d = workoutData();
     const { result } = renderHook(() => useGymStore(d));
-    await act(async () => result.current.removeExercise(result.current.exercises[0]));
+    await act(async () => result.current.deleteSets(result.current.exercises[0].sets.map((s) => s.id)));
     await act(async () => result.current.addExercise("Wyciskanie na ławce"));
     expect(deleteSets.mock.invocationCallOrder[0]).toBeLessThan(addExercise.mock.invocationCallOrder[0]);
     expect(result.current.exercises.at(-1)).toMatchObject({ name: "Wyciskanie na ławce" });

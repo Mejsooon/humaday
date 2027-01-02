@@ -309,11 +309,11 @@ describe("loadSport", () => {
   });
 
   it("up to 24 months ahead, back to 2000-01, anything else → current month", async () => {
-    const shownMonth = async (m: string) => (await loadSport(base(data), "u1", m)).month;
-    expect(await shownMonth("2028-11")).toBe("2028-11");
-    expect(await shownMonth("2028-12")).toBe("2026-11");
-    expect(await shownMonth("2000-01")).toBe("2000-01");
-    expect(await shownMonth("1999-12")).toBe("2026-11");
+    const shown = async (m: string) => (await loadSport(base(data), "u1", m)).month;
+    expect(await shown("2028-11")).toBe("2028-11");
+    expect(await shown("2028-12")).toBe("2026-11");
+    expect(await shown("2000-01")).toBe("2000-01");
+    expect(await shown("1999-12")).toBe("2026-11");
   });
 
   it("items: all sessions and occurrences from plan_since to the end of the grid, without skipped ones", async () => {

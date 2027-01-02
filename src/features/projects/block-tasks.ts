@@ -20,7 +20,6 @@ import { loadProjects } from "./load-projects";
 import { DAYS, dm, milestoneLabel, type Project } from "./model";
 import { blockTasksSchema, blockTasksUndoSchema, idSchema, type BlockTasksUndo } from "./schemas";
 
-export type { BlockTasksUndo } from "./schemas";
 
 const LIST_ERROR = "Nie udało się wczytać zadań projektu.";
 const BLOCK_OVER = "Ten blok już się skończył.";
@@ -120,7 +119,7 @@ export async function loadBlockTaskOptions(
 
 export async function setBlockTasks(
   input: z.input<typeof blockTasksSchema>,
-): Promise<{ ok: true; added: number; moved: number; undo: BlockTasksUndo } | { ok: false; message: string }> {
+): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   const parsed = blockTasksSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: SAVE_ERROR };
@@ -143,7 +142,6 @@ export async function setBlockTasks(
   const undo: BlockTasksUndo = { inserted: [], moved: [], deleted: [] };
   const onList = list.data.filter((row) => row.occurrence_date === date);
   const toAdd = [...chosen].filter((id) => !onList.some((row) => row.project_task_id === id));
-  let movedCount = 0;
   // Project task -> its row in the block
   const rowOf = new Map<string, string>();
 
@@ -171,7 +169,6 @@ export async function setBlockTasks(
       const { error: moveError } = await supabase.from("tasks").update({ block_id: blockId, occurrence_date: date, due_date: o.date }).in("id", ids);
       if (moveError) return { ok: false, message: SAVE_ERROR };
       undo.moved = blockTasksUndoSchema.shape.moved.parse(rowsBefore.filter((row) => ids.includes(row.id)));
-      movedCount = ids.length;
       for (const t of toMove) rowOf.set(t.id, places.get(t.id)![0]);
       if (surplus.length > 0) {
         const { error: deleteError } = await supabase.from("tasks").delete().in("id", surplus);
@@ -210,30 +207,14 @@ export async function setBlockTasks(
   }
 
   refreshApp();
-  return { ok: true, added: toAdd.length, moved: movedCount, undo };
+  return { ok: true };
 }
 
 // An error halfway through: return what has already been written and show a generic error
 async function rollBack(supabase: SupabaseClient<Database>, userId: string, undo: BlockTasksUndo) {
-  await restoreRows(supabase, userId, undo);
-  return { ok: false as const, message: SAVE_ERROR };
-}
-
-async function restoreRows(supabase: SupabaseClient<Database>, userId: string, undo: BlockTasksUndo): Promise<boolean> {
-  let ok = true;
   // A task checked in the meantime stays on the block list
-  if (undo.inserted.length > 0) ok = !(await supabase.from("tasks").delete().in("id", undo.inserted).eq("done", false)).error && ok;
-  for (const { id, ...place } of undo.moved) ok = !(await supabase.from("tasks").update(place).eq("id", id)).error && ok;
-  if (undo.deleted.length > 0)
-    ok = !(await supabase.from("tasks").insert(undo.deleted.map((row) => ({ ...row, user_id: userId })))).error && ok;
-  return ok;
-}
-
-export async function undoBlockTasks(undo: BlockTasksUndo): Promise<ActionResult> {
-  const { supabase, userId } = await authenticate();
-  const parsed = blockTasksUndoSchema.safeParse(undo);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  const ok = await restoreRows(supabase, userId, parsed.data);
-  refreshApp();
-  return ok ? { ok: true } : { ok: false, message: SAVE_ERROR };
+  if (undo.inserted.length > 0) await supabase.from("tasks").delete().in("id", undo.inserted).eq("done", false);
+  for (const { id, ...place } of undo.moved) await supabase.from("tasks").update(place).eq("id", id);
+  if (undo.deleted.length > 0) await supabase.from("tasks").insert(undo.deleted.map((row) => ({ ...row, user_id: userId })));
+  return { ok: false as const, message: SAVE_ERROR };
 }

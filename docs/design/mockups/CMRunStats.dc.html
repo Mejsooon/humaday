@@ -846,7 +846,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   <sc-if value="{{ovQuick}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelQuick" on-close="{{closeOv}}" on-done="{{ovDone}}" hint-size="100%,100%"></dc-import></div></sc-if>
   <sc-if value="{{ovCmd}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMPanelCmd" on-close="{{closeOv}}" on-done="{{ovDone}}" hint-size="100%,100%"></dc-import></div></sc-if>
   <sc-if value="{{ovRun}}" hint-placeholder-val="{{false}}"><div class="ovl"><dc-import name="CMSport" only="{{ovRun}}" open="{{ovOpen}}" rf="{{ovRf}}" on-close="{{closeOv}}" on-done="{{runDone}}" hint-size="100%,100%"></dc-import></div></sc-if>
-  <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="toast in" role="status"><span>{{toast}}</span><sc-if value="{{undoOn}}" hint-placeholder-val="{{false}}"><button type="button" class="tb" onClick="{{undo}}">Cofnij</button></sc-if><button type="button" class="tb" aria-label="Zamknij" onClick="{{closeToast}}">✕</button></div></sc-if>
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}"><div class="toast in" role="status"><span>{{toast}}</span><button type="button" class="tb" aria-label="Zamknij" onClick="{{closeToast}}">✕</button></div></sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"ov":{"editor":"enum","options":["","notif","help","quick","cmd","run"],"default":""},"$preview":{"width":1440,"height":1440}}'>
@@ -888,7 +888,6 @@ class Component extends DCLogic {
     const vals = {
       addRun: () => { set({ ov: 'run', ovO: 'run', ovR: null }); setTimeout(() => { const e = document.querySelector('.ovl .dlg [aria-checked="true"]'); if (e) e.focus(); }, 120); },
       ovRun: ov === 'run', ovOpen: st.ovO || 'run', ovRf: st.ovR || null, runDone: (m, r) => r && r[1] === 'run' && r[7] === 'done' ? say(m, { ov: null, add: add.concat([r]), undoTo: { add } }) : say(m, { ov: null }),
-      undoOn: !!st.undoTo, undo: () => set(Object.assign({ toast: '', undoTo: null }, st.undoTo)),
       extend: () => say('„Długi bieg” wydłużony do 15 km', { ext: true, undoTo: { ext: false } }), nxT: 'Długi bieg · plan ' + (st.ext ? 15 : 14) + ' km', gapOn: gap > 0, gapT: gap > 0 ? 'Do celu tygodnia brakuje ' + num(gap) + ' km. Wydłuż ten bieg do 15 km albo dołóż krótki rozruch.' : 'Plan tygodnia nie ma luk w kilometrach.',
       // przyciski obok tytułu; bez danych zostają na miejscu, ale są nieaktywne
       hpRN: '4', hpROff: !RUNS.length, hpRTt: '', hpTOff: !RUNS.length, hpTTt: '',
@@ -915,7 +914,7 @@ class Component extends DCLogic {
       ovNotif: ov === 'notif', ovHelp: ov === 'help', ovQuick: ov === 'quick', ovCmd: ov === 'cmd', notifNone: false,
       openNotif: () => set({ ov: ov === 'notif' ? null : 'notif' }), openHelp: (e) => { if (e && e.preventDefault) e.preventDefault(); set({ ov: ov === 'help' ? null : 'help' }); },
       openQuick: () => set({ ov: 'quick' }), openCmd: (e) => { if (e && e.preventDefault) e.preventDefault(); set({ ov: 'cmd' }); }, closeOv: () => set({ ov: null }), ovDone: (m) => { set({ ov: null }); say(m); },
-      toastOn: !!st.toast, toast: st.toast || '', closeToast: () => set({ toast: '' })
+      toastOn: !!st.toast && !st.undoTo, toast: st.toast || '', closeToast: () => set({ toast: '' })
     }, vals);
   }
 }

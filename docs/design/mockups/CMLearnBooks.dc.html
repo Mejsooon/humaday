@@ -1377,7 +1377,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     </div>
   </sc-if>
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -1671,8 +1671,7 @@ class Component extends DCLogic {
       closeDlg: () => set({ dlg: null, f: null, gf: null, gu: null }), dlgKey: (e) => { if (e && e.key === 'Escape') set(st.dp ? { dp: null } : gf ? { gf: null } : { dlg: null, f: null, gu: null }); },
       popOn: !!(st.menu || st.sOn), closePop: () => set({ menu: null, sOn: false }),
       escKey: (e) => { if (e && e.key === 'Escape') set(gf ? { gf: null } : { menu: null, sOn: false, dlg: null, f: null, gu: null }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo, dp: this._dp(),
-      undo: () => { const l = st.last || {}; set({ ed: l.ed || {}, gone: l.gone || {}, added: l.added || [], goal: l.goal, gs: l.gs, gf: null, toast: null, last: null }); }
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || '', dp: this._dp()
     };
   }
 }

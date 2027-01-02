@@ -221,15 +221,11 @@ export function DayPlan({
     const id = crypto.randomUUID();
     close(day);
     onSelect(id, day);
-    save.savePoint(
-      { id, day, startMin, endMin, title, cost, inCalendar: false, place: "", address: "", at: null, kind: "see", atStay: false },
-      `Dodano „${title}” do dnia ${day}${cost ? ` · +${tripMoney(cost, currency)} do budżetu` : ""}`,
-    );
+    save.savePoint({ id, day, startMin, endMin, title, cost, inCalendar: false, place: "", address: "", at: null, kind: "see", atStay: false });
   }
-  function removeFromCalendar(r: PlanRow, date: string) {
+  function removeFromCalendar(r: PlanRow) {
     if (r.flight) return toast("Ten lot jest w Kalendarzu z rezerwacji. Wyłączysz go tam.");
-    const when = `${date.slice(8)}.${date.slice(5, 7)} ${timeText(r.startMin!, clock)}–${timeText(r.endMin!, clock)}`;
-    save.setPointCalendar(r.point!.id, false, `Usunięto z Kalendarza: ${r.title} · ${when}`);
+    save.setPointCalendar(r.point!.id, false);
   }
 
   return (
@@ -314,7 +310,7 @@ export function DayPlan({
                 const leg = p && legs.find((l) => l.pointId === p.id);
                 return (
                   <Fragment key={r.key}>
-                  {leg && <Leg leg={leg} title={r.title} wide={clock === "12"} onTravel={(travel) => save.setTravel([p.id], travel, `${TRAVEL_NAME[travel]} do: ${r.title}`)} />}
+                  {leg && <Leg leg={leg} title={r.title} wide={clock === "12"} onTravel={(travel) => save.setTravel([p.id], travel)} />}
                   <div
                     // A click anywhere in the row selects the point; the keyboard uses the button with the name
                     onClick={place === null ? undefined : () => onSelect(place, day)}
@@ -376,7 +372,7 @@ export function DayPlan({
                       className={CALENDAR_BUTTON}
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (inCalendar) removeFromCalendar(r, date);
+                        if (inCalendar) removeFromCalendar(r);
                       }}
                     >
                       <Calendar aria-hidden="true" className="size-3" strokeWidth={2.2} />

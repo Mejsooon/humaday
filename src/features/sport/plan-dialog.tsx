@@ -25,7 +25,6 @@ import {
   parseDuration,
   parseHour,
   parseKm,
-  RUN_KIND_LABEL,
   type IsoDate,
   type RunKind,
   type SportItem,
@@ -50,15 +49,12 @@ function runMinutes(km: string, paceText: string): number | null {
 export function PlanDialog({
   prefill,
   data,
-  flush,
   onDelete,
   onClose,
 }: {
   // The changed workout and schedule after coming back from the template editor
   prefill: PlanPrefill & { item: SportItem };
   data: SportData;
-  // Deferred deletions go before the save
-  flush?: () => Promise<boolean>;
   onDelete?: (item: SportItem) => void;
   onClose: () => void;
 }) {
@@ -124,12 +120,8 @@ export function PlanDialog({
   function save() {
     if (!scheduleOk || runError) return;
     const template = templates.find((t) => t.id === templateId);
-    const runTitle = RUN_KINDS.find(([k]) => k === runKind)?.[2] ?? RUN_KIND_LABEL[runKind];
     // A workout without a template has its own title until another template is picked
-    const unchanged = kind === "gym" ? templateId === item.templateId : kind === "run" ? runKind === item.runKind : sport === item.title;
-    const name = unchanged ? item.title : kind === "gym" ? (template?.name ?? "Siłownia") : kind === "run" ? runTitle : sport;
-    const endText = `–${hhmm((start + durationMin) % 1440)}`;
-    const text = `Zapisano „${name}” · ${shortDay(day)} · ${hhmm(start)}${item.endLocal === null && item.sessionId && !durationChanged ? "" : endText}`;
+    const unchanged = templateId === item.templateId;
 
     // Without a picked duration an older plan without an end does not get a made-up one (null = the server keeps the
     // current one)
@@ -154,13 +146,13 @@ export function PlanDialog({
         unchanged ? undefined : { id: templateId, name: template?.name ?? "Trening siłowy" },
         start,
         durationMin,
-        { text, flush },
+        data.month,
       );
     } else if (kind === "run") {
       const input: RunInput = { ...shared, kind: runKind, distanceKm: km, durationS: null, plannedMin: planMin, feeling: item.feeling };
       const problem = inputError(runInputSchema, input);
       if (problem) return setError(problem);
-      changeRun(item, input, profile.weightKg, { text, flush, undoable: true });
+      changeRun(item, input, profile.weightKg, data.month);
     } else {
       const k = sportKinds.find((x) => x.name === sport) ?? { name: sport, color: item.color ?? sportKinds[0].color, hasDistance: item.distanceKm !== null, met: 5 };
       const input: ActivityInput = {
@@ -174,7 +166,7 @@ export function PlanDialog({
       };
       const problem = inputError(activityInputSchema, input);
       if (problem) return setError(problem);
-      changeActivity(item, input, k.met, profile.weightKg, { text, flush, undoable: true });
+      changeActivity(item, input, k.met, profile.weightKg, data.month);
     }
     onClose();
   }
@@ -200,10 +192,7 @@ export function PlanDialog({
             <Button
               variant="ghost"
               className="mr-auto px-4 text-[#b42318] hover:text-[#b42318]"
-              onClick={() => {
-                onClose();
-                onDelete(item);
-              }}
+              onClick={() => onDelete(item)}
             >
               Usuń trening
             </Button>

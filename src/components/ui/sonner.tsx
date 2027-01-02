@@ -12,12 +12,12 @@ function Toaster(props: ToasterProps) {
       mobileOffset={{ bottom: "var(--toast-bottom)" }}
       className="toaster group"
       toastOptions={{
-        // 6 s to reach "Cofnij" / "Ponów"; the default 4 s is too short
+        // 6 s to read it and reach its button; the default 4 s is too short
         duration: 6000,
         classNames: {
           // Versions with "!" override sonner's own styles
           toast:
-            // pointer-events: an open dialog turns them off for the whole page, and "Cofnij" must still work
+            // pointer-events: an open dialog turns them off for the whole page, and "Ponów" must still work
             "pointer-events-auto items-center! gap-3! rounded-[8px]! border-0! py-3! pr-3! pl-5! text-[13.5px]! shadow-[0_10px_15px_-3px_rgba(0,0,0,.2)]!",
           actionButton: "h-9! rounded-[6px]! bg-white/[.14]! px-3.5! text-[13px]! font-medium! text-white! hover:bg-white/[.24]!",
           cancelButton: "h-9! rounded-[6px]! bg-white/[.14]! px-3.5! text-[13px]! font-medium! text-white! hover:bg-white/[.24]!",

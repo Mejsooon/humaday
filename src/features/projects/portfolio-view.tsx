@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 
+import { useConfirm } from "@/components/controls";
 import { KpiRow } from "@/components/kpi-row";
 import { HEADING_BUTTON, PageHeading } from "@/components/page-heading";
 import { SectionCard } from "@/components/section-card";
@@ -20,19 +21,19 @@ import { plPlural } from "@/features/sport/model";
 import { SAVE_ERROR } from "@/features/sport/sport-dialog";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
 import { formatClockTime } from "@/lib/time/timezones";
-import { afterSaves, savedToast } from "@/lib/saves";
+import { afterSaves } from "@/lib/saves";
 import { cn } from "@/lib/utils";
 import { foldText } from "@/features/pages/table-model";
 import { AddProjectDialog } from "./add-project-dialog";
 import { AreasDialog } from "./areas-dialog";
 import { NO_ROOM, seriesLabel } from "./blocks-model";
-import { LeaveDialog } from "./leave-dialog";
+import { deletionText, LeaveDialog } from "./leave-dialog";
 import { condition, DAYS, dm, filterAreas, type Project, type ProjectsData, type ProjectStatus } from "./model";
 import { portfolioKpis } from "./kpis";
 import { AttentionPanel, DeadlinesPanel, type Slot } from "./portfolio-side";
 import { planAttention, type SaveResult } from "./project-actions";
 import { leaveQuestion, projectChange, type LeaveChoice } from "./project-change";
-import { saveProject, undoPlan, useProjectsData } from "./project-saves";
+import { saveProject, useProjectsData } from "./project-saves";
 import { COLUMNS, ProjectsBoard } from "./projects-board";
 import { MENU, MENU_ITEM, ProjectsTable, type ProjectSort, type QuickChange } from "./projects-table";
 import { Timeline } from "./timeline";
@@ -50,14 +51,17 @@ const KEEP_ALL: LeaveChoice = { closeOpen: false, removeCalendar: false };
 
 const blocksText = (n: number) => plPlural(n, "blok", "bloki", "bloków");
 
-export function describeChange(p: Project, ch: QuickChange, d: ProjectsData, result: Pick<SaveResult, "notice">, dragged: boolean): string {
+// `isVisible`: the screen shows the new status itself, so only what happened to the blocks in the Calendar is worth a
+// message. "" = no message.
+export function describeChange(p: Project, ch: QuickChange, d: ProjectsData, result: Pick<SaveResult, "notice">, isVisible: boolean): string {
+  if (ch.kind === "delete") return "";
   const name = `„${p.title}”`;
-  const to = ch.kind === "delete" ? "delete" : ch.to;
+  const { to } = ch;
   const openTasks = p.tasks.filter((t) => t.status !== "done").length;
 
   if (to === "wip") {
     const seriesNote = p.status === "done" || !p.plan ? "" : result.notice ? NO_ROOM : ` · bloki: ${seriesLabel(p.plan)}`;
-    if (dragged) return `${name} → ${COLUMNS.wip.label}${seriesNote}`;
+    if (isVisible && !seriesNote) return "";
     if (p.status === "done") return `${name} wraca do W toku${openTasks ? ` · ${plPlural(openTasks, "zadanie znów otwarte", "zadania znów otwarte", "zadań znów otwartych")}` : ""}`;
     return `${p.status === "hold" ? "Wznowiono" : "Zaczynasz"} ${name}${seriesNote}`;
   }
@@ -69,9 +73,9 @@ export function describeChange(p: Project, ch: QuickChange, d: ProjectsData, res
     const remaining = ch.leave?.removeCalendar ? 0 : calendarCount;
     const hasSeries = p.series !== null && !p.series.ended;
     if (removedCount || hasSeries) outcome += ` · usunięto ${[removedCount && blocksText(removedCount), hasSeries && "stały blok"].filter(Boolean).join(" i ")}`;
-    if (remaining) outcome += ` · ${plPlural(remaining, "został", "zostały", "zostało").split(" ")[1]} ${blocksText(remaining)}${to === "delete" ? " bez projektu" : ""}`;
+    if (remaining) outcome += ` · ${plPlural(remaining, "został", "zostały", "zostało").split(" ")[1]} ${blocksText(remaining)}`;
   }
-  if (to === "delete") return `Usunięto ${name}${outcome}`;
+  if (isVisible && !outcome) return "";
   if (to === "done") {
     const skipped = ch.leave?.closeOpen ? 0 : openTasks;
     const progress = p.tasks.length ? ` · ${p.tasks.length - skipped}/${p.tasks.length}` : "";
@@ -86,33 +90,36 @@ export function useProjectSave(serverData: ProjectsData) {
   const router = useRouter();
   const data = useProjectsData(serverData);
   const { projects } = data;
-  const [question, setQuestion] = useState<{ id: string; ch: QuickChange; target: "done" | "hold" | "plan" | "delete"; dragged: boolean } | null>(null);
+  const [question, setQuestion] = useState<{ id: string; ch: QuickChange; target: "done" | "hold" | "plan" | "delete"; isVisible: boolean } | null>(null);
+  const { confirm, confirmDialog } = useConfirm();
   const askedProject = question && projects.find((p) => p.id === question.id);
   const [planning, setPlanning] = useState(false);
   const inFlight = useRef(false);
 
-  const change = (p: Project, ch: QuickChange, dragged: boolean) => saveProject(data, p, ch, (result) => describeChange(p, ch, data, result, dragged), router.refresh);
+  const change = (p: Project, ch: QuickChange, isVisible: boolean) => saveProject(p, ch, (result) => describeChange(p, ch, data, result, isVisible), router.refresh);
 
   return {
     data,
     pending: planning || projects.some((p) => p.saving),
-    question: question && askedProject && (
+    question: confirmDialog ?? (question && askedProject && (
       <LeaveDialog
         project={askedProject}
         mode={question.target}
         onCancel={() => setQuestion(null)}
         onConfirm={(leave) => {
           setQuestion(null);
-          change(askedProject, { ...question.ch, leave }, question.dragged);
+          change(askedProject, { ...question.ch, leave }, question.isVisible);
         }}
       />
-    ),
+    )),
     // The only entry for changing the status and deleting. With a question nothing changes yet, so "Anuluj" leaves the
     // card in place.
-    change: (p: Project, ch: QuickChange, dragged = false) => {
+    change: (p: Project, ch: QuickChange, isVisible = true) => {
       const target = ch.kind === "delete" ? "delete" : ch.to;
-      if (target !== "wip" && leaveQuestion(p, target)) setQuestion({ id: p.id, ch, target, dragged });
-      else change(p, { ...ch, leave: KEEP_ALL }, dragged);
+      const run = () => change(p, { ...ch, leave: KEEP_ALL }, isVisible);
+      if (target !== "wip" && leaveQuestion(p, target)) setQuestion({ id: p.id, ch, target, isVisible });
+      else if (target === "delete") confirm({ ...deletionText(p), confirmLabel: "Usuń projekt", onConfirm: run });
+      else run();
     },
     // Not in the background: the server picks the tasks, so sending it again could plan further ones
     plan: async (p: Project, slots: Slot[]): Promise<boolean> => {
@@ -128,11 +135,9 @@ export function useProjectSave(serverData: ProjectsData) {
         if (result) router.refresh();
         return false;
       }
-      const { undo } = result;
       const slotsText = slots.map((s) => `${DAYS[weekdayOf(s.date)]} ${dm(s.date)} ${formatClockTime(Math.floor(s.startMin / 60), s.startMin % 60, data.clock)}`);
-      savedToast(
+      toast(
         `Dodano ${blocksText(slots.length)} „${p.title}”: ${slotsText.slice(0, 3).join(", ")}${slotsText.length > 3 ? ` i ${slotsText.length - 3} więcej` : ""}`,
-        undo === undefined ? undefined : () => undoPlan(p.id, undo),
       );
       return true;
     },
@@ -255,7 +260,7 @@ export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
           }
         >
           {view === "board" ? (
-            <ProjectsBoard data={data} projects={matches} onChange={change} onDrop={(p, to) => change(p, { kind: "status", to }, true)} />
+            <ProjectsBoard data={data} projects={matches} onChange={change} onDrop={(p, to) => change(p, { kind: "status", to })} />
           ) : (
             <>
               <div className="flex items-center justify-between gap-3 border-b border-black/[.07] px-7 py-4">
@@ -281,7 +286,7 @@ export function PortfolioView({ data: serverData }: { data: ProjectsData }) {
               </div>
               <div id="pj-list" role="tabpanel" aria-label={TABS[tab].name}>
                 {rows.length > 0 ? (
-                  <ProjectsTable data={data} projects={rows} sort={sort} onSort={setSort} onChange={change} />
+                  <ProjectsTable data={data} projects={rows} sort={sort} onSort={setSort} onChange={(p, ch) => change(p, ch, false)} />
                 ) : (
                   <div className="flex flex-col items-center gap-1.5 px-7 py-7 text-center">
                     <b>Nic tu nie ma</b>

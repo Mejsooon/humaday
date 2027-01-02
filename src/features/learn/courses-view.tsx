@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
+import { useConfirm } from "@/components/controls";
 import { KpiRow } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
 import { ModuleHeader } from "@/components/shell/module-header";
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CourseDialog } from "./course-dialog";
 import { CourseFeature } from "./course-feature";
-import { planLabel, type CourseChange } from "./course-model";
+import type { CourseChange } from "./course-model";
 import { CourseSheet } from "./course-sheet";
 import { CertificatesPanel, ReadingPanel, StudyWeek, TermsPanel } from "./courses-side";
 import { CoursesTable } from "./courses-table";
@@ -55,6 +56,20 @@ export function CoursesView({ data: serverData, openCourse }: { data: LearnData;
   const add = () => setDialog({ kind: "add" });
   const open = (c: Course) => openPanel(c.id);
 
+  const { confirm, confirmDialog } = useConfirm();
+  function askOrChange(c: Course, ch: CourseChange, text?: string) {
+    if (ch.kind !== "delete") return void change(c, ch, text);
+    confirm({
+      title: `Usunąć kurs „${c.title}”?`,
+      description: `Trafi do Kosza na 30 dni z lekcjami i terminami.${c.nextBlock ? " Przyszłe bloki nauki znikną na stałe." : ""}`,
+      confirmLabel: "Usuń kurs",
+      onConfirm: () => {
+        closePanel();
+        void change(c, ch);
+      },
+    });
+  }
+
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<Course["status"]>("active");
   const [addedId, setAddedId] = useState<string | null>(null);
@@ -63,7 +78,7 @@ export function CoursesView({ data: serverData, openCourse }: { data: LearnData;
   async function start(c: Course) {
     setSelected(c.id);
     setTab("active");
-    const started = await change(c, { kind: "status", to: "active" }, `Zaczynasz „${c.title}”${c.plan ? ` · bloki: ${planLabel(c.plan, data.clock)}` : ""}`);
+    const started = await change(c, { kind: "status", to: "active" });
     if (started) return;
     // It did not start: the previous choice returns unless the user changed it in the meantime
     setSelected((id) => (id === c.id ? selected : id));
@@ -109,7 +124,7 @@ export function CoursesView({ data: serverData, openCourse }: { data: LearnData;
             onTab={setTab}
             onNext={next}
             onStart={(c) => void start(c)}
-            onChange={(c, ch) => void change(c, ch)}
+            onChange={askOrChange}
             onOpen={open}
             onEdit={(course) => setDialog({ kind: "edit", course })}
             onAdd={add}
@@ -125,7 +140,7 @@ export function CoursesView({ data: serverData, openCourse }: { data: LearnData;
           data={data}
           course={panel}
           onNext={next}
-          onChange={change}
+          onChange={askOrChange}
           onEdit={(course) => setDialog({ kind: "edit", course })}
           onClose={closePanel}
         />
@@ -143,6 +158,7 @@ export function CoursesView({ data: serverData, openCourse }: { data: LearnData;
           }}
         />
       )}
+      {confirmDialog}
       {dialog?.kind === "term" && <TermDialog data={data} courseId={course?.id} onClose={() => setDialog(null)} />}
     </div>
   );

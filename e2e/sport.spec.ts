@@ -1,14 +1,9 @@
-import type { Page } from "@playwright/test";
-
 import { expect, test } from "./helpers/test";
 
 import { adminClient } from "./helpers/account";
-import { waitForGrid, clickSlot, TUESDAY } from "./helpers/calendar";
+import { waitForGrid, waitForSave, clickSlot, TUESDAY } from "./helpers/calendar";
 import { warsawToday, shiftDate, createAccount } from "./helpers/habits";
 import { weekdayOf, dayLabel, seedTemplate } from "./helpers/sport";
-
-// Dialogs close before the save ends: its toast means that the workout is in the database
-const savedToast = (page: Page, text: string | RegExp) => page.locator("[data-sonner-toast]").filter({ hasText: text }).first();
 
 // Sport uses today in the profile's time zone (Europe/Warsaw): template occurrences count from today, and a new run
 // from the button has today's date. So the data is seeded relative to the real today. Workouts for today start at
@@ -34,10 +29,11 @@ test.describe("sport (web)", () => {
     await dialog.getByRole("radio", { name: /^Bez szablonu/ }).click();
     await dialog.getByRole("textbox", { name: "Od", exact: true }).fill("17:30");
     await dialog.getByRole("textbox", { name: "Do", exact: true }).fill("19:00");
+    const planned = waitForSave(page);
     await dialog.getByRole("button", { name: /^Zaplanuj na/ }).click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/sport/);
-    await expect(savedToast(page, "Zaplanowano")).toBeVisible();
+    await planned;
 
     const { data } = await adminClient()
       .from("sport_sessions")
@@ -50,7 +46,7 @@ test.describe("sport (web)", () => {
     expect(data![0].completed).toBe(false);
   });
 
-  test("gym plan from the menu → missed with a reason → moved to tomorrow → \"Cofnij\"", async ({
+  test("gym plan from the menu → missed with a reason → moved to tomorrow", async ({
     page,
   }, info) => {
     const userId = await createAccount(page, info.project.name);
@@ -74,8 +70,10 @@ test.describe("sport (web)", () => {
     await plan.getByRole("radiogroup", { name: "Dzień" }).getByRole("radio").first().click();
     await plan.getByRole("textbox", { name: "Od", exact: true }).fill("00:00");
     await plan.getByRole("textbox", { name: "Do", exact: true }).fill("01:30");
+    const planned = waitForSave(page);
     await plan.getByRole("button", { name: /^Zaplanuj na/ }).click();
     await expect(plan).toBeHidden();
+    await planned;
 
     const tile = web.getByRole("list", { name: "Treningi w tym tygodniu" }).getByRole("button", { name: /^Trening siłowy/ });
     await expect(tile).toHaveCount(1);
@@ -83,10 +81,11 @@ test.describe("sport (web)", () => {
     const question = page.getByRole("dialog", { name: /niezrobiony\?$/ });
     await question.getByRole("radio", { name: /^Zostaw jako niezrobiony/ }).click();
     await question.getByRole("radio", { name: "Brak czasu" }).click();
+    const missedSaved = waitForSave(page);
     await question.getByRole("button", { name: "Zostaw jako niezrobiony" }).click();
     await expect(question).toBeHidden();
     await expect(tile).toHaveAccessibleName(/niezrobiony$/);
-    await expect(savedToast(page, "niezrobiony")).toBeVisible();
+    await missedSaved;
     const missed = await loadSession();
     expect(missed).toMatchObject({ start_local: `${today}T00:00:00`, skip_reason: "no_time", completed: false, draft: false });
     expect(missed.skipped_at).not.toBeNull();
@@ -97,19 +96,12 @@ test.describe("sport (web)", () => {
     const moveDialog = page.getByRole("dialog", { name: /^Przenieś „Trening siłowy”/ });
     await moveDialog.getByRole("button", { name: /^Przenieś na / }).click();
     await expect(moveDialog).toBeHidden();
-    const toast = page.locator("[data-sonner-toast]").filter({ hasText: "„Trening siłowy” przeniesiony na" });
-    await expect(toast).toBeVisible();
-    expect(await loadSession()).toMatchObject({
+    await expect.poll(loadSession).toMatchObject({
       start_local: `${shiftDate(today, 1)}T00:00:00`,
       end_local: `${shiftDate(today, 1)}T01:30:00`,
       skipped_at: null,
       skip_reason: null,
     });
-
-    // "Cofnij" gives back the day and the reason from before the move
-    await toast.getByRole("button", { name: "Cofnij" }).click();
-    await expect.poll(loadSession).toEqual(missed);
-    await expect(tile).toHaveAccessibleName(/niezrobiony$/);
   });
 
   test("planned run → \"Zapisz wynik\" with the feeling → completed run in the database", async ({
@@ -130,8 +122,10 @@ test.describe("sport (web)", () => {
     await plan.getByRole("button", { name: "Dalej" }).click();
     await plan.getByRole("radiogroup", { name: "Dzień" }).getByRole("radio").first().click();
     await plan.getByRole("textbox", { name: "Od", exact: true }).fill("00:00");
+    const planned = waitForSave(page);
     await plan.getByRole("button", { name: /^Zaplanuj na/ }).click();
     await expect(plan).toBeHidden();
+    await planned;
 
     await web.getByRole("group", { name: "Teraz", exact: true }).getByRole("button", { name: "Zapisz wynik" }).click();
     const resultDialog = page.getByRole("dialog");
@@ -142,10 +136,11 @@ test.describe("sport (web)", () => {
     await resultDialog.getByRole("button", { name: "Dalej" }).click();
     await resultDialog.getByRole("radio", { name: "6", exact: true }).click();
     await resultDialog.getByRole("radio", { name: "Dobrze" }).click();
+    const resultSaved = waitForSave(page);
     await resultDialog.getByRole("button", { name: "Zapisz wynik" }).click();
     await expect(resultDialog).toBeHidden();
     await expect(web.getByRole("group", { name: "Dziś zrobione" })).toContainText("5:48 /km");
-    await expect(savedToast(page, "Zapisano")).toBeVisible();
+    await resultSaved;
 
     const { data } = await adminClient()
       .from("sport_sessions")
@@ -178,9 +173,10 @@ test.describe("sport (web)", () => {
     await dialog.getByRole("button", { name: "Dalej" }).click();
     await dialog.getByRole("button", { name: "Dalej" }).click();
     await dialog.getByRole("radio", { name: "5", exact: true }).click();
+    const runSaved = waitForSave(page);
     await dialog.getByRole("button", { name: "Zapisz bieg" }).click();
     await expect(dialog).toBeHidden();
-    await expect(savedToast(page, "Zapisano")).toBeVisible();
+    await runSaved;
 
     await web.getByRole("radio", { name: "Kalendarz" }).click();
     await expect(
@@ -378,9 +374,11 @@ test.describe("sport (web)", () => {
     await plan.click();
     await page.getByRole("dialog", { name: "Push" }).getByRole("button", { name: "Edytuj" }).click();
     await page.getByRole("button", { name: "Usuń trening" }).click();
+    const question = page.getByRole("alertdialog", { name: "Usunąć trening „Push”?" });
+    await expect(question).toContainText("Szablon i inne dni zostają.");
+    await question.getByRole("button", { name: "Usuń trening" }).click();
     await expect(plan).toBeHidden();
 
-    // The deletion waits 6 s for "Cofnij", then it is saved and the occurrence does not come back after a reload
     await expect
       .poll(
         async () => {

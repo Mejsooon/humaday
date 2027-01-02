@@ -927,7 +927,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -1101,7 +1101,7 @@ class Component extends DCLogic {
       moreT: showAll ? 'Pokaż mniej' : 'Pokaż wszystkie (12)', togMore: () => set({ more: !showAll }),
       prs: [['Szacowany 1RM', '84,5 kg', '12.11', true], ['Najcięższa seria', '72,5 × 5', '12.11', true], ['Najwięcej powtórzeń', '70 × 6', '12.11', true], ['Objętość treningu', '1 132,5 kg', '15.10', false]].map((r) => ({ t: r[0], v: r[1], d: r[2], isNew: r[3] })),
       popOn: false, closePop: () => {}, escKey: () => {},
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: false, undo: () => {}
+      toastOn: !!st.toast, toast: st.toast || ''
     };
   }
 }

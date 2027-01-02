@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -47,7 +47,7 @@ function renderDialog(mode: "create" | "edit", initial: BlockDialogInitial, cate
       projectCategoryId={category}
       clock="24"
       weekStart="mon"
-      today="2026-11-17"
+      today="2026-11-17" shownDays={{ from: "2026-11-16", to: "2026-11-22" }}
       onSaved={() => {}}
       onCancel={() => {}}
     />,
@@ -73,7 +73,7 @@ it("only a project in progress has its color; planned, on hold and finished ones
 });
 
 describe("the project field in the block dialog", () => {
-  it("a new block: the selected project goes to the action as linked in the calendar and to the toast", async () => {
+  it("a new block: the selected project goes to the action as linked in the calendar", async () => {
     renderDialog("create", NEW_BLOCK);
     expect(projectSelect()).toHaveAccessibleName("Projekt: Bez projektu");
     await userEvent.click(projectSelect());
@@ -86,7 +86,6 @@ describe("the project field in the block dialog", () => {
     expect(screen.getByText("Po oznaczeniu „Zrobione” czas bloku doliczy się do projektu.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
     expect(createBlock).toHaveBeenCalledWith(expect.objectContaining({ project: { id: "p2", origin: "calendar" } }));
-    await waitFor(() => expect(toast.mock.calls[0]?.[0]).toBe("Dodano „Kod” · wt. 17 lis 10:00 · NetScope"));
   });
 
   it("a new block from a project: the kept project has the \"project\" origin, another choice \"calendar\"", async () => {
@@ -100,7 +99,7 @@ describe("the project field in the block dialog", () => {
     expect(createBlock.mock.calls[1][0].project).toEqual({ id: "p2", origin: "calendar" });
   });
 
-  it("\"Bez projektu\" unlinks and Undo returns the project with its origin; a finished project of the block stays in the list", async () => {
+  it("\"Bez projektu\" unlinks; a finished project of the block stays in the list", async () => {
     renderDialog("edit", { ...EDITED, project: FINISHED });
     await pick(/Bez projektu/);
     expect(screen.queryByText(/czas bloku doliczy się/)).not.toBeInTheDocument();
@@ -109,9 +108,6 @@ describe("the project field in the block dialog", () => {
     await userEvent.keyboard("{Escape}");
     await save();
     expect(changeOccurrence.mock.calls[0][0].patch).toEqual({ project: null });
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    toast.mock.calls[0][1].action.onClick();
-    expect(changeOccurrence.mock.calls[1][0].patch).toEqual({ project: { id: "p9", origin: "series" } });
   });
 
   it("a title change leaves a finished project and its origin alone", async () => {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 
+import { useConfirm } from "@/components/controls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -128,6 +129,17 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
   const [form, setForm] = useState<string | null>(null);
   // A form closed just now: its button returns to the screen together with the focus
   const [closed, setClosed] = useState<string | null>(null);
+  const { confirm, confirmDialog } = useConfirm();
+
+  function remove({ id, name }: Genre, count: number) {
+    if (count === 0) return removeGenreSave(id);
+    confirm({
+      title: `Usunąć gatunek „${name}”?`,
+      description: `Zniknie na stałe. ${plPlural(count, "książka zostanie", "książki zostaną", "książek zostanie")} bez gatunku.`,
+      confirmLabel: "Usuń gatunek",
+      onConfirm: () => removeGenreSave(id),
+    });
+  }
 
   function open(f: string) {
     setForm(f);
@@ -141,8 +153,8 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
 
   function save(g: Pick<Genre, "name" | "color">) {
     const before = data.genres.find((x) => x.id === form);
-    if (before) saveGenreChange(before, g);
-    else saveNewGenre(g, `Dodano gatunek „${g.name}”`);
+    if (before) saveGenreChange({ id: before.id, ...g });
+    else saveNewGenre(g);
     close();
   }
 
@@ -195,7 +207,7 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Usuń gatunek: ${g.name}`}
-                    onClick={() => removeGenreSave(data, g)}
+                    onClick={() => remove(g, n)}
                     className="size-9 rounded-md text-muted-foreground hover:bg-[#f4f4f5] hover:text-[#b42318]"
                   >
                     <Trash2 aria-hidden="true" className="size-3.5" />
@@ -219,6 +231,7 @@ export function GenresDialog({ data, onClose }: { data: LearnData; onClose: () =
           Nowy gatunek
         </Button>
       )}
+      {confirmDialog}
     </SportDialog>
   );
 }

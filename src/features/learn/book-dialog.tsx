@@ -86,7 +86,7 @@ export function BookDialog({
     }
 
     if (finishing && book && date) {
-      saveFinishedBook(book, { rating, finishedOn: date, note }, `Przeczytana: „${book.title}”${challengeText ? ` · wyzwanie ${challengeText}` : ""}`);
+      saveFinishedBook(book, { rating, finishedOn: date, note });
       return onClose();
     }
 

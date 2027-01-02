@@ -19,13 +19,10 @@ import type { MissReason } from "./status-model";
 import {
   finishBlockSchema,
   moveOccurrenceSchema,
-  restoreSchema,
   SAVE_ERROR,
   saveDaySummarySchema,
   setBlockStatusSchema,
   templateSchema,
-  undoFinishSchema,
-  type FinishUndo,
 } from "./status-schemas";
 
 const ON_OCCURRENCE = { onConflict: "block_id,occurrence_date" };
@@ -332,43 +329,13 @@ export async function saveDaySummary(input: {
   return { ok: true };
 }
 
-// The block_statuses row from before the change (for undo); null = there was no row
-export type PrevStatus = {
-  status: "done" | "partial" | "missed" | null;
-  reason: MissReason | null;
-  decidedAt: string | null;
-  moves: number;
-  movedAt: string | null;
-};
-
-async function previousStatus(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  blockId: string,
-  date: IsoDate,
-): Promise<PrevStatus | null> {
-  const { data } = await supabase
-    .from("block_statuses")
-    .select("status, reason, decided_at, moves, moved_at")
-    .eq("block_id", blockId)
-    .eq("occurrence_date", date)
-    .maybeSingle();
-  if (!data) return null;
-  return {
-    status: data.status as PrevStatus["status"],
-    reason: data.reason as MissReason | null,
-    decidedAt: data.decided_at,
-    moves: data.moves,
-    movedAt: data.moved_at,
-  };
-}
-
-// The occurrence's status and the fate of its open tasks. Returns `undo` for undoFinishBlock.
+// The occurrence's status and the fate of its open tasks
 export async function finishBlock(input: {
   blockId: string;
   date: IsoDate;
   status: "done" | "partial" | "missed";
   rest: { kind: "move"; to: { blockId: string; date: IsoDate } } | { kind: "delete" } | null;
-}): Promise<{ ok: true; fallback?: true; undo: FinishUndo; moved: number } | { ok: false; message: string }> {
+}): Promise<{ ok: true; fallback?: true } | { ok: false; message: string }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -394,35 +361,27 @@ export async function finishBlock(input: {
     target = { blockId: to.blockId, date: to.date, day: targetOccurrence.occurrence.date };
   }
 
-  const { data: tasks, error: tasksError } = await supabase
+  const { data: openTasks, error: tasksError } = await supabase
     .from("tasks")
-    .select("id, title, done, done_at, position, due_date, project_task_id")
+    .select("id")
     .eq("block_id", data.blockId)
     .eq("occurrence_date", data.date)
+    .eq("done", false)
     .order("position", { ascending: true })
     .order("created_at", { ascending: true });
-  if (tasksError || !tasks) return { ok: false, message: SAVE_ERROR };
-  const openTasks = tasks.filter((t) => !t.done);
+  if (tasksError || !openTasks) return { ok: false, message: SAVE_ERROR };
   const openIds = openTasks.map((t) => t.id);
 
-  // A project task links a block without a project (a database trigger): undo has to unlink it
-  let pinned: string | null = null;
-  if (target && openTasks.some((t) => t.project_task_id)) {
-    const { data: link, error } = await supabase
-      .from("project_blocks")
-      .select("block_id")
-      .eq("block_id", target.blockId)
-      .maybeSingle();
-    if (error) return { ok: false, message: SAVE_ERROR };
-    if (!link) pinned = target.blockId;
-  }
-
-  const status = await previousStatus(supabase, data.blockId, data.date);
+  const { data: before } = await supabase
+    .from("block_statuses")
+    .select("status, reason, decided_at")
+    .eq("block_id", data.blockId)
+    .eq("occurrence_date", data.date)
+    .maybeSingle();
   // The status goes first: it checks whether the block has started
   const saved = await setBlockStatus({ blockId: data.blockId, date: data.date, status: data.status });
   if (!saved.ok) return saved;
 
-  const undo: FinishUndo = { status, movedIds: [], dueDate: loaded.occurrence.date, deleted: [], pinned };
   if (openIds.length > 0 && data.rest) {
     const { error } = target
       ? await supabase
@@ -437,162 +396,25 @@ export async function finishBlock(input: {
           block_id: data.blockId,
           user_id: user.id,
           occurrence_date: data.date,
-          status: status?.status ?? null,
-          reason: status?.reason ?? null,
-          decided_at: status?.decidedAt ?? null,
+          status: before?.status ?? null,
+          reason: before?.reason ?? null,
+          decided_at: before?.decided_at ?? null,
         },
         ON_OCCURRENCE,
       );
       return { ok: false, message: SAVE_ERROR };
     }
-    if (target) {
-      await moveToEnd(supabase, target.blockId, target.date, openIds);
-      undo.movedIds = openIds;
-    } else undo.deleted = openTasks;
+    if (target) await moveToEnd(supabase, target.blockId, target.date, openIds);
   }
 
   refreshApp();
-  return { ok: true, ...(saved.fallback ? { fallback: true as const } : {}), undo, moved: undo.movedIds.length };
-}
-
-// Undo of finishBlock: the previous status, tasks return to the occurrence, deleted ones (always open) come back with
-// the same id.
-export async function undoFinishBlock(input: { blockId: string; date: IsoDate; undo: FinishUndo }): Promise<ActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/logowanie");
-
-  const parsed = undoFinishSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  const { blockId, date, undo } = parsed.data;
-
-  const { error } = await supabase.from("block_statuses").upsert(
-    {
-      block_id: blockId,
-      user_id: user.id,
-      occurrence_date: date,
-      status: undo.status?.status ?? null,
-      reason: undo.status?.reason ?? null,
-      decided_at: undo.status?.decidedAt ?? null,
-    },
-    ON_OCCURRENCE,
-  );
-  if (error) return { ok: false, message: SAVE_ERROR };
-
-  // Returning project tasks would link a block that had no project
-  const toUnpin = undo.pinned ? [undo.pinned] : [];
-  if (undo.movedIds.length + undo.deleted.length > 0) {
-    const { data: link, error: linkError } = await supabase
-      .from("project_blocks")
-      .select("block_id")
-      .eq("block_id", blockId)
-      .maybeSingle();
-    if (linkError) return { ok: false, message: SAVE_ERROR };
-    if (!link) toUnpin.push(blockId);
-  }
-
-  if (undo.movedIds.length > 0) {
-    const { error: tasksError } = await supabase
-      .from("tasks")
-      .update({ block_id: blockId, occurrence_date: date, due_date: undo.dueDate })
-      .in("id", undo.movedIds);
-    if (tasksError) return { ok: false, message: SAVE_ERROR };
-  }
-  if (undo.deleted.length > 0) {
-    // RLS: the block must belong to the user
-    const { error: insertError } = await supabase
-      .from("tasks")
-      .insert(undo.deleted.map((t) => ({ ...t, done: false, done_at: null, user_id: user.id, block_id: blockId, occurrence_date: date })));
-    if (insertError) return { ok: false, message: SAVE_ERROR };
-  }
-  if (toUnpin.length > 0) {
-    // The trigger links as "calendar"
-    const { error: unpinError } = await supabase.from("project_blocks").delete().in("block_id", toUnpin).eq("origin", "calendar");
-    if (unpinError) return { ok: false, message: SAVE_ERROR };
-  }
-
-  refreshApp();
-  return { ok: true };
-}
-
-// Undo of a move, an extension or "Na dziś": the occurrence's slot (also in the past) and optionally the previous
-// status row. `date` = the CURRENT key of the occurrence (a moved one-off block has a key with the new date).
-export async function restoreOccurrence(input: {
-  blockId: string;
-  date: IsoDate;
-  to: { date: IsoDate; startMin: number; durationMin: number };
-  status?: PrevStatus | null;
-}): Promise<ActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/logowanie");
-
-  const parsed = restoreSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  const data = parsed.data;
-
-  let loaded = await loadOccurrence(supabase, data.blockId, data.date, { strict: true }).catch(() => "failed" as const);
-  if (loaded === "failed") return { ok: false, message: SAVE_ERROR };
-  if (!loaded) {
-    // A one-off block that is back already (the answer to the first try was lost) has the old date in its key again
-    const back = await loadOccurrence(supabase, data.blockId, data.to.date);
-    if (back && !back.occurrence.recurring && back.occurrence.startMin === data.to.startMin) loaded = back;
-  }
-  if (!loaded) return { ok: false, message: "Nie znaleziono tego wystąpienia." };
-  const { occurrence } = loaded;
-
-  if (
-    occurrence.date !== data.to.date ||
-    occurrence.startMin !== data.to.startMin ||
-    occurrence.durationMin !== data.to.durationMin
-  ) {
-    const result = await changeOccurrence({
-      blockId: data.blockId,
-      date: data.date,
-      scope: "this",
-      patch: data.to,
-      undo: true,
-    });
-    if (!result.ok) return result;
-  }
-
-  if (data.status !== undefined) {
-    // A one-off block changes its key together with the date
-    const occurrenceDate = occurrence.recurring ? data.date : data.to.date;
-    const p = data.status;
-    const { error } = await supabase.from("block_statuses").upsert(
-      {
-        block_id: data.blockId,
-        user_id: user.id,
-        occurrence_date: occurrenceDate,
-        status: p?.status ?? null,
-        reason: p?.reason ?? null,
-        decided_at: p?.decidedAt ?? null,
-        moves: p?.moves ?? 0,
-        moved_at: p?.movedAt ?? null,
-      },
-      ON_OCCURRENCE,
-    );
-    if (error) return { ok: false, message: SAVE_ERROR };
-    // The row under the old key of a one-off block is no longer valid
-    if (occurrenceDate !== data.date) {
-      await supabase.from("block_statuses").delete().eq("block_id", data.blockId).eq("occurrence_date", data.date);
-    }
-  }
-
-  refreshApp();
-  return { ok: true };
+  return { ok: true, ...(saved.fallback ? { fallback: true as const } : {}) };
 }
 
 // One-off blocks today from the chosen occurrences (the same times, names, categories and projects, without tasks).
-// Undo = changeOccurrence({ blockId: id, date: today, scope: "this", delete: true, discard: true }) for each id.
 export async function insertFromTemplate(input: {
   items: { blockId: string; date: IsoDate }[];
-}): Promise<{ ok: true; ids: string[] } | { ok: false; message: string }> {
+}): Promise<ActionResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -644,8 +466,8 @@ export async function insertFromTemplate(input: {
     });
   }
 
-  const { data, error } = await supabase.from("blocks").insert(rows).select("id");
-  if (error || !data) return { ok: false, message: SAVE_ERROR };
+  const { error } = await supabase.from("blocks").insert(rows);
+  if (error) return { ok: false, message: SAVE_ERROR };
 
   if (pins.length > 0) {
     const { error: pinError } = await supabase.from("project_blocks").insert(pins);
@@ -656,5 +478,5 @@ export async function insertFromTemplate(input: {
   }
 
   refreshApp();
-  return { ok: true, ids: data.map((b) => b.id) };
+  return { ok: true };
 }

@@ -38,13 +38,13 @@ export function AreasDialog({ data, onClose }: { data: ProjectsData; onClose: ()
   function handleSave(name: string) {
     close();
     const area = data.areas.find((a) => a.id === form);
-    if (area) renameArea(area, name, `Zapisano obszar „${name}”`);
-    else saveNewArea(name, `Dodano obszar „${name}”`);
+    if (area) renameArea({ id: area.id, name });
+    else saveNewArea(name);
   }
 
   function remove(a: Area, to: Area | null) {
     setMoving(null);
-    removeArea(data, a, to, `Usunięto obszar „${a.name}”${to ? ` · ${projectsLabel(countIn(a.id))} w „${to.name}”` : ""}`);
+    removeArea(data, a.id, to);
   }
 
   const others = moving ? data.areas.filter((a) => a.id !== moving.area.id) : [];

@@ -60,7 +60,7 @@ export function RouteMap({
   onSelect: (key: string | null) => void;
   onHover: (key: string | null) => void;
   // null = the default mode
-  onTravel: (pointIds: string[], travel: Travel | null, message: string) => void;
+  onTravel: (pointIds: string[], travel: Travel | null) => void;
 }) {
   const { data, currency, clock } = page;
   const { trip, points, bookings } = data;
@@ -152,7 +152,7 @@ export function RouteMap({
               aria-label={`Jak się poruszasz: ${scopeText}`}
               value={commonTravel}
               // A second click returns to the default: near on foot, farther by car
-              onValueChange={(v) => onTravel(legs.map((l) => l.pointId), (v || null) as Travel | null, `Trasa, ${scopeText}: ${v === "walk" ? "pieszo" : v === "car" ? "samochodem" : "blisko pieszo, dalej samochodem"}`)}
+              onValueChange={(v) => onTravel(legs.map((l) => l.pointId), (v || null) as Travel | null)}
               className={cn(SEG, "absolute top-2.5 left-2.5 z-10 bg-white shadow-[0_1px_2px_rgba(0,0,0,.1)]")}
             >
               {([["walk", "Pieszo", Footprints], ["car", "Samochodem", CarFront]] as const).map(([v, name, Icon]) => (

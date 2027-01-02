@@ -68,11 +68,10 @@ export function changeExpense(d: MonthData, before: Expense | null, after: Expen
   return { ...d, firstMonth: month && month < d.firstMonth ? month : d.firstMonth, expenses: place(d.expenses, d.month), previous: place(d.previous, previousMonth(d.month)), counts };
 }
 
-// `moved` = only these expenses, for undo
-export function moveExpenses(d: MonthData, fromId: string, toId: string, moved?: string[]): MonthData {
-  const move = (list: Expense[]) => list.map((e) => (e.categoryId === fromId && (!moved || moved.includes(e.id)) ? { ...e, categoryId: toId } : e));
-  const n = moved?.length ?? d.counts[fromId] ?? 0;
-  return { ...d, expenses: move(d.expenses), previous: move(d.previous), counts: { ...d.counts, [fromId]: (d.counts[fromId] ?? 0) - n, [toId]: (d.counts[toId] ?? 0) + n } };
+export function moveExpenses(d: MonthData, fromId: string, toId: string): MonthData {
+  const move = (list: Expense[]) => list.map((e) => (e.categoryId === fromId ? { ...e, categoryId: toId } : e));
+  const n = d.counts[fromId] ?? 0;
+  return { ...d, expenses: move(d.expenses), previous: move(d.previous), counts: { ...d.counts, [fromId]: 0, [toId]: (d.counts[toId] ?? 0) + n } };
 }
 
 // The database keeps this category under its former name, "Stałe płatności"

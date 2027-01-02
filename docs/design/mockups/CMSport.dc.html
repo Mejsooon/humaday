@@ -1551,7 +1551,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -2404,8 +2404,7 @@ class Component extends DCLogic {
       clearSel: () => set({ sel: {} }),
       delSel: () => { const ids = rows.filter((r) => r.on).map((r) => r.id); const nd = Object.assign({}, DEL); ids.forEach((i) => { nd[i] = true; }); set({ del: nd, sel: {}, toast: 'Usunięto ' + ids.length + tr(ids.length), canUndo: true, last: snap }); },
       weeks, CP, closeCp: () => set({ cp: null }),
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      undo: () => { const l = st.last || {}; set({ why: l.why || {}, del: l.del || {}, stx: l.stx || {}, res: l.res || {}, mvx: l.mvx || {}, ed: l.ed || {}, add: l.add !== undefined ? l.add : (st.add || []), toast: null, last: null }); },
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || '',
       escKey: (e) => { if (e && e.key === 'Escape') { if (st.cp) set({ cp: null }); else if (pop) closePop(); } },
       hcNo: (this.props.closed === true || this.props.closed === 'true') && !this.state.hcOn, hcYes: !((this.props.closed === true || this.props.closed === 'true') && !this.state.hcOn), hcOpen: () => this.setState({ hcOn: true, toast: 'Dane o zdrowiu włączone' }),
       animC: (anim ? '' : 'noanim') + (P.only ? ' bare' : '')

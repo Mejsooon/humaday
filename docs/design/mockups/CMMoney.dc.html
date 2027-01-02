@@ -1173,7 +1173,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
             </div></sc-for></div>
           </section></sc-if>
 
-          <!-- 03 · Wydatki: Input + tabela + DropdownMenu (edytuj, duplikuj, usuń z Cofnij; odnowienie i wydatek wyjazdu prowadzą do siebie) -->
+          <!-- 03 · Wydatki: Input + tabela + DropdownMenu (edytuj, duplikuj, usuń; odnowienie i wydatek wyjazdu prowadzą do siebie) -->
           <sc-if value="{{notEmpty}}" hint-placeholder-val="{{true}}"><section class="sx-pn lst rise" style="animation-delay: 160ms" aria-labelledby="tx-t">
             <div class="sx-ph"><span class="sx-kk" id="tx-t">:: 03 · <b>{{txTitle}}</b> · <b class="num">{{txN}}</b></span>
               <div class="acts" style="gap: 8px">
@@ -1235,7 +1235,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc><script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"open":{"editor":"select","options":["","add","edit","cat","prev","empty"],"default":""},"ai":{"editor":"select","options":["","ask","answer","change","web"],"default":""},"$preview":{"width":1440,"height":1800}}'>
@@ -1356,7 +1356,7 @@ class Component extends DCLogic {
         save: () => {
           if (!aOk || !nOk) return setF({ tried: true });
           const r = [fx.id || newId, +dm[0], fx.desc.trim(), fx.cat, a, '', +dm[1]], inT = r[6] === mN ? '' : ' · zapisano ' + MON.find((x) => x.n === r[6]).w;
-          set(Object.assign({ f: null, lastNew: r[0], canUndo: true, last: snap, toast: (fx.id ? 'Zapisano „' + r[2] + '”' : 'Wydatek ' + zl(a) + ' · ' + r[2]) + inT }, fx.id ? { ed: Object.assign({}, ed, { [fx.id]: r }) } : { added: [r].concat(added) }));
+          set(Object.assign({ f: null, lastNew: r[0], canUndo: !inT, last: snap, toast: (fx.id ? 'Zapisano „' + r[2] + '”' : 'Wydatek ' + zl(a) + ' · ' + r[2]) + inT }, fx.id ? { ed: Object.assign({}, ed, { [fx.id]: r }) } : { added: [r].concat(added) }));
         } };
     }
     const CD = {};
@@ -1395,12 +1395,12 @@ class Component extends DCLogic {
       txs: txs.slice(0, st.all ? 999 : 12).map((t) => { const mOn = st.menu === t[0], o = own(t[3]); return { d: p2(t[1]) + '.' + p2(t[6]), desc: t[2], sub: t[3] === 'fixed', trip: t[5], cat: CM[t[3]][1], dot: 'background:' + CM[t[3]][2], amt: zl(t[4]), rc: st.lastNew === t[0] ? 'new' : '', mOn, mE: mOn ? 'true' : 'false', menu: () => set({ menu: mOn ? null : t[0] }),
         canEd: o, canDel: t[3] !== 'trip', open: o ? '' : t[3] === 'fixed' ? 'Otwórz w Subskrypcjach' : 'Otwórz wyjazd', href: t[3] === 'fixed' ? 'CMMoneySubs.dc.html' : 'CMTrip.dc.html',
         edit: () => set({ menu: null, f: { id: t[0], amt: t[4].toFixed(2).replace('.', ','), desc: t[2], cat: t[3], date: p2(t[1]) + '.' + p2(t[6]), tried: false } }),
-        dup: () => set({ added: [[newId, 17, t[2], t[3], t[4], '', 11]].concat(added), menu: null, lastNew: newId, toast: 'Zduplikowano „' + t[2] + '” na dziś', canUndo: true, last: snap }),
+        dup: () => set({ added: [[newId, 17, t[2], t[3], t[4], '', 11]].concat(added), menu: null, lastNew: newId, toast: 'Zduplikowano „' + t[2] + '” na dziś', canUndo: !past, last: snap }),
         del: () => set({ gone: Object.assign({}, gone, { [t[0]]: true }), menu: null, toast: t[3] === 'fixed' ? 'Usunięto „' + t[2] + '” (' + zl(t[4]) + ')' : '„' + t[2] + '” (' + zl(t[4]) + ') w Koszu', canUndo: true, last: snap }) }; }),
       dOn: !!fx, D, dp: this._dp(), openAdd: () => set({ menu: null, f: { amt: '', desc: '', cat: cat && own(cat) ? cat : catDef, date: past ? ND + '.' + p2(mN) : '17.11', tried: false } }),
       closeDlg: () => set({ f: null }), dlgKey: (e) => { if (e && e.key === 'Escape') set(st.dp ? { dp: null } : cx ? { c: null } : { f: null }); },
       popOn: !!st.menu, closePop: () => set({ menu: null }), escKey: (e) => { if (e && e.key === 'Escape') set(cx ? { c: null } : { menu: null, f: null }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo, undo: () => { const l = st.last || {}; set({ ed: l.ed || {}, gone: l.gone || {}, added: l.added || [], cats: l.cats || null, toast: null, last: null }); }
+      toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
   }
 }

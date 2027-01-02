@@ -196,7 +196,7 @@ export function QuickAddDialog({
 
   // Everything that has no screen to open: the first problem the server would report, "" = the save is on its way
   function saveInBackground(announceAdded: (description?: string) => void): string {
-    const options = { text: "", onSaved: () => announceAdded() };
+    const options = { onSaved: () => announceAdded() };
     if (p.type === "run") {
       const input: RunInput = { kind: p.runKind, date: p.date, start: hhmm(start), distanceKm: p.distanceKm, durationS: null, difficulty: null, note: "", showInCalendar: true, plannedMin: null, feeling: null };
       const problem = inputError(runInputSchema, input);

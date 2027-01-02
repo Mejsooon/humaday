@@ -9,6 +9,7 @@ export {
 } from "./action-popover";
 export { FormDialog } from "./form-dialog";
 export { ConfirmDialog } from "./confirm-dialog";
+export { useConfirm } from "./use-confirm";
 export { Dropdown, type DropdownOption } from "./dropdown";
 export { Segment } from "./segment";
 export { Switch } from "./switch";

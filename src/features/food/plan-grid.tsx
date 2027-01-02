@@ -10,7 +10,7 @@ import { addDays } from "@/features/calendar/view-range";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { fmt, MACRO_COLORS } from "./format";
-import { applyOps, canEdit, copyGaps, entryValue, mealEntries, MEALS, mealOf, type Entry, type EntryOp, type FoodData, type FoodIndex, type Meal, type Product } from "./model";
+import { applyOps, canEdit, copyGaps, entryValue, mealEntries, MEALS, type Entry, type EntryOp, type FoodData, type FoodIndex, type Meal, type Product } from "./model";
 import { PlanAdd } from "./plan-add-menu";
 import { PlanCard } from "./plan-card-menu";
 import { dayDate, dayShort, dm, lastDay, TONES, times, toneOf, type PlanDay } from "./plan-model";
@@ -21,7 +21,7 @@ const TODAY = "bg-[#f5f9f6]";
 const DROP_TARGET = "bg-[#ecf5ee] shadow-[inset_0_0_0_2px_#3f7350]";
 const TONE_TEXT = { ok: "text-[#2f5239]", lo: "text-[#c2410c]", hi: "text-[#b42318]" } as const;
 
-export function PlanGrid({ data, index, library, days, onSave }: { data: FoodData; index: FoodIndex; library: Product[]; days: PlanDay[]; onSave: (ops: EntryOp[], text: string) => void }) {
+export function PlanGrid({ data, index, library, days, onSave }: { data: FoodData; index: FoodIndex; library: Product[]; days: PlanDay[]; onSave: (ops: EntryOp[], text?: string) => void }) {
   const [card, setCard] = useState<Entry | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
 
@@ -35,7 +35,7 @@ export function PlanGrid({ data, index, library, days, onSave }: { data: FoodDat
     setCard(null);
     setDropTarget(null);
     if (!e || date < data.today || (e.date === date && e.meal === meal)) return;
-    onSave([{ op: "move", id: e.id, date, meal }], `„${entryValue(e, index).name}” → ${dayShort(date)} · ${mealOf(meal).label}`);
+    onSave([{ op: "move", id: e.id, date, meal }]);
   };
   // `meal` null: the empty-day tile, the meal stays the same
   const goal = (date: IsoDate, meal: Meal | null) => ({
@@ -99,7 +99,7 @@ export function PlanGrid({ data, index, library, days, onSave }: { data: FoodDat
                       variant="outline"
                       size="sm"
                       className="h-auto min-h-10 w-full shrink border-black/10 bg-white px-3 py-2.5 text-[12.5px] leading-4 whitespace-normal"
-                      onClick={() => onSave(gap!.ops, `${lastDay(data.weekStart).name} uzupełniona jak ${dm(addDays(x.date, -7))}`)}
+                      onClick={() => onSave(gap!.ops)}
                     >
                       <RotateCcw aria-hidden="true" className="size-3.5" />
                       Uzupełnij jak w zeszłym tygodniu

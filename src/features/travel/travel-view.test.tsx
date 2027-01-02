@@ -6,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Toaster } from "@/components/ui/sonner";
 import { clearSaves } from "@/lib/saves";
 import type { TravelData } from "./model";
-import { gdansk, lisbon, tatras, travelData } from "./test-data";
+import { gdansk, tatras, travelData } from "./test-data";
 import { TravelView } from "./travel-view";
 
 const { actions, push, router } = vi.hoisted(() => {
   const push = vi.fn();
   return {
-    actions: { createTrip: vi.fn(), undoCreateTrip: vi.fn(), lookupCity: vi.fn(), deleteTrip: vi.fn(), restoreTrip: vi.fn() },
+    actions: { createTrip: vi.fn(), lookupCity: vi.fn(), deleteTrip: vi.fn() },
     push,
     router: { push, replace: vi.fn(), refresh: vi.fn() },
   };
@@ -23,11 +23,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => 
 beforeEach(() => {
   clearSaves();
   vi.clearAllMocks();
-  actions.createTrip.mockResolvedValue({ ok: true, id: "nowy", undo: { id: "nowy", blocks: [] } });
-  actions.undoCreateTrip.mockResolvedValue({ ok: true });
+  actions.createTrip.mockResolvedValue({ ok: true, id: "nowy" });
   actions.lookupCity.mockResolvedValue(null);
   actions.deleteTrip.mockResolvedValue({ ok: true });
-  actions.restoreTrip.mockResolvedValue({ ok: true });
 });
 
 // Toasts live outside the React tree
@@ -48,6 +46,7 @@ const remove = async (user: U, name: string) => {
   await user.click(screen.getByRole("button", { name: `Więcej: ${name}` }));
   await user.click(await screen.findByRole("menuitem", { name: "Usuń wyjazd" }));
 };
+const confirmRemoval = async (user: U) => user.click(await screen.findByRole("button", { name: "Usuń podróż" }));
 const pickDate = async (user: U, field: string, months: number, day: RegExp) => {
   await user.click(screen.getByRole("button", { name: new RegExp(`^${field}`) }));
   const dialog = within(await screen.findByRole("dialog", { name: "Wybierz datę" }));
@@ -78,20 +77,21 @@ describe("entry from Ctrl K (`?nowy=1`)", () => {
 });
 
 describe("deleting a trip", () => {
-  it("happens at once, and undo restores the trip", async () => {
+  it("asks first, and only the answer sends it", async () => {
     const user = renderView();
     await remove(user, "Tatry");
+    expect(await screen.findByRole("alertdialog", { name: "Usunąć podróż „Tatry”?" })).toBeVisible();
+    expect(actions.deleteTrip).not.toHaveBeenCalled();
+    await confirmRemoval(user);
     expect(actions.deleteTrip).toHaveBeenCalledWith("tat");
     expect(screen.queryByRole("link", { name: "Tatry" })).not.toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Cofnij" }));
-    expect(actions.restoreTrip).toHaveBeenCalledWith("tat");
-    expect(await screen.findByRole("link", { name: "Tatry" })).toBeInTheDocument();
   });
 
   it("a trip comes back after an error, and \"Ponów\" deletes it again", async () => {
     actions.deleteTrip.mockResolvedValueOnce({ ok: false, message: "Nie udało się zapisać. Spróbuj ponownie." });
     const user = renderView();
     await remove(user, "Tatry");
+    await confirmRemoval(user);
     fireEvent.click(await screen.findByRole("button", { name: "Ponów" }));
     await waitFor(() => expect(actions.deleteTrip).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole("link", { name: "Tatry" })).not.toBeInTheDocument();
@@ -104,6 +104,8 @@ describe("deleting a trip", () => {
       screen.getByRole("button", { name: `Więcej: ${name}` }).focus();
       await user.keyboard("{Enter}");
       (await screen.findByRole("menuitem", { name: "Usuń wyjazd" })).focus();
+      await user.keyboard("{Enter}");
+      (await screen.findByRole("button", { name: "Usuń podróż" })).focus();
       await user.keyboard("{Enter}");
     };
     await removeByKeyboard("Tatry");
@@ -152,8 +154,6 @@ describe("new trip", { timeout: 15_000 }, () => {
     expect(actions.createTrip).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Kopenhaga", start: "2027-04-23", end: "2027-04-26", budget: 250050, people: 2, inCalendar: true, keep: ["Czytanie"], oneOff: [{ id: "b-raz", action: "move" }] }),
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Cofnij" }));
-    expect(actions.undoCreateTrip).toHaveBeenCalledWith({ id: "nowy", blocks: [] });
   });
 });
 
@@ -167,7 +167,7 @@ it("a new trip whose screen was left during the save does not pull the user back
   await user.type(screen.getByLabelText("Budżet"), "2500{Enter}");
   await user.click(screen.getByRole("button", { name: "Utwórz wyjazd" }));
   unmount();
-  await act(async () => respond({ ok: true, id: "nowy", undo: { id: "nowy", blocks: [] } }));
+  await act(async () => respond({ ok: true, id: "nowy" }));
   expect(push).not.toHaveBeenCalled();
 });
 

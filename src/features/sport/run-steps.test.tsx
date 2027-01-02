@@ -10,7 +10,7 @@ const m = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("./actions", () => ({ saveRun: m.saveRun }));
-vi.mock("./session-actions", () => ({ deleteItems: m.deleteItems, undoSession: vi.fn() }));
+vi.mock("./session-actions", () => ({ deleteItems: m.deleteItems }));
 
 import { clearSaves } from "@/lib/saves";
 import { RunSteps } from "./run-steps";
@@ -22,7 +22,7 @@ const week = { from: "2026-11-16", km: 10, goal: 25 };
 
 function renderDialog(changes: Partial<Parameters<typeof RunSteps>[0]> = {}) {
   const calls = { onClose: vi.fn(), onPlan: vi.fn() };
-  render(<RunSteps date={today} start="07:30" today={today} profile={profile} items={items} week={week} avgPaceS={null} {...calls} {...changes} />);
+  render(<RunSteps date={today} start="07:30" today={today} profile={profile} items={items} week={week} avgPaceS={null} shown="2026-11" {...calls} {...changes} />);
   return calls;
 }
 const click = (name: string | RegExp, role = "button") => userEvent.click(screen.getByRole(role, { name }));
@@ -53,7 +53,7 @@ describe("Save a run in steps", () => {
     expect(m.saveRun).not.toHaveBeenCalled();
   });
 
-  it("saving requires difficulty, sends the chosen day, and \"Cofnij\" removes the run", async () => {
+  it("saving requires difficulty, sends the chosen day", async () => {
     const { onClose } = renderDialog();
     await fill("Dystans", "8");
     await fill("Czas", "45:52");
@@ -70,8 +70,6 @@ describe("Save a run in steps", () => {
       expect.any(String),
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    await act(async () => m.toast.mock.calls.at(-1)![1].action.onClick());
-    expect(m.deleteItems).toHaveBeenCalledWith({ sessionIds: ["nowy"], occurrences: [] });
   });
 
   it("going back to a step through a choice clears nothing", async () => {
@@ -107,6 +105,5 @@ describe("Save a run in steps", () => {
     await act(async () => finish({ ok: false, message: "Nie udało się zapisać." }));
     await act(async () => m.toast.error.mock.lastCall![1].action.onClick());
     expect(m.saveRun.mock.calls[1]).toEqual(m.saveRun.mock.calls[0]);
-    expect(m.toast).toHaveBeenCalledOnce();
   });
 });

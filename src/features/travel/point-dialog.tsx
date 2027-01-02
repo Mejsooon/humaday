@@ -101,7 +101,6 @@ export function PointDialog({
     const { title, startMin, endMin, cost } = checked;
     save.savePoint(
       { id: p.id, day, startMin, endMin, title, cost, inCalendar: inCalendar && startMin !== null, ...chosen },
-      day === p.day ? `Zapisano „${title}”` : `Przeniesiono „${title}” na dzień ${day}`,
       isPaid && checkedPay.ok ? { id: payId, amount: checkedPay.amount, date: checkedPay.date } : wasPaid ? null : undefined,
     );
     onSaved(placeKey(trip, { ...p, ...chosen }), day);

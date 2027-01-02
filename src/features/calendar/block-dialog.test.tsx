@@ -14,8 +14,8 @@ vi.mock("./actions", () => ({ createBlock, changeOccurrence }));
 vi.mock("@/features/categories/actions", () => ({ createCategory }));
 vi.mock("./insight-actions", () => ({ loadBlockInsight }));
 
-const { setBlockTasks, undoBlockTasks, loadBlockTaskOptions } = vi.hoisted(() => ({ setBlockTasks: vi.fn(), undoBlockTasks: vi.fn(), loadBlockTaskOptions: vi.fn() }));
-vi.mock("@/features/projects/block-tasks", () => ({ setBlockTasks, undoBlockTasks, loadBlockTaskOptions }));
+const { setBlockTasks, loadBlockTaskOptions } = vi.hoisted(() => ({ setBlockTasks: vi.fn(), loadBlockTaskOptions: vi.fn() }));
+vi.mock("@/features/projects/block-tasks", () => ({ setBlockTasks, loadBlockTaskOptions }));
 
 import { clearSaves } from "@/lib/saves";
 import { BlockDialog, type BlockDialogInitial } from "./block-dialog";
@@ -79,7 +79,7 @@ function renderUi(
       projects={[]}
       clock="24"
       weekStart="mon"
-      today="2026-11-17"
+      today="2026-11-17" shownDays={{ from: "2026-11-16", to: "2026-11-22" }}
       onSaved={onSaved}
       onCancel={onCancel}
     />,
@@ -111,12 +111,10 @@ beforeEach(() => {
 
 describe("project tasks in the block dialog", () => {
   const project = { id: "p1", title: "rhytm v3", status: "wip" as const, color: 0, origin: "calendar" as const };
-  const UNDO = { inserted: ["n1"], moved: [], deleted: [] };
   const option = (id: string, title: string) => ({ id, title, milestone: "Makiety", sub: "", moves: false });
   beforeEach(() => {
     loadBlockTaskOptions.mockResolvedValue({ ok: true, options: [option("z1", "Wykresy"), option("z2", "Projekty")], pinned: [], today: "2026-11-17", nowMin: 0 });
-    setBlockTasks.mockResolvedValue({ ok: true, added: 1, moved: 0, undo: UNDO });
-    undoBlockTasks.mockResolvedValue({ ok: true });
+    setBlockTasks.mockResolvedValue({ ok: true, added: 1, moved: 0 });
     changeOccurrence.mockResolvedValue({ ok: true });
     createBlock.mockResolvedValue({ ok: true, id: "new" });
   });
@@ -126,16 +124,12 @@ describe("project tasks in the block dialog", () => {
     await userEvent.keyboard("{Escape}");
   }
 
-  it("a new recurring block: tasks go to the first occurrence, and Undo returns them first", async () => {
+  it("a new recurring block: tasks go to the first occurrence, and a toast tells where", async () => {
     // Tuesday with a Wednesday series: the first occurrence is on 18 Nov
     renderUi("create", { ...NEW_BLOCK, title: "Kod", categoryId: "c2000000-0000-4000-8000-000000000001", project, recurrence: { freq: "custom", byWeekday: [3] } });
     await selectTask("Wykresy");
     await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
     await waitFor(() => expect(setBlockTasks).toHaveBeenCalledWith({ blockId: createBlock.mock.calls[0][0].id, date: "2026-11-18", taskIds: ["z1"], mode: "set" }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining("rhytm v3 · 1 zadanie"), expect.anything()));
-    await act(async () => toast.mock.calls[0][1].action.onClick());
-    expect(undoBlockTasks).toHaveBeenCalledWith(UNDO);
-    expect(changeOccurrence).toHaveBeenCalledWith(expect.objectContaining({ blockId: createBlock.mock.calls[0][0].id, delete: true, discard: true }));
   });
 
   it("in a series a change of tasks alone does not ask about the scope and does not change the block", async () => {
@@ -289,10 +283,6 @@ describe("BlockDialog", () => {
       remind: false,
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(toast).toHaveBeenCalledWith(
-      "Dodano „Algebra” · wt. 17 lis 10:00",
-      expect.objectContaining({ action: expect.objectContaining({ label: "Cofnij" }) }),
-    );
   });
 
   it("Enter in the title saves the block, and an empty title only shows an error", async () => {
@@ -317,43 +307,6 @@ describe("BlockDialog", () => {
     expect(changeOccurrence).toHaveBeenCalledWith(expect.objectContaining({ patch: { note: "old!" } }));
   });
 
-  it("Undo in the toast after adding deletes the new block and calls onUndone", async () => {
-    createBlock.mockResolvedValue({ ok: true, id: "b9" });
-    changeOccurrence.mockResolvedValue({ ok: true });
-    const onUndone = vi.fn();
-    render(
-      <BlockDialog
-        mode="create"
-        initial={{ ...NEW_BLOCK, title: "Algebra", recurrence: { freq: "weekdays" }, date: "2026-11-21" }}
-        categories={CATEGORIES}
-        projects={[]}
-        clock="24"
-        weekStart="mon"
-        today="2026-11-17"
-        onSaved={vi.fn()}
-        onCancel={vi.fn()}
-        onUndone={onUndone}
-      />,
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Dodaj blok" }));
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    const [text, options] = toast.mock.calls[0];
-    expect(text).toBe("Dodano „Algebra” · sob. 21 lis 10:00 · powtarza się");
-    // The same id as the edit toast: a later edit or drag takes this Undo away
-    expect(options.id).toBe(`edit-block-${createBlock.mock.calls[0][0].id}`);
-    options.action.onClick();
-    // A weekdays series from a Saturday starts on Monday: the whole block is deleted from that day
-    expect(changeOccurrence).toHaveBeenCalledWith({
-      blockId: createBlock.mock.calls[0][0].id,
-      date: "2026-11-23",
-      scope: "all",
-      delete: true,
-      discard: true,
-      currentDay: true,
-    });
-    await waitFor(() => expect(onUndone).toHaveBeenCalled());
-  });
-
   it("saving in a hidden category shows a toast, because the block disappears from the calendar", async () => {
     createBlock.mockResolvedValue({ ok: true, id: "b9" });
     const onSaved = vi.fn();
@@ -365,7 +318,7 @@ describe("BlockDialog", () => {
         projects={[]}
         clock="24"
         weekStart="mon"
-        today="2026-11-17"
+        today="2026-11-17" shownDays={{ from: "2026-11-16", to: "2026-11-22" }}
         onSaved={onSaved}
         onCancel={vi.fn()}
       />,
@@ -377,7 +330,7 @@ describe("BlockDialog", () => {
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast).toHaveBeenCalledWith(
       "Blok zapisany w ukrytej kategorii „Studia”.",
-      expect.objectContaining({ action: expect.objectContaining({ label: "Cofnij" }) }),
+
     );
   });
 
@@ -494,90 +447,6 @@ describe("BlockDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: ":00" }));
     await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
     expect(screen.getByLabelText(/Tylko to wystąpienie/)).toBeEnabled();
-  });
-
-  it("Undo after editing a one-off block saves the previous values back", async () => {
-    changeOccurrence.mockResolvedValue({ ok: true });
-    const onUndone = vi.fn();
-    render(
-      <BlockDialog
-        mode="edit"
-        initial={{ ...NEW_BLOCK, title: "Algebra", categoryId: "c1000000-0000-4000-8000-000000000001", note: "old", blockId: "b2", occurrenceDate: "2026-11-17" }}
-        categories={CATEGORIES}
-        projects={[]}
-        clock="24"
-        weekStart="mon"
-        today="2026-11-17"
-        onSaved={vi.fn()}
-        onCancel={vi.fn()}
-        onUndone={onUndone}
-      />,
-    );
-    await userEvent.type(screen.getByLabelText("Tytuł"), "!");
-    await userEvent.click(screen.getByRole("radio", { name: "Projekty" }));
-    await userEvent.click(screen.getByRole("button", { name: "Dzień" }));
-    await userEvent.click(screen.getByRole("button", { name: "Jutro" }));
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    const [text, options] = toast.mock.calls[0];
-    expect(text).toBe("Zapisano „Algebra!”");
-    changeOccurrence.mockClear();
-    options.action.onClick();
-    // A moved one-off block has its occurrence under the new date
-    expect(changeOccurrence).toHaveBeenCalledWith({
-      blockId: "b2",
-      date: "2026-11-18",
-      scope: "all",
-      patch: { title: "Algebra", categoryId: "c1000000-0000-4000-8000-000000000001", date: "2026-11-17" },
-      undo: true, currentDay: true
-    });
-    await waitFor(() => expect(onUndone).toHaveBeenCalled());
-  });
-
-  it("Undo after \"Tylko to wystąpienie\" restores the exception under the original date", async () => {
-    changeOccurrence.mockResolvedValue({ ok: true });
-    renderUi("edit", RECURRING);
-    await userEvent.click(screen.getByRole("button", { name: "Od" }));
-    await userEvent.click(screen.getByRole("button", { name: "11" }));
-    await userEvent.click(screen.getByRole("button", { name: ":00" }));
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz" }));
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    const [text, options] = toast.mock.calls[0];
-    expect(text).toBe("Zapisano „rhytm — kod” · tylko wt. 17 lis");
-    changeOccurrence.mockClear();
-    options.action.onClick();
-    expect(changeOccurrence).toHaveBeenCalledWith({
-      blockId: "b1",
-      date: "2026-11-17",
-      scope: "this",
-      patch: { startMin: 600 },
-      undo: true, currentDay: true
-    });
-  });
-
-  it("the edit toast has one id per block, so a new edit replaces the old Undo", async () => {
-    changeOccurrence.mockResolvedValue({ ok: true });
-    renderUi("edit", { ...NEW_BLOCK, title: "Algebra", blockId: "b2", occurrenceDate: "2026-11-17" });
-    await userEvent.type(screen.getByLabelText("Tytuł"), "!");
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    expect(toast.mock.calls[0][1]).toEqual(expect.objectContaining({ id: "edit-block-b2" }));
-  });
-
-  it.each([
-    ["To i następne", "following"],
-    ["Wszystkie wystąpienia", "all"],
-  ])("%s: a toast without Undo (a split series or deleted tasks)", async (option) => {
-    changeOccurrence.mockResolvedValue({ ok: true });
-    renderUi("edit", RECURRING);
-    await userEvent.clear(screen.getByLabelText("Tytuł"));
-    await userEvent.type(screen.getByLabelText("Tytuł"), "rhytm — UI");
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
-    await userEvent.click(screen.getByLabelText(new RegExp(option)));
-    await userEvent.click(screen.getByRole("button", { name: "Zapisz" }));
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    expect(toast.mock.calls[0][1]).toEqual({ id: "edit-block-b1", action: undefined });
   });
 
   it("editing a one-off block saves at once, without the scope step", async () => {

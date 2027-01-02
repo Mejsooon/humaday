@@ -43,7 +43,7 @@ export function ExpenseDialog({
   const categories = added && !known.some((c) => c.id === added.id) ? known.flatMap((c) => (c.system === "other" ? [added, c] : [c])) : known;
   const fallback = known.find((c) => c.id === (edit?.categoryId ?? categoryId)) ?? known[0];
   const [pickedId, setPickedId] = useState(fallback?.id ?? "");
-  // The chosen category is gone (undo after "+ Nowa"): the default one returns
+  // The chosen category is gone (deleted elsewhere): the default one returns
   const chosenId = categories.some((c) => c.id === pickedId) ? pickedId : (fallback?.id ?? "");
   const [day, setDay] = useState<IsoDate>(edit?.date ?? (data.month < data.today.slice(0, 7) ? monthBounds(data.month).to : data.today));
   const [tried, setTried] = useState(false);
@@ -61,11 +61,11 @@ export function ExpenseDialog({
     if (title === "") return document.getElementById("expense-description")?.focus();
     const input: ExpenseInput = { amount: cents, date: day, description: title, categoryId: chosenId };
     const month = day.slice(0, 7);
-    const where = month === data.month ? "" : ` · zapisano ${inMonth(month)}${month.slice(0, 4) === data.today.slice(0, 4) ? "" : ` ${month.slice(0, 4)}`}`;
+    const where = month === data.month ? null : `zapisano ${inMonth(month)}${month.slice(0, 4) === data.today.slice(0, 4) ? "" : ` ${month.slice(0, 4)}`}`;
     if (edit) {
-      saveExpense(edit, input, `Zapisano „${title}”${where}`);
+      saveExpense(edit, input, where ? `„${title}” · ${where}` : undefined);
       onSaved(edit.id);
-    } else onSaved(saveNewExpense(input, `Wydatek ${formatMoney(cents, data.currency)} · ${title}${where}`));
+    } else onSaved(saveNewExpense(input, where ? `Wydatek ${formatMoney(cents, data.currency)} · ${title} · ${where}` : undefined));
     onClose();
   }
 

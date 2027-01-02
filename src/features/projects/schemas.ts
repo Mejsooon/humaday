@@ -116,12 +116,6 @@ export const projectUndoSchema = z
   .refine((u) => !u.created || u.before === null);
 export type ProjectUndo = z.infer<typeof projectUndoSchema>;
 
-export const areaUndoSchema = z.looseObject({
-  area: z.looseObject({ id: idSchema, name: z.string() }),
-  to: idSchema,
-  projects: z.array(z.looseObject({ id: idSchema, old_at: timestamp, new_at: timestamp })),
-});
-
 const placedTaskSchema = z.object({ id: idSchema, block_id: idSchema, occurrence_date: isoDateSchema, due_date: isoDateSchema.nullable() });
 export const blockTasksUndoSchema = z.object({
   inserted: z.array(idSchema).max(500),

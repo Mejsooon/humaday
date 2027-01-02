@@ -6,12 +6,13 @@ import { useCallback, useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
+import { useConfirm } from "@/components/controls";
 import { KpiRow, type Kpi } from "@/components/kpi-row";
 import { Button } from "@/components/ui/button";
 import { inMonth } from "@/features/money/model";
 import { plPlural } from "@/features/sport/model";
 import { cn } from "@/lib/utils";
-import { flipFavorite, removeRecipe } from "./food-saves";
+import { flipFavorite, isPlanned, removeRecipe } from "./food-saves";
 import { FoodPage, ENTRANCE } from "./food-ui";
 import { dayTarget, recipeMacro, type FoodData, type FoodIndex, type Product, type Recipe } from "./model";
 import { ProductDialog } from "./product-dialog";
@@ -111,6 +112,23 @@ export function RecipesView({ data: serverData, openRecipe = null, openNew = fal
 
   const panel = recipes.find((r) => r.id === panelId);
 
+  const { confirm, confirmDialog } = useConfirm();
+  // The trash does not give back the planned meals
+  const askToRemove = ({ id, name }: Recipe) => {
+    const planned = data.entries.filter(isPlanned(data, id)).length;
+    const remove = () => {
+      closeSheet();
+      removeRecipe(id);
+    };
+    if (planned === 0) return remove();
+    confirm({
+      title: `Usunąć przepis „${name}”?`,
+      description: `Trafi do Kosza na 30 dni. Z planu na stałe ${plPlural(planned, "zniknie", "znikną", "zniknie").split(" ")[1]} ${plPlural(planned, "niezjedzony posiłek", "niezjedzone posiłki", "niezjedzonych posiłków")}.`,
+      confirmLabel: "Usuń przepis",
+      onConfirm: remove,
+    });
+  };
+
   return (
     <>
       <FoodPage
@@ -160,10 +178,7 @@ export function RecipesView({ data: serverData, openRecipe = null, openNew = fal
           recipe={panel}
           onFavorite={() => flipFavorite(panel)}
           onEdit={() => setDialog({ kind: "recipe", recipe: panel })}
-          onDelete={() => {
-            closeSheet();
-            removeRecipe(panel, data);
-          }}
+          onDelete={() => askToRemove(panel)}
           onAdd={(op, text) => void save([op], text)}
           onClose={closeSheet}
         />
@@ -175,6 +190,7 @@ export function RecipesView({ data: serverData, openRecipe = null, openNew = fal
         <ProductDialog data={data} library={library} product={dialog.product} name={dialog.name} onClose={closeDialog} onSaved={(p) => !dialog.product && setAddedProduct(p.id)} />
       )}
       {dialog?.kind === "today" && <ToTodayDialog data={data} index={index} pick={dialog.pick} onSave={(op, text) => void save([op], text)} onClose={closeDialog} />}
+      {confirmDialog}
     </>
   );
 }

@@ -14,7 +14,7 @@ import { safeTimezone } from "@/lib/time/timezones";
 import type { Database, Json } from "@/types/database";
 import { courseChange, firstPlanDay, sameList, type BusySlot, type CourseChange } from "./course-model";
 import { courseFromRow, doneStudyBlocks, loadBusy, loadCoursePlans } from "./load-learn";
-import { studyWeek, type BlockPlan, type Course, type Platform, type Term } from "./model";
+import { studyWeek, type BlockPlan, type Course, type Platform } from "./model";
 import { ownRow } from "./own-row";
 import {
   BLOCK_MINUTES,
@@ -115,8 +115,7 @@ async function loadCourse(supabase: Client, userId: string, id: string): Promise
   return { stored: courseFromRow({ ...row.data, learn_terms: [] }, plans?.get(id)), now };
 }
 
-// Today's course minutes after the change minus before. `entries` holds the course entries from before the change (from
-// the "Cofnij" data).
+// Today's course minutes after the change minus before. `entries` holds the course entries from before the change.
 async function growth(
   supabase: Client,
   userId: string,
@@ -256,7 +255,7 @@ export async function undoCourse(undo: Json): Promise<ActionResult & { updatedAt
   return { ok: true, updatedAt: parsed.data.before?.updated_at };
 }
 
-// "Nie licz czasu": deletes these entries, the progress stays. "Cofnij" of the course change still works.
+// "Nie licz czasu": deletes these entries, the progress stays.
 export async function dropLessonTime(ids: string[]): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   const parsed = logIdsSchema.safeParse(ids);
@@ -323,13 +322,11 @@ export async function loadStudyBusy(excludeCourseId?: string): Promise<{ ok: tru
   }
 }
 
-
-// "Cofnij" of a change = undoTerm with `before`, of a new term = deleteTerm. `newId` comes from the screen, which shows the
-// term before the save; a repeated try has the same one.
+// `newId` comes from the screen, which shows the term before the save; a repeated try has the same one.
 export async function saveTerm(
   i: { id: string | null; courseId: string; name: string; date: IsoDate; startMin: number | null },
   newId?: string,
-): Promise<ActionResult & { id?: string; before?: Term }> {
+): Promise<ActionResult & { id?: string }> {
   const { supabase, userId } = await authenticate();
   if (newId !== undefined && !idSchema.safeParse(newId).success) return { ok: false, message: SAVE_ERROR };
   const parsed = termInputSchema.safeParse(i);
@@ -342,7 +339,7 @@ export async function saveTerm(
       ? null
       : supabase
           .from("learn_terms")
-          .select("id, course_id, name, date, start_min, done_at")
+          .select("id, date")
           .eq("id", t.id)
           .eq("course_id", t.courseId)
           .eq("user_id", userId)
@@ -359,7 +356,7 @@ export async function saveTerm(
     const s = previous.data;
     const result = await updateTerm(supabase, userId, s.id, { name: t.name, date: t.date, start_min: t.startMin });
     if (!result.ok) return result;
-    return { ok: true, id: s.id, before: { id: s.id, courseId: s.course_id, name: s.name, date: s.date, startMin: s.start_min, done: s.done_at !== null } };
+    return { ok: true, id: s.id };
   }
   const { data, error } = await supabase
     .from("learn_terms")
@@ -377,7 +374,6 @@ export async function saveTerm(
   return { ok: true, id: data.id };
 }
 
-// Only restoring changes a deleted term
 async function updateTerm(
   supabase: Client,
   userId: string,
@@ -385,28 +381,16 @@ async function updateTerm(
   columns: Database["public"]["Tables"]["learn_terms"]["Update"],
 ): Promise<ActionResult> {
   if (!idSchema.safeParse(id).success) return { ok: false, message: TERM_NOT_FOUND };
-  const request = supabase.from("learn_terms").update(columns).eq("id", id).eq("user_id", userId);
-  const { data, error } = await (columns.deleted_at === null ? request.not("deleted_at", "is", null) : request.is("deleted_at", null))
-    .select("id")
-    .maybeSingle();
+  const { data, error } = await supabase.from("learn_terms").update(columns).eq("id", id).eq("user_id", userId).is("deleted_at", null).select("id").maybeSingle();
   if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) {
-    // Deleting or restoring again is fine: the answer of the first try may have been lost
+    // Deleting again is fine: the answer of the first try may have been lost
     const row = columns.deleted_at === undefined ? null : await ownRow(supabase, "learn_terms", userId, id);
     if (row === "error") return { ok: false, message: SAVE_ERROR };
-    if (row?.deleted !== (columns.deleted_at !== null)) return { ok: false, message: TERM_NOT_FOUND };
+    if (!row?.deleted) return { ok: false, message: TERM_NOT_FOUND };
   }
   refreshApp();
   return { ok: true };
-}
-
-// The previous date may be in the past, so saveTerm would reject it
-export async function undoTerm(before: Term): Promise<ActionResult> {
-  const { supabase, userId } = await authenticate();
-  const parsed = termInputSchema.safeParse(before);
-  if (!parsed.success || parsed.data.id === null) return { ok: false, message: SAVE_ERROR };
-  const t = parsed.data;
-  return updateTerm(supabase, userId, parsed.data.id, { name: t.name, date: t.date, start_min: t.startMin });
 }
 
 export async function setTermDone(id: string, done: boolean): Promise<ActionResult> {
@@ -414,13 +398,8 @@ export async function setTermDone(id: string, done: boolean): Promise<ActionResu
   return updateTerm(supabase, userId, id, { done_at: done ? new Date().toISOString() : null });
 }
 
-// Soft; terms have no place in the trash, only "Cofnij" = restoreTerm
+// Soft; terms have no place in the trash
 export async function deleteTerm(id: string): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   return updateTerm(supabase, userId, id, { deleted_at: new Date().toISOString() });
-}
-
-export async function restoreTerm(id: string): Promise<ActionResult> {
-  const { supabase, userId } = await authenticate();
-  return updateTerm(supabase, userId, id, { deleted_at: null });
 }

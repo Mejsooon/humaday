@@ -425,35 +425,22 @@ describe("removing", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Usuń" }));
   }
 
-  it("two \"Google\" entries: removes the selected one, and \"Cofnij\" restores the same one", async () => {
+  it("two \"Google\" entries: removes the selected one, without a question or a message", async () => {
     await show();
     await click(row("login-g2"));
     await remove();
     expect(actions.deleteRow).toHaveBeenCalledExactlyOnceWith("g2", "v-g2");
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Usunięto „Google” z sejfu", expect.anything()));
     expect(screen.getByText("Wybierz hasło z listy")).toBeInTheDocument();
-    await act(() => toast.mock.lastCall![1].action.onClick());
-    expect(actions.restoreRow).toHaveBeenCalledExactlyOnceWith("g2", "v-po-usunieciu");
-    expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it("a failed \"Cofnij\" shows an error", async () => {
-    actions.restoreRow.mockResolvedValue({ ok: false, message: "Ten wpis zmienił się w innej karcie." });
-    await show();
-    await remove();
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    await act(() => toast.mock.lastCall![1].action.onClick());
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith("Ten wpis zmienił się w innej karcie.");
-  });
-
-  it("a removal finished after a lock does not give the service name", async () => {
+  it("a removal finished after a lock shows no message", async () => {
     let end!: (result: { ok: true; updatedAt: string }) => void;
     actions.deleteRow.mockReturnValue(new Promise((r) => (end = r)));
     const { refresh } = await show();
     await remove();
     lock(refresh);
     await act(async () => end({ ok: true, updatedAt: "v-po-usunieciu" }));
-    expect(toast.mock.calls.map((c) => c[0])).toEqual(["Usunięto wpis z sejfu"]);
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it("a failed removal: the entry returns and stays selected, without a success message", async () => {

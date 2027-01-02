@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Plus, X } from "lucide-react";
-import { toast } from "sonner";
 
+import { useConfirm } from "@/components/controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,7 +19,7 @@ import {
   HabitQtyPopover,
 } from "@/features/habits/habit-qty-popover";
 import type { HabitQty } from "@/features/habits/load-habits";
-import { setBlockTasks, undoBlockTasks, type BlockTasksUndo } from "@/features/projects/block-tasks";
+import { setBlockTasks } from "@/features/projects/block-tasks";
 import { addTask, deleteTask, toggleTask } from "@/features/tasks/actions";
 import type { TaskRow } from "@/features/tasks/model";
 import type { OccStatus } from "@/features/today/status-model";
@@ -132,6 +132,7 @@ export function BlockPopover({
   // Agenda rows take the full width, so there it opens below the row
   side?: "right" | "bottom";
 }) {
+  const { confirm, confirmDialog } = useConfirm();
   const [newTitle, setNewTitle] = useState("");
   // null = the list is closed
   const [picking, setPicking] = useState<string[] | null>(null);
@@ -172,18 +173,6 @@ export function BlockPopover({
   // After the block its project task stays on the list, while in the project it is to be planned again
   const beforeEnd = status === "planned" || status === "running";
   const canAddFromProject = project !== undefined && (project.status === "wip" || project.status === "plan") && beforeEnd;
-  // One message at a time: an older Undo could insert a task that is already in another block
-  const undoToastOptions = (undo: BlockTasksUndo) => ({
-    id: "project-tasks",
-    action: {
-      label: "Cofnij",
-      onClick: () =>
-        void undoBlockTasks(undo)
-          .catch(() => null)
-          .then((result) => result?.ok || toast.error("Nie udało się cofnąć. Spróbuj ponownie.")),
-    },
-  });
-
   function closePicker() {
     setPicking(null);
     // The focused button disappears together with the list: keep the focus in the popover
@@ -222,19 +211,12 @@ export function BlockPopover({
     const outcome = result as Awaited<ReturnType<typeof setBlockTasks>> | null;
     // After an error the list returns with the same selection
     if (!saved || !outcome?.ok) return setPicking(picking);
-    toast(`Przypięto ${tasksText(outcome.added)} do „${o.title}”${outcome.moved > 0 ? ` · z innego bloku: ${outcome.moved}` : ""}`, undoToastOptions(outcome.undo));
   }
 
-  async function unpin(t: TaskRow) {
-    const saved = await applyOptimistic(
+  function unpin(t: TaskRow) {
+    void applyOptimistic(
       (d) => ({ ...d, tasks: d.tasks.filter((x) => x.id !== t.id) }),
       () => deleteTask({ id: t.id }),
-    );
-    if (!saved || !t.project_task_id) return;
-    const { id, title, position, project_task_id, due_date } = t;
-    toast(
-      `Odpięto „${title}”, zadanie zostaje w projekcie`,
-      undoToastOptions({ inserted: [], moved: [], deleted: [{ id, title, position, project_task_id, due_date, block_id: o.blockId, occurrence_date: originalDate }] }),
     );
   }
 
@@ -265,11 +247,22 @@ export function BlockPopover({
   }
 
   function remove(task: TaskRow) {
-    void applyOptimistic(
-      (d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== task.id) }),
-      () => deleteTask({ id: task.id }),
-      task.id,
-    );
+    confirm({
+      title: `Usunąć zadanie „${task.title}”?`,
+      description: "Zniknie na stałe.",
+      confirmLabel: "Usuń zadanie",
+      onConfirm: () => {
+        void applyOptimistic(
+          (d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== task.id) }),
+          () => deleteTask({ id: task.id }),
+          task.id,
+        );
+        // The button that asked disappears with the task: keep the focus in the popover
+        window.setTimeout(() => {
+          if (document.activeElement === document.body) content.current?.focus();
+        });
+      },
+    });
   }
 
   function add() {
@@ -409,7 +402,7 @@ export function BlockPopover({
                       aria-label={t.project_task_id === null ? `Usuń zadanie ${t.title}` : `Odepnij od bloku: ${t.title}`}
                       title={t.project_task_id === null ? undefined : "Odepnij od bloku, zadanie zostaje w projekcie"}
                       disabled={tempTask}
-                      onClick={() => (t.project_task_id === null ? remove(t) : void unpin(t))}
+                      onClick={() => (t.project_task_id === null ? remove(t) : unpin(t))}
                       className={`size-8 text-muted-foreground focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0 ${t.project_task_id === null ? "hover:text-[#b42318]" : ""}`}
                     >
                       <X className="size-3.5" aria-hidden="true" />
@@ -608,6 +601,7 @@ export function BlockPopover({
             Usuń
           </Button>
         </div>
+        {confirmDialog}
       </PopoverContent>
     </Popover>
   );

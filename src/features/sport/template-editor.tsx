@@ -4,9 +4,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PencilIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
-import { toast } from "sonner";
 
-import { TimePicker } from "@/components/controls";
+import { TimePicker, useConfirm } from "@/components/controls";
 import { KpiRow, type Kpi } from "@/components/kpi-row";
 import { PageHeading } from "@/components/page-heading";
 import { HeaderSidebarToggle } from "@/components/shell/header-tools";
@@ -25,6 +24,7 @@ import type { SportProfile, TemplateWithItems } from "./load-sport";
 import { DEFAULT_REST_S, estimateMinutes, EXERCISE_KINDS, formatRest, parseRest, type ExerciseRow } from "./model";
 import { SAVE_ERROR } from "./sport-dialog";
 import { plainText } from "./sport-table-model";
+import { templateQuestion } from "./templates-list";
 
 export type TemplateEditorData = {
   profile: SportProfile;
@@ -75,6 +75,7 @@ export function TemplateEditor({
   plan?: string | null;
 }) {
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
   const { template, profile } = data;
 
   const [form, setForm] = useState(() => initialState(template));
@@ -146,7 +147,6 @@ export function TemplateEditor({
     setSaved((s) => [...s.filter((x) => x.id !== saved.id), saved]);
     if (!previous) {
       add(saved);
-      toast(`Dodano „${saved.name}” do szablonu i do Ćwiczeń`);
       return;
     }
     // The row remembers the name, and another measurement replaces the set target too (in the database saving the
@@ -156,7 +156,6 @@ export function TemplateEditor({
       ...f,
       rows: f.rows.map((r) => (r.name.toLowerCase() === previous.name.toLowerCase() ? { ...r, name: saved.name, ...(targetChanged && { reps: EXERCISE_KINDS[saved.kind].targetStart }) } : r)),
     }));
-    toast(`Zapisano „${saved.name}”`);
   }
 
   function changeRow(i: number, patch: Partial<Row>) {
@@ -190,7 +189,6 @@ export function TemplateEditor({
         items: rows.map((r) => ({ exerciseName: r.name, setsCount: r.sets, repsText: r.reps.trim(), restS: parseRest(r.rest) as number })),
       });
       if (result.ok) {
-        toast(`${template ? "Zapisano" : "Dodano"} szablon „${trimmedName}”`);
         // The new template replaces in the address the one selected earlier in the plan dialog
         const backParams = new URLSearchParams(plan ?? "");
         if (result.id) backParams.set("szablon", result.id);
@@ -259,10 +257,15 @@ export function TemplateEditor({
         <div className="pb-4">
           <PageHeading label="01 · Sport · szablony · edycja" title={template ? `Edytuj: ${trimmedName}` : "Nowy szablon"} spaceBelow>
             {template && (
-              <Button variant="ghost" className="text-[#b42318] hover:bg-[#fdecec] hover:text-[#b42318]" disabled={saving} onClick={() => {
-                askSport(`usun:${template.id}`);
-                router.push(`/sport/szablony?usun=${template.id}`);
-              }}>
+              <Button variant="ghost" className="text-[#b42318] hover:bg-[#fdecec] hover:text-[#b42318]" disabled={saving} onClick={() =>
+                confirm({
+                  ...templateQuestion(template.name, template.weekdays.length > 0),
+                  onConfirm: () => {
+                    askSport(`usun:${template.id}`);
+                    router.push(`/sport/szablony?usun=${template.id}`);
+                  },
+                })
+              }>
                 Usuń szablon
               </Button>
             )}
@@ -509,6 +512,7 @@ export function TemplateEditor({
           </aside>
         </div>
       </div>
+      {confirmDialog}
       {dialog && (
         <ExerciseDialog
           {...dialog}

@@ -1,11 +1,11 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { router, toast, actions, vault } = vi.hoisted(() => ({
   router: { refresh: vi.fn() },
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn(), getToasts: () => [] }),
-  actions: { saveCategory: vi.fn(), deleteCategory: vi.fn(), undoDeleteCategory: vi.fn() },
+  actions: { saveCategory: vi.fn(), deleteCategory: vi.fn() },
   vault: { status: "unlocked" },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -16,7 +16,6 @@ vi.mock("@/features/vault/vault-provider", () => ({ useVault: () => ({ ...vault 
 import { CategoriesDialog } from "./categories-dialog";
 import type { Entry, PasswordsData } from "./model";
 
-const UNDO = { id: "u" };
 const entry = (id: string, categoryId: string): Entry => ({
   id,
   version: "v",
@@ -46,26 +45,21 @@ const data = (o: Partial<PasswordsData> = {}): PasswordsData => ({
 });
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const texts = () => toast.mock.calls.map((c) => c[0]);
 const show = (o: Partial<PasswordsData> = {}) => render(<CategoriesDialog data={data(o)} onClose={vi.fn()} />);
 
 beforeEach(() => {
   vi.resetAllMocks();
   vault.status = "unlocked";
   actions.saveCategory.mockResolvedValue({ ok: true, id: "nowa" });
-  actions.deleteCategory.mockResolvedValue({ ok: true, undo: UNDO });
-  actions.undoDeleteCategory.mockResolvedValue({ ok: true });
+  actions.deleteCategory.mockResolvedValue({ ok: true });
 });
 
 describe("categories", () => {
-  it("an empty category disappears at once, and \"Cofnij\" calls the undo with the data from the removal", async () => {
+  it("an empty category disappears at once, without a question", async () => {
     const user = userEvent.setup();
     show();
     await user.click(button("Usuń kategorię: Puste"));
     expect(actions.deleteCategory).toHaveBeenCalledExactlyOnceWith("puste", null);
-    expect(texts()).toEqual(["Usunięto kategorię „Puste”"]);
-    await act(() => toast.mock.lastCall![1].action.onClick());
-    expect(actions.undoDeleteCategory).toHaveBeenCalledExactlyOnceWith(UNDO);
   });
 
   it("a category with passwords asks for a target (\"Prywatne\" by default) and sends the chosen one", async () => {
@@ -82,27 +76,20 @@ describe("categories", () => {
     await user.click(screen.getByRole("radio", { name: "Bankowość" }));
     await user.click(button("Przenieś i usuń"));
     expect(actions.deleteCategory).toHaveBeenCalledExactlyOnceWith("praca", "bank");
-    expect(texts()).toEqual(["Usunięto kategorię „Praca” · 2 hasła w „Bankowość”"]);
   });
 
-  it("\"Cofnij\" of an addition removes the new category, and of a rename restores the previous name", async () => {
+  it("adding and renaming send the name once", async () => {
     const user = userEvent.setup();
     show();
     await user.click(button("Nowa kategoria"));
     await user.type(screen.getByRole("textbox", { name: "Nowa kategoria" }), "Bankowość{Enter}");
-    expect(texts()).toEqual(["Dodano kategorię „Bankowość”"]);
-    await act(() => toast.mock.lastCall![1].action.onClick());
-    expect(actions.deleteCategory).toHaveBeenCalledExactlyOnceWith("nowa", null);
+    expect(actions.saveCategory).toHaveBeenCalledExactlyOnceWith({ id: null, name: "Bankowość" });
 
-    actions.saveCategory.mockResolvedValue({ ok: true, id: "puste", before: { id: "puste", name: "Puste" } });
     await user.click(button("Edytuj kategorię: Puste"));
     const name = screen.getByRole("textbox", { name: "Nazwa kategorii" });
     await user.clear(name);
     await user.type(name, "Pełne{Enter}");
     expect(actions.saveCategory).toHaveBeenLastCalledWith({ id: "puste", name: "Pełne" });
-    expect(texts().at(-1)).toBe("Zapisano kategorię „Pełne”");
-    await act(() => toast.mock.lastCall![1].action.onClick());
-    expect(actions.saveCategory).toHaveBeenLastCalledWith({ id: "puste", name: "Puste" });
   });
 
   it("a failed removal: an error and fresh data", async () => {

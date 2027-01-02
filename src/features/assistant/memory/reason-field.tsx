@@ -7,9 +7,8 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { useHealthConsent } from "@/features/health/health-gate";
 import { FLD, INPUT, LBL } from "@/features/sport/sport-dialog";
-import type { ActionResult } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
-import { forgetMemory, saveGoal } from "../actions";
+import { saveGoal } from "../actions";
 import { useAsk } from "../ask/ask-provider";
 import { MAX_GOAL_CHARS, type GoalInput } from "./goals";
 
@@ -35,10 +34,4 @@ export async function saveReason({ text, reason, ...goal }: Pick<GoalInput, "are
   const result = await saveGoal(null, { ...goal, text: text.slice(0, MAX_GOAL_CHARS), reason, targetAmount: null, isMain: false }, goal.linkKind === "habit" ? "habit" : "project").catch(() => null);
   if (!result?.ok) toast.error(`Powód się nie zapisał. ${result?.message ?? "Dodasz go w Ustawieniach asystenta."}`);
   return result?.id ?? null;
-}
-
-// The goal goes only together with the thing it was written for
-export async function undoBoth(undo: () => Promise<ActionResult>, goalId: string | null): Promise<ActionResult> {
-  const result = await undo();
-  return result.ok && goalId ? forgetMemory(goalId) : result;
 }

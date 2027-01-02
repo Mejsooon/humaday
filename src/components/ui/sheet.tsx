@@ -28,7 +28,7 @@ function SheetContent({
           className,
         )}
         onInteractOutside={(e) => {
-          // A click on a toast ("Cofnij") must not close the panel
+          // A click on a toast ("Ponów") must not close the panel
           if ((e.target as Element | null)?.closest("[data-sonner-toaster]")) e.preventDefault();
           onInteractOutside?.(e);
         }}

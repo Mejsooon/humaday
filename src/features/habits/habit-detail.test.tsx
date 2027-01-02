@@ -10,7 +10,6 @@ const { router, toast, actions } = vi.hoisted(() => ({
     setHabitProgress: vi.fn(),
     setHabitPinned: vi.fn(),
     setHabitArchived: vi.fn(),
-    undoHabitArchive: vi.fn(),
     addHabitNote: vi.fn(),
     deleteHabitNote: vi.fn(),
     deleteHabit: vi.fn(),
@@ -71,7 +70,6 @@ const day = (label: string) => screen.getByRole("button", { name: new RegExp(`^$
 const status = (name: string) => screen.getByRole("radio", { name });
 const card = (name: string) => screen.getByRole("group", { name });
 const field = () => screen.getByRole("textbox", { name: "Notatka do dnia" });
-const clickUndo = () => act(async () => (toast.mock.calls.at(-1)![1] as { action: { onClick: () => void } }).action.onClick());
 const menu = async (item: RegExp) => {
   await userEvent.click(screen.getByRole("button", { name: "Więcej akcji" }));
   await userEvent.click(screen.getByRole("menuitem", { name: item }));
@@ -87,7 +85,7 @@ beforeEach(() => {
 });
 
 describe("habit details: day", () => {
-  it("starts with the last planned day selected; skipping and the undo", async () => {
+  it("starts with the last planned day selected; skipping it ends the streak", async () => {
     render(<HabitDetail data={detailData()} />);
     expect(day("16 listopada")).toHaveAttribute("aria-pressed", "true");
     expect(within(card("Obecna seria")).getByText("3 razy")).toBeInTheDocument();
@@ -97,9 +95,6 @@ describe("habit details: day", () => {
     expect(day("16 listopada, pominięte")).toBeInTheDocument();
     expect(within(card("Obecna seria")).getByText("0 razy")).toBeInTheDocument();
 
-    await clickUndo();
-    expect(actions.setHabitCheck).toHaveBeenLastCalledWith("h1", "2026-11-16", true);
-    expect(status("Zrobione")).toBeChecked();
   });
 
   it("a future day and a day outside the plan have no switch, and the future one has no note", async () => {
@@ -112,42 +107,19 @@ describe("habit details: day", () => {
     expect(field()).toBeInTheDocument();
   });
 
-  it("a check outside the plan can be removed, but without an undo", async () => {
+  it("a check outside the plan can be removed", async () => {
     render(<HabitDetail data={detailData({}, { checks: [{ habitId: "h1", date: "2026-11-12" }] })} />);
     await userEvent.click(day("12 listopada, zrobione"));
     await userEvent.click(status("Niezrobione"));
     expect(actions.setHabitCheck).toHaveBeenLastCalledWith("h1", "2026-11-12", false);
     expect(day("12 listopada, poza harmonogramem")).toBeInTheDocument();
-    expect(toast.mock.calls.at(-1)![1]).toMatchObject({ action: undefined });
   });
 
-  it("a habit with an amount: the undo returns the partial amount", async () => {
-    render(<HabitDetail data={detailData({ goalQty: 2, goalUnit: "l" }, { progress: [{ habitId: "h1", date: "2026-11-09", qty: 1.5 }] })} />);
-    await userEvent.click(day("9 listopada, pominięte, 1,5 z 2 l"));
-    await userEvent.click(status("Zrobione"));
-    expect(actions.setHabitProgress).toHaveBeenLastCalledWith("h1", "2026-11-09", 2);
-    await clickUndo();
-    expect(actions.setHabitProgress).toHaveBeenLastCalledWith("h1", "2026-11-09", 1.5);
-    expect(day("9 listopada, pominięte, 1,5 z 2 l")).toBeInTheDocument();
-  });
-
-  it("an unchecked reading day: the undo returns the saved minutes", async () => {
-    actions.setHabitProgress.mockResolvedValue({ ok: true, removedMinutes: 45 });
-    render(<HabitDetail data={detailData({ goalQty: 20, goalUnit: "min" })} />);
-    await userEvent.click(status("Pominięte"));
-    expect(actions.setHabitProgress).toHaveBeenLastCalledWith("h1", "2026-11-16", 0);
-    await clickUndo();
-    expect(actions.setHabitCheck).toHaveBeenCalledExactlyOnceWith("h1", "2026-11-16", true, 45);
-  });
-
-  it("partial amount → skipped → the undo returns the partial amount", async () => {
+  it("partial amount → skipped", async () => {
     render(<HabitDetail data={detailData({ goalQty: 2, goalUnit: "l" }, { progress: [{ habitId: "h1", date: "2026-11-09", qty: 1.5 }] })} />);
     await userEvent.click(day("9 listopada, pominięte, 1,5 z 2 l"));
     await userEvent.click(status("Pominięte"));
     expect(actions.setHabitProgress).toHaveBeenLastCalledWith("h1", "2026-11-09", 0);
-    await clickUndo();
-    expect(actions.setHabitProgress).toHaveBeenLastCalledWith("h1", "2026-11-09", 1.5);
-    expect(day("9 listopada, pominięte, 1,5 z 2 l")).toBeInTheDocument();
   });
 
   it("midnight does not change the day under a note being written or after a status change", async () => {
@@ -182,6 +154,8 @@ describe("habit details: day", () => {
 });
 
 describe("habit details: notes", () => {
+  const confirmDelete = () => userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Usuń notatkę" }));
+
   it("an empty note gives an error and saves nothing", async () => {
     render(<HabitDetail data={detailData()} />);
     await userEvent.click(day("13 listopada"));
@@ -209,16 +183,15 @@ describe("habit details: notes", () => {
     expect(second).toEqual(first);
   });
 
-  it("deletes at once, the undo adds the note back to its day", async () => {
+  it("asks before deleting, and the focus stays in the day panel", async () => {
     render(<HabitDetail data={detailData()} />);
     await userEvent.click(screen.getByRole("button", { name: /^Usuń notatkę/ }));
+    expect(actions.deleteHabitNote).not.toHaveBeenCalled();
+    await confirmDelete();
     expect(actions.deleteHabitNote).toHaveBeenCalledWith("n1");
     expect(screen.queryByText(/Po bieganiu/)).toBeNull();
     // The button is gone, so the focus stays in the day panel
     expect(screen.getByRole("group", { name: "Dzień 16 listopada" })).toHaveFocus();
-    await clickUndo();
-    expect(actions.addHabitNote).toHaveBeenCalledWith("h1", "2026-11-16", "Po bieganiu idzie dużo łatwiej.", "n1");
-    expect(screen.getAllByText(/Po bieganiu/)).not.toHaveLength(0);
   });
 
   it("a failed delete brings the note back; several notes of a day have separate delete buttons", async () => {
@@ -229,6 +202,7 @@ describe("habit details: notes", () => {
     ];
     render(<HabitDetail data={detailData({}, { notes })} />);
     await userEvent.click(screen.getByRole("button", { name: "Usuń notatkę „Druga”" }));
+    await confirmDelete();
     expect(actions.deleteHabitNote).toHaveBeenCalledWith("n2");
     expect(screen.getAllByRole("button", { name: /^Usuń notatkę/ })).toHaveLength(2);
   });
@@ -239,7 +213,7 @@ describe("habit details: menu, delete dialog and plan", () => {
     actions.deleteHabit.mockReturnValue(new Promise(() => {}));
     render(<HabitDetail data={detailData()} />);
     await menu(/Usuń nawyk/);
-    const dialog = screen.getByRole("alertdialog", { name: "Usunąć „Rozciąganie”?" });
+    const dialog = screen.getByRole("alertdialog", { name: "Usunąć nawyk „Rozciąganie”?" });
     expect(dialog).toHaveTextContent("6 odhaczeń i notatki (1)");
     expect(dialog).toHaveTextContent("z bloku Poranna rutyna");
     await userEvent.click(within(dialog).getByRole("button", { name: "Usuń nawyk" }));
@@ -248,7 +222,7 @@ describe("habit details: menu, delete dialog and plan", () => {
     expect(router.push).toHaveBeenCalledWith("/nawyki");
   });
 
-  it("archiving in the dialog archives instead of deleting, the undo returns the previous state", async () => {
+  it("archiving in the dialog archives instead of deleting", async () => {
     const undo = { day: "2026-11-17", schedules: [], showOnToday: true };
     actions.setHabitArchived.mockResolvedValue({ ok: true, undo });
     render(<HabitDetail data={detailData()} />);
@@ -257,8 +231,6 @@ describe("habit details: menu, delete dialog and plan", () => {
     expect(actions.setHabitArchived.mock.calls[0].slice(0, 2)).toEqual(["h1", true]);
     expect(actions.deleteHabit).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    await clickUndo();
-    expect(actions.undoHabitArchive).toHaveBeenCalledWith("h1", undo);
   });
 
   it("from the archive: restoring says that the habit is not visible on today", async () => {

@@ -69,7 +69,6 @@ describe("finishing a lesson", () => {
     await act(async () => first.resolve({ ok: true, undo: UNDO, updatedAt: "first" }));
     expect(actions.completeNext.mock.calls).toEqual([["jpt", 15], ["jpt", 16]]);
     expect(screen.getByText("Lekcja 17: Burp Suite — Intruder")).toBeInTheDocument();
-    expect(toast.mock.calls.map((c) => c[0])).toEqual(["Ukończono: Burp Suite — podstawy", "Ukończono: Burp Suite — Repeater"]);
   });
 
   it("new data between the saves does not count a lesson twice", async () => {
@@ -96,7 +95,7 @@ describe("finishing a lesson", () => {
     expect(toast.error).toHaveBeenCalledWith("Kurs zmienił się w innym oknie. Odśwież stronę.", expect.anything());
   });
 
-  it("the last lesson ends the course and removes the blocks, \"Cofnij\" returns \"W trakcie\"", async () => {
+  it("the last lesson ends the course", async () => {
     const user = userEvent.setup();
     show({ courses: [makeCourse({ title: "Git", done: 9, nextBlock: { date: "2026-11-18", startMin: 1200 } })] });
     await user.click(button("Ukończ lekcję: Git"));
@@ -105,19 +104,15 @@ describe("finishing a lesson", () => {
     await user.click(button(/^Certyfikaty/));
     expect(within(screen.getByRole("dialog", { name: "Certyfikaty" })).getByText("Git")).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    expect(toast.mock.lastCall![0]).toBe("Ukończono kurs „Git” — certyfikat dodany, przyszłe bloki usunięte");
+    expect(toast.mock.lastCall![0]).toBe("Ukończono kurs „Git”, certyfikat dodany, przyszłe bloki usunięte");
 
-    await act(async () => options().action.onClick());
-    expect(actions.undoCourse).toHaveBeenCalledExactlyOnceWith(UNDO);
-    expect(button("Ukończ lekcję: Git")).toBeInTheDocument();
-    expect(card(/Kontynuuj naukę/).getByText("Lekcja 10")).toBeInTheDocument();
   });
 
   it("without blocks the finish message does not mention them, and without a change there is no message", async () => {
     const user = userEvent.setup();
     show({ courses: [makeCourse({ title: "Git", done: 9 })] });
     await user.click(button("Ukończ lekcję"));
-    expect(toast.mock.lastCall![0]).toBe("Ukończono kurs „Git” — certyfikat dodany");
+    expect(toast.mock.lastCall![0]).toBe("Ukończono kurs „Git”, certyfikat dodany");
 
     toast.mockClear();
     actions.completeNext.mockResolvedValueOnce({ ok: true, updatedAt: "v9" });
@@ -128,21 +123,19 @@ describe("finishing a lesson", () => {
 });
 
 describe("useCourseActions", () => {
-  it("several lessons at once: \"Nie licz czasu\" deletes the entries of the save, and \"Cofnij\" still works", async () => {
+  it("several lessons at once: \"Nie licz czasu\" deletes the entries of the save", async () => {
     actions.changeCourse.mockResolvedValueOnce({ ok: true, undo: UNDO, updatedAt: "v2", logIds: ["l1", "l2"], grew: 90 });
     const { result } = renderHook(() => useCourseActions(DATA));
     await act(async () => void (await result.current.change(COURSES[0], { kind: "progress", to: 16 })));
     expect(toast.mock.lastCall![0]).toBe("Ukończono 2 lekcje · +1 h 30 min dziś");
-    expect([options().action.label, options().cancel?.label]).toEqual(["Nie licz czasu", "Cofnij"]);
+    expect(options().action.label).toBe("Nie licz czasu");
+    expect(options().cancel).toBeUndefined();
 
     await act(async () => options().action.onClick());
     expect(actions.dropLessonTime).toHaveBeenCalledExactlyOnceWith(["l1", "l2"]);
-    expect(options().action.label).toBe("Cofnij");
-    await act(async () => options().action.onClick());
-    expect(actions.undoCourse).toHaveBeenCalledExactlyOnceWith(UNDO);
   });
 
-  it("a failed \"Nie licz czasu\" can be sent again, and then offers \"Cofnij\"", async () => {
+  it("a failed \"Nie licz czasu\" can be sent again", async () => {
     actions.changeCourse.mockResolvedValueOnce({ ok: true, undo: UNDO, updatedAt: "v2", logIds: ["l1", "l2"], grew: 90 });
     actions.dropLessonTime.mockResolvedValueOnce({ ok: false, message: "Brak sieci" });
     const { result } = renderHook(() => useCourseActions(DATA));
@@ -152,8 +145,6 @@ describe("useCourseActions", () => {
     expect(toast.error).toHaveBeenCalledWith("Brak sieci", expect.anything());
     await act(async () => toast.error.mock.lastCall![1].action.onClick());
     expect(actions.dropLessonTime.mock.calls).toEqual([[["l1", "l2"]], [["l1", "l2"]]]);
-    expect(toast.mock.lastCall![0]).toBe("Czas tych lekcji nie jest liczony");
-    expect(options().action.label).toBe("Cofnij");
   });
 
   it("one lesson and finishing with one lesson do not mention time, even when the server counted it", async () => {
@@ -161,9 +152,8 @@ describe("useCourseActions", () => {
     const data = learnData({ courses: [COURSES[0], makeCourse({ title: "Git", done: 9 })] });
     const { result } = renderHook(() => useCourseActions(data));
     await act(async () => void (await result.current.change(COURSES[0], { kind: "progress", to: 15 })));
-    expect(toast.mock.lastCall![0]).toBe("Ukończono: Burp Suite — podstawy");
     await act(async () => void (await result.current.change(result.current.courses[1], { kind: "progress", to: 10 })));
-    expect(toast.mock.lastCall![0]).toBe("Ukończono kurs „Git” — certyfikat dodany");
+    expect(toast.mock.lastCall![0]).toBe("Ukończono kurs „Git”, certyfikat dodany");
   });
 
   it("after a failed save the changes counted on it wait too, and \"Ponów\" sends them in order", async () => {
@@ -185,24 +175,6 @@ describe("useCourseActions", () => {
       ["jpt", { kind: "removeLesson", index: 2, left: [a, b, ...rest] }, "v1"],
     ]);
     expect(result.current.courses[0].lessons).toEqual([a, b, ...rest]);
-  });
-
-  it("a change made during \"Cofnij\" waits for it and carries the version it returned", async () => {
-    const { result } = renderHook(() => useCourseActions(DATA));
-    await act(async () => void result.current.next(result.current.courses[0]));
-    await act(async () => void result.current.change(result.current.courses[0], { kind: "removeLesson", index: 0 }));
-    expect(actions.changeCourse.mock.lastCall![2]).toBe("v1");
-    const undoCall = deferred();
-    actions.undoCourse.mockReturnValueOnce(undoCall.promise);
-    await act(async () => void options().action.onClick());
-    expect(result.current.courses[0]).toMatchObject({ done: 15, lessons: COURSES[0].lessons });
-    await act(async () => void result.current.change(result.current.courses[0], { kind: "status", to: "plan" }));
-    expect(actions.changeCourse).toHaveBeenCalledTimes(1);
-    await act(async () => undoCall.resolve({ ok: true, updatedAt: "v1" }));
-    expect(actions.changeCourse.mock.lastCall).toEqual(["jpt", { kind: "status", to: "plan" }, "v1"]);
-    // And the next one the version of that change
-    await act(async () => void result.current.change(result.current.courses[0], { kind: "progress", to: 3 }));
-    expect(actions.changeCourse.mock.lastCall).toEqual(["jpt", { kind: "progress", to: 3 }, "v3"]);
   });
 
   it("later changes carry the version from the previous save, a repeated one in progress is not sent twice", async () => {
@@ -235,7 +207,6 @@ describe("my courses", () => {
     expect(actions.changeCourse).toHaveBeenCalledExactlyOnceWith("fr", { kind: "status", to: "active" }, version("fr"));
     expect(screen.getByRole("tab", { name: /W trakcie/ })).toHaveAttribute("aria-selected", "true");
     expect(card(/Kontynuuj naukę/).getByRole("heading", { name: "Framer dla projektantów" })).toBeInTheDocument();
-    expect(toast.mock.lastCall![0]).toBe("Zaczynasz „Framer dla projektantów”");
   });
 
   it("a failed \"Zacznij\" returns to the previous tab and course", async () => {
@@ -250,16 +221,15 @@ describe("my courses", () => {
     expect(card(/Kontynuuj naukę/).getByRole("heading", { name: "Python od podstaw" })).toBeInTheDocument();
   });
 
-  it("menu: a deleted course disappears at once, \"Cofnij\" returns it", async () => {
+  it("menu: deleting a course asks first, then it disappears at once", async () => {
     const user = userEvent.setup();
     show();
     await user.click(button("Akcje: Jr Penetration Tester"));
     await user.click(screen.getByRole("menuitem", { name: "Usuń kurs" }));
+    expect(actions.changeCourse).not.toHaveBeenCalled();
+    await user.click(button("Usuń kurs"));
     expect(actions.changeCourse).toHaveBeenCalledExactlyOnceWith("jpt", { kind: "delete" }, version("jpt"));
     expect(screen.queryByRole("button", { name: "Otwórz kurs: Jr Penetration Tester" })).toBeNull();
-    expect(toast.mock.lastCall![0]).toBe("Usunięto kurs „Jr Penetration Tester” i przyszłe bloki");
-    await act(async () => options().action.onClick());
-    expect(button("Otwórz kurs: Jr Penetration Tester")).toBeInTheDocument();
   });
 
   it("the search covers the name and the platform", async () => {

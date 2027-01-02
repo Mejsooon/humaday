@@ -7,7 +7,7 @@ const { toast, actions } = vi.hoisted(() => ({
   actions: Object.fromEntries(
     [
       "addItem", "addTripExpense", "deleteBooking", "deletePoint", "deleteTrip", "deleteTripExpense", "findPlaces", "loadRoute", "lookupCity", "markPackingSeen", "movePoint", "payBooking", "payPoint", "refundBooking", "restoreTrip", "saveBooking", "savePoint",
-      "setBookingCalendar", "setPointCalendar", "setTravel", "toggleItem", "uncheckItems", "undoTrip", "updateTrip",
+      "setBookingCalendar", "setPointCalendar", "setTravel", "toggleItem", "uncheckItems", "updateTrip",
     ].map((n) => [n, vi.fn()]),
   ) as Record<string, ReturnType<typeof vi.fn>>,
 }));
@@ -21,7 +21,7 @@ import { placeLabels } from "./route-map";
 import { copenhagen, lisbon, tripPage } from "./test-data";
 import { TripView, type TripEntry } from "./trip-view";
 
-const SAVED = { ok: true, undo: { trip: "before" } };
+const SAVED = { ok: true };
 // The whole trip screen with typing into forms: 5 s can be too little when tests run in parallel
 vi.setConfig({ testTimeout: 15_000 });
 
@@ -60,7 +60,6 @@ it("new point: a bad time and an end before the start do not save, and “930”
   await user.type(field("koszt w zł"), "80,50{Enter}");
   expect(actions.savePoint).toHaveBeenCalledTimes(1);
   expect(savedPoint()).toMatchObject({ day: 4, startMin: 570, endMin: 660, title: "Oceanarium", cost: 8050, at: null, atStay: false });
-  await waitFor(() => expect(toast.mock.calls[0][0]).toMatch(/^Dodano „Oceanarium” do dnia 4 · \+80,50\szł do budżetu$/));
 });
 
 it("a new point shows before the answer; after an error it is gone and \"Ponów\" sends the same one, leaving the next form alone", async () => {
@@ -117,16 +116,12 @@ it("changing the day in the dialog moves the point and leaves the place alone", 
   await user.click(dialog().getByRole("button", { name: "Zapisz zmiany" }));
   expect(savedPoint()).toMatchObject({ id: "lis-p4", day: 4, startMin: 540, endMin: 690, cost: 3600, place: "Klasztor Hieronimitów", at: lisbon().points[3].at });
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(toast.mock.calls[0][0]).toBe("Przeniesiono „Belém: klasztor Hieronimitów” na dzień 4");
 });
 
-it("deleting a point has undo", async () => {
+it("an unpaid point is deleted without a question or a message", async () => {
   const { user } = renderTrip();
   await user.click(buttonNamed("Usuń: Pastéis de Belém"));
-  await waitFor(() => expect(toast).toHaveBeenCalled());
   expect(actions.deletePoint).toHaveBeenCalledWith("lis", "lis-p5", false);
-  await act(async () => toast.mock.calls[0][1].action.onClick());
-  expect(actions.undoTrip).toHaveBeenCalledWith({ trip: "before" });
 });
 
 it("paying a plan point: the amount starts from the estimate, the day is today at the latest", async () => {
@@ -265,13 +260,12 @@ it("a marker selects its plan row, and a day chosen on the map narrows the plan 
   expect(screen.getByRole("group", { name: /^Dzień 1,/ })).toBeInTheDocument();
 });
 
-it("the calendar button of a point removes its block with undo, and a point outside the calendar only says where to add it", async () => {
+it("the calendar button of a point removes its block, and a point outside the calendar only says where to add it", async () => {
   const { user } = renderTrip();
   await user.click(screen.getByRole("switch", { name: /^Nie ma w Kalendarzu: Pastéis de Belém/ }));
   expect(actions.setPointCalendar).not.toHaveBeenCalled();
   await user.click(screen.getByRole("switch", { name: "W Kalendarzu: Pałac Pena" }));
   expect(actions.setPointCalendar).toHaveBeenCalledWith("lis", "lis-p8", false);
-  await waitFor(() => expect(toast.mock.calls[0][1].action.label).toBe("Cofnij"));
 });
 
 it("a trip outside the calendar shows no point as being in it", () => {

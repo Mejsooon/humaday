@@ -311,7 +311,7 @@ export async function loadLearn(supabase: SupabaseClient<Database>, userId: stri
       pct: row.progress_pct,
       rating: row.rating,
       finishedOn: row.finished_on,
-      // The book remembers a deleted genre, so that "Cofnij" restores it together with the genre
+      // The book remembers a deleted genre, because deleting one does not touch the books
       genreId: genres.some((g) => g.id === row.genre_id) ? row.genre_id : null,
       note: row.note,
       createdAt: row.created_at,

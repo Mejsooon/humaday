@@ -17,7 +17,7 @@ import { mealOf, recipeMacro, type EntryOp, type FoodData, type FoodIndex, type 
 import { addKey, SWATCH, HEADER, POPOVER, ITEM } from "./plan-card-menu";
 import { dayShort } from "./plan-model";
 
-type Props = { date: IsoDate; meal: Meal; empty: boolean; data: FoodData; index: FoodIndex; library: Product[]; onSave: (ops: EntryOp[], text: string) => void };
+type Props = { date: IsoDate; meal: Meal; empty: boolean; data: FoodData; index: FoodIndex; library: Product[]; onSave: (ops: EntryOp[]) => void };
 
 // Switching the view removes the clicked button, so focus moves to the first control of the new one
 const focusFirst = (el: HTMLElement | null) => el?.querySelector<HTMLElement>("input, button, a")?.focus({ preventScroll: true });
@@ -59,9 +59,9 @@ function Picker({ date, meal, data, index, library, label, onSave, onDone }: Pro
   // A meal added to a past day is already eaten
   const eaten = date < data.today;
 
-  const add = (item: { recipeId: string; qty: number } | { productId: string; qty: number; measureQty: number | null }, name: string) => {
+  const add = (item: { recipeId: string; qty: number } | { productId: string; qty: number; measureQty: number | null }) => {
     onDone();
-    onSave([{ op: "add", date, meal, ...item, ...(eaten && { eaten }) }], `„${name}” → ${label}${eaten ? " · zjedzone" : ""}`);
+    onSave([{ op: "add", date, meal, ...item, ...(eaten && { eaten }) }]);
   };
 
   const matches = useMemo(() => {
@@ -79,7 +79,7 @@ function Picker({ date, meal, data, index, library, label, onSave, onDone }: Pro
         {recipes.length > 0 ? (
           <div className="flex max-h-[270px] flex-col gap-[3px] overflow-y-auto">
             {recipes.map((r) => (
-              <button key={r.id} type="button" className={ITEM} onClick={() => add({ recipeId: r.id, qty: 1 }, r.name)}>
+              <button key={r.id} type="button" className={ITEM} onClick={() => add({ recipeId: r.id, qty: 1 })}>
                 <i className={SWATCH} style={{ background: recipeColor(r.id, data.recipes) }} />
                 <span className="min-w-0 truncate">{r.name}</span>
                 <small className="ml-auto font-mono text-xs text-muted-foreground">{`${fmt(recipeMacro(r, index.products).kcal)} kcal`}</small>
@@ -118,7 +118,7 @@ function Picker({ date, meal, data, index, library, label, onSave, onDone }: Pro
           className="flex flex-col gap-3 px-2 pt-1 pb-2.5"
           onSubmit={(e) => {
             e.preventDefault();
-            if (grams !== null) add({ productId: product.id, qty: grams, measureQty: amount.inMeasure ? parseNumber(amount.text) : null }, product.name);
+            if (grams !== null) add({ productId: product.id, qty: grams, measureQty: amount.inMeasure ? parseNumber(amount.text) : null });
           }}
         >
           <b className="text-[13px] leading-[18px] font-medium">{product.name}</b>

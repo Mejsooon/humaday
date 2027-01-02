@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { StepDialog } from "@/components/step-dialog";
@@ -63,6 +64,8 @@ type Props = {
     remindAt?: string;
   };
   othersOnToday: number;
+  // Opened from Today, where a habit without today in its plan does not show
+  onToday?: boolean;
 };
 
 export function HabitDialog({ open, ...props }: Props) {
@@ -70,7 +73,7 @@ export function HabitDialog({ open, ...props }: Props) {
   return open ? <HabitForm {...props} /> : null;
 }
 
-function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archived, preset, othersOnToday }: Omit<Props, "open">) {
+function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archived, preset, othersOnToday, onToday = false }: Omit<Props, "open">) {
   // The version that applies today (the first one when all are in the future)
   const version = habit ? (activeVersion(habit, today) ?? habit.schedules[0] ?? null) : null;
   const link = habit ? linkOn(habit, today) : null;
@@ -181,8 +184,11 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
       // An unchanged block is left alone, together with links from a future date
       blockId: selectedBlockId === currentBlockId ? undefined : selectedBlockId,
     };
-    if (habit) saveHabitEdit(habit, input, today, `Zapisano zmiany w „${trimmedName}”`);
-    else saveNewHabit({ input, reason, today, text: `Dodano „${trimmedName}”${isScheduled(today) ? ", jest już na dziś" : ""}` });
+    if (habit) saveHabitEdit(habit.id, input, today);
+    else {
+      const isVisible = !onToday || (showOnToday && isScheduled(today));
+      saveNewHabit({ input, reason, today, onSaved: isVisible ? undefined : () => toast(`Dodano „${trimmedName}” do Nawyków`) });
+    }
     onOpenChange(false);
   }
 
@@ -224,7 +230,7 @@ function HabitForm({ onOpenChange, habit, weekStart, clock, today, series, archi
             variant="outline"
             className={cn(BTN, "px-3.5 text-[#18181b]")}
             onClick={() => {
-              void restoreHabit(archivedMatch.id, today, `Przywrócono „${archivedMatch.name}” z historią`);
+              void restoreHabit(archivedMatch.id, today, archivedMatch.name);
               onOpenChange(false);
             }}
           >

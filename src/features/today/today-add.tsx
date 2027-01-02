@@ -128,6 +128,7 @@ export function AddDialogs({
     <>
       {dialog === "bieg" && (
         <RunSteps
+          shown={today}
           date={today}
           start={clockText}
           today={today}
@@ -143,7 +144,7 @@ export function AddDialogs({
         />
       )}
       {dialog === "aktywnosc" && (
-        <ActivitySteps date={today} start={clockText} today={today} profile={sportProfile} kinds={data.activityKinds} items={data.sportItems} onClose={close} />
+        <ActivitySteps shown={today} date={today} start={clockText} today={today} profile={sportProfile} kinds={data.activityKinds} items={data.sportItems} onClose={close} />
       )}
       {dialog === "sen" && (
         <SleepDialog
@@ -166,12 +167,14 @@ export function AddDialogs({
           clock={profile.clock}
           weekStart={profile.weekStart}
           today={today}
+          shownDays={{ from: today, to: today }}
           onSaved={() => setNewBlock(null)}
           onCancel={() => setNewBlock(null)}
         />
       )}
       {newHabit && (
         <HabitDialog
+          onToday
           open
           onOpenChange={() => setNewHabit(false)}
           weekStart={profile.weekStart}
