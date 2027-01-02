@@ -33,14 +33,14 @@ function readOnly() {
   return markReadOnly({ ...client, from }) as never;
 }
 
-type Reply = { text: string; isError: boolean };
+type Reply = { text: string; last: string; isError: boolean };
 // Every call is a new request, as over the network
 async function call(name: string, input: object, o: Partial<Connection> = {}): Promise<Reply> {
   const tools = new Map<string, (input: object) => Promise<{ content: { text: string }[]; isError: boolean }>>();
   const connection = { id: LINK, supabase: readOnly(), changer: db.client, userId: USER, sources: [...ALL], changeModules: [...ALL], weightKg: null, auth: {}, ...o } as unknown as Connection;
   addTools({ registerTool: (tool: string, _: unknown, run: never) => void tools.set(tool, run) } as never, connection);
   const { content, isError } = await tools.get(name)!(input);
-  return { text: content[0].text, isError };
+  return { text: content[0].text, last: content.at(-1)!.text, isError };
 }
 const numberOf = async (module: string, name: string, o?: Partial<Connection>) => /^\[(\w+)\]/.exec((await call("read", { module }, o)).text.split("\n").find((line) => line.startsWith("[") && line.includes(name))!)![1];
 const change = (...changes: object[]) => call("change", { changes });
@@ -293,6 +293,13 @@ it("the instruction asks for the language of the person, and over the one of old
   expect(instructionsFor({ changeModules: [] })).toContain("Odpowiadaj w języku, w którym pisze ta osoba");
   expect(instructionsFor({ changeModules: [] })).not.toContain(replaced);
   expect(instructionsFor({ changeModules: [] }, true)).toContain(replaced);
+});
+
+it("every result ends with the language of the answer, also a refusal", async () => {
+  const note = expect.stringContaining("language of the person's last message");
+  expect((await call("read", { module: "calendar" })).last).toEqual(note);
+  expect((await call("read", { module: "sleep" }, { sources: ["calendar"] })).last).toEqual(note);
+  expect(await change({ kind: "move_block", id: "zzzzzz", start: "18:00" })).toMatchObject({ isError: true, last: note });
 });
 
 it("the instruction names only what may be changed", () => {

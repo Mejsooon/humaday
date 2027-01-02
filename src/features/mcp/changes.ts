@@ -34,6 +34,9 @@ const TOO_MANY = `Dzisiejszy limit wywołań się skończył. ${NOTHING} Spróbu
 const FAILED = "Nie udało się sprawdzić, czy zmiana weszła. Przeczytaj ten moduł, zanim spróbujesz jeszcze raz.";
 const GONE = `Nie ma takiej przygotowanej zmiany. ${NOTHING} Przygotuj ją jeszcze raz.`;
 
+// The rule in the instructions gets lost under Polish data, so it also comes last, after every result
+export const LANGUAGE_NOTE = { type: "text" as const, text: "Reply in the language of the person's last message, also when it is short: 'lunch $12' and 'yes' are English, 'obiad 45 zł' and 'tak' are Polish. The language of this result and of earlier replies does not matter." };
+
 // The tools of the AI SDK take these from a model run, and ours do not use them
 export const OPTIONS = { toolCallId: "mcp", messages: [], context: {} } as never;
 
@@ -94,7 +97,7 @@ export function addChangeTools(server: McpServer, connection: Reach, makeDeps: (
       answer = refused(FAILED);
     }
     // The shared tools talk about the settings of our own assistant
-    return { content: [{ type: "text" as const, text: answer.text.replaceAll("w Ustawieniach asystenta", "dla tej aplikacji") }], isError: answer.isError ?? false };
+    return { content: [{ type: "text" as const, text: answer.text.replaceAll("w Ustawieniach asystenta", "dla tej aplikacji") }, LANGUAGE_NOTE], isError: answer.isError ?? false };
   };
 
   // Plans with a client that cannot write, then does it or only describes it
