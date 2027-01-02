@@ -1,6 +1,6 @@
 # Onboarding, pamięć dla AI i osobowości asystenta
 
-Data: 2.01.2027. Stan: **projekt i plansze do oceny Mejsona, bez kodu.**
+Data: 2.01.2027. Stan: **plansze zaakceptowane przez Mejsona 2.01, bez kodu.**
 
 ## Po co
 
@@ -98,9 +98,9 @@ Testy zachowania: nic o człowieku nie zapisuje się przed „Zapisz”; „Zapo
 
 ## Plansze
 
-Strona „Onboarding i pamięć · propozycja 2.01” na kanwie „Humaday Web Design”, kopia w `docs/design/mockups`. **Świadomie wyprzedzają kod.** Obecne plansze onboardingu i „Twoje AI” obowiązują do akceptacji; po niej nowe je zastąpią.
+Strona „Onboarding i pamięć · zaakceptowane 2.01” na kanwie „Humaday Web Design”, kopia w `docs/design/mockups`. **Świadomie wyprzedzają kod.** Obecne plansze onboardingu i „Twoje AI” opisują dzisiejszą aplikację; nowe je zastąpią razem z kodem.
 
-## Do decyzji
+## Przyjęte razem z planszami (2.01)
 
 | Rzecz | Przyjąłem | Koszt pomyłki |
 |---|---|---|
