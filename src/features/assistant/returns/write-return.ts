@@ -127,7 +127,7 @@ export async function askModel({ supabase, userId, conversationId, sources: ownS
     deps: {
       env: async () => null,
       changeModules: [],
-      targets: async () => ({ targets: [], categories: [], lines: [], busy: [], clock: { today, nowMin } }),
+      targets: async () => ({ targets: [], categories: [], lines: [], far: [], busy: [], clock: { today, nowMin } }),
       apply: async () => "Nic się nie zmieniło.",
       // Of the plans, which READ_TOOLS leave out
       sport: async () => null,

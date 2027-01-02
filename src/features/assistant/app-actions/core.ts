@@ -19,6 +19,8 @@ export type Env = {
   clock: SportClock;
   // Whether what the model is told may come from another module as well, which then counts as read. Without it: no
   mayUse?: (source: SourceKey) => boolean;
+  // Nobody sees a card of ours before the change: in an app connected through MCP its AI passes the consent on
+  hasNoCard?: true;
   // The model is about to read text that somebody else has written
   onOutsideText?: () => void;
   // What this answer has accepted so far. It is saved only after the answer, so the database does not have it yet.

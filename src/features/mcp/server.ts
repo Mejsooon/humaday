@@ -82,7 +82,7 @@ export function addTools(server: McpServer, connection: Reach, rules?: ProgramRu
   // What the tools shared with our assistant need. shown: whose things can be changed after this call.
   const makeDeps = async (now: Date, shown: SourceKey[] = CHANGEABLE): Promise<Omit<SimpleDeps, "apply">> => {
     const { today, nowMin } = await loadTripProfile(supabase, userId, now);
-    const env = { supabase, userId, clock: { today, nowMin }, mayUse: (other: SourceKey) => allowed.includes(other) && (used.push(other), true) };
+    const env = { supabase, userId, clock: { today, nowMin }, ...(!rules && { hasNoCard: true as const }), mayUse: (other: SourceKey) => allowed.includes(other) && (used.push(other), true) };
     let list: Promise<TargetList> | null = null;
     return {
       read: sourceReader({ env, readContext: startContext(supabase, userId, now), checkAccess: async () => ({ sources: allowed }), weightKg, sources: readSources, counts }),

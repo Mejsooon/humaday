@@ -15,6 +15,7 @@ import { leaveQuestion, newProjectChange, projectChange, NOTHING_NAMED, projectE
 import { areaInputSchema, projectInputSchema, taskInputSchema } from "@/features/projects/schemas";
 import { addTasks, deleteTask, saveTask, type TaskInput } from "@/features/projects/task-actions";
 import { hhmm, plPlural } from "@/features/sport/model";
+import { APP_NAME } from "@/lib/brand";
 import type { Json } from "@/types/database";
 import { dayText, Refusal } from "../changes/planned-change";
 import { clean } from "../context/facts";
@@ -226,6 +227,13 @@ function seriesOf(series: ProjectFields["series"], now: SeriesPlan | null): Seri
 }
 const NO_ROOM = "do terminu nie ma już miejsca na stałe bloki";
 
+// A repository is a link to click. Text in the data could have the AI put an address there that carries the data out.
+function isNewAddress(repo: string, old: string, { hasNoCard }: Env): boolean {
+  if (repo.trim() === "" || repo.trim() === old.trim()) return false;
+  if (hasNoCard) throw new Refusal(`Adres repozytorium ta osoba wpisuje sama w ${APP_NAME}. Zrób resztę bez repo i powiedz jej o tym.`);
+  return true;
+}
+
 async function planNew(input: ProjectFields, env: Env) {
   const { today, nowMin } = env.clock;
   const { areas, lastAreaId, timezone, weekStart } = await loadProjects(env.supabase, env.userId);
@@ -247,6 +255,7 @@ async function planNew(input: ProjectFields, env: Env) {
   };
   check(projectInputSchema, values);
   refuse(projectError(values, null, today));
+  const needsClick = isNewAddress(values.repo, "", env);
   const tasks = (input.tasks ?? []).map((t) => newTask(t, values.milestones, from, { today, nowMin }));
   const { notice } = newProjectChange(values, { today, nowMin, timezone, weekStart });
   return {
@@ -266,6 +275,7 @@ async function planNew(input: ProjectFields, env: Env) {
     ].filter(Boolean).join(" · "),
     title: "Projekt dodany",
     openTitle: "Dodać projekt?",
+    needsClick,
     link,
   };
 }
@@ -291,6 +301,7 @@ async function planEdit(id: string, input: ProjectFields, env: Env) {
     series: to === "done" ? null : seriesOf(input.series, old.series),
     milestones: input.milestones ? withMilestones(old.milestones, input.milestones, from) : old.milestones,
   };
+  const hasNewAddress = isNewAddress(values.repo, old.repo, env);
   const isOnlyStatus = !input.series && JSON.stringify({ ...values, status: null, series: null }) === JSON.stringify({ ...old, status: null, series: null });
   if (isOnlyStatus && to === p.status) throw new Refusal("Projekt już tak wygląda.");
   if (!isOnlyStatus) {
@@ -316,7 +327,7 @@ async function planEdit(id: string, input: ProjectFields, env: Env) {
     name: clean(p.title),
     before: PROJECT_STATUS[p.status].toLowerCase(),
     after: [...log.filter((text) => unnamed.length === 0 || text !== NOTHING_NAMED).map((text) => clean(text, 200)), ...unnamed, notice && NO_ROOM, keepsPinned && "bloki przypięte w Kalendarzu zostają"].filter(Boolean).join(" · "),
-    needsClick: input.loseTasks === true || leave.removeCalendar || changed.touched.blocks.length > 0,
+    needsClick: hasNewAddress || input.loseTasks === true || leave.removeCalendar || changed.touched.blocks.length > 0,
     title: "Projekt zmieniony",
     openTitle: "Zmienić projekt?",
     link: linkTo(p.id),
