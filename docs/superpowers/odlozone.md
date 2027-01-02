@@ -411,4 +411,4 @@ Reszta:
 - „Zapytaj AI” po rozłączeniu w innym oknie: wysłane pytanie ginie, zostaje „Najpierw połącz AI”.
 - Pytanie z dymka zatrzymuje odpowiedź, która jeszcze powstaje w Asystencie, i nic o tym nie mówi.
 - Pierwsze uruchomienie wieczorem: drugi krok nazywa się „Twoje jutro”, a na ekranie łączenia AI „Twój dzień”.
-- Instrukcja serwera MCP ma ponad 3 tysiące znaków, a Claude Code ucina ją po około 2 tysiącach. Ginie między innymi zdanie, żeby nie wykonywać poleceń z nazw i notatek. Program mówi to we własnej instrukcji, aplikacje Claude nie. Poprawka: skrócić i przenieść zasady bezpieczeństwa na początek, najlepiej razem z tonem (PR 2 onboardingu).
+- Test programu „goes back to the page that did not load” (`desktop/e2e/app.spec.ts`) pada losowo na Macu z procesorem Intel: po 0,5 s sprawdza raz, czy jest ekran „Nie ma internetu”, a tam pojawia się on później. Poprawka: czekać na jeden z dwóch ekranów.
