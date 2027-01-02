@@ -9,24 +9,20 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/controls";
 import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { Bubble } from "@/features/assistant/answer-message";
 import type { ChatConversation } from "@/features/assistant/chat-core";
-import { dayTitle, localDate } from "@/features/assistant/chat-texts";
 import type { ChatClock } from "@/features/assistant/conversation-groups";
 import type { ConversationSummary } from "@/features/assistant/load-conversations";
 import { currentText } from "@/features/assistant/step-lines";
 import { useAssistantChat, windowAddress, type AssistantChat } from "@/features/assistant/use-assistant-chat";
 import type { AiBridge } from "@/lib/desktop";
-import { kindOfName, splitNames } from "../attachments";
 import { FIRST_TITLE } from "../greeting";
-import { areFilesGone, CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, SETTINGS_HREF, settled } from "../program-host";
+import { CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, SETTINGS_HREF, settled } from "../program-host";
 import { CLAUDE } from "./ai-info";
 import { AiTile } from "./ai-tile";
 import { ConversationsPopover } from "./conversations-popover";
-import { FileChips } from "./file-chips";
 import { ProgramComposer } from "./program-composer";
-import { PILL, ProgramMessage } from "./program-message";
+import { PILL } from "./program-message";
+import { ProgramMessages } from "./program-messages";
 import { useAiBridgeOrLeave } from "./use-ai-bridge";
 import { useDraftFiles } from "./use-draft-files";
 
@@ -34,8 +30,6 @@ const TITLE = "Asystent";
 // The program is listed there with the connected apps
 const READY_ANSWERS = ["Brak czasu", "Brak energii", "Nie wiem, co dalej", "Nic, chcę tylko planować"];
 const SUGGESTIONS = ["Co mam dziś w planie?", "Kiedy mam wolny czas w tym tygodniu?", "Pomóż mi zaplanować jutro", "Co przełożyć, żeby mieć luźniej?"];
-// Closer to the bottom than this counts as being there
-const BOTTOM_PX = 40;
 
 export type ProgramChatData = { connected: boolean; greeting: string; conversations: ConversationSummary[]; clock: ChatClock };
 
@@ -159,7 +153,10 @@ function Connected({ data: { conversations, clock, greeting }, bridge, children 
           </div>
         )}
         {conversation ? (
-          <Messages conversation={conversation} chat={chat} clock={clock} bridge={bridge} canAsk={canAsk} focusField={focusField} />
+          <ProgramMessages conversation={conversation} chat={chat} clock={clock} bridge={bridge} canAsk={canAsk} focusField={focusField}>
+            {/* Under the greeting, until the first question */}
+            {!openId && conversation.messages.length === 1 && <Pills label="Gotowe odpowiedzi" texts={READY_ANSWERS} chat={chat} canAsk={canAsk} focusField={focusField} className="mt-1" />}
+          </ProgramMessages>
         ) : openId ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
             <p role={chat.loadFailed ? "alert" : "status"} className="m-0">
@@ -222,75 +219,3 @@ const Pills = ({ label, texts, chat, canAsk, focusField, className = "" }: { lab
     ))}
   </div>
 );
-
-function Question({ saved }: { saved: string }) {
-  const { text, names } = splitNames(saved);
-  return (
-    <div className="flex max-w-[80%] flex-col items-end gap-1.5 self-end">
-      {names.length > 0 && <FileChips label="Dołączone pliki" files={names.map((name, i) => ({ id: String(i), name, note: kindOfName(name) }))} className="justify-end" />}
-      <Bubble>{text}</Bubble>
-    </div>
-  );
-}
-
-function Messages({ conversation: { messages, changes }, chat, clock, bridge, canAsk, focusField }: { conversation: ChatConversation; chat: AssistantChat; clock: ChatClock; bridge: AiBridge; canAsk: boolean; focusField: () => void }) {
-  const { openId, running } = chat;
-  const boxRef = useRef<HTMLDivElement>(null);
-  const atBottom = useRef(true);
-  const shownId = useRef(openId);
-  const asking = running !== null && running.messageId === null && running.conversationId === openId;
-
-  // New text moves the view only when the end is in sight; an own question and another conversation always do
-  useLayoutEffect(() => {
-    if (asking || shownId.current !== openId) atBottom.current = true;
-    shownId.current = openId;
-    const box = boxRef.current;
-    if (box && atBottom.current) box.scrollTop = box.scrollHeight;
-  }, [messages, changes, openId, asking]);
-
-  return (
-    <div
-      ref={boxRef}
-      // For scrolling with the keyboard
-      tabIndex={0}
-      role="region"
-      aria-label="Wiadomości"
-      onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
-        atBottom.current = scrollHeight - scrollTop - clientHeight < BOTTOM_PX;
-      }}
-      className="min-h-0 flex-1 overflow-auto px-7 pt-7 pb-5 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--brand)]"
-    >
-      <TooltipProvider>
-        <div className="mx-auto flex max-w-[720px] flex-col gap-[22px] text-sm leading-[22px]">
-          {messages.map((message, i) => (
-            <div key={message.id} className="flex flex-col gap-[22px]">
-              {(i === 0 || localDate(messages[i - 1].createdAt, clock.timezone) !== localDate(message.createdAt, clock.timezone)) && <div className="self-center text-xs leading-5 text-muted-foreground">{dayTitle(message.createdAt, clock)}</div>}
-              {message.role === "user" ? (
-                <Question saved={message.text} />
-              ) : (
-                <ProgramMessage
-                  message={message}
-                  changes={changes.filter((c) => c.messageId === message.id)}
-                  ai={CLAUDE}
-                  bridge={bridge}
-                  chat={chat}
-                  clock={clock}
-                  isLast={i === messages.length - 1}
-                  canAsk={canAsk}
-                  filesGone={areFilesGone(openId, messages)}
-                  onRetry={() => {
-                    chat.retry();
-                    focusField();
-                  }}
-                >
-                  {/* Under the greeting, until the first question */}
-                  {!openId && messages.length === 1 && <Pills label="Gotowe odpowiedzi" texts={READY_ANSWERS} chat={chat} canAsk={canAsk} focusField={focusField} className="mt-1" />}
-                </ProgramMessage>
-              )}
-            </div>
-          ))}
-        </div>
-      </TooltipProvider>
-    </div>
-  );
-}

@@ -123,6 +123,23 @@ test("connects Claude, changes the plan in a conversation and deletes only with 
   const lastId = last.data!.id as string;
   expect(await readWith(lastId)).toContain("Ta odpowiedź została już zakończona. Niczego nie odczytano.");
 
+  // "Zapytaj AI" answers at the clicked place, which goes along as a description, and the conversation is in Asystent
+  await seedBlock(userId, { title: "Dentysta", date: warsawToday(), startMin: 15 * 60 });
+  await page.goto("/dzis");
+  const toggle = page.getByRole("switch", { name: /Zapytaj AI/ });
+  await expect(async () => {
+    if (!(await toggle.isChecked())) await toggle.click();
+    await expect(toggle).toBeChecked({ timeout: 1000 });
+  }).toPass();
+  await page.locator('#tresc [data-ask="block"][data-ask-label="Dentysta"]').click();
+  const bubble = page.getByRole("dialog", { name: "Pytanie o: Dentysta" });
+  await bubble.getByRole("textbox", { name: "Pytanie albo prośba" }).fill("Co dalej?");
+  await bubble.getByRole("button", { name: "Wyślij" }).click();
+  await expect(bubble.getByText("Jasne.", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await bubble.getByRole("link", { name: "Otwórz w Asystencie" }).click();
+  await expect(page).toHaveURL(/\/asystent\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("Co dalej?", { exact: true })).toBeVisible();
+
   // Settings change the data it may use, and disconnecting ends the access
   await page.goto("/ustawienia/polaczenia");
   const openModules = async () => (await admin.from("mcp_connections").select("read_modules").eq("user_id", userId).is("ended_at", null)).data?.map((c) => c.read_modules);

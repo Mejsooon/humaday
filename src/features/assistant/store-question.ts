@@ -3,25 +3,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { z } from "zod";
 
+import type { AskAbout } from "./ask-about";
 import { deleteMemoriesOf } from "./memory/memory-store";
-import { SOURCES, type SourceKey } from "./sources";
+import type { SourceKey } from "./sources";
 import { MAX_NOTE_SECONDS } from "./voice/wav";
 
 type Db = SupabaseClient<Database>;
 
 export type StoredConversation = { id: string; title: string; sources: SourceKey[] };
-// The place on the screen that a question is about
-const sourceKeys = Object.keys(SOURCES) as [SourceKey, ...SourceKey[]];
-// Also used on reading: a user can edit their own rows
-export const aboutSchema = z.object({
-  module: z.enum(sourceKeys),
-  label: z.string().trim().min(1).max(80),
-  detail: z.string().trim().min(1).max(200).optional(),
-  ref: z.string().regex(/^#[0-9a-f]{4,12}$/).optional(),
-});
 // How many seconds of the question were dictated. Only shown, so just the range is checked.
 export const voiceSchema = z.number().int().min(1).max(MAX_NOTE_SECONDS);
-export type AskAbout = z.infer<typeof aboutSchema>;
 export type Ask =
   | { kind: "new"; text: string; conversation: StoredConversation | null; newSources: SourceKey[]; about?: AskAbout; voice?: number }
   | { kind: "edit"; text: string; conversation: StoredConversation; messageId: string }

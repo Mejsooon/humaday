@@ -1,6 +1,7 @@
 // The host of the chat in the desktop app: the server keeps the questions and answers, and the program of the person on
 // this computer writes them. Questions, answers and data never go to the console.
 import * as actions from "@/features/assistant/actions";
+import type { AskAbout } from "@/features/assistant/ask-about";
 import type { ChatConversation, ChatEvent, ChatHost, ChatMessage, LoadedChat } from "@/features/assistant/chat-core";
 import type { AssistantUsage, ConversationSummary } from "@/features/assistant/load-conversations";
 import type { AiBridge, AiEnd, AiFile } from "@/lib/desktop";
@@ -130,11 +131,11 @@ export function programHost({ bridge, ai, refresh, openConnect, address, showErr
       };
       current = asked;
       await older;
-      const { kind, conversationId, text = "", greeted, files } = question as { kind: string; conversationId?: string; text?: string; greeted?: true; files?: AiFile[] };
+      const { kind, conversationId, text = "", greeted, about, files } = question as { kind: string; conversationId?: string; text?: string; greeted?: true; about?: AskAbout; files?: AiFile[] };
       let response: Response;
       let opened: QuestionReply;
       try {
-        response = await post(API, kind === "new" ? { kind, ai: ai.key, text, conversationId, greeted } : { kind: "again", conversationId: conversationId! });
+        response = await post(API, kind === "new" ? { kind, ai: ai.key, text, conversationId, greeted, about } : { kind: "again", conversationId: conversationId! });
         // A refusal, or the sign-in page
         if (!response.ok || !response.headers.get("content-type")?.startsWith("application/json")) {
           end();

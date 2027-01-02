@@ -14,7 +14,7 @@ export function AskSwitch() {
   // A layout effect: <Activity> removes it when the screen is left
   useLayoutEffect(() => register?.(), [register]);
   if (!ask) return null;
-  const { on, inClaude, toggle } = ask;
+  const { on, by, toggle } = ask;
   return (
     <button
       type="button"
@@ -22,7 +22,7 @@ export function AskSwitch() {
       data-ask-switch=""
       aria-checked={on}
       aria-keyshortcuts="Control+J"
-      title={`Tryb „Zapytaj”: kliknij sekcję albo wiersz, żeby zapytać o niego ${inClaude ? "w Claude" : "asystenta"}`}
+      title={`Tryb „Zapytaj”: kliknij sekcję albo wiersz, żeby zapytać o niego ${{ claude: "w Claude", assistant: "asystenta", program: "swoje AI" }[by]}`}
       onClick={toggle}
       className={cn(
         "inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-lg border py-0 pr-2 pl-2.5 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:shadow-focus",
@@ -33,7 +33,7 @@ export function AskSwitch() {
         <i className={cn("absolute top-0.5 left-0.5 size-3.5 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,.25)] transition-transform motion-reduce:transition-none", on && "translate-x-3")} />
       </span>
       <MascotHead className="h-[18px] w-[21px]" />
-      Zapytaj
+      {by === "program" ? "Zapytaj AI" : "Zapytaj"}
       <Kbd className={cn("ml-0.5 font-mono text-xs font-normal", on && "border-brand/30 text-[#2f5239]")}>Ctrl J</Kbd>
     </button>
   );

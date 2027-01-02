@@ -9,6 +9,7 @@ import { getAvatarUrl } from "@/features/profile/avatar-url";
 import { CommandMenu } from "@/features/search/command-menu";
 import { VaultProvider } from "@/features/vault/vault-provider";
 import { DesktopNotifications } from "@/features/notifications/desktop-notifications";
+import { loadAskProgram } from "@/features/desktop-ai/load-desktop-ai";
 import { isDesktopAiFor } from "@/features/desktop-ai/switch";
 import { createClient } from "@/lib/supabase/server";
 import { isAiApp } from "@/lib/user-agent";
@@ -76,7 +77,8 @@ async function Shell({
     profile?.display_name?.trim() || email.split("@")[0] || "Konto";
 
   // All at once, so the content does not wait for a chain of sidebar reads
-  const [avatarUrl, pages, plan, modules, claude, sidebar] = await Promise.all([
+  const desktopAi = isDesktopAiFor(user.id) && isAiApp((await headers()).get("user-agent"));
+  const [avatarUrl, pages, plan, modules, claude, program, sidebar] = await Promise.all([
     getAvatarUrl(supabase, profile?.avatar_path),
     // Also creates the pages chosen in onboarding
     loadPages(),
@@ -86,13 +88,18 @@ async function Shell({
       console.error("Ask in Claude not loaded", error);
       return null;
     }),
+    desktopAi
+      ? loadAskProgram(supabase, user.id).catch((error) => {
+          console.error("Ask in the program not loaded", error);
+          return null;
+        })
+      : null,
     // The counts are an extra: an unexpected error must not take down the whole app
     loadSidebar(supabase, user.id).catch(() => ({ counts: {}, pinned: [], habits: null, today: undefined, assistant: false })),
   ]);
   // Read on the server so that a collapsed sidebar does not flash after a reload
   const cookieStore = await cookies();
   const collapsed = cookieStore.get("rhytm_sidebar")?.value === "collapsed";
-  const desktopAi = isDesktopAiFor(user.id) && isAiApp((await headers()).get("user-agent"));
   const closed = cookieStore.get(SECTIONS_COOKIE)?.value.split(".") ?? [];
   const screens = (
     <>
@@ -130,7 +137,7 @@ async function Shell({
             Przejdź do treści
           </a>
           {/* Always there: when it came and went, a failed read on a refresh would unmount the screen with its unsaved form */}
-          <AskProvider claude={sidebar.assistant ? undefined : claude}>{screens}</AskProvider>
+          <AskProvider claude={sidebar.assistant ? undefined : claude} program={program}>{screens}</AskProvider>
           <CommandMenu modules={modules} />
           <QuickAddHost />
           <DesktopCommands />

@@ -17,7 +17,8 @@ import { loadReturnDays, loadReturns, type ReturnView } from "./returns/return-s
 import { questionSchema } from "./simple/plans/question";
 import type { Planned } from "./simple/plans/plan-limit";
 import type { SourceKey } from "./sources";
-import { aboutSchema, voiceSchema, type AskAbout } from "./store-question";
+import { aboutSchema, type AskAbout } from "./ask-about";
+import { voiceSchema } from "./store-question";
 import { isWebUrl } from "./web-source";
 
 type Db = SupabaseClient<Database>;

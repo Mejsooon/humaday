@@ -96,3 +96,10 @@ export async function loadDesktopAi(supabase: Db, userId: string): Promise<Deskt
 export async function loadProgramConversation(supabase: Db, userId: string, id: string): Promise<ChatConversation | null> {
   return isDesktopAiFor(userId) ? loadConversation(supabase, userId, id, { by: "program" }) : null;
 }
+
+// What "Zapytaj AI" needs to know. Throws on a read error
+export async function loadAskProgram(supabase: Db, userId: string): Promise<{ connected: boolean; clock: ChatClock }> {
+  const [row, { timezone, today, weekStart, clock }] = await Promise.all([openProgram(supabase, userId), loadTripProfile(supabase, userId)]);
+  if (row.error) throw new Error(`Ask in the program: ${row.error.code}`);
+  return { connected: row.data !== null, clock: { timezone, today, weekStart, clock } };
+}

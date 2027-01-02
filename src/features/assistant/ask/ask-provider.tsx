@@ -3,10 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+import type { AskProgramData } from "@/features/desktop-ai/screens/ask-program";
 import { AskLayer } from "./ask-layer";
 
-// inClaude: the question goes to Claude and not to the assistant of the app
-type AskContextValue = { on: boolean; inClaude: boolean; toggle: () => void; register: () => () => void };
+// by: who answers: the assistant of the app, Claude outside of it, or the person's own AI in the desktop app
+type AskContextValue = { on: boolean; by: "assistant" | "claude" | "program"; toggle: () => void; register: () => () => void };
 
 const AskContext = createContext<AskContextValue | null>(null);
 
@@ -17,10 +18,13 @@ const AWAY_MS = 2000;
 export const useAsk = (): AskContextValue | null => useContext(AskContext);
 
 // The "Zapytaj" mode of the screens whose header has its switch. claude: set when the
-// questions go to Claude, which changes the plan outside of this page. null = no "Zapytaj".
-export function AskProvider({ claude, children }: { claude?: { connected: boolean } | null; children: ReactNode }) {
+// questions go to Claude, which changes the plan outside of this page. null = no "Zapytaj". program: set in the desktop app,
+// where the AI of the person answers in the bubble, whatever `claude` is.
+export function AskProvider({ claude, program, children }: { claude?: { connected: boolean } | null; program?: AskProgramData | null; children: ReactNode }) {
   const { refresh } = useRouter();
-  const inClaude = claude != null;
+  const by = program ? "program" : claude ? "claude" : "assistant";
+  const inClaude = by === "claude";
+  const isOff = !program && claude === null;
   const [on, setOn] = useState(false);
   // Switches on the screen: Ctrl J works only where the header has one, and the mode ends where none is left
   const [switches, setSwitches] = useState(0);
@@ -69,11 +73,11 @@ export function AskProvider({ claude, children }: { claude?: { connected: boolea
   }, [inClaude, refresh]);
 
   const end = useCallback(() => setOn(false), []);
-  const value = useMemo(() => ({ on, inClaude, toggle, register }), [on, inClaude, toggle, register]);
+  const value = useMemo(() => ({ on, by, toggle, register }) as const, [on, by, toggle, register]);
   return (
-    <AskContext value={claude === null ? null : value}>
+    <AskContext value={isOff ? null : value}>
       {children}
-      {on && claude !== null && <AskLayer claude={claude} onEnd={end} />}
+      {on && !isOff && <AskLayer claude={program ? undefined : (claude ?? undefined)} program={program ?? undefined} onEnd={end} />}
     </AskContext>
   );
 }
