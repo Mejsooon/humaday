@@ -101,7 +101,7 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
     if (title.length < 2 || lastQuery.current === query) return;
     lastQuery.current = query;
     setPlace({ q: query });
-    const found = (await lookupCity(query).catch(() => null)) ?? (query === title ? null : await lookupCity(title).catch(() => null));
+    const found = await lookupCity(title, country).catch(() => null);
     if (lastQuery.current === query) setPlace({ q: query, city: found });
   }
 

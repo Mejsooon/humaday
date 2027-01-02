@@ -138,6 +138,7 @@ export const itemSchema = z.object({ id: idSchema, grp: z.enum(PACK_GROUPS), tit
 export const skipKeySchema = z.string().regex(/^[bt]:[0-9a-f-]{36}:\d{4}-\d{2}-\d{2}$/);
 
 export const querySchema = z.string().trim().min(2).max(120);
+export const countrySchema = textSchema(60);
 export const nearSchema = latLonSchema;
 
 // The undo state comes back from the browser; the database checks the ownership and links of its rows

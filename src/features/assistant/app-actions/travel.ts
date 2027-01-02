@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { isoDateSchema } from "@/features/calendar/schemas";
 import { addDays } from "@/features/calendar/view-range";
-import { plain, sameWord, words } from "@/features/food/library";
+import { plain } from "@/features/food/library";
 import { hhmm, plPlural } from "@/features/sport/model";
 import {
   addItem,
@@ -15,8 +15,6 @@ import {
   deletePoint,
   deleteTrip,
   deleteTripExpense,
-  findPlaces,
-  lookupCity,
   refundBooking,
   restoreSkipped,
   saveBooking,
@@ -27,10 +25,10 @@ import {
   updateTrip,
 } from "@/features/travel/actions";
 import { loadSnapshot, loadTravel } from "@/features/travel/load-travel";
+import { locatePlaces, type Missing } from "@/features/travel/locate";
 import {
   bookingMoney,
   bookingName,
-  distanceKm,
   lostPoints,
   nights,
   otherExpenses,
@@ -120,35 +118,50 @@ function dayOf(trip: Pick<Trip, "start" | "end">, on: string): number {
   return found.day;
 }
 
-const FAR_KM = 200;
-type Located = Pick<PointInput, "place" | "address" | "at"> & { kind: PointInput["kind"] | null };
-// The map always answers something, so only a place of this whole name near the trip counts. Without one, or without
-// the position of the trip, there is no marker: a wrong one is worse than none. The name stays as it was asked for, because
-// anybody can write the names on the map, and the model reads this one.
-async function locate(place: string, trip: Pick<Trip, "title" | "at">): Promise<Located> {
-  const { at } = trip;
-  const own = words(place).filter((w) => !words(trip.title).some((t) => sameWord(w, t)));
-  const isIt = (name: string) => own.length > 0 && own.every((w) => words(name).some((n) => sameWord(w, n)));
-  const found = at && (await findPlaces(`${place}, ${trip.title}`.slice(0, 120), at)).find((p) => isIt(p.title) && distanceKm(p, at) < FAR_KM);
-  return found ? { place, address: found.address, at: { lat: found.lat, lon: found.lon }, kind: found.kind } : { place, address: "", at: null, kind: null };
+const WHY: Record<Missing, string> = {
+  unknown: "nie znaleziono takiej nazwy",
+  ambiguous: "jest kilka miejsc o tej nazwie",
+  noArea: "nie wiadomo, gdzie jest wyjazd, brakuje kraju",
+  noAnswer: "mapa nie odpowiada, spróbuj później",
+  notChecked: "za dużo miejsc naraz, spróbuj za kilka minut",
+};
+type Where = Parameters<typeof locatePlaces>[1];
+type OnMap = Pick<PointInput, "place" | "address" | "at"> & { kind?: PointInput["kind"] };
+// The names stay as they were asked for, because anybody can write the names on the map, and the model reads these.
+// missing: for the card, by the reason
+async function putOnMap(places: string[], trip: Where, { userId, searchUntil }: Env): Promise<{ found: OnMap[]; missing: string }> {
+  const located = await locatePlaces(userId, trip, places, searchUntil);
+  const reasons = (Object.keys(WHY) as Missing[]).flatMap((why) => {
+    const names = places.filter((_, i) => { const l = located[i]; return l.at === null && l.why === why; });
+    return names.length > 0 ? [`${names.map((n) => clean(n)).join(", ")} (${WHY[why]})`] : [];
+  });
+  return {
+    found: located.map((l, i) => (l.at ? { place: places[i], ...l } : { place: places[i], address: "", at: null })),
+    missing: reasons.length > 0 ? `bez znacznika na mapie: ${reasons.join("; ")}` : "",
+  };
 }
 
-async function toPoint(p: z.infer<typeof newPoint>, trip: Pick<Trip, "title" | "start" | "end" | "at">): Promise<PointInput> {
-  if (p.in_calendar && !p.start) throw new Refusal(`${NEEDS_START} Brakuje jej w „${clean(p.title)}”.`);
-  const day = dayOf(trip, p.date);
-  const { kind, ...where } = p.place ? await locate(p.place, trip) : { place: "", address: "", at: null, kind: null };
-  return check(pointSchema, {
-    id: crypto.randomUUID(),
-    day,
-    startMin: p.start ? minutesOf(p.start) : null,
-    endMin: p.end ? minutesOf(p.end) : null,
-    title: p.title,
-    cost: cents(p.cost ?? 0),
-    inCalendar: p.in_calendar ?? false,
-    ...where,
-    kind: p.kind ?? kind ?? "see",
-    atStay: false,
+async function toPoints(points: z.infer<typeof newPoint>[], trip: Where & Pick<Trip, "start" | "end">, env: Env): Promise<{ made: PointInput[]; missing: string }> {
+  // Everything that can be refused comes before the questions to the map
+  const drafts = points.map((p) => {
+    if (p.in_calendar && !p.start) throw new Refusal(`${NEEDS_START} Brakuje jej w „${clean(p.title)}”.`);
+    return check(pointSchema, {
+      id: crypto.randomUUID(),
+      day: dayOf(trip, p.date),
+      startMin: p.start ? minutesOf(p.start) : null,
+      endMin: p.end ? minutesOf(p.end) : null,
+      title: p.title,
+      cost: cents(p.cost ?? 0),
+      inCalendar: p.in_calendar ?? false,
+      place: p.place ?? "",
+      address: "",
+      at: null,
+      kind: p.kind ?? "see",
+      atStay: false,
+    });
   });
+  const { found, missing } = await putOnMap(points.flatMap((p) => p.place ?? []), trip, env);
+  return { made: drafts.map((d, i) => (d.place ? { ...d, ...found.shift()!, ...(points[i].kind && { kind: points[i].kind! }) } : d)), missing };
 }
 const TEMPLATE = { city: "miasto", mountain: "góry", beach: "plaża", none: "żadna" };
 const POINT_KIND: Record<TripPoint["kind"], string> = { see: "zwiedzanie", food: "jedzenie", transit: "dojazd", air: "lot", bed: "nocleg" };
@@ -165,11 +178,11 @@ const addPoints = action({
   async plan({ trip: ref, points }, env) {
     const data = await load(env);
     const { trip } = findTrip(data, ref);
-    const made = await Promise.all(points.map((p) => toPoint(p, trip)));
+    const { made, missing } = await toPoints(points, trip, env);
     return {
       input: { tripId: trip.id, points: made },
       name: clean(trip.title),
-      after: made.map((p) => newPointText(p, trip, data)).join("; "),
+      after: [made.map((p) => newPointText(p, trip, data)).join("; "), missing].filter(Boolean).join(" · "),
       title: "Plan wyjazdu uzupełniony",
       openTitle: "Dodać do planu wyjazdu?",
       link: linkTo(trip),
@@ -182,7 +195,7 @@ const addPoints = action({
 const NONE = "brak";
 const editPoint = action({
   signature:
-    `edit_trip_point { id: "#…", title?, date?: "RRRR-MM-DD" przenosi na inny dzień, start?: "GG:MM" albo "brak", end?: "GG:MM" albo "brak", cost?: kwota, planowany koszt, ${CURRENCY}, paid?: kwota zapłacona, która zastępuje planowaną w budżecie (0 cofa zapłatę), paid_on?: "RRRR-MM-DD" (domyślnie dziś), kind?: see|food|transit|air|bed, place?: nazwa miejsca, at_stay?: true|false (punkt w noclegu), in_calendar?: true|false, travel?: walk|car|straight|auto (dojazd do punktu) } zmienia punkt planu`,
+    `edit_trip_point { id: "#…", title?, date?: "RRRR-MM-DD" przenosi na inny dzień, start?: "GG:MM" albo "brak", end?: "GG:MM" albo "brak", cost?: kwota, planowany koszt, ${CURRENCY}, paid?: kwota zapłacona, która zastępuje planowaną w budżecie (0 cofa zapłatę), paid_on?: "RRRR-MM-DD" (domyślnie dziś), kind?: see|food|transit|air|bed, place?: nazwa miejsca na mapie, at_stay?: true|false (punkt w noclegu), in_calendar?: true|false, travel?: walk|car|straight|auto (dojazd do punktu) } zmienia punkt planu. Gdy wynik akcji albo read mówi, że miejsca nie ma na mapie, powiedz o tym tej osobie i popraw place: pełna nazwa własna, także miejscowa, a gdy jest kilka takich miejsc, „nazwa, miejscowość”`,
   schema: z.object({
     ...pointFields,
     id: refSchema,
@@ -206,8 +219,9 @@ const editPoint = action({
     const length = p.startMin !== null && p.endMin !== null ? p.endMin - p.startMin : null;
     const moved = startMin !== null && length !== null ? Math.min(1440, startMin + length) : null;
     const endMin = input.end ? timeOf(input.end) : input.start ? moved : p.endMin;
-    const located = input.place ? await locate(input.place, trip) : null;
-    const atStay = input.at_stay ?? (located ? false : p.atStay);
+    const atStay = input.at_stay ?? (input.place ? false : p.atStay);
+    const onMap = input.place && !atStay ? await putOnMap([input.place], trip, env) : null;
+    const located = onMap?.found[0];
     const { place, address, at } = atStay ? { place: "", address: "", at: null } : (located ?? p);
     const next = check(pointSchema, {
       id: p.id,
@@ -238,6 +252,7 @@ const editPoint = action({
       name: clean(p.title),
       before: [pointText(p, trip, data), paidSoFar && `zapłacone ${tripMoney(paidSoFar.amount, data.currency)}`].filter(Boolean).join(" · "),
       after: [next.title !== p.title && clean(next.title), pointText(next, trip, data), next.kind !== p.kind && POINT_KIND[next.kind], next.atStay !== p.atStay && yesNo("w noclegu", next.atStay), next.inCalendar !== p.inCalendar && yesNo("w kalendarzu", next.inCalendar), input.travel && `dojazd ${TRAVEL[input.travel]}`, pay && `zapłacone ${tripMoney(pay.amount, data.currency)}, ${dayText(pay.date, data.today)}`, pay === null && paidSoFar && "bez zapłaty"]
+        .concat(onMap?.missing || [])
         .filter(Boolean)
         .join(" · "),
       needsClick: pay === null && paidSoFar !== null,
@@ -402,8 +417,7 @@ const saveTrip = action({
     if (dropped.length > 0 && !input.drop_points) throw new Refusal(`Krótszy wyjazd usunie punkty planu: ${listed(dropped.map((p) => `„${clean(p.title)}”`), 10)}. Zapytaj o zgodę i podaj drop_points: true albo najpierw je przenieś.`);
 
     const isPlaced = old !== undefined && old.title === title && old.country === shape.country;
-    const at = isPlaced ? old.at : input.points?.some((p) => p.place) ? await lookupCity([title, shape.country].filter(Boolean).join(", ")) : null;
-    const points = await Promise.all((input.points ?? []).map((p) => toPoint(p, { ...shape, at })));
+    const { made: points, missing } = await toPoints(input.points ?? [], { ...shape, at: isPlaced ? old.at : null, before: old }, env);
     // A new template replaces a part of the list, so what is on it then is checked in run()
     const items = toItems(input.packing ?? [], !found || input.template ? [] : found.items.map((i) => i.title));
     const skipped = skipPreview(data.schedule, { from: shape.start, to: shape.end, today: data.today, keep: shape.keep, ...(found && { bookings: found.bookings, tripId: found.trip.id, restored: found.trip.restored }) }).items.length;
@@ -423,6 +437,7 @@ const saveTrip = action({
         input.template && `lista pakowania: ${TEMPLATE[input.template]}`,
         shape.inCalendar !== (old?.inCalendar ?? true) && yesNo("w kalendarzu", shape.inCalendar),
         points.length > 0 && `plan: ${points.map((p) => newPointText(p, shape, data)).join("; ")}`,
+        missing,
         items.length > 0 && `do spakowania: ${items.map((i) => clean(i.title)).join(", ")}`,
         dropped.length > 0 && `usunięte z planu: ${listed(dropped.map((p) => clean(p.title)), 10)}`,
         skipped > 0 && `pominięte w kalendarzu: ${plPlural(skipped, "zajęcie", "zajęcia", "zajęć")}`,
@@ -730,7 +745,7 @@ function rowsOf(t: TripSummary, currency: string): string[] {
     `${refOf(trip.id)} wyjazd „${clean(trip.title)}” ${trip.start} – ${trip.end}, ${facts.filter(Boolean).join(", ")}`,
     ...[...points]
       .sort((a, b) => a.day - b.day || (a.startMin ?? -1) - (b.startMin ?? -1))
-      .map((p) => `${refOf(p.id)} punkt planu ${[addDays(trip.start, p.day - 1), hoursOf(p), `„${clean(p.title)}”`].filter(Boolean).join(" ")}${p.place ? `, miejsce: ${clean(p.place)}` : ""}${costOf(p)}${p.inCalendar ? ", w kalendarzu" : ""}`),
+      .map((p) => `${refOf(p.id)} punkt planu ${[addDays(trip.start, p.day - 1), hoursOf(p), `„${clean(p.title)}”`].filter(Boolean).join(" ")}${p.place ? `, miejsce: ${clean(p.place)}${p.at ? "" : " (nie ma go na mapie)"}` : ""}${costOf(p)}${p.inCalendar ? ", w kalendarzu" : ""}`),
     ...bookings.map((b) => {
       const { left } = bookingMoney(b, trip.people, payments);
       return `${refOf(b.id)} rezerwacja (${KIND_LABEL[b.kind]}) ${[`„${clean(b.title)}”`, whenOf(b)].filter(Boolean).join(" ")}${left > 0 ? `, do zapłaty ${money(left)}${b.dueDate ? ` do ${b.dueDate}` : ""}` : ""}`;

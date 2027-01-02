@@ -8,6 +8,7 @@ import { isoDateSchema } from "@/features/calendar/schemas";
 import type { SportData } from "@/features/sport/load-sport";
 import { plain } from "@/features/food/library";
 import { goalOn, type FoodData } from "@/features/food/model";
+import { SEARCH_MS } from "@/features/travel/locate";
 import { actionNames, guideOf, planAction, type PlannedAction } from "../app-actions";
 import type { Env } from "../app-actions/core";
 import { foodsText } from "../agent/nutrition";
@@ -109,11 +110,12 @@ export function simpleTools(deps: SimpleDeps) {
         const own = await deps.env();
         if (!own) return "Nic się nie zmieniło. Akcje są tu niedostępne.";
         const planned: PlannedAction[] = [];
+        const searchUntil = Date.now() + SEARCH_MS;
         const accepted = own.plannedOps ?? [];
         const problems: string[] = [];
         for (const { action, input } of actions) {
           try {
-            planned.push(await planAction(action, input, deps.changeModules, { ...own, plannedOps: [...accepted, ...planned.map((p) => p.op)] }));
+            planned.push(await planAction(action, input, deps.changeModules, { ...own, searchUntil, plannedOps: [...accepted, ...planned.map((p) => p.op)] }));
           } catch (error) {
             if (!(error instanceof Refusal)) throw error;
             problems.push(`${action}: ${error.text}`);
