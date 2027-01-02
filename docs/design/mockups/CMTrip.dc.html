@@ -1092,6 +1092,11 @@ button.sx-roc:focus-visible{outline:0}
 .tp-exv{font-family:var(--mono);font-size:12.5px}
 .tp-exa{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:6px;margin-top:4px}
 .tp-exa .inp{height:32px;font-size:13.5px}
+/* koszty całego wyjazdu i kaucje */
+.hp-p .tp-ex.pln{grid-template-columns:minmax(0,1fr) auto auto 36px;height:56px}.tp-ex.pln .tp-ext small{display:block}
+.tp-exp{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--bd);border-radius:8px;background:#fafafa}
+.tp-exp>div{display:flex;align-items:center;gap:8px}.tp-exp .inp-u{width:112px}.tp-exp .inp{height:36px;background:#fff}.tp-exp .ckr{align-items:center;font-size:13.5px}.tp-exp .ckr .cbx2{margin-top:0}
+.tp-exk .seg{width:100%}.tp-exk .seg button{flex:1}
 /* pakowanie */
 .tp-pk{display:flex;flex-direction:column;padding:12px 24px 16px}
 .tp-pkh{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;height:28px;font-size:13px;color:#52525b;white-space:nowrap}
@@ -1395,7 +1400,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
               <thead><tr><th>Typ</th><th>Rezerwacja</th><th class="r">Cena</th><th><span class="sr">Akcje</span></th></tr></thead>
               <tbody><sc-for list="{{books}}" as="b" hint-placeholder-count="3"><tr>
                 <td><span class="tp-ty" style="{{b.icS}}">{{b.ini}}</span></td>
-                <td><div class="tp-bn"><b title="{{b.t}}">{{b.t}}</b><div class="tp-bs"><sc-if value="{{b.hasCode}}" hint-placeholder-val="{{true}}"><button type="button" class="tp-code" aria-label="{{b.copyL}}" title="Kopiuj kod" onClick="{{b.copy}}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>{{b.code}}</button></sc-if><small title="{{b.d}}">{{b.d}}</small></div><sc-if value="{{b.hasPy}}" hint-placeholder-val="{{true}}"><span class="{{b.pyC}} tp-py">{{b.py}}</span></sc-if></div></td>
+                <td><div class="tp-bn"><b title="{{b.t}}">{{b.t}}</b><div class="tp-bs"><sc-if value="{{b.hasCode}}" hint-placeholder-val="{{true}}"><button type="button" class="tp-code" aria-label="{{b.copyL}}" title="Kopiuj kod" onClick="{{b.copy}}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>{{b.code}}</button></sc-if><small title="{{b.d}}">{{b.d}}</small></div><sc-if value="{{b.hasPy}}" hint-placeholder-val="{{true}}"><span class="{{b.pyC}} tp-py">{{b.py}}</span></sc-if><sc-if value="{{b.hasBl}}" hint-placeholder-val="{{false}}"><span class="pill tp-py" style="background: #f4f4f5; color: #3f3f46">{{b.bl}}</span></sc-if></div></td>
                 <td class="r"><div class="tp-pr"><b>{{b.price}}</b><small>{{b.priceSub}}</small></div></td>
                 <td class="r"><span class="anc"><button type="button" class="btn g ic s" aria-label="{{b.mL}}" aria-haspopup="menu" aria-expanded="{{b.mE}}" onClick="{{b.menu}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button><sc-if value="{{b.mOn}}" hint-placeholder-val="{{false}}"><div class="menu" role="menu" style="width: 236px; text-align: left"><sc-if value="{{b.canPay}}" hint-placeholder-val="{{true}}"><button type="button" role="menuitem" class="mit sm1" onClick="{{b.pay}}"><span class="mt"><b>{{b.payL}}</b><span class="xs mut">{{b.paySub}}</span></span></button></sc-if><button type="button" role="menuitem" class="mit sm1" onClick="{{b.edit}}"><span class="mt"><b>Edytuj</b></span></button><sc-if value="{{b.canRf}}" hint-placeholder-val="{{true}}"><button type="button" role="menuitem" class="mit sm1" onClick="{{b.refund}}"><span class="mt"><b>Zapisz zwrot…</b></span></button></sc-if><div class="msep"></div><button type="button" role="menuitem" class="mit sm1" style="color: #b42318" onClick="{{b.del}}"><span class="mt"><b>Usuń</b></span></button></div></sc-if></span></td>
               </tr></sc-for></tbody>
@@ -1410,8 +1415,10 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
               <div class="{{bLeftC}}"><span>{{bLeftK}}</span><b>{{bLeft}}</b></div>
               <span class="tp-sub sx-kk">Na co idzie</span>
               <sc-for list="{{bWhat}}" as="w" hint-placeholder-count="3"><div class="tp-wh"><span>{{w.t}}</span><small>{{w.s}}</small><b>{{w.v}}</b></div></sc-for>
+              <sc-if value="{{depsOn}}" hint-placeholder-val="{{false}}"><span class="tp-sub sx-kk">Kaucje · zwrotne, poza budżetem</span><sc-for list="{{deps}}" as="k" hint-placeholder-count="1"><div class="tp-wh"><span class="tp-ext" title="{{k.t}}">{{k.t}}</span><small>blokada na karcie</small><b>{{k.v}}</b></div></sc-for></sc-if>
               <span class="tp-sub sx-kk">Inne wydatki</span>
-              <sc-for list="{{exps}}" as="e" hint-placeholder-count="2"><div class="tp-ex"><span class="tp-ext" title="{{e.t}} · {{e.a}}">{{e.t}} <small>{{e.a}}</small></span><span class="tp-exv">{{e.v}}</span><button type="button" class="tp-x" aria-label="{{e.delL}}" title="Usuń" onClick="{{e.del}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div></sc-for>
+              <sc-for list="{{exps}}" as="e" hint-placeholder-count="2"><div class="{{e.c}}"><span class="tp-ext" title="{{e.t}} · {{e.a}}">{{e.t}} <small>{{e.a}}</small></span><span class="tp-exv">{{e.v}}</span><sc-if value="{{e.pl}}" hint-placeholder-val="{{false}}"><button type="button" class="btn s" aria-label="{{e.payL}}" aria-expanded="{{e.payE}}" onClick="{{e.pay}}">Zapłacone</button></sc-if><button type="button" class="tp-x" aria-label="{{e.delL}}" title="Usuń" onClick="{{e.del}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><sc-if value="{{e.payOn}}" hint-placeholder-val="{{false}}"><div class="tp-exp" role="group" aria-label="{{e.payL}}"><div><span class="inp-u"><input class="inp" inputmode="decimal" aria-label="Zapłacona kwota" aria-invalid="{{EP.inv}}" value="{{EP.v}}" onInput="{{EP.onV}}"><i>zł</i></span><button type="button" class="ckr" role="checkbox" aria-checked="{{EP.all}}" onClick="{{EP.togAll}}"><span class="cbx2"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span>To już całość</span></button><button type="button" class="btn s p" style="margin-left: auto" onClick="{{EP.save}}">Zapisz</button></div><span class="xs mut">{{EP.hint}}</span></div></sc-if></sc-for>
+              <sc-if value="{{costsOn}}" hint-placeholder-val="{{false}}"><div class="tp-exk"><div class="seg" role="radiogroup" aria-label="Nowy wydatek"><sc-for list="{{ef.kinds}}" as="t" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{t.p}}" aria-pressed="{{t.p}}" onClick="{{t.pick}}">{{t.t}}</button></sc-for></div></div></sc-if>
               <div class="tp-exa"><input class="inp" placeholder="Nazwa" aria-label="Nowy wydatek: nazwa" value="{{ef.t}}" onInput="{{ef.onT}}" onKeyDown="{{ef.key}}"><span class="inp-u"><input class="inp" inputmode="decimal" placeholder="0" aria-label="Nowy wydatek: kwota" aria-invalid="{{ef.inv}}" value="{{ef.v}}" onInput="{{ef.onV}}" onKeyDown="{{ef.key}}"><i>zł</i></span><button type="button" class="btn s" onClick="{{ef.add}}">Dodaj</button></div>
               <sc-if value="{{ef.err}}" hint-placeholder-val="{{false}}"><span class="ferr" role="alert">Wpisz nazwę i kwotę, np. 25 albo 12,50.</span></sc-if>
             </div></div>
@@ -1558,11 +1565,12 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           <div class="tp-pg3">
             <sc-if value="{{D.isDep}}" hint-placeholder-val="{{false}}"><div class="fld"><label class="lbl" for="nb-dep">Zaliczka</label><span class="inp-u"><input id="nb-dep" class="inp" inputmode="decimal" placeholder="0" aria-label="Kwota zaliczki" aria-invalid="{{D.depInv}}" value="{{D.dep}}" onInput="{{D.onDep}}" onChange="{{D.chPd}}"><i>zł</i></span></div></sc-if>
             <sc-if value="{{D.isPd}}" hint-placeholder-val="{{true}}"><div class="fld"><label class="lbl" for="nb-pd">{{D.pdL}}</label><input id="nb-pd" class="inp" placeholder="dd.mm.rrrr" aria-label="{{D.pdL}}" aria-invalid="{{D.pdInv}}" value="{{D.pd}}" onInput="{{D.onPd}}" onChange="{{D.chPd}}"></div></sc-if>
-            <sc-if value="{{D.isDue}}" hint-placeholder-val="{{false}}"><div class="fld"><label class="lbl" for="nb-du">{{D.dueL}}</label><input id="nb-du" class="inp" placeholder="dd.mm.rrrr" aria-label="{{D.dueL}}" aria-invalid="{{D.dueInv}}" value="{{D.due}}" onInput="{{D.onDue}}" onChange="{{D.chPd}}"></div></sc-if>
+            <sc-if value="{{D.isDue}}" hint-placeholder-val="{{false}}"><div class="fld"><label class="lbl" for="nb-du">{{D.dueL}}</label><input id="nb-du" class="inp" placeholder="{{D.duePh}}" aria-label="{{D.dueL}}" aria-invalid="{{D.dueInv}}" value="{{D.due}}" onInput="{{D.onDue}}" onChange="{{D.chPd}}"></div></sc-if>
           </div>
           <sc-if value="{{D.payErr}}" hint-placeholder-val="{{false}}"><span class="ferr" role="alert">{{D.payErr}}</span></sc-if>
           <span class="xs mut">{{D.payT}}</span>
         </div></sc-if></sc-if>
+        <sc-if value="{{D.W.s3}}" hint-placeholder-val="{{false}}"><sc-if value="{{costsOn}}" hint-placeholder-val="{{false}}"><div class="fld"><label class="lbl" for="nb-bl">Kaucja zwrotna</label><span class="inp-u"><input id="nb-bl" class="inp" inputmode="decimal" placeholder="0" aria-invalid="{{D.blInv}}" value="{{D.bl}}" onInput="{{D.onBl}}" onChange="{{D.chPd}}"><i>zł</i></span><span class="xs mut">Blokada na karcie, na przykład przy wynajmie auta. Nie wlicza się do budżetu.</span></div></sc-if></sc-if>
         <sc-if value="{{D.W.s3}}" hint-placeholder-val="{{false}}"><div class="tp-pv" aria-live="polite"><span class="sx-kk">Do budżetu</span><b>{{D.sum}}</b><span class="{{D.afterC}}">{{D.after}}</span></div></sc-if>
         <sc-if value="{{D.W.s2}}" hint-placeholder-val="{{false}}"><button type="button" class="swrow" role="switch" aria-checked="{{D.cal}}" onClick="{{D.togCal}}"><span class="sw2"></span><span><b>W Kalendarzu</b><span class="xs mut">{{D.calT}}</span></span></button></sc-if>
       </div>
@@ -1670,7 +1678,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"tab":{"editor":"select","options":["","book","budget","pack"],"default":""},"open":{"editor":"select","options":["","booking","deposit","edit","point","paid","place","new"],"default":""},"$preview":{"width":1440,"height":2120}}'>
+<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"costs":{"editor":"select","options":["","1","pay"],"default":""},"tab":{"editor":"select","options":["","book","budget","pack"],"default":""},"open":{"editor":"select","options":["","booking","car","deposit","edit","point","paid","place","new"],"default":""},"$preview":{"width":1440,"height":2120}}'>
 class Component extends DCLogic {
   // okna dodawania w krótkich krokach: pasek postępu, zebrane wybory, Wstecz i Dalej. „Dalej” sprawdza tylko bieżący krok.
   // Edycja (one) zostaje jednym oknem. Bez parametrów: okno zamknięte, następnym razem zaczyna od pierwszego kroku.
@@ -1723,6 +1731,9 @@ class Component extends DCLogic {
     // CMTripStay: nocleg bez adresu, więc nie ma go na mapie
     if (P.open === 'stay') TRIP0.addr = '';
     if (NEW) Object.assign(TRIP0, { t: 'Kopenhaga', country: 'Dania', code: 'WAW → CPH', from: '23.04.2027', to: '26.04.2027', budget: 2500, stay: '', addr: '', col: 3 });
+    // koszty całego wyjazdu, kaucje i rezerwacja bez terminu płatności: propozycja z 2.01.2027
+    const COSTS = !!P.costs;
+    if (COSTS) TRIP0.budget = 5000;
     const TR = st.trip || TRIP0;
     const pd = (v) => { const m = String(v || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if (!m) return null; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? d : null; };
     const p2 = (n) => String(n).padStart(2, '0');
@@ -1764,6 +1775,7 @@ class Component extends DCLogic {
       { k: 'tic', t: 'Lisboa Card 72 h', d: '13–15.02 · komunikacja i muzea', code: '', price: 100, per: 'os', pays: [], due: '10.12.2026' }
     ];
     const EX0 = NEW ? [] : [{ t: 'Karta SIM', v: 39, d: '16.11.2026' }, { t: 'Ubezpieczenie podróżne', v: 50, d: '14.11.2026' }];
+    if (COSTS) { if (P.open !== 'car') BK0.push({ k: 'oth', t: 'Auto na 3 dni', d: 'odbiór na lotnisku', code: '', price: 420, per: 'grp', pays: [], due: '', bl: 3000 }); EX0.unshift({ t: 'Paliwo', plan: 260, v: 0 }, { t: 'Autostrady', plan: 60, v: 0 }, { t: 'Jedzenie poza planem', plan: 400, v: 120, d: '16.11.2026' }); }
     const PACKS = { city: { 'Dokumenty': [['Paszport'], ['Karta EKUZ'], ['Bilety (aplikacja)']], 'Ubrania': [['Kurtka przeciwdeszczowa'], ['Wygodne buty'], ['Sweter']], 'Elektronika': [['Ładowarka'], ['Adapter', 'niepotrzebny w PT (EU)'], ['Powerbank']] },
       mnt: { 'Dokumenty': [['Dowód osobisty'], ['Karta EKUZ']], 'Ubrania': [['Kurtka puchowa'], ['Buty trekkingowe'], ['Czapka i rękawiczki']], 'Elektronika': [['Ładowarka'], ['Powerbank'], ['Czołówka']] },
       beach: { 'Dokumenty': [['Paszport'], ['Bilety (aplikacja)']], 'Ubrania': [['Strój kąpielowy'], ['Klapki'], ['Kapelusz']], 'Elektronika': [['Ładowarka'], ['Powerbank']] },
@@ -1784,8 +1796,10 @@ class Component extends DCLogic {
     const NOWD = '17.11.2026', sh = (d) => String(d || '').slice(0, 5);
     const sumBk = BK.reduce((a, b) => a + bkTot(b), 0);
     const sumPl = PL.reduce((a, d) => a + d.reduce((x, i) => x + ptV(i), 0), 0), paidPl = PL.reduce((a, d) => a + d.reduce((x, i) => x + (i.pay ? i.pay.v : 0), 0), 0);
-    const sumEx = EXP.reduce((a, e) => a + e.v, 0);
-    const spent = sumBk + sumPl + sumEx, paidBk = BK.reduce((a, b) => a + payIn(b) - payBack(b), 0), dueBk = BK.reduce((a, b) => a + bkLeft(b), 0), paidAll = paidBk + paidPl + sumEx, planAll = dueBk + sumPl - paidPl;
+    // wydatek zaplanowany (plan) liczy się raz: zapłacone zmniejsza resztę, a „całość” ją zamyka
+    const exLeft = (e) => e.plan ? Math.max(0, e.plan - e.v) : 0, dueEx = EXP.reduce((a, e) => a + exLeft(e), 0);
+    const sumEx = EXP.reduce((a, e) => a + e.v, 0) + dueEx;
+    const spent = sumBk + sumPl + sumEx, paidBk = BK.reduce((a, b) => a + payIn(b) - payBack(b), 0), dueBk = BK.reduce((a, b) => a + bkLeft(b), 0), paidAll = paidBk + paidPl + sumEx - dueEx, planAll = dueBk + sumPl - paidPl + dueEx;
     const itemN = PL.reduce((a, d) => a + d.length, 0);
     const busy = (di) => PL[di].length > 0 || BK.some((b) => b.k === 'pl' && ((b.date === DAYS[di][1] && b.tm) || (b.date2 === DAYS[di][1] && b.tm2)));
     const planned = PL.filter((_, k) => busy(k)).length;
@@ -2020,8 +2034,8 @@ class Component extends DCLogic {
     cal.sort((a, b) => a.d - b.d || (b.first ? 1 : 0) - (a.first ? 1 : 0) || a.tm.localeCompare(b.tm));
 
     // ---- rezerwacja: okno ----
-    const DEMO = { k: 'tic', t: 'Oceanarium · bilety', d: 'Parque das Nações · wejście o 17:30', date: '15.02', tm: '17:30', te: '19:30', code: 'OC-5521', price: '40', per: 'os', cal: true, pay: 'paid', pd: NOWD, dep: '', due: '' }, DEMOD = { k: 'bed', t: 'Hostel Porto · 1 noc', d: 'Rua das Flores', date: '15.02', tm: '', code: 'PT-4410', price: '320', per: 'grp', cal: false, pay: 'dep', pd: NOWD, dep: '100', due: '15.02.2027' };
-    const fx = st.f || (!st.inited && P.open === 'booking' ? DEMO : !st.inited && P.open === 'deposit' ? DEMOD : null);
+    const DEMO = { k: 'tic', t: 'Oceanarium · bilety', d: 'Parque das Nações · wejście o 17:30', date: '15.02', tm: '17:30', te: '19:30', code: 'OC-5521', price: '40', per: 'os', cal: true, pay: 'paid', pd: NOWD, dep: '', due: '' }, DEMOD = { k: 'bed', t: 'Hostel Porto · 1 noc', d: 'Rua das Flores', date: '15.02', tm: '', code: 'PT-4410', price: '320', per: 'grp', cal: false, pay: 'dep', pd: NOWD, dep: '100', due: '15.02.2027' }, DEMOC = { k: 'oth', t: 'Auto na 3 dni', d: 'odbiór na lotnisku', date: '13.02', tm: '', code: '', price: '420', per: 'grp', cal: false, pay: 'due', pd: NOWD, dep: '', due: '', bl: '3000' };
+    const fx = st.f || (!st.inited && P.open === 'booking' ? DEMO : !st.inited && P.open === 'deposit' ? DEMOD : !st.inited && P.open === 'car' ? DEMOC : null);
     let D = {};
     if (fx) {
       const upF = (p) => set({ f: Object.assign({}, this.state.f || fx, p) });
@@ -2032,15 +2046,15 @@ class Component extends DCLogic {
       const calc = (f) => { const t = (f.t || '').trim(), pv = money(f.price), pOk = !isNaN(pv);
         const dm = String(f.date || '').trim().match(/^(\d{1,2})\.(\d{1,2})$/), dd = dm && new Date(D0.getFullYear(), +dm[2] - 1, +dm[1]), dOk = !String(f.date || '').trim() || (!!dd && dd >= D0 && dd <= D1), tmV = normTm(f.tm), tOk = tmV !== null;
         const add = pOk ? pv * (f.per === 'os' ? PEOPLE : 1) : 0; return { t, pv, pOk, dm, dOk, tmV, tOk, add, te: normTm(f.te), teOk: (() => { const e = normTm(f.te); return e !== null && (!e || (!!tmV && (f.k === 'pl' ? e !== tmV : e > tmV))); })(), ...back(f), after: spent - (f.i !== undefined ? bkTot(BK[f.i]) : 0) + add,
-        depV: money(f.dep), pdOk: !add || f.pay === 'due' || (!!pd(f.pd) && pd(f.pd) <= TODAY), depOk: !add || f.pay !== 'dep' || (money(f.dep) > 0 && money(f.dep) < add), dueOk: !add || f.pay === 'paid' || (!!pd(f.due) && pd(f.due) >= TODAY) }; };
+        depV: money(f.dep), pdOk: !add || f.pay === 'due' || (!!pd(f.pd) && pd(f.pd) <= TODAY), depOk: !add || f.pay !== 'dep' || (money(f.dep) > 0 && money(f.dep) < add), dueOk: !add || f.pay === 'paid' || (COSTS && !String(f.due || '').trim()) || (!!pd(f.due) && pd(f.due) >= TODAY) }; };
       const { t, pv, pOk, dOk, tmV, tOk, add, after, depV, pdOk, depOk, dueOk, te, teOk, any, d2No, d2Ok, tm2Ok, te2Ok } = calc(fx), pl = fx.k === 'pl', ed = fx.i !== undefined;
       D = { h: ed ? 'Edytuj rezerwację' : 'Nowa rezerwacja', saveT: ed ? 'Zapisz zmiany' : 'Dodaj rezerwację', lead: 'Zapłacone liczy się jako wydane, reszta jako zaplanowane.',
         hasP: add > 0, payM: [['paid', 'Opłacona'], ['dep', 'Zaliczka'], ['due', 'Do opłacenia']].map(([k, l]) => ({ t: l, p: fx.pay === k ? 'true' : 'false', pick: () => upF(Object.assign({ pay: k }, ed && k === 'paid' && bkLeft(BK[fx.i]) ? { pd: NOWD } : {})) })),
-        isPd: fx.pay !== 'due', isDep: fx.pay === 'dep', isDue: fx.pay !== 'paid', pdL: fx.pay === 'dep' ? 'Data zaliczki' : 'Zapłacone dnia', dueL: fx.pay === 'dep' ? 'Reszta do' : 'Termin płatności',
+        isPd: fx.pay !== 'due', isDep: fx.pay === 'dep', isDue: fx.pay !== 'paid', pdL: fx.pay === 'dep' ? 'Data zaliczki' : 'Zapłacone dnia', dueL: fx.pay === 'dep' ? 'Reszta do' : 'Termin płatności', duePh: COSTS ? 'jeszcze nie wiem' : 'dd.mm.rrrr', bl: fx.bl || '', onBl: (e) => qF({ bl: e.target.value }), blInv: fx.tried && isNaN(money(fx.bl)) ? 'true' : 'false',
         pd: fx.pd || '', onPd: (e) => qF({ pd: e.target.value }), chPd: () => upF({}), dep: fx.dep || '', onDep: (e) => qF({ dep: e.target.value }), due: fx.due || '', onDue: (e) => qF({ due: e.target.value }),
         pdInv: fx.tried && !pdOk ? 'true' : 'false', depInv: fx.tried && !depOk ? 'true' : 'false', dueInv: fx.tried && !dueOk ? 'true' : 'false',
         payErr: !fx.tried ? '' : !depOk ? 'Zaliczka musi być większa od zera i mniejsza niż cena.' : !pdOk ? 'Data zapłaty: dd.mm.rrrr, najpóźniej dziś.' : !dueOk ? 'Termin: dd.mm.rrrr, od dziś.' : '',
-        payT: !add ? '' : fx.pay === 'paid' ? 'Od razu liczy się jako wydane.' : fx.pay === 'dep' ? (depOk ? 'Teraz ' + zl(depV) + ', zostanie ' + zl(add - depV) + '. Przypomnimy w Kalendarzu dzień przed terminem.' : 'Wpisz kwotę zaliczki.') : 'Do zapłaty liczy się jako zaplanowane. Przypomnimy w Kalendarzu dzień przed terminem.',
+        payT: !add ? '' : fx.pay === 'paid' ? 'Od razu liczy się jako wydane.' : fx.pay === 'dep' ? (depOk ? 'Teraz ' + zl(depV) + ', zostanie ' + zl(add - depV) + '. Przypomnimy w Kalendarzu dzień przed terminem.' : 'Wpisz kwotę zaliczki.') : COSTS && !String(fx.due || '').trim() ? 'Liczy się jako zaplanowane. Gdy podasz termin, przypomnimy w Kalendarzu dzień wcześniej.' : 'Do zapłaty liczy się jako zaplanowane. Przypomnimy w Kalendarzu dzień przed terminem.',
         t: fx.t || '', onT: (e) => qF({ t: e.target.value }), tErr: !!fx.tried && !t, tInv: fx.tried && !t ? 'true' : 'false',
         d: fx.d || '', onD: (e) => qF({ d: e.target.value }), date: fx.date || '', onDate: (e) => qF({ date: e.target.value }), tm: fx.tm || '', onTm: (e) => qF({ tm: e.target.value }),
         code: fx.code || '', onCode: (e) => qF({ code: e.target.value.toUpperCase() }),
@@ -2056,16 +2070,16 @@ class Component extends DCLogic {
         cal: fx.cal ? 'true' : 'false', togCal: () => upF({ cal: !fx.cal }), calT: fx.date && tmV && teOk ? (any && d2Ok && tm2Ok ? 'dwa bloki: ' + fx.date + ' i ' + fx.date2 : 'blok ' + fx.date + ' ' + tmV + '–' + blkEnd(tmV, te)) + (te ? '' : ' · bez „do” trwa godzinę') : 'potrzebna data i godzina',
         save: () => {
           const f = this.state.f || fx, { t, pv, pOk, dm, dOk, tmV, tOk, add, depV, pdOk, depOk, dueOk, te, teOk, any, d2, tm2, te2, d2Ok, tm2Ok, te2Ok } = calc(f);
-          if (!teOk || !d2Ok || !tm2Ok || !te2Ok || !t || !pOk || !dOk || !tOk || !pdOk || !depOk || !dueOk) return upF({ tried: true });
+          if (isNaN(money(f.bl)) || !teOk || !d2Ok || !tm2Ok || !te2Ok || !t || !pOk || !dOk || !tOk || !pdOk || !depOk || !dueOk) return upF({ tried: true });
           const date = dm ? dmy(new Date(D0.getFullYear(), +dm[2] - 1, +dm[1])) : '';
           // edycja zachowuje wcześniejsze wpłaty; „Opłacona” dopisuje tylko brakującą resztę
           const old = f.i !== undefined ? BK[f.i] : null, oldP = old ? (old.pays || []) : [], oldIn = old ? payIn(old) : 0, w1 = (v) => ({ v, d: f.pd.trim() });
           const pays = !add ? [] : f.pay === 'due' ? [] : f.pay === 'dep' ? (old && oldP.length && oldIn === depV ? oldP : [w1(depV)]) : oldIn && oldIn <= add ? (oldIn < add ? oldP.concat([w1(add - oldIn)]) : oldP.length === 1 ? [w1(add)] : oldP) : [w1(add)];
-          const rec = { pays, due: add && f.pay !== 'paid' ? f.due.trim() : '', calT: old && old.calT, calT2: old && old.calT2, te: te || '', date2: any ? d2 : '', tm2: any ? tm2 : '', te2: any ? te2 || '' : '', k: f.k, t, d: (f.d || '').trim(), code: (f.code || '').trim(), price: pv || 0, per: f.per, cal: !!f.cal && !!date && !!tmV, date, tm: tmV || '' };
+          const rec = { pays, bl: money(f.bl) || 0, due: add && f.pay !== 'paid' ? f.due.trim() : '', calT: old && old.calT, calT2: old && old.calT2, te: te || '', date2: any ? d2 : '', tm2: any ? tm2 : '', te2: any ? te2 || '' : '', k: f.k, t, d: (f.d || '').trim(), code: (f.code || '').trim(), price: pv || 0, per: f.per, cal: !!f.cal && !!date && !!tmV, date, tm: tmV || '' };
           set({ bk: old ? BK.map((b, k) => k === f.i ? rec : b) : BK.concat([rec]), f: null, last: snap, canUndo: true, toast: (old ? 'Zapisano „' : 'Dodano rezerwację „') + t + '”' + (add ? ' · ' + (f.pay === 'paid' ? zl(add) + ' opłacone' : f.pay === 'dep' ? 'zaliczka ' + zl(depV) : zl(add) + ' do opłacenia') : '') + (rec.cal ? ' · w Kalendarzu' : '') });
         } };
       const now = () => calc(this.state.f || fx), fN = this.state.f || fx;
-      D.W = this._wz('rez', { one: ed, start: !st.inited && P.open === 'deposit' ? 3 : 1, c: 'dlg tp-dlg', title: D.h, kick: 'nowa rezerwacja', set: upF, save: D.save, steps: [
+      D.W = this._wz('rez', { one: ed, start: !st.inited && (P.open === 'deposit' || P.open === 'car') ? 3 : 1, c: 'dlg tp-dlg', title: D.h, kick: 'nowa rezerwacja', set: upF, save: D.save, steps: [
         { t: 'Co rezerwujesz?', ok: () => !!now().t, sum: (fN.t || '').trim() }, { t: 'Kiedy?', ok: () => { const c = now(); return c.dOk && c.tOk && c.teOk && c.d2Ok && c.tm2Ok && c.te2Ok; }, sum: (fN.date || 'bez daty') + (fN.tm ? ', ' + fN.tm : '') }, { t: 'Ile to kosztuje?' }] });
     }
 
@@ -2136,7 +2150,13 @@ class Component extends DCLogic {
     // ---- wydatki inne ----
     const efv = st.ef || { v: '', t: '' };
     const upE = (p) => set({ ef: Object.assign({}, efv, p) });
-    const efAdd = () => { const cur = this.state.ef || {}, v = money(cur.v), t = (cur.t || '').trim(); if (!v || isNaN(v) || !t) return upE({ err: true }); set({ ex: EXP.concat([{ t, v, d: NOWD }]), ef: { v: '', t: '' }, last: snap, canUndo: true, toast: 'Dodano wydatek ' + zl(v) }); };
+    const efAdd = () => { const cur = this.state.ef || {}, v = money(cur.v), t = (cur.t || '').trim(); if (!v || isNaN(v) || !t) return upE({ err: true }); set({ ex: EXP.concat([cur.pl ? { t, plan: v, v: 0 } : { t, v, d: NOWD }]), ef: { v: '', t: '', pl: cur.pl }, last: snap, canUndo: true, toast: (cur.pl ? 'Zaplanowano wydatek ' : 'Dodano wydatek ') + zl(v) }); };
+    // zapłata zaplanowanego wydatku: całość zamyka go prawdziwą kwotą, część zostawia resztę jako zaplanowaną
+    const ep = st.ep !== undefined ? st.ep : !st.inited && P.costs === 'pay' ? { i: 0, v: '85', all: false } : null, upP2 = (p) => set({ ep: Object.assign({}, this.state.ep || ep, p) });
+    const epE = ep ? EXP[ep.i] : null, epV = ep ? money(ep.v) : 0, epRest = epE ? Math.max(0, exLeft(epE) - (epV || 0)) : 0;
+    const EP = ep ? { v: ep.v, onV: (e) => upP2({ v: e.target.value }), all: ep.all ? 'true' : 'false', togAll: () => upP2({ all: !ep.all }), inv: ep.err ? 'true' : 'false',
+      hint: ep.all ? 'Prawdziwa kwota zastąpi zaplanowaną.' : 'Kolejna część, np. jedno tankowanie. Zaplanowane zostanie ' + zl(epRest) + '.',
+      save: () => { if (!epV || isNaN(epV)) return upP2({ err: true }); const v = epE.v + epV; set({ ex: EXP.map((e, k) => k !== ep.i ? e : ep.all ? { t: e.t, v, d: NOWD } : { ...e, v, d: NOWD }), ep: null, last: snap, canUndo: true, toast: epE.t + ': zapłacone ' + zl(epV) }); } } : {};
     // ---- pakowanie: dodawanie ----
     const pTo = st.pTo || 'Ubrania';
     const packAdd = () => { const v = (this.state.pDraft || '').trim(); if (!v) return; if (allP.includes(v)) return set({ toast: '„' + v + '” jest już na liście', canUndo: false }); set({ pk: Object.assign({}, PX, { [pTo]: (PX[pTo] || []).concat([v]) }), pDraft: '' }); };
@@ -2182,7 +2202,7 @@ class Component extends DCLogic {
       bkN: String(BK.length), bkSum: zl(sumBk),
       books: BK.map((b, i) => { const ic = IC[b.k] || IC.oth, w = (d, a, e) => d ? d + (a ? ' ' + a + (e ? '–' + e : '') : '') : ''; return { t: b.t, d: [w(b.date, b.tm, b.te), w(b.date2, b.tm2, b.te2), b.d].filter(Boolean).join(' · ') || 'bez szczegółów', code: b.code, hasCode: !!b.code, ini: ic[2], icS: 'background:' + ic[0] + ';color:' + ic[1],
         price: b.price ? zl(bkTot(b)) : 'w cenie',
-        hasPy: b.price > 0, py: bkLeft(b) ? zl(bkLeft(b)) + ' do ' + sh(b.due) : 'opłacone ' + sh(((b.pays || []).filter((p) => p.v > 0).slice(-1)[0] || {}).d) + (payBack(b) ? ' · zwrot ' + zl(payBack(b)) : ''), pyC: 'pill ' + (bkLeft(b) ? 'warn' : 'ok'),
+        hasPy: b.price > 0, py: bkLeft(b) ? zl(bkLeft(b)) + (b.due ? ' do ' + sh(b.due) : ' do zapłaty') : 'opłacone ' + sh(((b.pays || []).filter((p) => p.v > 0).slice(-1)[0] || {}).d) + (payBack(b) ? ' · zwrot ' + zl(payBack(b)) : ''), pyC: 'pill ' + (bkLeft(b) ? 'warn' : 'ok'), hasBl: b.bl > 0, bl: 'kaucja ' + zl(b.bl || 0),
         mOn: st.bm === i, mE: st.bm === i ? 'true' : 'false', mL: 'Akcje: ' + b.t, menu: () => set({ bm: st.bm === i ? null : i }), canPay: bkLeft(b) > 0, payL: 'Oznacz jako opłacone', paySub: zl(bkLeft(b)) + ', z dzisiejszą datą', pay: () => payRest(i),
         canRf: payIn(b) - payBack(b) > 0, refund: () => set({ bm: null, rf: { i, v: num(payIn(b) - payBack(b)).replace(/\s/g, '') } }),
         edit: () => bkEdit(b, i),
@@ -2194,11 +2214,12 @@ class Component extends DCLogic {
       rbOn: !!rbB || !!rpI, RB: rpI ? { h: 'Usunąć punkt planu?', t: rpI.t, v: zl(rpI.pay.v), keep: () => rmPt(true), all: () => rmPt(false), x: () => set({ rp: null }) } : rbB ? { h: 'Usunąć rezerwację?', t: rbB.t, v: zl(payIn(rbB) - payBack(rbB)), keep: () => rmBk(st.rb, true), all: () => rmBk(st.rb, false), x: () => set({ rb: null }) } : {},
       // budżet
       PQ, bTot: zl(BUDGET), bAria: 'Wydane ' + zl(paidAll) + ', zaplanowane ' + zl(planAll) + ' z budżetu ' + zl(BUDGET), bParts,
-      bWhat: [['Rezerwacje', sumBk, dueBk], ['Plan dni', sumPl, sumPl - paidPl], ['Inne wydatki', sumEx, 0]].map(([t, v, d]) => ({ t, v: zl(v), s: d ? 'niezapłacone ' + zl(d) : v ? 'zapłacone' : '' })),
+      bWhat: [['Rezerwacje', sumBk, dueBk], ['Plan dni', sumPl, sumPl - paidPl], ['Inne wydatki', sumEx, dueEx]].map(([t, v, d]) => ({ t, v: zl(v), s: d ? 'niezapłacone ' + zl(d) : v ? 'zapłacone' : '' })),
       canT: paidAll > BUDGET ? 'Wydane ponad budżet' : 'Możesz jeszcze wydać', canV: zl(Math.abs(BUDGET - paidAll)),
       bLeftC: 'tp-left' + (leftV < 0 ? ' over' : ''), bLeftK: leftV >= 0 ? 'Wolne, do zaplanowania' : 'Ponad budżet', bLeft: zl(Math.abs(leftV)),
-      exps: EXP.map((e, ei) => ({ t: e.t, v: zl(e.v), a: e.d ? sh(e.d) : '', delL: 'Usuń wydatek: ' + e.t, del: () => set({ ex: EXP.filter((_, k) => k !== ei), last: snap, canUndo: true, toast: 'Usunięto wydatek „' + e.t + '”' }) })),
-      ef: { v: efv.v || '', t: efv.t || '', onV: (e) => quiet('ef', { v: e.target.value }), onT: (e) => quiet('ef', { t: e.target.value }), err: !!efv.err, inv: efv.err ? 'true' : 'false', add: efAdd, key: (e) => { if (e.key === 'Enter') { e.preventDefault(); efAdd(); } } },
+      costsOn: COSTS, EP, deps: BK.filter((b) => b.bl > 0).map((b) => ({ t: b.t, v: zl(b.bl) })), depsOn: BK.some((b) => b.bl > 0),
+      exps: EXP.map((e, ei) => ({ t: e.t, v: zl(e.v + exLeft(e)), a: e.plan ? (e.v ? 'zapłacone ' + zl(e.v) : 'zaplanowane') : e.d ? sh(e.d) : '', c: 'tp-ex' + (e.plan ? ' pln' : ''), pl: !!e.plan, payL: 'Zapłacone: ' + e.t, payOn: !!ep && ep.i === ei, payE: ep && ep.i === ei ? 'true' : 'false', pay: () => set({ ep: ep && ep.i === ei ? null : { i: ei, v: num(exLeft(e)).replace(/\s/g, ''), all: true } }), delL: 'Usuń wydatek: ' + e.t, del: () => set({ ex: EXP.filter((_, k) => k !== ei), last: snap, canUndo: true, toast: 'Usunięto wydatek „' + e.t + '”' }) })),
+      ef: { kinds: [[false, 'Zapłacony'], [true, 'Zaplanowany']].map(([k, t]) => ({ t, p: !!efv.pl === k ? 'true' : 'false', pick: () => set({ ef: Object.assign({}, this.state.ef || efv, { pl: k }) }) })), v: efv.v || '', t: efv.t || '', onV: (e) => quiet('ef', { v: e.target.value }), onT: (e) => quiet('ef', { t: e.target.value }), err: !!efv.err, inv: efv.err ? 'true' : 'false', add: efAdd, key: (e) => { if (e.key === 'Enter') { e.preventDefault(); efAdd(); } } },
       // pakowanie
       packN: String(nP), packAll: String(allP.length), packA: 'Spakowane ' + nP + ' z ' + allP.length, packBar: 'width:' + (allP.length ? nP / allP.length * 100 : 0).toFixed(2) + '%',
       packNo: !allP.length, packG: groups.filter((g) => g.items.length).map((g) => ({ t: g.t, n: g.items.filter((x) => chk[x[0]]).length + '/' + g.items.length,
