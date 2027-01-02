@@ -12,7 +12,7 @@ import { MODULES, SOURCES, type SourceKey } from "@/features/assistant/sources";
 import { loadFood } from "@/features/food/load-food";
 import { APP_NAME } from "@/lib/brand";
 import { loadTripProfile } from "@/features/travel/load-travel";
-import { addChangeTools, OPTIONS } from "./changes";
+import { addChangeTools, LANGUAGE_NOTE, OPTIONS } from "./changes";
 import type { Connection, Reach } from "./connection";
 import type { ProgramRules } from "./program-rules";
 import { takeRead } from "./usage";
@@ -43,7 +43,7 @@ ${changes.map((line) => `- ${line}`).join("\n")}
 }
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
-const answer = (text: string, isError = false) => ({ content: [{ type: "text" as const, text }], isError });
+const answer = (text: string, isError = false) => ({ content: [{ type: "text" as const, text }, LANGUAGE_NOTE], isError });
 const off = (source: SourceKey) => answer(`${SOURCES[source].short}: brak dostępu. Ta osoba nie udostępniła tego modułu przy łączeniu, ma go wyłączonego w ${APP_NAME} albo nie zgodziła się tam na dane o zdrowiu. Nie wiadomo, co z tego, więc nie zgaduj.`, true);
 const TOO_MANY = "Dzisiejszy limit odczytów się skończył. Spróbuj jutro.";
 const CLOSED = {
