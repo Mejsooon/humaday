@@ -10,8 +10,8 @@ where user_id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-00
 -- Limits and privileges
 select is(
   (select string_agg(public.assistant_limit(p.name, 'deep')::text, ' ' order by p.nr)
-    from unnest(array['free', 'pro', 'ultra']) with ordinality as p (name, nr)),
-  '0 30 100', 'stronger answers: none on Free, 30 on Pro, 100 on Ultra'
+    from unnest(array['free', 'pro']) with ordinality as p (name, nr)),
+  '0 30', 'stronger answers: none on Free, 30 on Pro'
 );
 select ok(has_function_privilege('service_role', 'public.upgrade_assistant_request(uuid, uuid)', 'execute'), 'service_role upgrades');
 select ok(not has_function_privilege('authenticated', 'public.upgrade_assistant_request(uuid, uuid)', 'execute'), 'a user does not upgrade');

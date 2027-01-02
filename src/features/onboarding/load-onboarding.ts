@@ -3,7 +3,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { todayIso } from "@/components/controls/calendar-math";
-import { isUnlimited } from "@/features/plan/limits";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Database } from "@/types/database";
 import { loadDraft } from "./load-draft";
@@ -30,7 +29,6 @@ export async function loadOnboarding(supabase: SupabaseClient<Database>, profile
     timeZone,
     today,
     savedDay: blocks?.[0]?.start_local.slice(0, 10) ?? null,
-    isFree: !isUnlimited(profile.plan),
     draft: loadDraft({ ...profile, goals }, blocks ?? []),
   };
 }

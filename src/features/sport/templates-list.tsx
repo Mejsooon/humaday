@@ -144,7 +144,7 @@ export function TemplatesList({
     setStarting(null);
   }
 
-  // A copy without days, at the end of the list; saveTemplate handles the Free plan limit
+  // A copy without days, at the end of the list
   function duplicate(t: TemplateWithItems) {
     const copy: TemplateWithItems = { ...t, id: crypto.randomUUID(), name: `${t.name.slice(0, 52)} (kopia)`, weekdays: [], last_used_at: null };
     void save({

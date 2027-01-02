@@ -33,7 +33,6 @@ import { addActivity, addGymPlan, addRun } from "@/features/sport/sport-saves";
 import type { ActionResult } from "@/lib/action-result";
 import { save } from "@/lib/saves";
 import { parseQuickAdd, type QuickAdd } from "./quick-add";
-import { showLimit } from "@/features/plan/limits";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const EXAMPLES = [
@@ -177,7 +176,6 @@ export function QuickAddDialog({
       setPending(false);
       if (!log?.ok || !log.id) {
         setError(log && !log.ok ? log.message : SAVE_ERROR);
-        if (log) showLimit(log);
         return;
       }
       // An existing plan with another time may come back: the log shows the typed one

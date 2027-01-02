@@ -9,7 +9,6 @@ import type { IsoDate } from "@/components/controls/calendar-math";
 import { addDays } from "@/features/calendar/view-range";
 import { defaultAccount } from "@/features/money/default-account";
 import { SAVE_ERROR } from "@/features/pages/messages";
-import { limitResult, type LimitKind } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
 import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
@@ -53,7 +52,7 @@ import {
 // blocksLeft: the trip is there, but a block meant for the Trash stayed in the plan
 export type TripResult = ActionResult & { undo?: Json; blocksLeft?: true };
 type Db = SupabaseClient<Database>;
-type Failure = { ok: false; message: string; limit?: LimitKind };
+type Failure = { ok: false; message: string };
 type TrashedRows = "points" | "bookings" | "payments";
 type Change = { supabase: Db; userId: string; state: TripData; inTrash: (rows: TrashedRows, id: string) => boolean; getToday: () => Promise<IsoDate> };
 
@@ -68,7 +67,7 @@ const MESSAGES: Record<string, string> = {
   points_out_of_range: "Skrócenie wyjazdu usunie punkty planu. Zaznacz zgodę.",
   refund_too_big: "Zwroty nie mogą być większe niż zapłacona kwota.",
 };
-const fromDbError = (error: { message: string }): Failure => limitResult(error) ?? { ok: false, message: MESSAGES[error.message] ?? SAVE_ERROR };
+const fromDbError = (error: { message: string }): Failure => ({ ok: false, message: MESSAGES[error.message] ?? SAVE_ERROR });
 
 async function authenticate() {
   const supabase = await createClient();

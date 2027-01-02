@@ -1,5 +1,5 @@
 begin;
-select plan(116);
+select plan(113);
 
 -- A: strony, podwiersze i treść. B: próbuje ruszyć dane A. C (Free): limit 3 baz.
 insert into auth.users (id, email) values
@@ -324,7 +324,7 @@ select is((select array_agg(r.id::text || (r.deleted_at is null) order by r.posi
 select is((select array_agg(f.name order by f.position) from public.page_fields as f where f.block_id = 'b0000000-0000-0000-0000-000000000001'),
   array['Nazwa', 'Kwota', 'Uwagi'], 'kolumny A bez zmian');
 
--- ---------- C (Free): 3 bazy danych ----------
+-- ---------- C: kilka baz danych ----------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 insert into public.pages (title, template_key) values ('k', 'books'), ('p', 'projects'), ('w', 'websites');
@@ -332,12 +332,9 @@ insert into public.page_blocks (page_id, type) select p.id, 'table' from public.
 select public.ensure_passwords_page();
 select lives_ok($$select public.create_page('c' || n, '', null, '[{"type":"table"}]'::jsonb) from generate_series(1, 3) as n$$,
   'trzy strony z bazą obok dawnych i systemowych');
-select throws_ok($$select public.create_page('c4', '', 'ideas', '[{"type":"table"}]'::jsonb)$$, 'P0001', 'limit_free:pages', 'czwarta odrzucona');
-select throws_ok($$update public.pages set template_key = null where title = 'w'$$, 'P0001', 'limit_free:pages', 'dawna strona nie omija limitu');
 update public.pages set deleted_at = now() where title in ('c1', 'w');
 select public.create_page('c5', '', null, '[{"type":"table"}]'::jsonb);
-select throws_ok($$update public.pages set deleted_at = null where title = 'c1'$$, 'P0001', 'limit_free:pages', 'z Kosza nad limit nie wraca');
-select lives_ok($$update public.pages set deleted_at = null where title = 'w'$$, 'dawna strona wraca z Kosza przy pełnym limicie');
+select lives_ok($$update public.pages set deleted_at = null where title = 'w'$$, 'dawna strona wraca z Kosza');
 
 -- ---------- Czyszczenie Kosza ----------
 reset role;

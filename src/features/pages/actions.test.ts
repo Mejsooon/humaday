@@ -627,13 +627,6 @@ describe("importCsvRows", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("a full plan says how many fit", async () => {
-    tables.page_fields = fakeTable({ data: fields });
-    tables.page_rows = fakeTable({ error: { message: "limit_free:subscriptions" }, single: null });
-    tables.page_rows.maybeSingle?.mockResolvedValue({ data: null, error: null });
-    expect(await importCsvRows(BLOCK, [], [{ [TITLE_FIELD]: "Netflix" }])).toEqual({ ok: false, message: "W tym pliku jest za dużo wierszy. Twój plan mieści 15 subskrypcji." });
-  });
-
   it("refuses when the block or page is in the trash", async () => {
     tables.page_blocks = fakeTable({ single: null });
     expect(await importCsvRows(BLOCK, [], [{}])).toEqual({ ok: false, message: "Nie znaleziono bloku." });

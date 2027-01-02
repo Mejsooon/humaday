@@ -1039,13 +1039,13 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           <div class="st-plan"><span class="st-plan-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span><div class="st-plan-t"><b>Humaday Free</b><span class="sx-kk">0 zł · na zawsze · bez karty</span></div><button type="button" class="btn p" onClick="{{goPro}}">Przejdź na Pro</button></div>
           </div></section>
           <section class="st-ss"><div class="st-sh"><h2>Porównaj plany</h2><p>Rocznie płacisz za 10 miesięcy.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 03 · <b>Free · Pro</b></span><div class="seg" role="radiogroup" aria-label="Okres rozliczenia"><sc-for list="{{sg.cycle}}" as="o" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{o.p}}" aria-pressed="{{o.p}}" onClick="{{o.pick}}">{{o.t}}</button></sc-for></div></div>
-          <table class="st-cmp"><thead><tr><th>Funkcja</th><th class="c-f">Free</th><th class="c-p">Pro</th></tr></thead><tbody><sc-for list="{{cmp}}" as="r" hint-placeholder-count="10"><tr><td>{{r.t}}</td><td class="{{r.fc}}">{{r.f}}</td><td class="{{r.pc}}">{{r.p}}</td></tr></sc-for></tbody></table>
-          <div class="st-buy"><span class="xs mut">Claude i ChatGPT w Pro: do 5000 odczytów i 500 zmian dziennie. Na Macu połączenie działa też we Free, do 250 zmian miesięcznie, dopóki nie ma programu na Maca.</span><button type="button" class="btn p" style="margin-left: auto" onClick="{{goPro}}">{{buyT}}</button></div>
+          <table class="st-cmp"><thead><tr><th>Funkcja</th><th class="c-f">Free</th><th class="c-p">Pro</th></tr></thead><tbody><sc-for list="{{cmp}}" as="r" hint-placeholder-count="10"><tr><td class="{{r.tc}}">{{r.t}}</td><td class="{{r.fc}}">{{r.f}}</td><td class="{{r.pc}}">{{r.p}}</td></tr></sc-for></tbody></table>
+          <div class="st-buy"><span class="xs mut">{{cmpN}}</span><button type="button" class="btn p" style="margin-left: auto" onClick="{{goPro}}">{{buyT}}</button></div>
           </div></section>
-          <section class="st-ss"><div class="st-sh"><h2>Metoda płatności</h2><p>Karta albo BLIK, dodasz ją przy przejściu na Pro.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 04 · <b>Metoda płatności</b></span></div>
+          <section class="st-ss"><div class="st-sh"><h2>Metoda płatności</h2><p>Karta albo BLIK, dodasz ją przy przejściu na Pro.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 04 · <b>Metoda płatności</b></span><sc-if value="{{beta}}" hint-placeholder-val="{{false}}"><span class="sx-kk">wkrótce</span></sc-if></div>
           <div class="emp2"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg><b class="sm">Brak zapisanej metody płatności</b><span class="xs mut">Pojawi się tu po pierwszej płatności.</span></div>
           </div></section>
-          <section class="st-ss"><div class="st-sh"><h2>Faktury</h2><p>Do pobrania jako PDF. Dane do faktury podasz przy płatności.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 05 · <b>Faktury</b></span><span class="sx-kk">0</span></div>
+          <section class="st-ss"><div class="st-sh"><h2>Faktury</h2><p>Do pobrania jako PDF. Dane do faktury podasz przy płatności.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 05 · <b>Faktury</b></span><span class="sx-kk">{{invF}}</span></div>
           <div class="emp2"><b class="sm">Brak faktur</b><span class="xs mut">Pierwsza pojawi się po opłaceniu Pro.</span></div>
           </div></section>
         </sc-if>
@@ -1066,6 +1066,18 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           <div class="srw"><div class="srw-l"><b class="srw-t">Pro do {{endD}}</b><span class="srw-d">Nie usuniemy żadnych danych</span></div><div class="srw-c"><button type="button" class="btn s dng" onClick="{{cancelOpen}}">Anuluj subskrypcję…</button></div></div>
           </div></section>
           </sc-if>
+        </sc-if>
+        <!-- ===== Plan i płatności: Pro w becie, przed uruchomieniem płatności ===== -->
+        <sc-if value="{{sPlanProBeta}}" hint-placeholder-val="{{false}}">
+          <section class="st-ss"><div class="st-sh"><h2>Obecny plan</h2><p>Masz wszystkie moduły i dodajesz tyle wpisów, ile chcesz.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 02 · <b>Obecny plan</b></span><span class="pill ok"><i></i>aktywny</span></div>
+          <div class="st-plan"><span class="st-plan-ic pro"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span><div class="st-plan-t"><b>Humaday Pro</b><span class="sx-kk">bez opłat, dopóki płatności nie są aktywne</span></div></div>
+          </div></section>
+          <section class="st-ss"><div class="st-sh"><h2>Metoda płatności</h2><p>Płatności nie są jeszcze aktywne. Pro działa bez opłat.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 03 · <b>Metoda płatności</b></span><span class="sx-kk">wkrótce</span></div>
+          <div class="emp2"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg><b class="sm">Brak zapisanej metody płatności</b><span class="xs mut">Pojawi się tu po pierwszej płatności.</span></div>
+          </div></section>
+          <section class="st-ss"><div class="st-sh"><h2>Faktury</h2><p>PDF z danymi podanymi przy płatności.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 04 · <b>Faktury</b></span><span class="sx-kk">wkrótce</span></div>
+          <div class="emp2"><b class="sm">Brak faktur</b><span class="xs mut">Pierwsza pojawi się po pierwszej płatności.</span></div>
+          </div></section>
         </sc-if>
         <!-- ===== Powiadomienia ===== -->
         <sc-if value="{{sNotif}}" hint-placeholder-val="{{false}}">
@@ -1176,12 +1188,20 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
           <ol class="cn-st"><sc-for list="{{CN.steps}}" as="x" hint-placeholder-count="3"><li><span aria-hidden="true">{{x.n}}</span><span>{{x.t}}</span></li></sc-for></ol>
           <div class="st-ft"><span class="sx-kk">{{CN.hint}}</span><a class="btn s" href="{{CN.href}}" target="_blank" rel="noreferrer">{{CN.open}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></div>
           </div></section>
+          <sc-if value="{{CN.after}}" hint-placeholder-val="{{true}}">
           <section class="st-ss"><div class="st-sh"><h2>Zmiany w tym miesiącu</h2><p>Liczą się wykonane prośby o zmianę. Czytanie i prośby, które nic nie zmieniły, się nie liczą.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 04 · <b>Zmiany w tym miesiącu</b></span><span class="sx-kk">{{CN.from}}</span></div>
           <div class="ai-lm"><div class="ai-lv"><b class="num">{{CN.used}}</b><small>{{CN.usedT}}</small></div><sc-if value="{{CN.mac}}" hint-placeholder-val="{{false}}"><span class="ai-bar"><i style="{{CN.usedS}}"></i></span></sc-if></div>
           <sc-if value="{{CN.full}}" hint-placeholder-val="{{false}}"><p class="ai-ex" role="status"><b>Limit zmian na ten miesiąc jest wykorzystany.</b> Wróci 1 grudnia. Claude i ChatGPT dalej czytają Twoje dane i odpowiadają na pytania, a zmiany zrobisz w Humaday.</p></sc-if>
           <sc-if value="{{CN.mac}}" hint-placeholder-val="{{false}}"><p class="ai-ex">Na Macu połączenie działa w planie Free do czasu, aż powstanie program Humaday na Maca.</p></sc-if>
           <sc-if value="{{CN.paid}}" hint-placeholder-val="{{true}}"><div class="st-ft"><span class="sx-kk">Dla bezpieczeństwa najwyżej 500 zmian dziennie</span></div></sc-if>
           </div></section>
+          </sc-if>
+          <sc-if value="{{CN.beta}}" hint-placeholder-val="{{false}}">
+          <section class="st-ss"><div class="st-sh"><h2>Limit</h2><p>Liczą się wykonane prośby o zmianę. Czytanie i prośby, które nic nie zmieniły, się nie liczą.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: 04 · <b>Limit · plan Free</b></span><span class="sx-kk">od nowa 1 grudnia</span></div>
+          <div class="ai-lm"><div class="ai-lv"><b class="num">{{CN.used}}</b><small>/ 250 zmian w tym miesiącu</small></div><span class="ai-bar"><i style="{{CN.usedS}}"></i></span></div>
+          <div class="st-ft"><span class="sx-kk">W Pro zmiany są bez limitu</span><button type="button" class="btn s" onClick="{{tb.plan.pick}}">Plan i płatności</button></div>
+          </div></section>
+          </sc-if>
         </sc-if>
         <sc-if value="{{sConnLog}}" hint-placeholder-val="{{false}}">
           <section class="st-ss"><div class="st-sh"><h2>Ostatnie zmiany</h2><p>Wszystko, co zmieniły połączone aplikacje, z ostatnich 30 dni. Cofniesz to stąd także po rozłączeniu.</p></div><div class="sx-pn"><div class="sx-ph"><span class="sx-kk">:: {{CN.logN}} · <b>Ostatnie zmiany</b></span><span class="sx-kk">{{CN.logK}}</span></div>
@@ -1259,6 +1279,19 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     </div>
   </sc-if>
   <!-- Płatność za Pro: shadcn Dialog, okres, podsumowanie i metoda -->
+  <!-- Płatności jeszcze nie działają: okno pokazuje cenę i mówi, że będą wkrótce -->
+  <sc-if value="{{payBeta}}" hint-placeholder-val="{{false}}">
+    <div class="scrim" onClick="{{payClose}}"></div>
+    <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="payb-t" onKeyDown="{{dlgKey}}">
+      <div class="dlg-h"><div><span class="sx-kk">:: Plan · Humaday Pro</span><h2 id="payb-t">Przejdź na Humaday Pro</h2><p class="sm mut">Claude i ChatGPT bez miesięcznego limitu zmian.</p></div><button type="button" class="xbtn" aria-label="Zamknij" onClick="{{payClose}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <div class="dlg-b">
+        <div class="seg" role="radiogroup" aria-label="Okres rozliczenia" style="align-self: flex-start"><sc-for list="{{sg.cycle}}" as="o" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{o.p}}" aria-pressed="{{o.p}}" onClick="{{o.pick}}">{{o.t}}</button></sc-for></div>
+        <div class="st-sum"><div><span>Plan</span><b>Humaday Pro</b></div><div><span>Okres</span><b>{{Y.per}}</b></div><div class="tot"><span>Cena</span><b>{{Y.due}}</b></div></div>
+        <p role="status" style="margin: 0; padding: 10px 14px; border-radius: 8px; background: #fdf8e4; font-size: 13px; line-height: 18px; color: #5c4608">Płatności będą dostępne wkrótce. Teraz niczego nie zapłacisz ani nie zmienisz.</p>
+      </div>
+      <div class="dlg-f"><button type="button" class="btn p" onClick="{{payClose}}">Rozumiem</button></div>
+    </div>
+  </sc-if>
   <sc-if value="{{payOn}}" hint-placeholder-val="{{false}}">
     <div class="scrim" onClick="{{payClose}}"></div>
     <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="pay-t" onKeyDown="{{dlgKey}}">
@@ -1279,7 +1312,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"sec":{"editor":"select","options":["general","account","plan","notif","cal","vault","ai","conn"],"default":"general"},"pro":{"editor":"boolean","default":false},"free":{"editor":"boolean","default":false},"mac":{"editor":"boolean","default":false},"nohealth":{"editor":"boolean","default":false},"desktop":{"editor":"boolean","default":false},"noconsent":{"editor":"boolean","default":false},"askhealth":{"editor":"boolean","default":false},"solo":{"editor":"boolean","default":true},"goal":{"editor":"boolean","default":false},"conn":{"editor":"select","options":["two","empty","paused","full","renew"],"default":"two"},"connask":{"editor":"boolean","default":false},"cancelask":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1980}}'>
+<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"sec":{"editor":"select","options":["general","account","plan","notif","cal","vault","ai","conn"],"default":"general"},"pro":{"editor":"boolean","default":false},"free":{"editor":"boolean","default":false},"mac":{"editor":"boolean","default":false},"beta":{"editor":"boolean","default":false},"nohealth":{"editor":"boolean","default":false},"desktop":{"editor":"boolean","default":false},"noconsent":{"editor":"boolean","default":false},"askhealth":{"editor":"boolean","default":false},"solo":{"editor":"boolean","default":true},"goal":{"editor":"boolean","default":false},"conn":{"editor":"select","options":["two","empty","paused","full","renew"],"default":"two"},"connask":{"editor":"boolean","default":false},"cancelask":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1980}}'>
 const AI0 = { web: true, dt: { cal: true, prj: true, sport: true, hab: true, money: true, learn: true, trav: false, food: true }, tk: { back: true, rev: true, mem: true }, ch: { cal: true, sport: true, hab: true, prj: true, food: true }, un: {}, fg: {}, mt: {} };
 class Component extends DCLogic {
   _cuRun() {
@@ -1333,6 +1366,8 @@ class Component extends DCLogic {
     const solo = P.solo !== false && P.solo !== 'false';
     const SECS = ['general', 'account', 'plan', 'notif', 'cal', 'vault', 'ai', 'conn'];
     const sec = st.sec || (SECS.includes(P.sec) ? P.sec : 'general');
+    // beta: przed uruchomieniem płatności. Połączenia działają też we Free, do 250 zmian miesięcznie, a płatności i urządzenia są „wkrótce”
+    const beta = P.beta === true || P.beta === 'true';
     const proB = P.pro === true || P.pro === 'true', pro0 = !(P.free === true || P.free === 'true'); // konto na makietach ma Pro; plansza „Plan i płatności” pokazuje Free
     const V0 = { name: 'Adam', tz: 'Europe/Warsaw', kg: '72', cm: '181', sleep: 480, bed: '23:00', wk: 4, learn: 5, kcal: 2400, goal: 'keep', mOwn: false, mP: 130, mF: 70, week: 'pn', theme: 'light', clock: '24', date: 'dmy', cur: 'PLN',
       av: false, mail: 'adam@example.com', mailNew: null, pwAt: null, mAt: null, pro: pro0, proNew: proB, inv: null, cycle: 'm', canceled: false, push: true, quiet: true, qf: '22:00', qt: '07:00',
@@ -1493,13 +1528,13 @@ class Component extends DCLogic {
       prog: { t: 'Program', ini: 'PR', icS: 'background:#f4f4f5;color:#3f3f46', rd: ['Kalendarz i Dziś', 'Nawyki i sen'], ch: ['Kalendarz i Dziś'], d: 'rozmowa z AI w programie Humaday · połączono 14.11.2026' } };
     // zgoda na starszy tekst nie daje dostępu: wiersz zostaje i mówi, jak połączyć jeszcze raz
     const cnOld = (k) => cnP === 'renew' && k !== 'gpt';
-    const cnOn = Object.keys(CNA).filter((k) => cn.apps.includes(k)), cnMac = mac && !v.pro, cnFull = cnMac && cnP === 'full', cnUsed = cnP === 'empty' ? 0 : cnFull ? 250 : 41, cnPaused = !v.pro && !mac && cnP === 'paused';
+    const cnOn = Object.keys(CNA).filter((k) => cn.apps.includes(k)), cnMac = (mac || beta) && !v.pro, cnFull = cnMac && cnP === 'full', cnUsed = cnP === 'empty' ? 0 : cnFull ? 250 : 41, cnPaused = !v.pro && !cnMac && cnP === 'paused';
     if (ad && ad.startsWith('cn-')) { const k = ad.slice(3), firm = k === 'prog' ? 'w firmie, której AI odpowiadało' : k === 'gpt' ? 'w firmie OpenAI' : 'w firmie Anthropic'; A = { k: ':: Połączenia · ' + CNA[k].t, t: 'Rozłączyć ' + CNA[k].t + '?', d: CNA[k].t + (cnOld(k) ? ' nie ma już dostępu do Twoich danych. Po rozłączeniu zniknie też z tej listy.' : ' od razu straci dostęp do Humaday.') + ' To, co już przeczytał, zostaje ' + firm + '. Zrobione zmiany zostają i nadal możesz je cofnąć.', typed: false, ok: 'Rozłącz', no: 'Anuluj', dis: 'false', okC: 'btn dngp', yes: () => set({ ad: null, cn: Object.assign({}, cn, { apps: cn.apps.filter((x) => x !== k) }), toast: CNA[k].t + ' rozłączony' }) }; }
     const CNS = { claude: ['Otwórz konektory w Claude i wybierz „Add”, a potem „Add custom connector”.', 'Wklej adres i zatwierdź. Logowanie Claude wykryje sam.', 'Kliknij „Connect”. Na stronie Humaday wybierz, co Claude czyta i zmienia.'],
       gpt: ['Otwórz wtyczki w ChatGPT, kliknij plus i wybierz „Add custom MCP server”.', 'Wpisz nazwę Humaday, wklej adres i potwierdź ostrzeżenie.', 'Połącz konto. Na stronie Humaday wybierz, co ChatGPT czyta i zmienia.'] };
     const CNL = cnP === 'empty' ? [] : [['a', 'Blok dodany · Raport: jutro 16:00–17:00', 'dziś, 15:10 · przez Claude'], ['b', 'Nawyk odhaczony · Czytanie: 20 min', 'dziś, 9:42 · przez Claude'], ['c', 'Termin zmieniony · Testy: śr. 18.11 → czw. 19.11', 'pon. 16.11 · przez Claude'], ['d', 'Zadanie usunięte · Stara lista gości', 'pon. 16.11 · przez Claude']];
     const cnWait = cnOn.filter(cnOld).length;
-    const CN = { wait: cnWait ? cnWait + (cnWait === 1 ? ' czeka' : ' czekają') + ' na ponowne połączenie' : '', k: cnOn.length === 0 ? 'brak połączeń' : cnOn.length === 1 ? '1 połączona' : cnOn.length + ' połączone', noneD: 'Adres i kroki są niżej.' + (solo ? ' Potem zapytasz Claude o wszystko, na co pozwolisz.' : ' Własny asystent w Humaday nie musi być włączony.'), none: !cnOn.length, some: !!cnOn.length,
+    const CN = { beta: beta && !v.pro, after: !beta || v.pro, wait: cnWait ? cnWait + (cnWait === 1 ? ' czeka' : ' czekają') + ' na ponowne połączenie' : '', k: cnOn.length === 0 ? 'brak połączeń' : cnOn.length === 1 ? '1 połączona' : cnOn.length + ' połączone', noneD: 'Adres i kroki są niżej.' + (solo ? ' Potem zapytasz Claude o wszystko, na co pozwolisz.' : ' Własny asystent w Humaday nie musi być włączony.'), none: !cnOn.length, some: !!cnOn.length,
       apps: cnOn.map((k) => { const a = CNA[k], sick = !hlY && k === 'claude'; return { old: cnOld(k), ok: !cnOld(k), web: cnOld(k) && k === 'claude', oldD: k === 'prog' ? 'Zmieniliśmy treść zgody. Przeczytaj nową i połącz AI jeszcze raz w programie Humaday.' : 'Zmieniliśmy treść zgody. Przeczytaj nową i połącz ' + a.t + ' jeszcze raz: po otwarciu ' + a.t + (k === 'gpt' ? ' wybierz Humaday i połącz konto.' : ' kliknij „Reconnect” przy Humaday.'), t: a.t, ini: a.ini, icS: a.icS, d: a.d, l: 'Rozłącz ' + a.t, rd: a.rd.filter((x) => hlY || x !== 'Sport').map((x) => (!hlY && x === 'Nawyki i sen' ? 'Nawyki' : x)).join(', '), ch: a.ch.map((x) => (!hlY && x === 'Nawyki i sen' ? 'Nawyki' : x)).join(', ') || 'nic', hl: sick ? 'Bez dostępu do danych o zdrowiu: Sport, sen. Włącz zgodę w zakładce Konto, a potem rozłącz ' + a.t + ' i połącz jeszcze raz.' : '', go: () => set({ ad: 'cn-' + k, adV: '' }) }; }),
       seg: [['claude', 'Claude'], ['gpt', 'ChatGPT']].map(([k, t]) => ({ t, p: cn.app === k ? 'true' : 'false', pick: () => upC({ app: k }) })), steps: CNS[cn.app].map((t, i) => ({ n: String(i + 1), t })),
       copyT: 'Kopiuj', copy: () => { if (navigator.clipboard) navigator.clipboard.writeText('https://humaday.app/api/mcp').catch(() => {}); set({ toast: 'Skopiowano adres' }); },
@@ -1539,7 +1574,7 @@ class Component extends DCLogic {
       secT: SECT[sec][0], secH: SECT[sec][1], secD: SECT[sec][2],
       savedT: savedOn ? 'Zapisano · przed chwilą' : 'Autozapis włączony', savedC: 'saved' + (savedOn ? ' on' : ''),
       tb: Object.fromEntries(SECS.map((k) => [k, { p: sec === k ? 'true' : 'false', pick: () => set({ sec: k, dd: null }), b: v.pro ? 'Pro' : 'Free', bC: 'stb-b' + (v.pro ? ' pro' : '') }])),
-      sGeneral: sec === 'general', sAccount: sec === 'account', sPlanFree: sec === 'plan' && !v.pro, sPlanPro: sec === 'plan' && v.pro, sNotif: sec === 'notif', sCal: sec === 'cal', sVault: sec === 'vault', sAi: sec === 'ai', AI, sConn: sec === 'conn' && (v.pro || cnMac), sConnFree: sec === 'conn' && !v.pro && !cnMac && !cnPaused, sConnPaused: sec === 'conn' && cnPaused, sConnApp: sec === 'conn' && !v.pro && !dvPc && !mac, sConnLog: sec === 'conn' && (v.pro || cnMac || cnPaused), CN, cnTab: true, chatOn: !solo,
+      sGeneral: sec === 'general', sAccount: sec === 'account', sPlanFree: sec === 'plan' && !v.pro, sPlanPro: sec === 'plan' && v.pro && !beta, sPlanProBeta: sec === 'plan' && v.pro && beta, beta, invF: beta ? 'wkrótce' : '0', cmpN: beta ? 'Claude i ChatGPT w Pro: do 5000 odczytów i 500 zmian dziennie. W becie połączenie działa też we Free, do 250 zmian miesięcznie.' : 'Claude i ChatGPT w Pro: do 5000 odczytów i 500 zmian dziennie. Na Macu połączenie działa też we Free, do 250 zmian miesięcznie, dopóki nie ma programu na Maca.', sNotif: sec === 'notif', sCal: sec === 'cal', sVault: sec === 'vault', sAi: sec === 'ai', AI, sConn: sec === 'conn' && (v.pro || cnMac), sConnFree: sec === 'conn' && !v.pro && !cnMac && !cnPaused, sConnPaused: sec === 'conn' && cnPaused, sConnApp: sec === 'conn' && !v.pro && !dvPc && !cnMac, sConnLog: sec === 'conn' && (v.pro || cnMac || cnPaused), CN, cnTab: true, chatOn: !solo,
       f: { name, kg, cm, mail: f.mail || '', cat: f.cat || '' },
       on: { name: onProf('name'), kg: onProf('kg'), cm: onProf('cm'), mail: setF('mail'), cat: (e) => set({ f: Object.assign({}, f, { cat: e.target.value }), tried: Object.assign({}, tried, { cat: null }) }) },
       e: { name: !okName, nameI: okName ? 'false' : 'true', kg: !okKg, kgI: okKg ? 'false' : 'true', cm: !okCm, cmI: okCm ? 'false' : 'true',
@@ -1571,9 +1606,9 @@ class Component extends DCLogic {
       hlPf: 'Imię i zdjęcie widać w pasku bocznym.' + (hlY ? ' Z wagi liczymy kcal treningów i cele makro.' : ''), hlGo: hlY ? 'Pokazywane na ekranie Dziś, w Sporcie, Nauce, Odżywianiu i przy śnie.' : 'Pokazywane w Nauce.',
       hlN5: hlY ? '05' : '04', hlN6: hlY ? '06' : '05', dkOn: dk, hlNK: '0' + ((hlY ? 6 : 5) + (dk ? 1 : 0)), hlOn: hlY, hlOff: !hlY, hlPill: 'pill ' + (hlY ? 'ok' : 'gr'), hlBadge: hlY ? 'Zgoda udzielona' : 'Bez zgody', hlSince: (hlY ? 'zgoda' : 'wyłączone') + ' od 17.11.2026', hlAsk: () => set({ ad: 'health', adV: '' }), hlGive: () => set({ hl: true, toast: 'Dane o zdrowiu włączone' }),
       delOpen: () => set({ ad: 'del', adV: '' }),
-      cmp: [['Cena', '0 zł', prc], ['Moduły i wpisy', 'bez limitu', 'bez limitu'], ['Urządzenia', 'jedno naraz', 'wszystkie naraz'], ['AI w programie na Windows · z Twoim kontem ChatGPT, Claude albo Gemini', 'tak', 'tak'], ['Twoje dane w Claude i ChatGPT · na stronie i w aplikacji na telefon', cnMac ? '250 zmian / mies.' : '—', 'tak'], ['Historia statystyk (wkrótce)', 'pełna', 'pełna'], ['Import z Garmin i Amazfit (wkrótce)', '—', 'tak'], ['Plany treningowe od trenera (wkrótce)', '—', 'tak']].map(([t, fr, p]) => ({ t, f: fr, p, fc: 'c-f' + (fr === '—' ? ' c-n' : ''), pc: 'c-p' })),
+      cmp: [['Cena', '0 zł', prc], ['Moduły i wpisy', 'bez limitu', 'bez limitu'], ['Urządzenia' + (beta ? ' (wkrótce)' : ''), 'jedno naraz', 'wszystkie naraz'], ['AI w programie na Windows · z Twoim kontem ChatGPT, Claude albo Gemini' + (beta ? ' (wkrótce)' : ''), 'tak', 'tak'], ['Twoje dane w Claude i ChatGPT · na stronie i w aplikacji na telefon', cnMac ? '250 zmian / mies.' : '—', 'tak'], ['Historia statystyk (wkrótce)', 'pełna', 'pełna'], ['Import z Garmin i Amazfit (wkrótce)', '—', 'tak'], ['Plany treningowe od trenera (wkrótce)', '—', 'tak']].map(([t, fr, p]) => { const soon = beta && t.includes('(wkrótce)') ? ' c-n' : ''; return { t, tc: soon.trim(), f: fr, p, fc: 'c-f' + (soon || (fr === '—' ? ' c-n' : '')), pc: 'c-p' + soon }; }),
       prc, buyT: 'Przejdź na Pro · ' + prc, goPro: () => set({ pay: true, dd: null, tried: Object.assign({}, tried, { pay: false }) }),
-      payOn: !!st.pay, Y, payClose,
+      payOn: !!st.pay && !beta, payBeta: !!st.pay && beta, Y, payClose,
       proNew: v.proNew, proNewX: () => save({ proNew: false }),
       proActive: v.pro && !v.canceled, proCanceled: v.pro && v.canceled, proPill: v.canceled ? 'pill warn' : 'pill ok', proBadge: v.canceled ? 'anulowana · do ' + END : 'aktywny',
       planD: v.canceled ? 'działa do ' + END + ' · potem Free' : prc + ' · odnowienie ' + END,

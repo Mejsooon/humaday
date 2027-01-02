@@ -11,6 +11,7 @@ import { BTN_L, BTN_WHITE, FieldError, Head, HeadIcon } from "@/components/auth/
 import { connectScene, notConnectedScene } from "@/components/auth/scenes";
 import { Button } from "@/components/ui/button";
 import type { ReadModule } from "@/features/assistant/sources";
+import { MONTHLY_CHANGES } from "@/features/plan/limits";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { approveConnection, denyConnection, type ConnectResult } from "./connect-actions";
@@ -101,7 +102,7 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
           <li>Dane będą podlegać zasadom firmy {app.company}.</li>
           <li>{app.name} nie zobaczy Haseł i Stron.</li>
           <li>Usunięcie potwierdzasz w rozmowie, a zmiany cofniesz przez 30 dni.</li>
-          {isFree && <li>Plan Free ma 25 zmian w miesiącu.</li>}
+          {isFree && <li>Plan Free ma {MONTHLY_CHANGES} zmian w miesiącu.</li>}
           <li>Zgodę cofniesz, rozłączając {app.name} w Ustawieniach.</li>
         </DataInfo>
         <HealthConsent label={`Zgadzam się, żeby ${APP_NAME} przekazywał firmie ${app.company} moje dane o zdrowiu z zaznaczonych modułów.`} health={health} agreed={agreed} onChange={setAgreed} isAsked={isAsked} />

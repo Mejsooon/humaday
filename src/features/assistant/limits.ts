@@ -4,12 +4,11 @@ import type { Plan } from "@/features/plan/limits";
 export const ASSISTANT_LIMITS = {
   free: { question: 10, plan: 1 },
   pro: { question: 100, plan: 8 },
-  ultra: { question: 200, plan: 30 },
 } as const satisfies Record<Plan, Record<"question" | "plan", number>>;
 
 // USD per month that the answers of an account may cost, whatever the number of questions. assistant_cost_limit in the
 // database holds the same numbers (a test compares them).
-export const COST_LIMITS = { free: 1, pro: 5, ultra: 10 } as const satisfies Record<Plan, number>;
+export const COST_LIMITS = { free: 1, pro: 5 } as const satisfies Record<Plan, number>;
 
 // Which of the two limits of the month is used up
 export const limitReached = (plan: Plan, { question, spent }: { question: number; spent: number }): "question" | "cost" | null =>

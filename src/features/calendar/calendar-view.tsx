@@ -11,7 +11,6 @@ import {
   type HabitBlockItem,
 } from "@/features/habits/block-items";
 import { isMinutes } from "@/features/habits/model";
-import { showLimit } from "@/features/plan/limits";
 import { applyChange, saveDay, type DayQueue } from "@/features/habits/use-habits-store";
 import { duplicateSession, moveSession } from "@/features/sport/session-actions";
 import { hhmm, sportStatus, type SportItem } from "@/features/sport/model";
@@ -754,7 +753,7 @@ export function CalendarView({
   ) {
     const result = await action.catch(() => null);
     if (!result?.ok) {
-      if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
+      toast.error(result?.message ?? SAVE_ERROR);
       return;
     }
     setPicking(null);

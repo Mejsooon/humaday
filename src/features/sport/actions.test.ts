@@ -289,7 +289,7 @@ describe("a repeated save with an id from the browser (23505)", () => {
     expect((tables.workout_template_items as Fake).select).toHaveBeenCalled();
   });
 
-  it("saveTemplate: the user's own template is a success, also when the plan limit answers first", async () => {
+  it("saveTemplate: the user's own template is a success", async () => {
     tables.workout_templates = repeated({ id: NEW, workout_template_items: [{ id: "i1" }] });
     expect(await saveTemplate(template, NEW)).toEqual({ ok: true, id: NEW });
     expect((tables.workout_template_items as Fake).insert).not.toHaveBeenCalled();

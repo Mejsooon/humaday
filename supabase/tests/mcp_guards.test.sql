@@ -100,7 +100,7 @@ reset role;
 set local role service_role;
 select is(public.use_mcp('00000000-0000-0000-0000-0000000bc003', 'read') ->> 'reason', 'closed', 'an account marked for deletion');
 select throws_ok($$select public.use_mcp('00000000-0000-0000-0000-0000000bc001', 'other')$$, 'P0001', 'unknown_kind', 'an unknown kind');
-select is((select count(*)::int from generate_series(1, 26) as n (i) where (public.use_mcp('00000000-0000-0000-0000-0000000bc001', 'change') ->> 'ok')::boolean), 25, 'Free: 25 changes a month');
+select is((select count(*)::int from generate_series(1, 251) as n (i) where (public.use_mcp('00000000-0000-0000-0000-0000000bc001', 'change') ->> 'ok')::boolean), 250, 'Free: 250 changes a month');
 select is(public.use_mcp('00000000-0000-0000-0000-0000000bc001', 'change') ->> 'reason', 'month', 'and the reason');
 select is((public.use_mcp('00000000-0000-0000-0000-0000000bc001', 'read') ->> 'ok')::boolean, true, 'reading is not a change');
 select public.return_mcp_change('00000000-0000-0000-0000-0000000bc001', (now() at time zone 'Europe/Warsaw')::date);

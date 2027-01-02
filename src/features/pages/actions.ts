@@ -56,7 +56,6 @@ import { docRefs, eachBlock, rowDoc, type DocBlock } from "./doc-model";
 import { fieldFromDraft, linkName, planColumnChange, readSettings, settingsAfterChange, storedSettings, type ColumnDraft, type StoredSettings } from "./page-model";
 import type { TableRow } from "./table-model";
 import { z } from "zod";
-import { LIMIT_INFO, limitResult, type LimitKind } from "@/features/plan/limits";
 
 const PAGE_NOT_FOUND = "Nie znaleziono strony.";
 const BLOCK_NOT_FOUND = "Nie znaleziono bloku.";
@@ -68,7 +67,7 @@ const MAX_COPY_CHARS = 20_000_000;
 // code: stale_generation = a Secret saved with another vault generation (the client locks the vault by the code, not by
 // the text); conflict = the row changed or disappeared in another tab (the `expected` version does not match); stale =
 // the page screen shows outdated rows or columns and the client fetches the data again
-type Failure = { ok: false; message: string; code?: "stale_generation" | "conflict" | "stale"; limit?: LimitKind };
+type Failure = { ok: false; message: string; code?: "stale_generation" | "conflict" | "stale" };
 const STALE: Failure = { ok: false, message: ROW_CHANGED, code: "stale" };
 const MISSING_ROW: Failure = { ok: false, message: ROW_GONE, code: "stale" };
 
@@ -264,7 +263,7 @@ export async function restorePage(id: string, atEnd = false): Promise<{ ok: true
   // 23505: index pages_one_module_per_kind, a live module of this kind already exists
   if (error?.code === "23505") return { ok: false, message: MODULE_EXISTS };
   if (error?.message === "parent_in_trash") return { ok: false, message: `Najpierw przywróć „${error.details || "Nowa strona"}”.` };
-  if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  if (error) return { ok: false, message: SAVE_ERROR };
   refreshApp();
   return { ok: true };
 }
@@ -461,7 +460,7 @@ export async function addRow(
     })
     .select("id, values, position, deleted_at, updated_at")
     .single();
-  if (error || !data) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  if (error || !data) return { ok: false, message: SAVE_ERROR };
   return {
     ok: true,
     row: {
@@ -652,9 +651,6 @@ export async function restoreRow(rowId: string, expected?: string): Promise<{ ok
 
 // A child does not return while its parent is in the trash (database guard); details is the parent name
 function restoreError(error: { message?: string; details?: string | null }): Failure {
-  // A row returns together with the databases of its body, and those count towards the plan
-  const limit = limitResult(error);
-  if (limit) return limit;
   return { ok: false, message: error.message === "parent_in_trash" ? `Najpierw przywróć wiersz „${error.details || "Bez nazwy"}”.` : SAVE_ERROR };
 }
 
@@ -848,9 +844,7 @@ export async function importCsvRows(
       .select("id");
     if (error || !data) {
       await rollBack();
-      // Without `limit`: its window says the plan is already full, and here only the file has too many rows
-      const limit = limitResult(error)?.limit;
-      return { ok: false, message: limit ? `W tym pliku jest za dużo wierszy. Twój plan mieści ${LIMIT_INFO[limit].limit} ${LIMIT_INFO[limit].many}.` : SAVE_ERROR };
+      return { ok: false, message: SAVE_ERROR };
     }
     for (const row of data) insertedIds.push(row.id);
   }
@@ -1075,7 +1069,7 @@ export async function copyRows(
     if (!copyError) continue;
     // All or nothing: the copied rows go away with the databases that were already created
     await supabase.rpc("purge_page_rows", { p_block_id: id.data, p_ids: newRows.map((r) => r.id), p_field_ids: [] });
-    return limitResult(copyError) ?? { ok: false, message: SAVE_ERROR };
+    return { ok: false, message: SAVE_ERROR };
   }
   return { ok: true, bodies };
 }
@@ -1107,7 +1101,7 @@ export async function saveRowBody(rowId: string, body: DocBlock[], version: numb
   });
   if (error?.message === "body_conflict") return { ok: false, message: BODY_CHANGED, code: "conflict" };
   if (error?.code === "P0002") return MISSING_ROW;
-  if (error || typeof data !== "number") return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  if (error || typeof data !== "number") return { ok: false, message: SAVE_ERROR };
   return { ok: true, version: data };
 }
 

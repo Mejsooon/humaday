@@ -7,7 +7,6 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { idSchema } from "@/features/calendar/schemas";
-import { limitResult } from "@/features/plan/limits";
 import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,7 +27,7 @@ export async function restoreTrashItem(id: string): Promise<ActionResult> {
   const { supabase } = await requireUser();
   if (!idSchema.safeParse(id).success) return { ok: false, message: NOT_IN_TRASH };
   const { error } = await supabase.rpc("restore_trash_item", { p_id: id });
-  if (error) return limitResult(error) ?? { ok: false, message: error.code === "P0002" ? NOT_IN_TRASH : SAVE_ERROR };
+  if (error) return { ok: false, message: error.code === "P0002" ? NOT_IN_TRASH : SAVE_ERROR };
   refreshApp();
   return { ok: true };
 }

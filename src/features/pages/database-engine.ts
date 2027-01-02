@@ -58,8 +58,7 @@ export type DatabaseServer = Pick<
 export type DatabaseHost = {
   // A call without an answer from the server has to throw
   server: DatabaseServer;
-  // limit: opens the plan limit dialog, false when the failure was not about a limit
-  notices: { show(message: string): void; error(message: string): void; limit?(result: { ok: boolean } | null): boolean };
+  notices: { show(message: string): void; error(message: string): void };
   // Fetches data from the server
   refresh(): void;
   whenOnline(): Promise<unknown>;
@@ -213,7 +212,6 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
 
   let queue: Promise<unknown> = ready;
   let queuedCount = 0;
-  let bodyLimitShown = false;
   // Something was saved that other screens do not know about: they refresh after leaving. `urgent` = at once (page
   // name, mismatch with the database).
   let dirty = false;
@@ -266,7 +264,7 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
   }
 
   function run<W extends Result>(o: {
-    // A row body: its plan limit dialog opens once
+    // A row body
     body?: boolean;
     change: Change;
     action: () => Promise<W>;
@@ -289,7 +287,6 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
       if (result?.ok) {
         const succeeded = result as W & { ok: true };
         confirm(o.onSaved?.(succeeded) ?? o.change);
-        if (o.body) bodyLimitShown = false;
         urgent ||= o.urgent === true;
         if (o.message) notices.show(o.message);
       } else {
@@ -299,9 +296,7 @@ export function createDatabaseEngine(data: LoadedDatabase, today: string, { serv
         const uncertain = error.message === SAVE_ERROR;
         urgent ||= uncertain || error.code === "stale";
         o.onFailed?.(error, uncertain);
-        // A row body retries on every edit, so its dialog opens once and must not interrupt typing again
-        if ((o.body && bodyLimitShown) || !notices.limit?.(result)) notices.error(error.message);
-        else if (o.body) bodyLimitShown = true;
+        notices.error(error.message);
       }
       recompute();
       if (queuedCount === 0 && urgent) refreshData();

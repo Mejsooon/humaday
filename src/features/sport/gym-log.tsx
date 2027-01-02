@@ -12,7 +12,6 @@ import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { showLimit } from "@/features/plan/limits";
 import { cn } from "@/lib/utils";
 import { saveSessionAsTemplate } from "./actions";
 import { ExerciseDialog } from "./exercise-dialog";
@@ -290,7 +289,6 @@ export function GymLog({
       if (!saveResult.ok || !updateTemplate || hasTemplate) return saveResult;
       const created = await saveSessionAsTemplate(session.id, session.title).catch(() => ({ ok: false as const, message: SAVE_ERROR }));
       if (created.ok) return saveResult;
-      showLimit(created);
       return { ok: false, saved: true, message: `Trening jest zapisany, ale szablon nie powstał. ${created.message}` };
     });
     if (!result) return;

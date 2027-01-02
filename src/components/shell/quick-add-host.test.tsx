@@ -17,7 +17,6 @@ vi.mock("@/features/sport/activity-actions", () => ({ saveActivity: vi.fn() }));
 vi.mock("@/features/calendar/actions", () => ({ createBlock: vi.fn() }));
 vi.mock("@/features/habits/actions", () => ({ createHabit: vi.fn(), saveSleepLog: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/features/plan/limits", () => ({ showLimit: vi.fn() }));
 
 import { activityKinds } from "@/features/sport/activities";
 import { clearSaves } from "@/lib/saves";

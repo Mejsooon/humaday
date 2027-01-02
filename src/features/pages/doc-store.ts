@@ -4,7 +4,6 @@
 // its version, so a change from another tab is rejected instead of overwritten.
 import { toast } from "sonner";
 
-import { showLimit } from "@/features/plan/limits";
 
 import { setFavorite } from "./actions";
 import { savePageBody, updatePage } from "./doc-actions";
@@ -53,10 +52,9 @@ export function createDocStore(data: LoadedPage, beforeSave: () => Promise<unkno
   let dirty = false;
   // A save in the current series failed, even if the next ones went through
   let failed = false;
-  // Content too long or a plan limit: retrying the same content would not help
+  // Content too long: retrying the same content would not help
   let paused = false;
   // The dialog opens once: every later edit retries the save and must not interrupt typing again
-  let limitShown = false;
   // A database is being moved out or in: a save now would write its block back or lose to the new version
   let held = false;
 
@@ -118,13 +116,11 @@ export function createDocStore(data: LoadedPage, beforeSave: () => Promise<unkno
       const result = await savePageBody(id, doc, sentVersion, removed, restored).catch(() => null);
       if (result?.ok) {
         uncertain = null;
-        limitShown = false;
         version = result.version;
         return (dirty = true);
       }
       putBack();
-      if (!limitShown && showLimit(result)) limitShown = true;
-      else showError(result?.message ?? SAVE_ERROR);
+      showError(result?.message ?? SAVE_ERROR);
       // The general error does not tell whether the database managed to save, so this tries again
       if (!result || result.message === SAVE_ERROR) return false;
       uncertain = null;

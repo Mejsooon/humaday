@@ -13,6 +13,7 @@ import type { TargetList } from "@/features/assistant/changes/targets";
 import type { SourceKey } from "@/features/assistant/sources";
 import { MAX_AT_ONCE } from "@/features/assistant/simple/change";
 import { actionsSchema, changesInput, simpleTools, type MadeChange, type SimpleDeps } from "@/features/assistant/simple/tools";
+import { MONTHLY_CHANGES } from "@/features/plan/limits";
 import { APP_NAME } from "@/lib/brand";
 import { runAsApp } from "@/lib/supabase/app-client";
 import type { Reach } from "./connection";
@@ -26,7 +27,7 @@ const LIMITS = {
   closed: `Konto w ${APP_NAME} jest zamknięte. ${NOTHING}`,
   day: `Dzisiejszy limit zmian się skończył. ${NOTHING} Spróbuj jutro.`,
   ended: `Ta odpowiedź została już zakończona. ${NOTHING}`,
-  month: `Limit 25 zmian na miesiąc w planie Free się skończył. ${NOTHING} Zmianę można zrobić samemu w ${APP_NAME}.`,
+  month: `Limit ${MONTHLY_CHANGES} zmian na miesiąc w planie Free się skończył. ${NOTHING} Zmianę można zrobić samemu w ${APP_NAME}.`,
 };
 // closed: in the desktop app also after the person has disconnected it
 const PROGRAM_LIMITS = { ...LIMITS, closed: `Ta osoba zakończyła połączenie z programem albo zamknęła konto. ${NOTHING}` };

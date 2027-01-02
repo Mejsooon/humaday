@@ -7,7 +7,6 @@ import { createContext, startTransition, useContext, useEffect, useEffectEvent, 
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { showLimit, type LimitKind } from "@/features/plan/limits";
 import { createDatabaseStore, whenOnline, type DatabaseEngine, type DatabaseStore } from "./database-store";
 import { cloneDatabase, createDatabase, createSubpage, moveDatabaseToPage, moveRowsToDatabase, openRowContent } from "./doc-actions";
 import { createDocStore, type DocStore } from "./doc-store";
@@ -77,9 +76,7 @@ export function usePageContext(): PageContextValue {
   return value;
 }
 
-const showError = (failure: { message: string; limit?: LimitKind } | null) => {
-  if (!failure?.limit || !showLimit({ ok: false, limit: failure.limit })) toast.error(failure?.message ?? SAVE_ERROR, { id: "page-error" });
-};
+const showError = (failure: { message: string } | null) => void toast.error(failure?.message ?? SAVE_ERROR, { id: "page-error" });
 
 export function PageProvider({ data, children }: { data: LoadedPage; children: ReactNode }) {
   const router = useRouter();
@@ -154,7 +151,7 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
     // A new row that receives a database or subpage must be saved before them
     const rowsSaved = () => Promise.allSettled([...engines.values()].map((s) => s.idle()));
     // `db`: an empty database to show at once; a copy (the id alone) waits for server data
-    function create(db: LoadedDatabase | string, place: Place, action: () => Promise<{ ok: true } | { ok: false; message: string; limit?: LimitKind }>) {
+    function create(db: LoadedDatabase | string, place: Place, action: () => Promise<{ ok: true } | { ok: false; message: string }>) {
       const id = typeof db === "string" ? db : db.id;
       const ready = Promise.allSettled([...creating, ...(place.rowId ? [rowsSaved()] : [])])
         .then(action)
@@ -201,7 +198,7 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
     }
     // One at a time; without an answer, or with only a general error, it is unknown whether it moved, so fresh data decides
     let moving = false;
-    async function moveOnce(action: () => Promise<{ ok: boolean; message?: string; limit?: LimitKind } | null>): Promise<boolean> {
+    async function moveOnce(action: () => Promise<{ ok: boolean; message?: string } | null>): Promise<boolean> {
       if (moving) return false;
       moving = true;
       const result = await action().catch(() => null);

@@ -4,7 +4,6 @@ import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { limitResult, type LimitKind } from "@/features/plan/limits";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database";
 import type { DocBlock, MoveAnswer } from "./doc-model";
@@ -17,7 +16,7 @@ import { type StoredSettings } from "./page-model";
 import { databasePatchSchema, databaseStartSchema, idSchema, pageBodySchema, missingColumnsSchema, pageIconSchema, pagePatchSchema, refsSchema, rowIdsSchema, type MissingColumn } from "./schemas";
 
 // conflict = the same content changed in another tab; stale = the page or row no longer exists
-type Failure = { ok: false; message: string; code?: "conflict" | "stale"; limit?: LimitKind };
+type Failure = { ok: false; message: string; code?: "conflict" | "stale" };
 const NOT_SAVED: Failure = { ok: false, message: SAVE_ERROR };
 
 async function signedIn() {
@@ -91,7 +90,7 @@ export async function savePageBody(pageId: string, body: DocBlock[], version: nu
   });
   if (error?.message === "body_conflict") return { ok: false, message: PAGE_CHANGED, code: "conflict" };
   if (error?.code === "P0002") return { ok: false, message: PAGE_GONE, code: "stale" };
-  if (error || typeof data !== "number") return limitResult(error) ?? NOT_SAVED;
+  if (error || typeof data !== "number") return NOT_SAVED;
   return { ok: true, version: data };
 }
 
@@ -102,7 +101,7 @@ export async function duplicatePage(pageId: string): Promise<{ ok: true; id: str
   const { data: page } = await supabase.from("pages").select("title").eq("id", pageId).eq("user_id", user.id).is("deleted_at", null).maybeSingle();
   if (!page) return { ok: false, message: PAGE_GONE, code: "stale" };
   const { data, error } = await supabase.rpc("duplicate_page", { p_page_id: pageId, p_title: `${(page.title || "Nowa strona").slice(0, 190)} (kopia)` });
-  if (error || !data) return limitResult(error) ?? NOT_SAVED;
+  if (error || !data) return NOT_SAVED;
   refreshApp();
   return { ok: true, id: data };
 }
@@ -125,7 +124,7 @@ export async function createDatabase(input: { id: string; pageId: string; rowId:
     p_fields: [{ id: d.fieldId, name: "Nazwa", type: "text", config: {}, is_title: true }],
     p_rows: [],
   });
-  return error ? (limitResult(error) ?? NOT_SAVED) : { ok: true };
+  return error ? NOT_SAVED : { ok: true };
 }
 
 export async function cloneDatabase(input: { from: string; id: string; pageId: string; rowId: string | null }): Promise<{ ok: true } | Failure> {
@@ -134,7 +133,7 @@ export async function cloneDatabase(input: { from: string; id: string; pageId: s
   if (!parsed.success) return NOT_SAVED;
   const d = parsed.data;
   const { error } = await supabase.rpc("clone_page_database", { p_from: d.from, p_id: d.id, p_page_id: d.pageId, p_row_id: d.rowId as string });
-  return error ? (limitResult(error) ?? NOT_SAVED) : { ok: true };
+  return error ? NOT_SAVED : { ok: true };
 }
 
 export async function setDatabase(blockId: string, patch: { title?: string; fresh?: boolean }): Promise<{ ok: true } | Failure> {
@@ -259,7 +258,7 @@ export async function moveDatabaseToPage(id: string, pageId: string, version: nu
     if (error.message === "target_inside") return { ok: false, message: "Ta strona leży w wierszu tej bazy. Wybierz inną." };
     if (error.code === "P0002") return { ok: false, message: DATABASE_GONE };
     if (error.code === "23514") return { ok: false, message: "Na wybranej stronie nie ma już miejsca. Wybierz inną." };
-    return limitResult(error) ?? { ok: false, message: MOVE_FAILED };
+    return { ok: false, message: MOVE_FAILED };
   }
   refreshApp();
   const moved = data as { version: number; target_version: number; block: DocBlock };
@@ -284,7 +283,7 @@ export async function moveRowsToDatabase(
     if (error.message === "target_missing") return { ok: false, message: DATABASE_GONE };
     if (error.message === "target_inside") return { ok: false, message: "Ta baza leży w przenoszonym wierszu. Wybierz inną." };
     if (error.message === "options_limit") return { ok: false, message: TOO_MANY_OPTIONS };
-    return limitResult(error) ?? { ok: false, message: MOVE_FAILED };
+    return { ok: false, message: MOVE_FAILED };
   }
   const missing = missingColumnsSchema.safeParse((data as { missing?: unknown } | null)?.missing);
   if (missing.success) return { ok: false, message: "", missing: missing.data };
@@ -299,7 +298,7 @@ export async function restoreDatabase(id: string): Promise<{ ok: true } | Failur
   if (!idSchema.safeParse(id).success) return NOT_SAVED;
   const { error } = await supabase.from("page_blocks").update({ deleted_at: null }).eq("id", id).eq("user_id", user.id);
   if (error?.message === "parent_in_trash") return { ok: false, message: `Najpierw przywróć wiersz „${error.details || "Bez nazwy"}”.` };
-  if (error) return limitResult(error) ?? NOT_SAVED;
+  if (error) return NOT_SAVED;
   refreshApp();
   return { ok: true };
 }

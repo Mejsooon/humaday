@@ -1,7 +1,6 @@
 "use server";
 
 import { refreshApp } from "@/lib/refresh-app";
-import { limitResult } from "@/features/plan/limits";
 import type { ActionResult } from "@/lib/action-result";
 import type { Json } from "@/types/database";
 import { SAVE_ERROR, ensureProducts, authenticate, rowState } from "./food-db";
@@ -40,7 +39,7 @@ export async function saveRecipe(id: string | null, input: RecipeInput): Promise
     p_recipe: { name: p.name, meal: p.meal, time_min: p.timeMin, servings: p.servings, steps: p.steps },
     p_items: items.map((i) => ({ product_id: i.productId, qty: i.qty, in_measure: i.inMeasure })) as Json,
   });
-  if (error) return limitResult(error) ?? { ok: false, message: error.code === "23505" ? NAME_TAKEN : error.code === "P0002" ? RECIPE_NOT_FOUND : SAVE_ERROR };
+  if (error) return { ok: false, message: error.code === "23505" ? NAME_TAKEN : error.code === "P0002" ? RECIPE_NOT_FOUND : SAVE_ERROR };
   refreshApp();
   return { ok: true, id: data };
 }
@@ -87,7 +86,7 @@ export async function restoreRecipe(id: string): Promise<ActionResult> {
     }
     return { ok: false, message: state === "none" ? RECIPE_NOT_FOUND : SAVE_ERROR };
   }
-  if (error) return limitResult(error) ?? { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
+  if (error) return { ok: false, message: error.code === "23505" ? NAME_TAKEN : SAVE_ERROR };
   refreshApp();
   return { ok: true };
 }

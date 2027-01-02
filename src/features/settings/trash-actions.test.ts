@@ -21,14 +21,12 @@ describe("trash: actions", () => {
     rpc.mockResolvedValue({ error: null });
   });
 
-  it("restoreTrashItem: a plan limit returns with its kind, and a missing snapshot with a reason", async () => {
-    rpc.mockResolvedValueOnce({ error: { message: "limit_free:habits" } });
-    expect(await restoreTrashItem(ID)).toMatchObject({ ok: false, limit: "habits" });
+  it("restoreTrashItem: a missing snapshot comes back with a reason", async () => {
     rpc.mockResolvedValueOnce({ error: { code: "P0002", message: "trash_item_not_found" } });
     expect(await restoreTrashItem(ID)).toEqual({ ok: false, message: "Tej pozycji nie ma już w Koszu." });
     expect(await restoreTrashItem(ID)).toEqual({ ok: true });
     expect((await restoreTrashItem("zle")).ok).toBe(false);
-    expect(rpc).toHaveBeenCalledTimes(3);
+    expect(rpc).toHaveBeenCalledTimes(2);
   });
 
   it("deleteTransactionForever touches only an own transaction in the trash that is not a renewal", async () => {

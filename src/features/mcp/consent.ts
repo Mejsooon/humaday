@@ -3,7 +3,7 @@ import type { AccountModule } from "@/features/modules/model";
 
 // Grows with every change of the consent texts in connect-form.tsx, and when the screen lets an app see or do more than
 // before. Connections with an older version stop working. Less data needs no new consent.
-export const MCP_CONSENT_VERSION = 3;
+export const MCP_CONSENT_VERSION = 4;
 
 type Module = { label: string; text: string; health?: true };
 const MODULES: Record<ReadModule, Module> = {

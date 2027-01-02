@@ -11,7 +11,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("./actions", () => actions);
 
-import { LIMIT_EVENT } from "@/features/plan/limits";
 import { clearSaves } from "@/lib/saves";
 import { HabitsArchive } from "./habits-archive";
 import type { HabitsPageData } from "./load-habits";
@@ -68,7 +67,7 @@ beforeEach(() => {
 
 describe("habit archive", () => {
   it("search ignores case and surrounding spaces and handles Polish letters", async () => {
-    render(<HabitsArchive data={pageData()} plan="free" />);
+    render(<HabitsArchive data={pageData()} />);
     const field = screen.getByRole("textbox", { name: "Szukaj w archiwum" });
     await userEvent.type(field, "  ćWIcz ");
     expect(row("Ćwiczenia")).toBeInTheDocument();
@@ -79,24 +78,24 @@ describe("habit archive", () => {
   });
 
   it("restoring shows at once; after new data the row does not stay hidden", async () => {
-    const { rerender } = render(<HabitsArchive data={pageData()} plan="free" />);
+    const { rerender } = render(<HabitsArchive data={pageData()} />);
     await restore("Medytacja");
     expect(actions.setHabitArchived).toHaveBeenCalledWith("med", false, { fitToday: true });
     expect(row("Medytacja")).toBeNull();
     expect(within(card("Nawyki w archiwum")).getByText("1")).toBeInTheDocument();
-    expect(within(card("Aktywne nawyki")).getByText("7 z 10")).toBeInTheDocument();
+    expect(within(card("Aktywne nawyki")).getByText("7")).toBeInTheDocument();
     expect(table()).toHaveFocus();
 
     // Restored, refreshed and archived again on another screen
-    rerender(<HabitsArchive data={pageData(6, [makeHabit("med", "Medytacja"), makeHabit("cw", "Ćwiczenia", "2025-10-18")])} plan="free" />);
-    expect(within(card("Aktywne nawyki")).getByText("7 z 10")).toBeInTheDocument();
-    rerender(<HabitsArchive data={pageData()} plan="free" />);
+    rerender(<HabitsArchive data={pageData(6, [makeHabit("med", "Medytacja"), makeHabit("cw", "Ćwiczenia", "2025-10-18")])} />);
+    expect(within(card("Aktywne nawyki")).getByText("7")).toBeInTheDocument();
+    rerender(<HabitsArchive data={pageData()} />);
     expect(row("Medytacja")).toBeInTheDocument();
   });
 
   it("a failed restore brings the row back with a message", async () => {
     actions.setHabitArchived.mockResolvedValue({ ok: false, message: "Nie wyszło." });
-    render(<HabitsArchive data={pageData()} plan="free" />);
+    render(<HabitsArchive data={pageData()} />);
     await restore("Medytacja");
     expect(toast.error).toHaveBeenCalledWith("Nie wyszło.", expect.anything());
     expect(row("Medytacja")).toBeInTheDocument();
@@ -105,44 +104,15 @@ describe("habit archive", () => {
 
   it("full today list: the toast says whether the habit was hidden or is still there", async () => {
     actions.setHabitArchived.mockResolvedValueOnce({ ok: true, hiddenFromToday: true }).mockResolvedValueOnce({ ok: true, hiddenFromToday: false });
-    render(<HabitsArchive data={pageData()} plan="free" />);
+    render(<HabitsArchive data={pageData()} />);
     await restore("Medytacja");
     expect(toast.mock.lastCall![0]).toMatch(/Nie pokazujemy go na Dziś/);
     await restore("Ćwiczenia");
     expect(toast.mock.lastCall![0]).toMatch(/Widać go też na Dziś/);
   });
 
-  it("two quick restores with one free place: the second one opens the limit dialog", async () => {
-    const limit = vi.fn();
-    window.addEventListener(LIMIT_EVENT, limit);
-    actions.setHabitArchived.mockReturnValue(new Promise(() => {}));
-    render(<HabitsArchive data={pageData(9)} plan="free" />);
-    await restore("Medytacja");
-    await restore("Ćwiczenia");
-    expect(actions.setHabitArchived).toHaveBeenCalledOnce();
-    expect(limit).toHaveBeenCalledOnce();
-    expect(row("Ćwiczenia")).toBeInTheDocument();
-    window.removeEventListener(LIMIT_EVENT, limit);
-  });
-
-  it("a full Free limit opens the limit dialog and changes nothing; Pro restores", async () => {
-    const limit = vi.fn();
-    window.addEventListener(LIMIT_EVENT, limit);
-    const { rerender } = render(<HabitsArchive data={pageData(10)} plan="free" />);
-    await restore("Medytacja");
-    expect(limit).toHaveBeenCalledOnce();
-    expect(actions.setHabitArchived).not.toHaveBeenCalled();
-    expect(row("Medytacja")).toBeInTheDocument();
-
-    rerender(<HabitsArchive data={pageData(10)} plan="pro" />);
-    expect(card("Aktywne nawyki")).toHaveTextContent("bez limitu w Pro");
-    await restore("Medytacja");
-    expect(actions.setHabitArchived).toHaveBeenCalledOnce();
-    window.removeEventListener(LIMIT_EVENT, limit);
-  });
-
   it("permanent deletion only after consent; the row disappears", async () => {
-    render(<HabitsArchive data={pageData()} plan="free" />);
+    render(<HabitsArchive data={pageData()} />);
     await userEvent.click(screen.getByRole("button", { name: "Usuń na zawsze „Medytacja”" }));
     const dialog = screen.getByRole("alertdialog");
     expect(dialog).toHaveTextContent("3 odhaczenia");

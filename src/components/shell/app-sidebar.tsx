@@ -641,7 +641,7 @@ export function AppSidebar({
                 <SectionToggle id="sidebar-modules" open={!closed.includes("moduly")} onToggle={() => toggleSection("moduly")}>
                   Moduły
                 </SectionToggle>
-                <AddModuleMenu modules={modules} plan={plan} />
+                <AddModuleMenu modules={modules} />
               </SidebarGroupLabel>
               <SectionList id="sidebar-modules" open={!closed.includes("moduly")}>
                 <SidebarMenu className="gap-0.5">
@@ -673,8 +673,6 @@ export function AppSidebar({
                             <ModuleMenu
                               moduleKey={removableKey}
                               label={m.label}
-                              modules={modules}
-                              plan={plan}
                               className="flex size-6 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent text-foreground opacity-0 outline-none group-hover/module:opacity-100 hover:bg-accent focus-visible:opacity-100 focus-visible:shadow-focus aria-expanded:bg-accent aria-expanded:opacity-100"
                             />
                           </div>

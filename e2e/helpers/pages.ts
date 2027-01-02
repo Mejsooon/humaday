@@ -107,7 +107,7 @@ export async function subscriptionsPageId(userId: string): Promise<string> {
   return data.id;
 }
 
-// Page without blocks (for example for the plan limit). The former kinds books, projects and websites can have only one
+// Page without blocks. The former kinds books, projects and websites can have only one
 // live page per account and do not count towards the limit.
 export async function seedPage(
   userId: string,

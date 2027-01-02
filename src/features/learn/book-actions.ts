@@ -5,7 +5,6 @@ import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
-import { limitResult } from "@/features/plan/limits";
 import { SAVE_ERROR } from "@/features/pages/messages";
 import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
@@ -113,7 +112,7 @@ export async function addBook(input: BookInput, newId?: string): Promise<ActionR
   if (!checked.ok) return checked;
   const { data, error } = await supabase.from("learn_books").insert({ ...(newId && { id: newId }), user_id: userId, ...checked.columns }).select("id").single();
   if (error && newId) {
-    // The first try did save it and only its answer was lost. On any error: the plan limit is checked before the id.
+    // The first try did save it and only its answer was lost.
     const earlier = await ownRow(supabase, "learn_books", userId, newId);
     if (earlier === "error") return { ok: false, message: SAVE_ERROR };
     if (earlier) {
@@ -121,7 +120,7 @@ export async function addBook(input: BookInput, newId?: string): Promise<ActionR
       return { ok: true, id: newId };
     }
   }
-  if (error || !data) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  if (error || !data) return { ok: false, message: SAVE_ERROR };
   refreshApp();
   return { ok: true, id: data.id };
 }
@@ -145,7 +144,7 @@ async function persistBook(
     .is("deleted_at", null)
     .select("id")
     .maybeSingle();
-  if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: BOOK_NOT_FOUND };
   refreshApp();
   return { ok: true };
@@ -176,7 +175,7 @@ async function setDeletion(id: string, deletedAt: string | null): Promise<Action
   const { data, error } = await (deletedAt === null ? request.not("deleted_at", "is", null) : request.is("deleted_at", null))
     .select("id")
     .maybeSingle();
-  if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) {
     const row = await ownRow(supabase, "learn_books", userId, id);
     if (row === "error") return { ok: false, message: SAVE_ERROR };
