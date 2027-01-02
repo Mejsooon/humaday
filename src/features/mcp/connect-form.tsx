@@ -121,7 +121,7 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
 
 // Supabase lets an app in again without asking. The click is needed: anyone can send a link that starts it.
 export function AlreadyConnected({ app, address }: { app: App; address: string }) {
-  useAuthScene(connectScene(app.name, 8));
+  useAuthScene(connectScene(app.name, 0, true));
   return (
     <div className="flex flex-col gap-4">
       <HeadIcon tone="ok">

@@ -1,0 +1,286 @@
+/* A plain file, because the Tailwind loader in next.config.ts turns the classes of a CSS module into nothing */
+.assistant-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transition: background-color 0.8s ease;
+}
+.assistant-figure {
+  position: absolute;
+  bottom: var(--bottom);
+  left: var(--assistant-left, 50%);
+  width: var(--size);
+  /* Not a margin: it would slide in from the side with the first measurement */
+  translate: -50%;
+  aspect-ratio: 840 / 1235;
+  transition: width 0.5s, bottom 0.5s;
+}
+/* The server does not know the size of the panel, so the figure waits for the first measurement */
+.assistant-figure:not([data-pose]) {
+  visibility: hidden;
+}
+.assistant-figure div,
+.assistant-figure img,
+.assistant-figure svg {
+  position: absolute;
+  max-width: none;
+}
+.assistant-jump,
+.assistant-tilt,
+.assistant-head {
+  inset: 0;
+}
+.assistant-jump {
+  transform-origin: 50% 74%;
+}
+.assistant-tilt,
+.assistant-head {
+  transform-origin: 50% 59%;
+}
+.assistant-tilt {
+  transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.assistant-figure .assistant-layer {
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+.assistant-eye {
+  top: 21.73%;
+  left: 30.83%;
+  width: 13.05%;
+  height: 17.82%;
+  transition: transform 0.25s cubic-bezier(0.3, 0.9, 0.4, 1), opacity 0.1s;
+}
+.assistant-eye + .assistant-eye {
+  left: 60.66%;
+}
+.assistant-eye img {
+  width: 100%;
+  height: 100%;
+  animation: assistant-blink 4.6s 1.4s infinite;
+}
+.assistant-lids,
+.assistant-snore,
+.assistant-letter {
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: #101411;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.assistant-lids {
+  top: 32%;
+  left: 30.83%;
+  width: 42.9%;
+  stroke-width: 3.4;
+}
+.assistant-lids path {
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.assistant-snore {
+  top: -2%;
+  right: -9%;
+  width: 24%;
+  stroke: #5a54a4;
+  stroke-width: 5.5;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.assistant-dark .assistant-snore {
+  stroke: #ffe08a;
+}
+.assistant-snore path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.assistant-letter {
+  top: 3%;
+  left: 88%;
+  width: 23%;
+  stroke-width: 3.2;
+  opacity: 0;
+}
+
+.assistant-figure:is([data-pose="watch"], [data-pose="peek"]) .assistant-eye {
+  transform: translate(calc(var(--look-x, 0) * 52%), calc(var(--look-y, 0) * 40%));
+}
+.assistant-figure[data-pose="watch"] .assistant-tilt {
+  transform: translateY(calc(var(--look-y, 0) * 1.4%)) rotate(calc(var(--look-x, 0) * 4deg));
+}
+.assistant-figure:is([data-pose="sleep"], [data-pose="covered"]) .assistant-eye,
+.assistant-figure[data-pose="peek"] .assistant-eye + .assistant-eye {
+  opacity: 0;
+  transform: translateY(20%) scaleY(0.06);
+  transition: transform 0.3s, opacity 0.1s 0.22s;
+}
+.assistant-figure:is([data-pose="sleep"], [data-pose="covered"]) .assistant-lids path,
+.assistant-figure[data-pose="peek"] .assistant-lids path + path {
+  opacity: 1;
+  transition-delay: 0.2s;
+}
+.assistant-figure[data-pose="covered"] .assistant-tilt {
+  transform: translateY(1.2%) rotate(5deg);
+}
+.assistant-figure[data-pose="peek"] .assistant-tilt {
+  transform: translateY(0.8%) rotate(-5deg);
+}
+.assistant-figure[data-pose="sleep"] .assistant-tilt {
+  transform: translateY(1.6%) rotate(6deg);
+}
+.assistant-figure[data-pose="sleep"] .assistant-head {
+  animation: assistant-breathe 3.4s ease-in-out infinite;
+}
+.assistant-figure[data-pose="sleep"] .assistant-snore {
+  opacity: 1;
+}
+.assistant-figure[data-pose="sleep"] .assistant-snore path {
+  animation: assistant-write 0.5s 0.7s ease-out forwards;
+}
+.assistant-figure[data-pose="sleep"] .assistant-snore path:nth-child(2) {
+  animation-delay: 1.1s;
+}
+.assistant-figure[data-pose="sleep"] .assistant-snore path:nth-child(3) {
+  animation-delay: 1.5s;
+}
+.assistant-figure[data-pose="think"] .assistant-tilt {
+  transform: rotate(-7deg);
+}
+.assistant-figure[data-pose="think"] .assistant-eye {
+  transform: translate(34%, -30%);
+}
+.assistant-figure[data-pose="sad"] .assistant-tilt {
+  transform: translateY(3.4%) rotate(-3deg);
+}
+.assistant-figure[data-pose="sad"] .assistant-eye {
+  transform: translate(-22%, 40%) scaleY(0.86);
+}
+.assistant-figure[data-pose="letter"] .assistant-tilt {
+  transform: rotate(5deg);
+}
+.assistant-figure[data-pose="letter"] .assistant-eye {
+  transform: translate(46%, -34%);
+}
+.assistant-figure[data-pose="letter"] .assistant-letter {
+  opacity: 1;
+  animation: assistant-fly 1.5s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+.assistant-figure[data-pose="happy"] .assistant-eye {
+  opacity: 0;
+}
+.assistant-figure[data-pose="happy"] .assistant-lids path {
+  opacity: 1;
+}
+.assistant-figure[data-pose="happy"] .assistant-lids {
+  transform: translateY(-10%) scaleY(-1.25);
+}
+.assistant-figure[data-pose="happy"] .assistant-jump {
+  animation: assistant-hop 1.2s cubic-bezier(0.35, 0, 0.4, 1) 2;
+}
+.assistant-figure.assistant-shake .assistant-head {
+  animation: assistant-shake 0.8s ease-in-out 1;
+}
+.assistant-figure.assistant-nod .assistant-head {
+  animation: assistant-nod 0.5s ease-in-out 1;
+}
+
+@keyframes assistant-blink {
+  0%,
+  93%,
+  100% {
+    transform: none;
+  }
+  96.5% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes assistant-breathe {
+  50% {
+    transform: translateY(-0.9%) scale(1.012);
+  }
+}
+@keyframes assistant-write {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes assistant-fly {
+  0% {
+    transform: translate(-470%, 120%) rotate(-24deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(-190%, -40%) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes assistant-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: scale(1.03, 0.96);
+  }
+  34% {
+    transform: translateY(-5.5%) scale(0.98, 1.02);
+  }
+  54% {
+    transform: scale(1.03, 0.97);
+  }
+  68% {
+    transform: translateY(-2%);
+  }
+  80% {
+    transform: scale(1.01, 0.99);
+  }
+}
+@keyframes assistant-shake {
+  20% {
+    transform: translateX(-3%) rotate(-5deg);
+  }
+  45% {
+    transform: translateX(3%) rotate(5deg);
+  }
+  70% {
+    transform: translateX(-2%) rotate(-3deg);
+  }
+}
+@keyframes assistant-nod {
+  45% {
+    transform: translateY(3%) rotate(-1deg);
+  }
+}
+
+.assistant-table {
+  position: relative;
+  z-index: 1;
+  background: #fff;
+}
+.assistant-table::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 1px);
+  left: 0;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 20' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 20V9C150 3 290 5 470 8S820 15 1010 9s310-7 430 1V20z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-scene,
+  .assistant-scene * {
+    transition: none !important;
+    animation: none !important;
+  }
+  .assistant-snore path {
+    stroke-dashoffset: 0;
+  }
+}

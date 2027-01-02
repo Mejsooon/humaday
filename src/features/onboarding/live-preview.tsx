@@ -1,6 +1,7 @@
 // A live preview of the app: the Today screen of a new account, made smaller. The preview window is decoration, so it is aria-hidden; screen readers read the caption.
 import { Activity, Calendar, House, ListChecks, Lock } from "lucide-react";
 
+import { AssistantScene, SCENE_COLORS } from "@/components/brand/assistant/assistant-scene";
 import { Logo } from "@/components/brand/logo";
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { NAV_MODULES } from "@/components/shell/nav-items";
@@ -15,6 +16,7 @@ const onStrip = (min: number) => `${((Math.min(1440, Math.max(360, min)) - 360) 
 const hours = (min: number) => `${(min / 60).toFixed(1).replace(".", ",")} h`;
 const CARD = "flex flex-col rounded-[10px] border border-black/[.07] bg-white shadow-[0_1px_2px_rgba(0,0,0,.04)]";
 const ENTRANCE = "animate-[rh-rise_.4s_cubic-bezier(.16,1,.3,1)_both] motion-reduce:animate-none";
+const STEP_COLORS: Record<Step, string> = { 1: SCENE_COLORS.blue, 2: SCENE_COLORS.yellow, 3: SCENE_COLORS.green };
 
 export function LivePreview({ draft, step, today, nowMin, late }: { draft: OnboardingDraft; step: Step; today: IsoDate; nowMin: number; late: boolean }) {
   const name = draft.name.trim();
@@ -39,14 +41,23 @@ export function LivePreview({ draft, step, today, nowMin, late }: { draft: Onboa
   return (
     <aside
       aria-label="Podgląd aplikacji"
-      className="relative flex min-w-0 flex-col justify-center gap-3 overflow-hidden bg-[#f4f4f2] bg-[radial-gradient(rgba(24,24,27,.09)_1px,transparent_1px)] bg-size-[16px_16px] px-8 py-10 max-[1100px]:hidden"
+      className="relative flex min-w-0 flex-col justify-end gap-3 overflow-hidden px-8 py-10 max-[1100px]:hidden"
     >
-      <span className="kk-12 self-start rounded-[4px] border border-black/[.07] bg-white px-2 py-1">
+      <AssistantScene
+        target={{
+          color: STEP_COLORS[step],
+          nod: [step, draft.goals.length, draft.sports.length, blocks.length, habit, draft.when].join(),
+          joy: habit !== "" && when !== undefined,
+        }}
+        className="[--assistant-left:66%]"
+      />
+      <span className="kk-12 relative z-[2] self-start rounded-[4px] border border-black/[.07] bg-white px-2 py-1">
         :: podgląd · <b>{caption}</b>
       </span>
       <div
         aria-hidden="true"
-        className="grid h-[560px] w-full max-w-[960px] grid-cols-[184px_minmax(0,1fr)] overflow-hidden rounded-[12px] border border-black/10 bg-[#fafafa] shadow-[0_1px_2px_rgba(0,0,0,.05),0_24px_48px_-24px_rgba(16,24,40,.25)]"
+        data-window=""
+        className="relative z-[1] grid h-[560px] w-full max-w-[960px] grid-cols-[184px_minmax(0,1fr)] overflow-hidden rounded-[12px] border border-black/10 bg-[#fafafa] shadow-[0_1px_2px_rgba(0,0,0,.05),0_24px_48px_-24px_rgba(16,24,40,.25)]"
       >
         <div className="flex min-w-0 flex-col gap-px border-r border-black/[.07] bg-white px-2 py-2.5 text-[12.5px]">
           <div className="flex h-9 items-center px-1.5 pb-1.5">

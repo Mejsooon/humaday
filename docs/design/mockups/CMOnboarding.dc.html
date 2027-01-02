@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Onboarding 1 — Co chcesz ogarnąć?</title>
 <script src="./support.js"></script>
-<script src="/_blob/f99a0de1204fd0c1c145d66cf246d003"></script>
+<script src="/_blob/8d742b2c9e63d0966f2abcf3e2d3c0e6"></script>
 </head>
 <body>
 <x-dc>
@@ -138,9 +138,10 @@ html,body{margin:0;min-height:100%}
 @keyframes ob-cf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
 .ob-nav{display:flex;align-items:center;gap:8px;padding-top:16px;border-top:1px solid var(--bd)}
 .ob-nav>.sp{flex:1}
-.ob .pv{position:relative;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0;padding:40px 32px;background-color:#f4f4f2;background-image:radial-gradient(rgba(24,24,27,.09) 1px,transparent 1px);background-size:16px 16px;overflow:hidden}
-.ob .pv-cap{align-self:flex-start;padding:4px 8px;border:1px solid var(--bd);border-radius:4px;background:#fff}
-.ob .app{display:grid;grid-template-columns:184px minmax(0,1fr);height:560px;border:1px solid rgba(0,0,0,.1);border-radius:12px;background:#fafafa;box-shadow:0 1px 2px rgba(0,0,0,.05),0 24px 48px -24px rgba(16,24,40,.25);overflow:hidden}
+.ob .pv{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;min-width:0;padding:40px 32px;background:#CFE0EE;overflow:hidden}
+.ob .pv-cap{position:relative;z-index:2;align-self:flex-start;padding:4px 8px;border:1px solid var(--bd);border-radius:4px;background:#fff}
+.ob .pv .hl-l{left:66%}
+.ob .app{position:relative;z-index:1;display:grid;grid-template-columns:184px minmax(0,1fr);height:560px;border:1px solid rgba(0,0,0,.1);border-radius:12px;background:#fafafa;box-shadow:0 1px 2px rgba(0,0,0,.05),0 24px 48px -24px rgba(16,24,40,.25);overflow:hidden}
 .ob .app-sb{display:flex;flex-direction:column;gap:1px;padding:10px 8px;background:#fff;border-right:1px solid var(--bd);font-size:12.5px;min-width:0}
 .ob .app-lg{display:flex;align-items:center;height:36px;padding:0 6px 6px}
 .ob .app-i{position:relative;display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:6px;color:#3f3f46;font-weight:500;white-space:nowrap}
@@ -265,6 +266,7 @@ html,body{margin:0;min-height:100%}
 
   <!-- podgląd aplikacji na żywo -->
   <aside class="pv" aria-label="Podgląd aplikacji">
+    <div class="hl" id="ob-lu" aria-hidden="true"></div>
     <span class="kk pv-cap">:: podgląd · <b>{{pvCap}}</b></span>
     <div class="app">
       <div class="app-sb">
@@ -305,8 +307,13 @@ const len = (h) => h >= 1 ? String(h).replace('.', ',') + ' h' : Math.round(h * 
 const pl = (n, a, b, c) => n === 1 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 > 20) ? b : c;
 
 class Component extends DCLogic {
-  componentDidMount() { this._k = (e) => { if (e.key === 'Enter' && e.target === document.body && this._next) this._next(); }; document.addEventListener('keydown', this._k); }
-  componentWillUnmount() { clearTimeout(this.tT); document.removeEventListener('keydown', this._k); if (this._off) this._off(); }
+  componentDidMount() { this._k = (e) => { if (e.key === 'Enter' && e.target === document.body && this._next) this._next(); }; document.addEventListener('keydown', this._k); if (!this._live) { this._live = true; this.draw(); } }
+  componentWillUnmount() { this._live = false; cancelAnimationFrame(this._raf); clearTimeout(this.tT); document.removeEventListener('keydown', this._k); if (this._off) this._off(); }
+  // malowany asystent wygląda zza okna podglądu i przytakuje po każdym wyborze (rysuje wspólny skrypt HL)
+  draw() {
+    const frame = () => { if (!this._live) return; this._raf = requestAnimationFrame(frame); const el = document.getElementById('ob-lu'); if (el && window.HL && this._lu) HL.draw(el, this._lu); };
+    frame();
+  }
   renderVals() {
     const st = this.state || {}, P = this.props || {}, set = (o) => this.setState(o), late = P.late === true || P.late === 'true', demo = P.demo === true || P.demo === 'true', nh = P.nohealth === true || P.nohealth === 'true';
     const say = (t) => { set({ toast: t }); clearTimeout(this.tT); this.tT = setTimeout(() => this.setState({ toast: null }), 2600); };
@@ -360,6 +367,8 @@ class Component extends DCLogic {
     const reach = Math.max(step, st.reach || 0), go = (n) => { set({ step: n, reach: Math.max(reach, n), tried: false, qErr: '', dg: null, prv: false }); const b = document.querySelector('.ob-body'); if (b) b.scrollTop = 0; };
     const ok = [0, !!name.trim() && gOn.length > 0, needN === 0, habOk][step], next = () => { if (!ok) return set({ tried: true }); go(step + 1); };
     this._next = step < 4 ? next : null;
+    this._lu = { okno: '.app', tlo: ['', '#CFE0EE', '#FCE1A6', '#CBE0BC'][step] || '#FCE1A6', kiw: [step, gOn.length, spOn.length, own.length, hab, wh && wh[0], fr[0]].join(), radosc: step === 3 && habOk ? 1 : 0 };
+    if (this.__rerender && !this._live) setTimeout(() => this.componentDidMount(), 0);
     const seed = { train: !!goals.train, name: name.trim() || 'Adam', mods: MOD.map((g) => g[2]).concat(['Hasła']), late, clk: late ? '21:40' : '08:20', blk: all.map((b) => ({ d: late ? 2 : 1, s: b.s, e: b.e, t: b.t, c: CATN[b.k], col: COL[b.k] })), hab: habOk && !st.noHab ? [{ name: hab, due: !late, sch: fr[1] + ' ' + wh[2], on: false }] : [] };
     const rows = all, hello = 'Cześć' + (name.trim() ? ', ' + name.trim() : '') + '!';
     const nx = late ? rows[0] : rows.find((b) => b.s >= NOW), sum = rows.reduce((a, b) => a + b.e - b.s, 0), on6 = (h) => ((Math.min(24, Math.max(6, h)) - 6) / 18 * 100).toFixed(2) + '%';

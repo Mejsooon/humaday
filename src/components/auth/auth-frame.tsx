@@ -1,18 +1,17 @@
 "use client";
 
-// The frame lives in layout.tsx, so the canvas survives moving between screens and the sun moves from one scene to the
-// next.
+// The frame lives in layout.tsx, so the assistant survives moving between screens and only changes its pose.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 
+import { AssistantScene, AssistantTable } from "@/components/brand/assistant/assistant-scene";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { SignOutForm } from "@/features/auth/sign-out-form";
 import { CONNECT_PATH } from "@/features/mcp/connect-path";
 import { COMPANY_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
-import { LandscapeScene } from "./landscape-scene";
 import { defaultScene, type AuthScene } from "./scenes";
 
 const SetScene = React.createContext<(scene: AuthScene | null) => void>(() => {});
@@ -103,17 +102,17 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
           </footer>
         </div>
 
-        <aside aria-label="Panel obok formularza" className="relative flex min-w-0 flex-col items-start justify-end overflow-hidden bg-[#d6e7ee] max-[1100px]:hidden">
-          <LandscapeScene target={scene.landscape} />
-          <div data-plate="" className="relative w-[560px] max-w-full bg-white px-10 pt-9 pb-10 has-[[data-note]]:pb-8">
+        <aside aria-label="Panel obok formularza" className="relative flex min-w-0 flex-col justify-end overflow-hidden max-[1100px]:hidden">
+          <AssistantScene target={scene.assistant} />
+          <AssistantTable className="px-16 pt-[30px] pb-11">
             <h2 className="m-0 font-[family-name:var(--font-heading)] text-[46px] leading-[50px] font-medium tracking-[-.03em] text-balance text-[#101411]">{scene.title}</h2>
-            <p className="m-0 mt-3.5 max-w-[440px] text-[17px] leading-[25px] text-[#4b544d]">{scene.text}</p>
+            <p className="m-0 mt-3 max-w-[520px] text-[17px] leading-[25px] text-pretty text-[#4b544d]">{scene.text}</p>
             {scene.note && (
-              <p data-note="" className="m-0 mt-[18px] max-w-[440px] text-[13px] leading-5 text-[#5b645d]">
+              <p className="m-0 mt-3.5 max-w-[520px] text-[13px] leading-5 text-[#5b645d]">
                 {scene.note}
               </p>
             )}
-          </div>
+          </AssistantTable>
         </aside>
       </div>
     </SetScene.Provider>

@@ -23,7 +23,7 @@ const INITIAL: AuthFormState = { status: "idle" };
 // The lock takes this many seconds (LOCK_S in lib/auth/login-attempts.ts, a server-only module)
 const LOCK_S = 300;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-// How long the figure jumps before moving on to the app
+// How long the assistant cheers before moving on to the app
 const JUMP_MS = 600;
 
 // `lockedFor`: seconds left of a lock set before entering the page (after coming back the number is out of date; the
@@ -54,7 +54,7 @@ function SignInFields({ oauthError, lockedFor }: { oauthError: boolean; lockedFo
   const succeeded = state.status === "success";
   const result = state.status === "error" && dismissed !== state && !locked ? state : null;
   const wrongCredentials = result?.fieldErrors?.password !== undefined;
-  useAuthScene(loginScene({ emailOk: EMAIL.test(email.trim()), hasPassword: password !== "", error: wrongCredentials, left: lockLeft, total: LOCK_S, jump: succeeded }));
+  useAuthScene(loginScene({ error: wrongCredentials, left: lockLeft, total: LOCK_S, joy: succeeded }));
 
   // The session may have ended without the sign-out button; then this browser must not get the notifications any more
   useEffect(() => {

@@ -26,8 +26,8 @@ const server = createServer((req, res) => {
     res.writeHead(404).end()
     return
   }
-  // Obrazki z kanwy (`_blob/<id>`) nie mają rozszerzenia: rysunki to SVG, a scena przy logowaniu to skrypt
-  const type = path.includes('_blob') ? (readFileSync(file)[0] === 0x3c ? 'image/svg+xml' : 'text/javascript') : TYPES[extname(file)]
+  // Obrazki z kanwy (`_blob/<id>`) nie mają rozszerzenia: rysunki to SVG, malowany asystent to WebP, a skrypt, który nim rusza, to JS
+  const type = path.includes('_blob') ? ({ 0x3c: 'image/svg+xml', 0x52: 'image/webp' }[readFileSync(file)[0]] ?? 'text/javascript') : TYPES[extname(file)]
   res.writeHead(200, { 'content-type': type ?? 'application/octet-stream' })
   res.end(readFileSync(file))
 })

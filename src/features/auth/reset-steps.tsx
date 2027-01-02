@@ -30,7 +30,7 @@ function Steps() {
   const [state, formAction, pending] = useActionState(requestPasswordReset, INITIAL);
   const [email, setEmail] = useState("");
   const sent = state.status === "success";
-  useAuthScene(resetScene(sent, /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())));
+  useAuthScene(resetScene(sent));
 
   if (sent) {
     return (
