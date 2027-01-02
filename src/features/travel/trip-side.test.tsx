@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { actions, toast } = vi.hoisted(() => ({
   actions: Object.fromEntries(
-    ["addItem", "addTripExpense", "deleteBooking", "deletePoint", "deleteTrip", "deleteTripExpense", "markPackingSeen", "movePoint", "payBooking", "refundBooking", "restoreTrip", "saveBooking", "savePoint", "setBookingCalendar", "setPointCalendar", "toggleItem", "uncheckItems", "updateTrip"].map(
+    ["addItem", "addPlannedExpense", "addTripExpense", "deleteBooking", "deletePoint", "deleteTrip", "deleteTripExpense", "markPackingSeen", "movePoint", "payBooking", "payPlannedExpense", "refundBooking", "restoreTrip", "saveBooking", "savePoint", "setBookingCalendar", "setPointCalendar", "toggleItem", "uncheckItems", "updateTrip"].map(
       (n) => [n, vi.fn()],
     ),
   ),
@@ -103,7 +103,7 @@ describe("booking", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(actions.saveBooking).toHaveBeenCalledWith("lis", {
       id: expect.any(String), kind: "ticket", title: "Oceanarium", details: "", code: "OC-5521", price: 4000, per: "person", date: "2027-02-15", startMin: 1050, endMin: 1170, date2: null, start2: null, end2: null,
-      inCalendar: true, dueDate: "2027-02-12", pay: { mode: "paid", date: "2026-11-17", deposit: 0 },
+      inCalendar: true, dueDate: null, securityDeposit: 0, pay: { mode: "paid", date: "2026-11-17", deposit: 0 },
     });
   });
 
@@ -124,7 +124,7 @@ describe("booking", () => {
     expect(alerts()).toEqual(["Data zapłaty: dd.mm.rrrr, najpóźniej dziś."]);
     type("Data zaliczki", "16.11.2026");
     type("Reszta do", "16.11.2026");
-    expect(alerts()).toEqual(["Termin: dd.mm.rrrr, od dziś."]);
+    expect(alerts()).toEqual(["Termin: dd.mm.rrrr, od dziś, albo puste pole."]);
     expect(actions.saveBooking).not.toHaveBeenCalled();
     type("Reszta do", "1.02.2027");
     await clickOn(u, "button", "Dodaj rezerwację");
@@ -243,6 +243,30 @@ describe("budget and packing", () => {
     await u.type(field("Nowy wydatek: kwota"), "12,50{Enter}");
     await waitFor(() => expect(actions.addTripExpense).toHaveBeenCalledWith("lis", { id: expect.any(String), description: "Metro", amount: 1250 }));
     expect(field("Nowy wydatek: nazwa")).toHaveValue("");
+  });
+
+  it("a planned expense counts at once, a part lowers what is left, and the whole amount replaces it", async () => {
+    const u = renderTrip();
+    await openPanel(u, /^Budżet/);
+    await clickOn(u, "radio", "Zaplanowany");
+    await u.type(field("Nowy wydatek: nazwa"), "Paliwo");
+    await u.type(field("Nowy wydatek: kwota"), "260{Enter}");
+    await waitFor(() => expect(actions.addPlannedExpense).toHaveBeenCalledWith("lis", { id: expect.any(String), name: "Paliwo", amount: 26000 }));
+    expect(screen.getByText("niezapłacone 260 zł")).toBeInTheDocument();
+
+    await clickOn(u, "button", "Zapłacone: Paliwo");
+    expect(field("Zapłacona kwota")).toHaveValue("260");
+    await clickOn(u, "checkbox", "To już całość");
+    await u.clear(field("Zapłacona kwota"));
+    await u.type(field("Zapłacona kwota"), "85{Enter}");
+    await waitFor(() => expect(actions.payPlannedExpense).toHaveBeenCalledWith("lis", expect.any(String), { id: expect.any(String), amount: 8500, isAll: false }));
+    expect(screen.getByText("niezapłacone 175 zł")).toBeInTheDocument();
+
+    await clickOn(u, "button", "Zapłacone: Paliwo");
+    await u.clear(field("Zapłacona kwota"));
+    await u.type(field("Zapłacona kwota"), "120{Enter}");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Zapłacone: Paliwo" })).not.toBeInTheDocument());
+    expect(screen.getAllByRole("button", { name: "Usuń wydatek: Paliwo" })).toHaveLength(2);
   });
 
   it("after deleting an expense the focus moves to its neighbour, and after the last one to the new expense field", async () => {

@@ -34,6 +34,7 @@ it("trip page: cents, without the trash and without transactions other than expe
     points: [point, { ...point, id: "p2", deleted_at: "2026-11-16T10:00:00Z" }],
     bookings: [],
     items: [],
+    expenses: [],
     payments: [transaction, { ...transaction, id: "t2", deleted_at: "2026-11-16T10:00:00Z" }, { ...transaction, id: "t3", kind: "income" }],
   };
   const page = await loadTrip(fakeDb({}, snapshot), "u1", TRIP, new Date("2026-11-17T12:00:00Z"));
@@ -45,7 +46,7 @@ it("trip page: cents, without the trash and without transactions other than expe
 it("a payment of a booking in the trash is another expense, and its payment again after a restore; tasks are counted per occurrence", async () => {
   const booking = (deleted_at: string | null) => ({ id: "r1", trip_id: TRIP, kind: "stay", title: "Casa", details: "", code: "", price: 10, per: "group", deleted_at });
   const loadWith = async (deleted_at: string | null) => {
-    const snapshot = { trip, points: [], bookings: [booking(deleted_at)], items: [], payments: [{ ...transaction, booking_id: "r1" }] };
+    const snapshot = { trip, points: [], bookings: [booking(deleted_at)], items: [], expenses: [], payments: [{ ...transaction, booking_id: "r1" }] };
     const tasks = [1, 2].map(() => ({ block_id: "b1", occurrence_date: "2027-02-13" }));
     return (await loadTrip(fakeDb({ tasks }, snapshot), "u1", TRIP, new Date("2026-11-17T12:00:00Z")))!;
   };
@@ -61,7 +62,7 @@ it("a payment of a booking in the trash is another expense, and its payment agai
 
 it("a payment of a plan point belongs to it while the point exists, and is another expense when the point is in the trash", async () => {
   const loadWith = async (deleted_at: string | null) =>
-    tripBudget((await loadTrip(fakeDb({}, { trip, points: [{ ...point, deleted_at }], bookings: [], items: [], payments: [{ ...transaction, point_id: "p1" }] }), "u1", TRIP))!.data);
+    tripBudget((await loadTrip(fakeDb({}, { trip, points: [{ ...point, deleted_at }], bookings: [], items: [], expenses: [], payments: [{ ...transaction, point_id: "p1" }] }), "u1", TRIP))!.data);
   expect(await loadWith(null)).toMatchObject({ plan: 1250, other: 0, paid: 1250, planned: 0 });
   expect(await loadWith("2026-11-16T10:00:00Z")).toMatchObject({ plan: 0, other: 1250, paid: 1250, planned: 0 });
 });

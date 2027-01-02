@@ -70,7 +70,7 @@ describe("trip", () => {
 
 describe("money", () => {
   it("Lisbon: 2,973 of 3,000 PLN, 820 PLN due", () => {
-    expect(tripBudget(lisbon())).toEqual({ bookings: toCents(2500), plan: toCents(384), other: toCents(89), total: toCents(2973), left: toCents(27), paidBookings: toCents(1680), paid: toCents(1769), due: toCents(820), duePlan: toCents(384), planned: toCents(1204) });
+    expect(tripBudget(lisbon())).toEqual({ bookings: toCents(2500), plan: toCents(384), other: toCents(89), total: toCents(2973), left: toCents(27), paidBookings: toCents(1680), paid: toCents(1769), due: toCents(820), duePlan: toCents(384), dueOther: 0, planned: toCents(1204) });
   });
 
   it("spent and planned add up to the cost, and with what is left to the budget, in every currency", () => {

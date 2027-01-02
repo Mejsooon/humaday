@@ -14,11 +14,11 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("./geo", () => ({ findCity, findAddress, findRoute, searchPlaces }));
 
-import { addItem, addTripExpense, createTrip, deleteBooking, deleteItem, deletePoint, deleteTrip, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, payPoint, refundBooking, restoreBooking, restorePoint, restoreSkipped, restoreTrip, saveBooking, savePoint, setTripCalendar, updateTrip } from "./actions";
+import { addItem, addPlannedExpense, addTripExpense, createTrip, deleteBooking, deleteItem, deletePoint, deleteTrip, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, payPlannedExpense, payPoint, refundBooking, restoreBooking, restorePoint, restoreSkipped, restoreTrip, saveBooking, savePoint, setTripCalendar, updateTrip } from "./actions";
 import type { BookingInput, EditTripInput, NewTripInput, PointInput } from "./schemas";
 
 const uuid = (n: number) => `d1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const [TRIP, STAY, POINT, CARD, PAYMENT, NEW_ID] = [1, 2, 3, 4, 5, 6].map(uuid);
+const [TRIP, STAY, POINT, CARD, PAYMENT, NEW_ID, PLANNED] = [1, 2, 3, 4, 5, 6, 7].map(uuid);
 const LISBON = { lat: 38.72, lon: -9.14, country: "Portugalia", tz: "Europe/Lisbon" };
 
 const snapshot = () => ({
@@ -29,6 +29,7 @@ const snapshot = () => ({
   points: [{ id: POINT, trip_id: TRIP, day: 5, start_min: 720, end_min: null, title: "Wymeldowanie", cost: 0, in_calendar: false, place: "", address: "", lat: null, lon: null, kind: "bed", at_stay: true, created_at: "2026-11-10T10:00:00Z", deleted_at: null }],
   bookings: [{ id: STAY, trip_id: TRIP, kind: "stay", title: "Casa Alfama · 4 noce", details: "", code: "", price: 920, per: "group", date: null, start_min: null, end_min: null, date2: null, start2: null, end2: null, in_calendar: false, due_date: "2027-02-12", created_at: "2026-11-10T10:00:00Z", deleted_at: null }],
   items: [],
+  expenses: [{ id: PLANNED, trip_id: TRIP, name: "Paliwo", amount: 260, created_at: "2026-11-10T10:00:00Z" }],
   payments: [{ id: PAYMENT, trip_id: TRIP, booking_id: STAY as string | null, kind: "expense", amount: 300, date: "2026-11-14", account_id: CARD, description: "Casa Alfama, zaliczka", created_at: "2026-11-14T10:00:00Z", deleted_at: null }],
 });
 let state = snapshot();
@@ -49,6 +50,7 @@ beforeEach(() => {
     trips: fakeTable({ data: [{ id: TRIP }] }),
     trip_points: fakeTable({ data: [{ id: POINT }] }),
     trip_items: fakeTable({ data: [] }),
+    trip_expenses: fakeTable({ data: [{ id: PLANNED }] }),
   });
   from.mockImplementation((t: string) => tables[t]);
   rpc.mockImplementation(async (n: string) => ({ data: n === "trip_snapshot" ? state : n === "create_trip" ? { id: TRIP, undo: { id: TRIP, blocks: [] } } : null, error: null }));
@@ -57,7 +59,7 @@ beforeEach(() => {
 const newTrip: NewTripInput = { title: " Lizbona ", country: "", start: "2027-02-12", end: "2027-02-16", people: 2, budget: 300000, template: "city", color: "#c2410c", inCalendar: true, keep: ["Czytanie"], oneOff: [] };
 const edit: EditTripInput = { ...newTrip, title: "Lizbona", country: "Portugalia", route: "WAW → LIS", stay: "Casa Alfama", stayAddress: "Rua de São Miguel", dropPoints: false };
 const booking: BookingInput = {
-  id: STAY, kind: "stay", title: "Casa Alfama · 4 noce", details: "", code: "", price: 92000, per: "group", date: null, startMin: null, endMin: null, date2: null, start2: null, end2: null, inCalendar: false, dueDate: "2027-02-12",
+  id: STAY, kind: "stay", title: "Casa Alfama · 4 noce", details: "", code: "", price: 92000, per: "group", date: null, startMin: null, endMin: null, date2: null, start2: null, end2: null, inCalendar: false, dueDate: "2027-02-12", securityDeposit: 0,
   pay: { mode: "paid", date: "2026-11-17", deposit: 0 },
 };
 const point: PointInput = { id: NEW_ID, day: 2, startMin: 540, endMin: null, title: "Belém", cost: 3600, inCalendar: true, place: "", address: "", at: null, kind: "see", atStay: false };
@@ -497,4 +499,26 @@ describe("routes", () => {
     expect(await loadRoute(TRIP, NEW_ID)).toBeNull();
     expect(tables.trip_points.update).not.toHaveBeenCalled();
   });
+});
+
+it("a part paid towards a planned expense leaves the plan, the whole one takes its place, and a retry passes", async () => {
+  const pay = { id: NEW_ID, amount: 8500, isAll: false };
+  expect(await payPlannedExpense(TRIP, PLANNED, pay)).toEqual({ ok: true });
+  expect(tables.money_transactions.upsert).toHaveBeenCalledWith(expect.objectContaining({ id: NEW_ID, amount: 85, date: "2026-11-17", description: "Paliwo", expense_id: PLANNED }));
+  expect(tables.trip_expenses.delete).not.toHaveBeenCalled();
+  expect(await payPlannedExpense(TRIP, PLANNED, { ...pay, isAll: true })).toEqual({ ok: true });
+  expect(tables.trip_expenses.delete).toHaveBeenCalledTimes(1);
+  expect(await payPlannedExpense(TRIP, PLANNED, { ...pay, date: "2026-11-18" })).toMatchObject({ ok: false });
+  expect(await payPlannedExpense(TRIP, PLANNED, { ...pay, amount: 0 })).toMatchObject({ ok: false });
+  // The first try deleted the plan, but its answer was lost
+  state.expenses = [];
+  expect(await payPlannedExpense(TRIP, PLANNED, { ...pay, isAll: true })).toMatchObject({ ok: false });
+  state.payments.push({ ...state.payments[0], id: NEW_ID, booking_id: null });
+  expect(await payPlannedExpense(TRIP, PLANNED, { ...pay, isAll: true })).toEqual({ ok: true });
+});
+
+it("a planned expense has a name and an amount", async () => {
+  expect(await addPlannedExpense(TRIP, { id: NEW_ID, name: " Autostrady ", amount: 6000 })).toEqual({ ok: true });
+  expect(tables.trip_expenses.insert).toHaveBeenCalledWith({ id: NEW_ID, trip_id: TRIP, name: "Autostrady", amount: 60 });
+  expect(await addPlannedExpense(TRIP, { id: NEW_ID, name: " ", amount: 6000 })).toMatchObject({ ok: false });
 });

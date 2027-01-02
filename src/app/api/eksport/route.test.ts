@@ -173,6 +173,7 @@ describe("GET /api/eksport", () => {
       "trip_points",
       "trip_bookings",
       "trip_items",
+      "trip_expenses",
       "assistant_settings",
       "assistant_consents",
       "assistant_conversations",

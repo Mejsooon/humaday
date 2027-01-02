@@ -1,6 +1,6 @@
 # Koszty wyjazdu: projekt
 
-Stan: czeka na ocenę Mejsona. Plansze: strona „Koszty wyjazdu · do oceny 2.01” na kanwie. Kodu nie ma.
+Stan: zaakceptowane przez Mejsona 2027-01-02. Plansze: strona „Koszty wyjazdu” na kanwie.
 
 ## Problem
 
@@ -10,7 +10,7 @@ AI układające objazd nie ma gdzie zapisać kosztu całej trasy. Paliwo i autos
 - rezerwacja „do zapłaty” wymaga terminu płatności;
 - na kaucję nie ma pola.
 
-## Propozycja
+## Rozwiązanie
 
 1. **Zaplanowany wydatek wyjazdu:** nazwa i kwota, bez daty. Liczy się w „Zaplanowane, jeszcze niezapłacone” i w „Inne wydatki”.
    - „Zapłacone” z zaznaczonym „To już całość”: prawdziwa kwota zastępuje zaplanowaną.
@@ -21,9 +21,9 @@ AI układające objazd nie ma gdzie zapisać kosztu całej trasy. Paliwo i autos
 
 ## Baza
 
-- Nowa tabela `trip_expenses` (nazwa, kwota, zamknięty) z RLS oraz `expense_id` w `money_transactions`, tak jak dziś `point_id`.
-- `trip_bookings.security_deposit`, domyślnie 0. Termin płatności może być pusty już dziś, bez zmiany w bazie.
-- Do objęcia: zapis rezerwacji, kopia i cofanie wyjazdu (`trip_restore`), Kosz, eksport danych, cofanie zmian AI.
+- Nowa tabela `trip_expenses` (nazwa, kwota) z RLS oraz `expense_id` w `money_transactions`, tak jak dziś `point_id`. „To już całość” usuwa pozycję planu, a zapłaty zostają w „Innych wydatkach”; tak samo usunięcie planu.
+- `trip_bookings.security_deposit`, puste = bez kaucji (dzięki temu stare zmiany AI dalej można cofnąć). Termin płatności może być pusty już dziś, bez zmiany w bazie.
+- Objęte: zapis rezerwacji, `trip_snapshot`, eksport danych, cofanie zmian AI. Plan znika od razu, bez Kosza, jak rzecz do spakowania. `trip_restore` bez zmian, bo aplikacja go już nie używa.
 - Migracja tylko dokłada, z testem pgTAP. Uruchamia ją Mejson przed scaleniem kodu.
 
 ## Poza zakresem

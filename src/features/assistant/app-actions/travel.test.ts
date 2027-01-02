@@ -211,6 +211,33 @@ describe("travel for the agent", () => {
     expect(skipped()).toBe(TRIP);
   });
 
+  it("a planned cost of the whole trip is paid in parts, then replaced by the real amount", async () => {
+    const planned = () => db.all("trip_expenses");
+    await thereAndBack("add_trip_expense", { trip: ref, name: "Paliwo", amount: 260, planned: true }, () => {
+      expect(planned()).toMatchObject([{ name: "Paliwo", amount: 260, trip_id: TRIP }]);
+      expect(find("money_transactions", (m) => m.description === "Paliwo")).toBeUndefined();
+    });
+    await expect(plan(db, "add_trip_expense", { trip: ref, name: "Paliwo", amount: 260, planned: true, date: TODAY })).rejects.toThrow(/nie ma daty/);
+    await carryOut(db, "add_trip_expense", { trip: ref, name: "Paliwo", amount: 260, planned: true });
+    const id = refOf(planned()[0].id as string);
+    await carryOut(db, "pay_trip_expense", { id, amount: 85, more_to_come: true });
+    expect((await travel.list(envOf(db), {})).join("\n")).toMatch(/planowany wydatek „Paliwo”, zostało 175\s?zł, zapłacone 85\s?zł/);
+    await thereAndBack("pay_trip_expense", { id, amount: 120 }, () => {
+      expect(planned()).toEqual([]);
+      expect(db.all("money_transactions").filter((m) => m.description === "Paliwo").map((m) => m.amount)).toEqual([85, 120]);
+    });
+    await thereAndBack("delete_trip_expense", { id }, () => expect(planned()).toEqual([]));
+    expect(find("money_transactions", (m) => m.amount === 85)).toMatchObject({ expense_id: planned()[0].id });
+  });
+
+  it("a booking can have no due date and a refundable deposit outside the price", async () => {
+    await thereAndBack("save_booking", { trip: ref, kind: "other", title: "Auto", price: 420, payment: "due", security_deposit: 3000 }, () => {
+      const made = find("trip_bookings", (b) => b.title === "Auto")!;
+      expect(made).toMatchObject({ price: 420, due_date: null, security_deposit: 3000 });
+      expect(find("money_transactions", (m) => m.booking_id === made.id)).toBeUndefined();
+    });
+  });
+
   it("adds and deletes an expense", async () => {
     await thereAndBack("add_trip_expense", { trip: ref, name: "Ubezpieczenie", amount: 49.9 }, () => expect(find("money_transactions", (m) => m.description === "Ubezpieczenie")).toMatchObject({ amount: 49.9, date: TODAY, trip_id: TRIP, category_id: uid("travel") }));
     await thereAndBack("delete_trip_expense", { id: refOf(SIM) }, () => expect(find("money_transactions", (m) => m.id === SIM)!.deleted_at).not.toBeNull());

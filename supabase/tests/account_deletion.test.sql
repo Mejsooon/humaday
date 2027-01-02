@@ -60,6 +60,8 @@ insert into public.trip_points (user_id, trip_id, day, title)
 values ('00000000-0000-0000-0000-0000000000a2', 'a2000000-0000-0000-0000-0000000002c2', 1, 'Belém');
 insert into public.trip_items (user_id, trip_id, grp, title)
 values ('00000000-0000-0000-0000-0000000000a2', 'a2000000-0000-0000-0000-0000000002c2', 'Dokumenty', 'Paszport');
+insert into public.trip_expenses (user_id, trip_id, name, amount)
+values ('00000000-0000-0000-0000-0000000000a2', 'a2000000-0000-0000-0000-0000000002c2', 'Paliwo', 260);
 insert into public.trip_bookings (id, user_id, trip_id, kind, title, date)
 values ('a2000000-0000-0000-0000-0000000002d2', '00000000-0000-0000-0000-0000000000a2', 'a2000000-0000-0000-0000-0000000002c2', 'flight', 'Lot', current_date + 5);
 insert into public.money_transactions (user_id, kind, date, amount, category_id, account_id, trip_id, booking_id)
@@ -236,6 +238,7 @@ select is(
     union all select p.user_id from public.trip_points as p
     union all select b.user_id from public.trip_bookings as b
     union all select i.user_id from public.trip_items as i
+    union all select x.user_id from public.trip_expenses as x
     union all select m.user_id from public.money_transactions as m
     union all select e.user_id from public.block_exceptions as e
   ) as w where w.user_id = '00000000-0000-0000-0000-0000000000a2'),

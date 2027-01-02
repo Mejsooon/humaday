@@ -69,6 +69,7 @@ function tripKpis({ data, today, currency, timezone, clock }: TripPage): Kpi[] {
           ["Wydane", money(budget.paid)],
           ["Do zapłaty za rezerwacje", money(budget.due)],
           ["Plan dni, niezapłacone", money(budget.duePlan)],
+          ["Inne wydatki, niezapłacone", money(budget.dueOther)],
         ],
         note: "Punkt planu liczy się raz: najpierw szacunek, a po „Zapłacone” prawdziwa kwota.",
       },

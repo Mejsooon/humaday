@@ -26,7 +26,9 @@ import {
   bookingSchema,
   createUndoSchema,
   editTripSchema,
+  expensePaySchema,
   expenseSchema,
+  plannedExpenseSchema,
   idSchema,
   itemSchema,
   moveSchema,
@@ -43,6 +45,8 @@ import {
   type BookingInput,
   type EditTripInput,
   type ExpenseInput,
+  type ExpensePayInput,
+  type PlannedExpenseInput,
   type MoveInput,
   type NewTripInput,
   type PointInput,
@@ -60,6 +64,7 @@ type Change = { supabase: Db; userId: string; state: TripData; inTrash: (rows: T
 
 const NO_TRIP = "Nie ma już takiego wyjazdu.";
 const NO_POINT = "Nie ma już takiego punktu planu.";
+const NO_EXPENSE = "Nie ma już takiego wydatku.";
 const NO_BOOKING = "Nie ma już takiej rezerwacji.";
 const MESSAGES: Record<string, string> = {
   trip_not_found: NO_TRIP,
@@ -495,6 +500,7 @@ export async function saveBooking(tripId: string, input: BookingInput): Promise<
         in_calendar: b.inCalendar,
         // A paid booking remembers its due date: when its payment is deleted in money, it is due again, with a reminder
         due_date: b.pay.mode === "paid" || gross === 0 ? (existing?.dueDate ?? null) : b.dueDate,
+        security_deposit: b.securityDeposit ? b.securityDeposit / 100 : null,
         payments: paymentsAfter.map((p) => toDbPayment(p, payments)),
       },
     });
@@ -545,14 +551,45 @@ export async function setBookingCalendar(tripId: string, bookingId: string, on: 
 
 // Without a date: today. A repeated id updates the same entry.
 export async function addTripExpense(tripId: string, input: ExpenseInput): Promise<TripResult> {
-  return changeTrip(tripId, expenseSchema, input, async ({ supabase, userId, data: expense, state, getToday }) => {
-    const today = await getToday();
-    if (expense.date !== undefined && expense.date > today) return { ok: false, message: "Data zapłaty: dd.mm.rrrr, najpóźniej dziś." };
-    const { account, category } = await accountAndCategory(supabase, userId, today);
-    if (!account || !category) return { ok: false, message: SAVE_ERROR };
-    const { error } = await supabase.from("money_transactions").upsert({
-      id: expense.id, user_id: userId, kind: "expense", date: expense.date ?? today, description: expense.description, amount: expense.amount / 100, category_id: category, account_id: account, trip_id: tripId, outside: !state.trip.inMoney,
-    });
+  return changeTrip(tripId, expenseSchema, input, (change) => writeExpense(change, change.data));
+}
+
+async function writeExpense({ supabase, userId, state, getToday }: Change, expense: ExpenseInput, plannedId?: string): Promise<Failure | null> {
+  const today = await getToday();
+  if (expense.date !== undefined && expense.date > today) return { ok: false, message: "Data zapłaty: dd.mm.rrrr, najpóźniej dziś." };
+  const { account, category } = await accountAndCategory(supabase, userId, today);
+  if (!account || !category) return { ok: false, message: SAVE_ERROR };
+  const { error } = await supabase.from("money_transactions").upsert({
+    id: expense.id, user_id: userId, kind: "expense", date: expense.date ?? today, description: expense.description, amount: expense.amount / 100, category_id: category, account_id: account, trip_id: state.trip.id, outside: !state.trip.inMoney,
+    ...(plannedId && { expense_id: plannedId }),
+  });
+  return error && fromDbError(error);
+}
+
+export async function addPlannedExpense(tripId: string, input: PlannedExpenseInput): Promise<TripResult> {
+  return changeTrip(tripId, plannedExpenseSchema, input, async ({ supabase, data, state }) => {
+    // The first try did save it
+    if (state.expenses.some((e) => e.id === data.id)) return null;
+    const { error } = await supabase.from("trip_expenses").insert({ id: data.id, trip_id: tripId, name: data.name, amount: data.amount / 100 });
+    return error && fromDbError(error);
+  });
+}
+
+// The payment goes first: when deleting the plan fails, a retry saves the same payment again
+export async function payPlannedExpense(tripId: string, expenseId: string, input: ExpensePayInput): Promise<TripResult> {
+  return changeTrip(tripId, expensePaySchema, input, async (change) => {
+    const { data: pay, state, supabase } = change;
+    const planned = state.expenses.find((e) => e.id === expenseId);
+    if (!planned) return state.payments.some((p) => p.id === pay.id) ? null : { ok: false, message: NO_EXPENSE };
+    const failure = await writeExpense(change, { id: pay.id, description: planned.name, amount: pay.amount, date: pay.date }, planned.id);
+    return failure ?? (pay.isAll ? check(supabase.from("trip_expenses").delete().eq("id", planned.id).eq("trip_id", tripId).select("id"), NO_EXPENSE) : null);
+  });
+}
+
+// What was already paid stays among other expenses
+export async function deletePlannedExpense(tripId: string, expenseId: string): Promise<TripResult> {
+  return changeTrip(tripId, idSchema, expenseId, async ({ supabase, data }) => {
+    const { error } = await supabase.from("trip_expenses").delete().eq("id", data).eq("trip_id", tripId);
     return error && fromDbError(error);
   });
 }
@@ -560,9 +597,8 @@ export async function addTripExpense(tripId: string, input: ExpenseInput): Promi
 export async function deleteTripExpense(tripId: string, paymentId: string): Promise<TripResult> {
   return changeTrip(tripId, idSchema, paymentId, async ({ supabase, data, state, inTrash }) => {
     if (inTrash("payments", data)) return null;
-    const missing = "Nie ma już takiego wydatku.";
-    if (!otherExpenses(state.payments).some((p) => p.id === data)) return { ok: false, message: missing };
-    return check(supabase.from("money_transactions").update({ deleted_at: new Date().toISOString() }).eq("id", data).eq("trip_id", tripId).is("deleted_at", null).select("id"), missing);
+    if (!otherExpenses(state.payments).some((p) => p.id === data)) return { ok: false, message: NO_EXPENSE };
+    return check(supabase.from("money_transactions").update({ deleted_at: new Date().toISOString() }).eq("id", data).eq("trip_id", tripId).is("deleted_at", null).select("id"), NO_EXPENSE);
   });
 }
 
