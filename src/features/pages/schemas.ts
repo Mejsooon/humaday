@@ -122,6 +122,10 @@ export const rowValuesSchema = z.record(z.string(), z.unknown());
 
 export const rowIdsSchema = z.array(idSchema).min(1, TOO_MANY_ROWS).max(500, TOO_MANY_ROWS);
 
+// The columns whose data the person agreed to move or to lose
+export const missingColumnsSchema = z.array(z.object({ id: idSchema, name: z.string().max(200), type: fieldTypeSchema, rows: z.number().int().positive() })).max(500);
+export type MissingColumn = z.infer<typeof missingColumnsSchema>[number];
+
 // Up to 5000 rows, new fields without Secret, new select options (key = field id or "new:<index>")
 export const importRowsSchema = z.array(rowValuesSchema).max(5000, IMPORT_TOO_LARGE);
 export const importNewFieldsSchema = z
@@ -173,14 +177,6 @@ export const columnDraftSchema = z.object({
 
 const position = z.number().int().min(0).max(10_000_000);
 const columnShape = { id: idSchema, name: fieldNameSchema, type: z.enum(PAGE_FIELD_TYPES), config: fieldConfigSchema, position };
-
-// The column before a change: the server action returned it, and undo sends it back
-export const columnUndoSchema = z.object({
-  // Also recurring amounts and renewal dates from old pages: their deletion and type change can be undone
-  field: z.object({ ...columnShape, type: fieldTypeSchema.exclude(["secret"]) }),
-  values: z.record(idSchema, z.union([z.string(), z.number(), z.boolean(), z.null(), z.object({ amount: z.number(), cycle: z.enum(["month", "year"]) })])),
-  settings: z.record(z.string(), z.unknown()).nullable(),
-});
 
 export const imagePathSchema = z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/, "Nieprawidłowa ścieżka zdjęcia.");
 // The editor takes care of the block structure and cleans whatever it does not know; here the types, limits and refs

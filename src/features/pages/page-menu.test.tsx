@@ -9,7 +9,6 @@ const {
   toast,
   reorderPages,
   deletePage,
-  restorePage,
   setPageIcon,
   setFavorite,
   countPageRows,
@@ -21,7 +20,6 @@ const {
     toast: Object.assign(vi.fn(), { error: vi.fn() }),
     reorderPages: vi.fn(),
     deletePage: vi.fn(),
-    restorePage: vi.fn(),
     setPageIcon: vi.fn(),
     setFavorite: vi.fn(),
     renamePage: vi.fn(),
@@ -34,7 +32,6 @@ vi.mock("sonner", () => ({ toast }));
 vi.mock("./actions", () => ({
   reorderPages,
   deletePage,
-  restorePage,
   setPageIcon,
   setFavorite,
   countPageRows,
@@ -82,7 +79,6 @@ describe("PageMenu", () => {
     deletePage.mockResolvedValue({ ok: true });
     // By default the fresh row count has not arrived yet, so the dialog shows the one from the page list
     countPageRows.mockReturnValue(new Promise(() => {}));
-    restorePage.mockResolvedValue({ ok: true });
     setPageIcon.mockResolvedValue({ ok: true });
     setFavorite.mockResolvedValue({ ok: true });
     renamePage.mockResolvedValue({ ok: true });
@@ -176,7 +172,7 @@ describe("PageMenu", () => {
     expect(setFavorite).toHaveBeenCalledWith("b", true);
   });
 
-  it("delete asks for confirmation; then calls deletePage, shows a toast with undo and returns to /dzis", async () => {
+  it("delete asks for confirmation; then calls deletePage, says nothing more and returns to /dzis", async () => {
     const user = await openMenu();
     await user.click(screen.getByRole("menuitem", { name: /Usuń stronę/ }));
 
@@ -192,13 +188,7 @@ describe("PageMenu", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/dzis"));
     await waitFor(() => expect(screen.getByTestId("order")).toHaveTextContent("a,c"));
 
-    expect(toast).toHaveBeenCalledWith(
-      "Usunięto",
-      expect.objectContaining({ action: expect.objectContaining({ label: "Cofnij" }) }),
-    );
-    const options = toast.mock.calls[0][1] as { action: { onClick: () => void } };
-    options.action.onClick();
-    expect(restorePage).toHaveBeenCalledWith("b");
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it("does not navigate when a page other than the current one was deleted", async () => {
@@ -221,9 +211,8 @@ describe("PageMenu", () => {
     // The response (with the refreshed route of the deleted page) has not arrived yet, and the navigation already
     // started
     expect(replace).toHaveBeenCalledWith("/dzis");
-    expect(toast).not.toHaveBeenCalled();
     finish({ ok: true });
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Usunięto", expect.anything()));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(replace).toHaveBeenCalledTimes(1);
   });
 
@@ -256,33 +245,6 @@ describe("PageMenu", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(screen.getByTestId("order")).toHaveTextContent("a,b,c");
-  });
-
-  it("a failed undo shows an error toast", async () => {
-    restorePage.mockResolvedValue({ ok: false, message: "x" });
-    const user = await openMenu();
-    await user.click(screen.getByRole("menuitem", { name: /Usuń stronę/ }));
-    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Usuń" }));
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    const options = toast.mock.calls[0][1] as { action: { onClick: () => Promise<void> } };
-    await options.action.onClick();
-    expect(toast.error).toHaveBeenCalledWith("Nie udało się zapisać. Spróbuj ponownie.");
-
-    toast.error.mockClear();
-    restorePage.mockRejectedValue(new Error("sieć"));
-    await options.action.onClick();
-    expect(toast.error).toHaveBeenCalledWith("Nie udało się zapisać. Spróbuj ponownie.");
-  });
-
-  it("undo when a module of this kind already exists: the toast says why", async () => {
-    const message = "Masz już taką stronę z dawnego katalogu. Usuń ją, żeby przywrócić tę z Kosza.";
-    restorePage.mockResolvedValue({ ok: false, message });
-    const user = await openMenu();
-    await user.click(screen.getByRole("menuitem", { name: /Usuń stronę/ }));
-    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Usuń" }));
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    await (toast.mock.calls[0][1] as { action: { onClick: () => Promise<void> } }).action.onClick();
-    expect(toast.error).toHaveBeenCalledWith(message);
   });
 
   it("word forms in the confirmation: 1, 2 and 12 rows", async () => {

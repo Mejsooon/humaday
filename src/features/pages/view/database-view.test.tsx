@@ -6,8 +6,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const { actions, toast } = vi.hoisted(() => ({
   actions: Object.fromEntries(
     [
-      "addColumn", "addOption", "copyRows", "deleteColumn", "deletePageRows", "importRows", "insertRow", "movePageRows", "purgePageRows", "reorderFields", "restoreColumn", "restorePageRows", "saveColumn", "saveRowBody",
+      "addColumn", "addOption", "copyRows", "deleteColumn", "deletePageRows", "importRows", "insertRow", "movePageRows", "reorderFields", "saveColumn", "saveRowBody",
       "saveTableSettings", "setRowValues", "fillDatabase", "setDatabase", "setRowIcon", "cloneDatabase", "createDatabase", "createSubpage", "openRowContent", "savePageBody", "updatePage", "setFavorite",
+      "listMoveDatabases", "listMovePages", "moveDatabaseToPage", "moveRowsToDatabase",
     ].map((n) => [n, vi.fn()]),
   ) as Record<string, ReturnType<typeof vi.fn>>,
   toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn(), getToasts: vi.fn(() => []) }),
@@ -25,6 +26,7 @@ import type { StoredSettings } from "../table-model";
 import { PageProvider, usePageContext } from "../page-context";
 import { filmsDatabase, pluginsDatabase, emptyDatabase, pageWith, shoppingDatabase } from "../test-data";
 import { DatabaseView } from "./database-view";
+import { MoveDialog } from "./move-dialog";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -47,6 +49,7 @@ function show(...databases: LoadedDatabase[]) {
           <DatabaseView key={b.id} id={b.id} />
         ))}
       </main>
+      <MoveDialog />
       <Panel />
     </PageProvider>,
   );
@@ -54,7 +57,6 @@ function show(...databases: LoadedDatabase[]) {
 }
 const panel = () => JSON.parse(screen.getByLabelText("Panel").textContent!) as { databaseId: string; rowId: string; focusName?: boolean }[];
 const views = () => within(screen.getByRole("group", { name: "Widoki" })).getAllByRole("button").slice(0, -1).map((b) => b.textContent);
-const undo = () => toast.mock.calls.at(-1)![1].action.onClick();
 
 it("a new row gets values from the view filter and opens at once with focus in the name", async () => {
   const u = show(shoppingDatabase());
@@ -87,17 +89,44 @@ it("a row name can be cleared, and Esc keeps the previous one", async () => {
   await waitFor(() => expect(actions.setRowValues.mock.calls).toEqual([["zakupy", { c: { name: null } }]]));
 });
 
-it("a deleted view returns after undo, and the last one cannot be deleted", async () => {
+it("deleting a view asks first, and the last one cannot be deleted", async () => {
   const u = show(pluginsDatabase());
   await u.click(screen.getByRole("button", { name: "Tabela" }));
   await u.click(await screen.findByRole("menuitem", { name: "Usuń widok" }));
+  const dialog = await screen.findByRole("alertdialog", { name: "Usunąć widok „Tabela”?" });
+  await u.click(within(dialog).getByRole("button", { name: "Anuluj" }));
+  expect(views()).toEqual(["Tabela", "Tablica"]);
+  await u.click(screen.getByRole("button", { name: "Tabela" }));
+  await u.click(await screen.findByRole("menuitem", { name: "Usuń widok" }));
+  await u.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Usuń widok" }));
   expect(views()).toEqual(["Tablica"]);
   await u.click(screen.getByRole("button", { name: "Tablica" }));
   expect(screen.queryByRole("menuitem", { name: "Usuń widok" })).toBeNull();
-  await u.keyboard("{Escape}");
-  await waitFor(() => expect(toast.mock.calls.at(-1)![0]).toBe("Usunięto widok „Tabela”, wiersze zostają"));
-  undo();
-  await waitFor(() => expect(views()).toEqual(["Tabela", "Tablica"]));
+  expect(toast).not.toHaveBeenCalled();
+});
+
+it("deleting a column and several rows asks, one row goes at once", async () => {
+  const u = show(shoppingDatabase());
+  await u.click(screen.getByRole("button", { name: "Edytuj kolumnę: Cena" }));
+  await u.click(screen.getByRole("button", { name: "Usuń kolumnę" }));
+  const column = await screen.findByRole("alertdialog", { name: "Usunąć kolumnę „Cena”?" });
+  expect(actions.deleteColumn).not.toHaveBeenCalled();
+  await u.click(within(column).getByRole("button", { name: "Usuń kolumnę" }));
+  await waitFor(() => expect(actions.deleteColumn).toHaveBeenCalledWith("zakupy", "price"));
+
+  await u.click(screen.getByRole("checkbox", { name: "Zaznacz: Aparat" }));
+  await u.click(screen.getByRole("button", { name: "Usuń" }));
+  await waitFor(() => expect(actions.deletePageRows).toHaveBeenCalledWith(["c"]));
+  await u.click(screen.getByRole("checkbox", { name: "Zaznacz: Rower gravel" }));
+  await u.click(screen.getByRole("checkbox", { name: "Zaznacz: Zegarek do biegania" }));
+  await u.click(screen.getByRole("button", { name: "Usuń" }));
+  const rows = await screen.findByRole("alertdialog", { name: "Usunąć 2 wiersze?" });
+  await u.click(within(rows).getByRole("button", { name: "Anuluj" }));
+  expect(actions.deletePageRows).toHaveBeenCalledTimes(1);
+  await u.click(screen.getByRole("button", { name: "Usuń" }));
+  await u.click(await screen.findByRole("button", { name: "Usuń wiersze" }));
+  await waitFor(() => expect(actions.deletePageRows).toHaveBeenLastCalledWith(["d", "e"]));
+  expect(screen.queryByRole("toolbar")).toBeNull();
 });
 
 it("a board in a database without Status adds it on its own", async () => {
@@ -335,9 +364,6 @@ it("grouping by Status: a row added in a group has its status, every group has a
   await u.click(screen.getByRole("button", { name: /^Grupowanie/ }));
   await u.click(screen.getByRole("button", { name: "Usuń grupowanie" }));
   expect(groups()).toEqual([]);
-  await waitFor(() => expect(toast.mock.calls.at(-1)![0]).toBe("Usunięto grupowanie"));
-  undo();
-  await waitFor(() => expect(groups()).toHaveLength(3));
 });
 
 it("selecting in a group takes only its rows and leaves others selected", async () => {
@@ -397,9 +423,8 @@ it("a row dragged by the handle lands in the new place without opening the menu,
   fireEvent.click(handle("Zegarek do biegania"));
   expect(names()[0]).toBe("Zegarek do biegania");
   expect(screen.queryByRole("menu")).toBeNull();
-  await waitFor(() => expect(toast.mock.calls.at(-1)![0]).toBe("„Zegarek do biegania” przeniesione"));
-  undo();
-  await waitFor(() => expect(names()[0]).toBe("Remont mieszkania"));
+  await waitFor(() => expect(actions.movePageRows).toHaveBeenCalledTimes(1));
+  expect(toast).not.toHaveBeenCalled();
 
   await new Promise((ok) => setTimeout(ok, 300));
   await u.click(handle("Aparat"));
@@ -442,4 +467,46 @@ it("a rectangle over cells selects rows without opening a cell, Shift adds, Esc 
   drag(handle("Rower gravel"), [10, 230], [10, 105]);
   release();
   expect(names().slice(0, 3)).toEqual(["Aparat", "Rower gravel", "Remont mieszkania"]);
+});
+
+it("the row menu finds a database to move to; the other answer about missing columns is sent with the list", async () => {
+  const missing = [{ id: "price", name: "Kwota", type: "number", rows: 1 }];
+  actions.listMoveDatabases.mockResolvedValue({
+    ok: true,
+    databases: [
+      { id: "zakupy", title: "Na co zbieram", pageId: "p1", pageTitle: "Dom", rows: 5 },
+      { id: "inna", title: "Kupione", pageId: "p9", pageTitle: "Archiwum", rows: 2 },
+    ],
+  });
+  actions.moveRowsToDatabase.mockResolvedValueOnce({ ok: false, message: "", missing });
+  const u = show(shoppingDatabase());
+  await u.click(handle("Aparat"));
+  await u.click(await screen.findByRole("menuitem", { name: "Przenieś do bazy…" }));
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByRole("radio", { name: /Kupione/ });
+  // The database itself is not a target
+  expect(within(dialog).getAllByRole("radio")).toHaveLength(1);
+  const move = within(dialog).getByRole("button", { name: "Przenieś" }) as HTMLButtonElement;
+  expect(move.disabled).toBe(true);
+  await u.type(within(dialog).getByRole("textbox"), "kup");
+  await u.click(within(dialog).getByRole("radio", { name: /Kupione/ }));
+  await u.click(move);
+  await u.click(await screen.findByRole("radio", { name: /Przenieś bez tych danych/ }));
+  await u.click(screen.getByRole("button", { name: "Przenieś bez nich" }));
+  await waitFor(() => expect(actions.moveRowsToDatabase).toHaveBeenLastCalledWith("zakupy", "inna", ["c"], { add: false, missing }));
+  await waitFor(() => expect(names()).not.toContain("Aparat"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("a row dropped on another database moves there", async () => {
+  layOut();
+  show(shoppingDatabase(), filmsDatabase());
+  const target = document.querySelector("[data-database=filmy]")!;
+  Object.assign(document, { elementFromPoint: () => target });
+  const first = screen.getByRole("region", { name: "Baza danych: Na co zbieram" });
+  drag(within(first).getByRole("button", { name: "Menu wiersza: Aparat" }), [10, 200], [10, 900]);
+  release();
+  Reflect.deleteProperty(document, "elementFromPoint");
+  await waitFor(() => expect(actions.moveRowsToDatabase).toHaveBeenCalledWith("zakupy", "filmy", ["c"], undefined));
+  expect(actions.movePageRows).not.toHaveBeenCalled();
 });

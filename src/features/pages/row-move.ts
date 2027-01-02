@@ -2,7 +2,7 @@
 // changes in the data.
 import type { CellValue } from "./fields";
 import type { GroupedRows } from "./group-model";
-import { byPosition, childrenOf, isRowSelected, rowsLabel, rowTitle, visibleTree, type PageField, type PageRow, type SortKey, type TreeNode } from "./page-model";
+import { byPosition, childrenOf, isRowSelected, visibleTree, type PageField, type PageRow, type SortKey, type TreeNode } from "./page-model";
 
 export type MoveTarget = {
   // null = a top-level row
@@ -19,7 +19,6 @@ export type RowMove = {
   values: Record<string, Record<string, CellValue>>;
   // The view loses its sorting, because the new order would not be visible
   unsort: boolean;
-  toast: string;
 };
 export type MoveContext = {
   fields: PageField[];
@@ -84,16 +83,7 @@ export function planMove(ids: string[], { parentId, ref, at }: MoveTarget, ctx: 
     positions[r.id] = last;
   });
 
-  const levelChanges = Object.keys(parents).length > 0;
-  const parentName = parentId === null ? "" : `„${rowTitle(rows.find((r) => r.id === parentId)!, fields)}”`;
-  const name = moved.length === 1 ? `„${rowTitle(moved[0], fields)}”` : "";
-  const groupText = toGroup ? ` do grupy „${group!.label}”` : "";
-  const text = !name
-    ? `Przeniesiono ${rowsLabel(moved.length)}${parentName ? ` do ${parentName}` : groupText}`
-    : levelChanges
-      ? `${name} jest teraz ${parentName ? `w ${parentName}` : "zwykłym wierszem"}`
-      : `${name} przeniesione${groupText}`;
-  return { ids: moved.map((r) => r.id), positions, parents, values, unsort, toast: unsort ? `${text}. Sortowanie wyłączone` : text };
+  return { ids: moved.map((r) => r.id), positions, parents, values, unsort };
 }
 
 // A table line under the pointer: a row, or the new child field below the children of `rowId`

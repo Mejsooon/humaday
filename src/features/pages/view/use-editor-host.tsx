@@ -65,6 +65,12 @@ export function useEditorHost(place: Place): EditorHost {
       // This context does not know a subpage created a moment ago, so an unknown one counts as a page without a title
       openPage: (id) => router.push(`/strony/${id}${ctx.subpage(id)?.title ? "" : "?nowa=1"}`),
       pageInfo: (id) => ctx.subpage(id),
+      databaseInfo(id) {
+        const database = ctx.engine(id)?.get();
+        return database ? { title: database.title, rows: database.rows.length } : null;
+      },
+      askMoveDatabase: (id) => ctx.askMove({ kind: "database", id }),
+      moveDatabase: (id, page) => void ctx.moveDatabase(id, page),
       patchBlock: (blockId, props) => ctx.patchBlock({ rowId }, blockId, props),
       blockLink: (blockId) => `${window.location.origin}/strony/${ctx.pageId}${rowId ? `?wiersz=${rowId}` : ""}#${blockId}`,
       imageUrl,

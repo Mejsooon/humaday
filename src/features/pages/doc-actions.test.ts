@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ refresh }));
 
-import { createBlankPage, createSubpage, duplicatePage, fillDatabase, restoreDatabase, savePageBody, setDatabase, setRowIcon, updatePage } from "./doc-actions";
+import { createBlankPage, createSubpage, duplicatePage, fillDatabase, moveDatabaseToPage, moveRowsToDatabase, restoreDatabase, savePageBody, setDatabase, setRowIcon, updatePage } from "./doc-actions";
 
 const id = (n: number) => `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 let tables: Record<string, ReturnType<typeof fakeTable>>;
@@ -94,4 +94,37 @@ it("an icon for a row that is gone, and a database whose row is in the trash", a
   expect(await setRowIcon(id(3), "")).toMatchObject({ ok: false, code: "stale" });
   tables.page_blocks = fakeTable({ error: { message: "parent_in_trash", details: "Kuchnia" } });
   expect(await restoreDatabase(id(2))).toEqual({ ok: false, message: "Najpierw przywróć wiersz „Kuchnia”." });
+});
+
+it("moving a database sends both versions; every refusal says why and refreshes nothing", async () => {
+  tables.pages = fakeTable({ single: { body_version: 7 } });
+  const block = { id: "b", type: "database" };
+  rpc.mockResolvedValue({ data: { version: 5, target_version: 8, block }, error: null });
+  expect(await moveDatabaseToPage(id(2), id(1), 4)).toEqual({ ok: true, version: 5, target: { version: 8, block } });
+  expect(rpc).toHaveBeenCalledWith("move_page_database", { p_id: id(2), p_page_id: id(1), p_version: 4, p_target_version: 7 });
+  await moveDatabaseToPage(id(2), id(1), 4, 6);
+  expect(rpc).toHaveBeenLastCalledWith("move_page_database", { p_id: id(2), p_page_id: id(1), p_version: 4, p_target_version: 6 });
+  refresh.mockClear();
+  const messages = new Set<string>();
+  const errors = [{ message: "body_conflict" }, { code: "P0002", message: "target_missing" }, { message: "same_place" }, { message: "target_inside" }, { code: "P0002", message: "Nie znaleziono bazy" }, { code: "23514", message: "check" }, { message: "x" }];
+  for (const error of errors) {
+    rpc.mockResolvedValue({ data: null, error });
+    const result = await moveDatabaseToPage(id(2), id(1), 4);
+    messages.add(result.ok ? "" : result.message);
+  }
+  expect([messages.size, messages.has("")]).toEqual([errors.length, false]);
+  expect(refresh).not.toHaveBeenCalled();
+});
+
+it("moving rows: missing columns come back as a question, and the answer goes with the list the person saw", async () => {
+  const missing = [{ id: id(9), name: "Cena", type: "number" as const, rows: 2 }];
+  rpc.mockResolvedValue({ data: { missing }, error: null });
+  expect(await moveRowsToDatabase(id(2), id(4), [id(3)])).toMatchObject({ ok: false, missing });
+  expect(rpc).toHaveBeenLastCalledWith("move_rows_to_database", { p_from: id(2), p_to: id(4), p_ids: [id(3)], p_missing: null, p_add: true });
+  expect(refresh).not.toHaveBeenCalled();
+  rpc.mockResolvedValue({ data: { moved: 1 }, error: null });
+  expect(await moveRowsToDatabase(id(2), id(4), [id(3)], { add: false, missing })).toEqual({ ok: true });
+  expect(rpc).toHaveBeenLastCalledWith("move_rows_to_database", expect.objectContaining({ p_missing: missing, p_add: false }));
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect((await moveRowsToDatabase(id(2), id(4), [])).ok).toBe(false);
 });

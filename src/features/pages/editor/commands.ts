@@ -1,8 +1,5 @@
 import type { PartialBlock } from "@blocknote/core";
-import { toast } from "sonner";
 
-import { eachBlock, type DocBlock } from "../doc-model";
-import { blocksLabel } from "../blocks-label";
 import type { Editor } from "./blocks";
 import type { DatabaseView, EditorHost } from "./host";
 import { isTextBlock, itemType } from "./menu";
@@ -96,56 +93,4 @@ export function moveBlocks(ed: Editor, ids: readonly string[], at: string, side:
   });
 }
 
-function removedText(blocks: Block[]): string {
-  const all = [...eachBlock(blocks as DocBlock[])];
-  const databases = all.filter((b) => b.type === "database").length;
-  const pages = all.filter((b) => b.type === "page").length;
-  if (all.length === 1) return databases ? "Usunięto bazę danych, jest w Koszu" : pages ? "Usunięto podstronę, jest w Koszu" : "Usunięto blok";
-  const trash =
-    databases && pages
-      ? ", bazy danych i podstrony są w Koszu"
-      : databases
-        ? databases === 1 ? ", baza danych jest w Koszu" : ", bazy danych są w Koszu"
-        : pages
-          ? pages === 1 ? ", podstrona jest w Koszu" : ", podstrony są w Koszu"
-          : "";
-  return `Usunięto ${blocksLabel(all.length)}${trash}`;
-}
-
-// `text`: what to say about it
-export function removeBlocks(ed: Editor, ids: readonly string[]): { text: string; undo: () => void } | null {
-  const blocks = rootBlocks(ed, ids);
-  if (!blocks.length) return null;
-  const removed = new Set(blocks.map((b) => b.id));
-  const places = blocks.map((b) => {
-    let before = ed.getPrevBlock(b.id);
-    while (before && removed.has(before.id)) before = ed.getPrevBlock(before.id);
-    return { block: b, before: before?.id, after: ed.getNextBlock(b.id)?.id, parent: ed.getParentBlock(b.id)?.id };
-  });
-  ed.removeBlocks(blocks);
-
-  const restore = ({ block: b, before, after, parent }: (typeof places)[number]) => {
-    // The block already returned through Ctrl+Z
-    if (ed.getBlock(b.id)) return;
-    const replacement = b as Partial;
-    const onlyBlock = ed.document.length === 1 && ed.document[0].type === "paragraph" && isEmptyText(ed.document[0]) ? ed.document[0] : null;
-    if (after && ed.getBlock(after)) ed.insertBlocks([replacement], after, "before");
-    else if (before && ed.getBlock(before)) ed.insertBlocks([replacement], before, "after");
-    else if (parent && ed.getBlock(parent)) {
-      // A block added there since then stays
-      const [first] = ed.getBlock(parent)!.children;
-      if (first) ed.insertBlocks([replacement], first, "before");
-      else ed.updateBlock(parent, { children: [replacement] });
-    }
-    else if (onlyBlock) ed.replaceBlocks([onlyBlock], [replacement]);
-    else ed.insertBlocks([replacement], ed.document.at(-1)!, "after");
-  };
-  // From the last one, because a block finds its place by the next one
-  return { text: removedText(blocks), undo: () => places.toReversed().forEach(restore) };
-}
-
-// Returns the id of the toast with undo
-export function remove(ed: Editor, ids: readonly string[]) {
-  const removed = removeBlocks(ed, ids);
-  return removed ? toast(removed.text, { action: { label: "Cofnij", onClick: removed.undo } }) : undefined;
-}
+export const remove = (ed: Editor, ids: readonly string[]) => void ed.removeBlocks(rootBlocks(ed, ids));

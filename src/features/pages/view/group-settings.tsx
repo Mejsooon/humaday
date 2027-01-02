@@ -155,7 +155,7 @@ export function GroupSettings({ store, grouped, onColumn, onBack }: { store: Dat
           type="button"
           className={MENU_ITEM}
           onClick={() => {
-            store.setSettings({ grouping: null }, "Usunięto grupowanie");
+            store.setSettings({ grouping: null });
             onBack();
           }}
         >

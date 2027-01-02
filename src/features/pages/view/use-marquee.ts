@@ -9,7 +9,7 @@ import { scrollArea, useDrag, visibleArea } from "./use-drag";
 export type Rect = { top: number; bottom: number; left: number; right: number };
 export const overlaps = (a: Rect, b: Rect): boolean => a.top < b.bottom && a.bottom > b.top && a.left < b.right && a.right > b.left;
 
-const OWN_DRAG = "a, input, textarea, select, label, header, [role=dialog], [role=menu], [role=listbox], [role=toolbar], [role=separator], [data-scrollbar]";
+const OWN_DRAG = "a, input, textarea, select, label, header, [role=dialog], [role=alertdialog], [role=menu], [role=listbox], [role=toolbar], [role=separator], [data-scrollbar]";
 
 // Call when the button is released after a drag
 export function swallowClick() {

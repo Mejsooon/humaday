@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, EyeOff, Trash2, X } from "lucide-react";
 
+import { ConfirmDialog } from "@/components/controls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ export function ColumnEdit({ store, field, onClose }: { store: DatabaseStore; fi
   const [draft, setDraft] = useState(() => draftOf(field));
   const [showTypes, setShowTypes] = useState(false);
   const [tried, setTried] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const optionsRef = useRef<HTMLDivElement>(null);
 
   const errors = tried ? draftErrors(draft, fields, field.id) : {};
@@ -58,6 +60,7 @@ export function ColumnEdit({ store, field, onClose }: { store: DatabaseStore; fi
   const valueAfterChange = (r: (typeof rows)[number]) => (r.id in plan.values ? plan.values[r.id] : r.values[field.id]);
   const warning = showTypes ? "" : changeWarning(field, draft, rows);
   const visible = visibleFields(fields, settings);
+  const filled = rows.filter((r) => field.id in r.values).length;
   const position = visible.findIndex((f) => f.id === field.id);
   const [ascending, descending] = sortLabels(field);
   const sort = settings.sort.find((k) => k.field_id === field.id)?.dir;
@@ -314,7 +317,7 @@ export function ColumnEdit({ store, field, onClose }: { store: DatabaseStore; fi
                   className={MENU_ITEM}
                   onClick={() => {
                     onClose();
-                    store.setSettings({ hidden_field_ids: [...settings.hidden_field_ids, field.id] }, `Ukryto kolumnę „${field.name}”, dane zostają`);
+                    store.setSettings({ hidden_field_ids: [...settings.hidden_field_ids, field.id] });
                   }}
                 >
                   <EyeOff aria-hidden="true" />
@@ -324,10 +327,7 @@ export function ColumnEdit({ store, field, onClose }: { store: DatabaseStore; fi
                 <button
                   type="button"
                   className={cn(MENU_ITEM, "text-[#b42318] [&>svg]:text-[#b42318]")}
-                  onClick={() => {
-                    onClose();
-                    void store.deleteField(field.id);
-                  }}
+                  onClick={() => setDeleting(true)}
                 >
                   <Trash2 aria-hidden="true" />
                   Usuń kolumnę
@@ -337,6 +337,17 @@ export function ColumnEdit({ store, field, onClose }: { store: DatabaseStore; fi
           </div>
         )
       )}
+      <ConfirmDialog
+        open={deleting}
+        onOpenChange={setDeleting}
+        title={`Usunąć kolumnę „${field.name}”?`}
+        description={`Zniknie na stałe${filled ? ` razem z danymi z ${filled === 1 ? "1 wiersza" : `${filled} wierszy`}` : ""}.`}
+        confirmLabel="Usuń kolumnę"
+        onConfirm={() => {
+          onClose();
+          void store.deleteField(field.id);
+        }}
+      />
     </div>
   );
 }

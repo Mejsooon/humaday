@@ -17,7 +17,7 @@ export function startFromTemplate(key: PageTemplateKey, layoutsFor: (fields: Pag
   const fields = block.fields.map(({ is_title, ...f }, position): PageField => ({ ...f, position, isTitle: is_title }));
   const { column_widths } = block.content.settings as { column_widths: Record<string, number> };
   const { name } = TEMPLATES[key];
-  return { title: title || name, settings: viewsFor(layoutsFor(fields), fields, column_widths), fields, rows: [], toast: `Dodano kolumny z szablonu „${name}”` };
+  return { title: title || name, settings: viewsFor(layoutsFor(fields), fields, column_widths), fields, rows: [] };
 }
 
 export function startFromCsv({ name, csv }: CsvFile, layout: ViewLayout, title = ""): DatabaseStart {
