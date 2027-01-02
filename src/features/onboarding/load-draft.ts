@@ -1,11 +1,11 @@
 import { trackedWithDefaults } from "@/features/today/model";
 import type { Database } from "@/types/database";
-import { CATEGORY_NAMES, DAY_FROM, DAY_TO, GOAL_KEYS, QUARTER, SPORTS, type DraftBlock, type GoalKey, type OnboardingDraft } from "./model";
+import { CATEGORY_NAMES, DAY_FROM, DAY_TO, GOAL_KEYS, QUARTER, SPORTS, NO_ANSWERS, type DraftBlock, type GoalKey, type OnboardingDraft } from "./model";
 
 type ProfileRow = Pick<Database["public"]["Tables"]["profiles"]["Row"], "display_name" | "goals" | "tracked_sports">;
 type BlockRow = { id: string; title: string; start_local: string; duration_min: number; categories: { name: string } | null };
 
-// The wizard draft from the saved profile and the blocks of step 2 (after a tab refresh or a return on another day)
+// The wizard draft from the saved profile and the blocks of the day (after a tab refresh or a return on another day)
 export function loadDraft(profile: ProfileRow, saved: BlockRow[]): OnboardingDraft {
   const raw = profile.tracked_sports;
   // An empty record = the user chose no sports; the default running and gym are not their choice
@@ -25,5 +25,7 @@ export function loadDraft(profile: ProfileRow, saved: BlockRow[]): OnboardingDra
     habit: "",
     when: null,
     frequency: "daily",
+    tone: "friend",
+    about: NO_ANSWERS,
   };
 }

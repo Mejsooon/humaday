@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { IsoDate } from "@/components/controls/calendar-math";
 import type { ChatConversation } from "@/features/assistant/chat-core";
 import type { ChatClock } from "@/features/assistant/conversation-groups";
+import { isAboutPersonFor } from "@/features/assistant/memory/about-person-switch";
 import { loadConversation, loadConversations, type ConversationSummary } from "@/features/assistant/load-conversations";
 import { changeableModules, type ChangeModule, type ReadModule } from "@/features/assistant/sources";
 import { connectModules, healthForApp, type ConnectModule } from "@/features/mcp/consent";
@@ -26,8 +27,8 @@ export function openModules(connection: Connection | null, profile: Profile): Co
 }
 
 // What Settings show in the desktop app. health: the open modules with health data, which the person has agreed to.
-export type ProgramAccess = { id: string; since: string; read: ReadModule[]; change: ChangeModule[]; health: ReadModule[] };
-export type ProgramSettings = { modules: ConnectModule[]; access: ProgramAccess | null };
+export type ProgramAccess = { id: string; since: string; read: ReadModule[]; change: ChangeModule[]; health: ReadModule[]; about: boolean };
+export type ProgramSettings = { modules: ConnectModule[]; asksAbout: boolean; access: ProgramAccess | null };
 
 // A change of the modules ends the connection and opens the next one in the same request
 const SAME_MS = 60_000;
@@ -41,7 +42,8 @@ export async function loadProgramSettings(supabase: Db, userId: string, clock: {
   ]);
   if (row.error || !profile.data || !ended.data) throw new Error(`Desktop AI settings: ${(row.error ?? profile.error ?? ended.error)?.code}`);
   const modules = connectModules(profile.data);
-  if (!row.data) return { modules, access: null };
+  const asksAbout = isAboutPersonFor(userId);
+  if (!row.data) return { modules, asksAbout, access: null };
   let since = row.data.created_at;
   for (const before of ended.data) {
     if (Math.abs(Date.parse(since) - Date.parse(before.ended_at!)) > SAME_MS) break;
@@ -50,7 +52,7 @@ export async function loadProgramSettings(supabase: Db, userId: string, clock: {
   const open = openModules(row.data, profile.data);
   const read = open.map(({ key }) => key);
   const change = changeableModules(read).filter((key) => row.data!.change_modules.includes(key));
-  return { modules, access: { id: row.data.id, since: sinceText(since, clock), read, change, health: open.filter(({ health }) => health).map(({ key }) => key) } };
+  return { modules, asksAbout, access: { id: row.data.id, since: sinceText(since, clock), read, change, health: open.filter(({ health }) => health).map(({ key }) => key), about: row.data.about_person } };
 }
 
 export type DesktopAi = {
@@ -63,6 +65,9 @@ export type DesktopAi = {
   read: ReadModule[];
   change: ChangeModule[];
   modules: ReturnType<typeof connectModules>;
+  // Whether "O Tobie" is asked about, and the answer of the open connection
+  asksAbout: boolean;
+  about: boolean;
   // Only those with the person's own AI, the newest first
   conversations: ConversationSummary[];
   clock: ChatClock;
@@ -87,6 +92,8 @@ export async function loadDesktopAi(supabase: Db, userId: string): Promise<Deskt
     read,
     change: changeableModules(read).filter((key) => connection?.change_modules.includes(key)),
     modules: connectModules(profile.data),
+    asksAbout: isAboutPersonFor(userId),
+    about: connection?.about_person ?? false,
     conversations,
     clock: { timezone, today, weekStart, clock },
   };

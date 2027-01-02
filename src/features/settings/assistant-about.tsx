@@ -12,7 +12,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { addMemory, editMemory, forgetMemories, forgetMemory, saveMemoryUse, saveTone } from "@/features/assistant/actions";
 import { localDate } from "@/features/assistant/chat-texts";
 import type { ChatClock } from "@/features/assistant/conversation-groups";
-import { healthSourceOf } from "@/features/assistant/memory/goals";
+import { BEST_TIME_LABEL, healthSourceOf, KEEP_LABEL, splitLabel } from "@/features/assistant/memory/goals";
 import { MAX_MEMORIES, MAX_MEMORY_CHARS, type MemoryView } from "@/features/assistant/memory/memory-store";
 import { TONE_KEYS, TONE_QUESTION, TONES, type Tone } from "@/features/assistant/memory/tones";
 import type { SourceKey } from "@/features/assistant/sources";
@@ -70,8 +70,8 @@ function ToneCard({ saved }: { saved: Tone }) {
 }
 
 // An area-less goal from the first questions is the answer to "O czym marzysz?"
-const kindName = ({ kind = "plain", origin, area }: MemoryView) =>
-  kind === "goal" ? (origin === "onboarding" && !area ? "Marzenie" : "Cel") : { difficulty: "Trudne dla Ciebie", preference: "Ważne dla Ciebie", plain: "Warto wiedzieć", mood: "Samopoczucie" }[kind];
+const kindName = ({ kind = "plain", origin, area, text }: MemoryView) =>
+  splitLabel({ kind, text }).label ?? (kind === "goal" ? (origin === "onboarding" && !area ? "Marzenie" : "Cel") : { difficulty: "Trudne dla Ciebie", preference: "Ważne dla Ciebie", plain: "Warto wiedzieć", mood: "Samopoczucie" }[kind]);
 
 const ORIGINS = { chat: "z rozmowy", settings: "wpisane tutaj", habit: "wpisane przy nawyku", project: "wpisane przy projekcie", onboarding: "z pierwszych pytań" };
 const ACCESS: Partial<Record<SourceKey | "any", string>> = { sport: "do Sportu", sleep: "do snu", food: "do Odżywiania", any: "do Sportu, snu albo Odżywiania" };
@@ -83,7 +83,7 @@ function detailsOf(memory: MemoryView, { timezone, today }: Clock): string {
 }
 
 // The field stays open until it is saved, so a failed save does not lose what was typed
-function TextForm({ label, text = "", placeholder, onSave, onClose }: { label: string; text?: string; placeholder?: string; onSave: (text: string) => Promise<boolean>; onClose: () => void }) {
+function TextForm({ label, text = "", placeholder, maxLength = MAX_MEMORY_CHARS, onSave, onClose }: { label: string; text?: string; maxLength?: number; placeholder?: string; onSave: (text: string) => Promise<boolean>; onClose: () => void }) {
   const [draft, setDraft] = React.useState(text);
   const [pending, startTransition] = React.useTransition();
   function save(e: React.FormEvent) {
@@ -97,7 +97,7 @@ function TextForm({ label, text = "", placeholder, onSave, onClose }: { label: s
   }
   return (
     <form onSubmit={save} aria-busy={pending} className="flex min-w-0 flex-1 items-center gap-5">
-      <Input autoFocus aria-label={label} placeholder={placeholder} value={draft} maxLength={MAX_MEMORY_CHARS} readOnly={pending} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && !pending && onClose()} className={FIELD} />
+      <Input autoFocus aria-label={label} placeholder={placeholder} value={draft} maxLength={maxLength} readOnly={pending} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && !pending && onClose()} className={FIELD} />
       <div className="flex flex-none items-center gap-2.5">
         <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
           Anuluj
@@ -135,7 +135,7 @@ function MemoryCard({ memory: { items, isUsed, readers }, clock, canConnect }: {
   const [wiped, setWiped] = React.useState<string[]>([]);
   // Next hides the left route with its state, and the dialog lies above it
   React.useLayoutEffect(() => () => setWiping(false), []);
-  const order = (memory: MemoryView) => ["Cel", "Marzenie", "Trudne dla Ciebie", "Ważne dla Ciebie", "Warto wiedzieć", "Samopoczucie"].indexOf(kindName(memory));
+  const order = (memory: MemoryView) => ["Cel", "Marzenie", "Trudne dla Ciebie", "Ważne dla Ciebie", BEST_TIME_LABEL, KEEP_LABEL, "Warto wiedzieć", "Samopoczucie"].indexOf(kindName(memory));
   const rows = shown.filter((row) => !(row.isForgotten && wiped.includes(row.memory.id))).sort((a, b) => order(a.memory) - order(b.memory));
 
   // The thing can disappear while its form is open
@@ -166,16 +166,20 @@ function MemoryCard({ memory: { items, isUsed, readers }, clock, canConnect }: {
       <RowError>{error || use.error || addError}</RowError>
       {rows.map((row) => {
         const { memory, isForgotten } = row;
+        const { prefix, text: shownText } = splitLabel(memory);
         return (
           <div key={memory.id} className="flex min-h-[72px] items-center gap-5 border-t border-black/[.07] px-7 py-3.5">
             <span className="w-[118px] flex-none text-[12.5px] leading-[17px] text-muted-foreground">{kindName(memory)}</span>
             {edited === memory.id && !isForgotten ? (
-              <TextForm label={`Popraw: ${kindName(memory)}`} text={memory.text} onSave={(text) => change([{ memory: { ...memory, text }, isForgotten: false }], () => editMemory(memory.id, text))} onClose={close} />
+              <TextForm label={`Popraw: ${kindName(memory)}`} text={shownText} maxLength={MAX_MEMORY_CHARS - prefix.length} onSave={(own) => {
+                const text = prefix + own;
+                return change([{ memory: { ...memory, text }, isForgotten: false }], () => editMemory(memory.id, text));
+              }} onClose={close} />
             ) : (
               <>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className={isForgotten ? "text-sm leading-5 break-words text-muted-foreground line-through" : "text-sm leading-5 font-medium break-words"}>
-                    {memory.text}
+                    {shownText}
                     {!isForgotten && !["any", null].includes(healthSourceOf(memory)) && <span className="ml-1.5 inline-block rounded-[4px] border border-black/10 px-1.5 font-mono text-[11px] leading-4 font-normal text-[#52525b]">zdrowie</span>}
                   </div>
                   <div className="text-[12.5px] leading-[18px] break-words text-muted-foreground">{isForgotten ? "AI już o tym nie wie" : detailsOf(memory, clock)}</div>

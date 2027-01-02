@@ -1,16 +1,24 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  aboutLines,
+  answersOf,
   canContinue,
   categoriesForGoals,
   firstFree,
   habitIdeas,
   modulesForGoals,
   nearestFree,
+  NO_ANSWERS,
+  openTo,
+  OWN_PROJECT,
   parseOwnBlock,
   resizedEnd,
   resumeStep,
+  setOwnText,
+  STEP,
   suggestions,
+  toggleAnswer,
   whenOptions,
   type DraftBlock,
 } from "./model";
@@ -26,10 +34,20 @@ describe("goals", () => {
     expect(categoriesForGoals([])).toEqual(["Praca", "Dom", "Zdrowie"]);
   });
 
-  it("the old, longer wizard resumes at step 3 at most, and without new goals from the start", () => {
-    expect([0, 1, 2, 5, 7].map((n) => resumeStep(n, ["sleep"]))).toEqual([1, 1, 2, 3, 3]);
-    expect(resumeStep(5, ["student"])).toBe(1);
-    expect(resumeStep(3, null)).toBe(1);
+  it("resumes at the first part that is not saved, and without new goals from the start", () => {
+    expect([0, 1, 2, 3, 7].map((n) => resumeStep(n, ["sleep"], false))).toEqual([STEP.goals, STEP.goals, STEP.day, STEP.habit, STEP.habit]);
+    expect(resumeStep(2, ["sleep"], true)).toBe(STEP.hard);
+    expect(resumeStep(5, ["student"], true)).toBe(STEP.goals);
+    expect(resumeStep(3, null, true)).toBe(STEP.goals);
+  });
+
+  it("an address opens up to the next part that has to be saved", () => {
+    expect([STEP.goals, STEP.hard, STEP.day, STEP.habit].map(openTo)).toEqual([STEP.goals, STEP.day, STEP.day, STEP.summary]);
+  });
+
+  it("the own project is suggested at the best time of the person", () => {
+    const project = (time: "am" | null) => suggestions(["proj"], [], [], time).find((s) => s.title === OWN_PROJECT)?.at;
+    expect([project(null), project("am")]).toEqual([960, 510]);
   });
 
   it("suggestions come from goals, and what is already on the axis leaves the list", () => {
@@ -84,13 +102,31 @@ describe("habit and moving on", () => {
   });
 
   it("\"Dalej\": a name and a goal, two blocks, a habit with a time", () => {
-    const empty = { name: "Mejson", goals: [], sports: [], blocks: [], habit: "", when: null, frequency: "daily" as const };
-    expect(canContinue(1, empty)).toBe(false);
-    expect(canContinue(1, { ...empty, goals: ["sleep"] })).toBe(true);
-    expect(canContinue(1, { ...empty, name: " ", goals: ["sleep"] })).toBe(false);
-    expect(canContinue(2, { ...empty, blocks: [block("a", at(9), at(10))] })).toBe(false);
+    const empty = { name: "Mejson", goals: [], sports: [], blocks: [], habit: "", when: null, frequency: "daily" as const, tone: "friend" as const, about: NO_ANSWERS };
+    expect(canContinue(STEP.goals, empty)).toBe(false);
+    expect(canContinue(STEP.goals, { ...empty, goals: ["sleep"] })).toBe(true);
+    expect(canContinue(STEP.goals, { ...empty, name: " ", goals: ["sleep"] })).toBe(false);
+    expect(canContinue(STEP.day, { ...empty, blocks: [block("a", at(9), at(10))] })).toBe(false);
     // A time after a block that no longer exists is not enough
-    expect(canContinue(3, { ...empty, habit: "Woda", when: "a" })).toBe(false);
-    expect(canContinue(3, { ...empty, habit: "Woda", when: "rano" })).toBe(true);
+    expect(canContinue(STEP.habit, { ...empty, habit: "Woda", when: "a" })).toBe(false);
+    expect(canContinue(STEP.habit, { ...empty, habit: "Woda", when: "rano" })).toBe(true);
+  });
+});
+
+describe("about the person", () => {
+  it("the reason goes away with the dream, and an answer changed in its question drops the correction", () => {
+    let about = setOwnText(setOwnText(NO_ANSWERS, "dream", "Dom"), "why", "Spokój");
+    expect(answersOf(about)).toMatchObject({ dream: "Dom", why: "Spokój" });
+    about = { ...about, removed: ["dream"] };
+    expect(aboutLines(about).map((line) => line.id)).toEqual(["dream"]);
+    expect(answersOf(about)).toMatchObject({ dream: null, why: null });
+    expect(answersOf(setOwnText(about, "dream", "Las"))).toMatchObject({ dream: "Las", why: "Spokój" });
+  });
+
+  it("an answer ticked again comes back in its own words", () => {
+    const ticked = { ...toggleAnswer(NO_ANSWERS, "hard", "Brakuje mi czasu"), edits: { "hard:Brakuje mi czasu": "Mam mało czasu" } };
+    expect(answersOf(ticked).hard).toEqual(["Mam mało czasu"]);
+    const again = toggleAnswer(toggleAnswer(ticked, "hard", "Brakuje mi czasu"), "hard", "Brakuje mi czasu");
+    expect(answersOf(again).hard).toEqual(["Brakuje mi czasu"]);
   });
 });

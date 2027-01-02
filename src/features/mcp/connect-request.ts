@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isAboutPersonFor } from "@/features/assistant/memory/about-person-switch";
 import { createClient } from "@/lib/supabase/server";
 import { appAt, isRequestId, type App } from "./connect-path";
 import { connectModules, MCP_CONSENT_VERSION, type ConnectModule } from "./consent";
@@ -8,7 +9,7 @@ import { isMcpFor } from "./switch";
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 export type ConnectRequest =
-  | { kind: "ask"; app: App; clientId: string; email: string; modules: ConnectModule[]; isFree: boolean }
+  | { kind: "ask"; app: App; clientId: string; email: string; modules: ConnectModule[]; asksAbout: boolean; isFree: boolean }
   | { kind: "connected"; app: App; address: string }
   | { kind: "unknown"; host: string }
   | { kind: "expired" };
@@ -37,7 +38,7 @@ export async function readConnectRequest(supabase: Supabase, id: unknown): Promi
 
   const { data: profile, error: profileError } = await supabase.from("profiles").select("modules, health_consent, plan").eq("user_id", data.user.id).maybeSingle();
   if (profileError || !profile) throw new Error(`Connect request, profile: ${profileError?.code}`);
-  return { kind: "ask", app, clientId: data.client.id, email: data.user.email, modules: connectModules(profile), isFree: profile.plan === "free" };
+  return { kind: "ask", app, clientId: data.client.id, email: data.user.email, modules: connectModules(profile), asksAbout: isAboutPersonFor(data.user.id), isFree: profile.plan === "free" };
 }
 
 // An approval in Supabase with no open connection here, or with one given to an older text: the app would get in and be refused at every call. Taking the

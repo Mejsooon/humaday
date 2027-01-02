@@ -84,11 +84,11 @@ function Ai({ access, savingRef }: { access: ProgramAccess | null; savingRef: Wa
   );
 }
 
-type Choice = { read: ReadModule[]; change: ChangeModule[] };
+type Choice = { read: ReadModule[]; change: ChangeModule[]; about: boolean };
 const without = <T,>(list: T[], key: T) => list.filter((k) => k !== key);
 const quoted = (modules: ConnectModule[]) => modules.map(({ label }) => `„${label}”`).join(", ");
 
-function Access({ modules, access, savingRef }: { modules: ConnectModule[]; access: ProgramAccess; savingRef: Waiting }) {
+function Access({ modules, asksAbout, access, savingRef }: { modules: ConnectModule[]; asksAbout: boolean; access: ProgramAccess; savingRef: Waiting }) {
   const { confirm, confirmDialog } = useConfirm();
   const [isEmpty, setIsEmpty] = useState(false);
   // The connection this screen shows; every save makes a new one
@@ -97,7 +97,7 @@ function Access({ modules, access, savingRef }: { modules: ConnectModule[]; acce
     fromRef.current = access.id;
   }, [access.id]);
   // agreed: the modules with health data agreed to here, on top of those open before
-  const { value: { choice: value }, set, error } = useAutosave<{ choice: Choice & { agreed: ReadModule[] } }>({ choice: { read: access.read, change: access.change, agreed: [] } }, ({ choice }) => {
+  const { value: { choice: value }, set, error } = useAutosave<{ choice: Choice & { agreed: ReadModule[] } }>({ choice: { read: access.read, change: access.change, about: access.about, agreed: [] } }, ({ choice }) => {
     const save = changeProgramAccess({ ...choice!, from: fromRef.current }).then((result) => {
       if (result.ok && result.id) fromRef.current = result.id;
       return result;
@@ -106,7 +106,8 @@ function Access({ modules, access, savingRef }: { modules: ConnectModule[]; acce
     return save;
   });
 
-  function pick(next: Choice) {
+  function pick(changed: Partial<Choice>) {
+    const next = { read: value.read, change: value.change, about: value.about, ...changed };
     setIsEmpty(next.read.length === 0);
     if (next.read.length === 0) return;
     const isAgreed = (key: ReadModule) => value.read.includes(key) && (access.health.includes(key) || value.agreed.includes(key));
@@ -130,6 +131,12 @@ function Access({ modules, access, savingRef }: { modules: ConnectModule[]; acce
           <span className="kk-12 text-center">Odczyt</span>
           <span className="kk-12 text-center">Modyfikacja</span>
         </div>
+        {asksAbout && (
+          <div className={cn(ROW, "min-h-12")}>
+            <span className="py-2 text-sm leading-5 font-medium">O Tobie</span>
+            <Checkbox className="justify-self-center" aria-label="O Tobie: odczyt" checked={value.about} onCheckedChange={() => pick({ about: !value.about })} />
+          </div>
+        )}
         {modules.map(({ key, label, text, health, closed }) => {
           const isRead = value.read.includes(key);
           const canChange = value.change.includes(key);
@@ -159,12 +166,12 @@ function Access({ modules, access, savingRef }: { modules: ConnectModule[]; acce
   );
 }
 
-export function ProgramAiTab({ modules, access }: ProgramSettings) {
+export function ProgramAiTab({ modules, asksAbout, access }: ProgramSettings) {
   const savingRef = useRef<Promise<unknown>>(Promise.resolve());
   return (
     <>
       <Ai access={access} savingRef={savingRef} />
-      {access && <Access modules={modules} access={access} savingRef={savingRef} />}
+      {access && <Access modules={modules} asksAbout={asksAbout} access={access} savingRef={savingRef} />}
       <Section testId="other-apps-card" title={`${APP_NAME} w innych aplikacjach`} description="Gdy pytasz o swój plan na stronie Claude albo ChatGPT, nie w programie.">
         <Row title="Połączone aplikacje" description="Mają osobny dostęp i osobne rozłączanie">
           <Button asChild variant="outline" className={BTN_S}>

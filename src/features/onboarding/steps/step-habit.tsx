@@ -1,23 +1,11 @@
 "use client";
 
-// Step 3: one habit. What, when and how often make one sentence.
+// One habit. What, when and how often make one sentence.
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { FREQUENCIES, habitIdeas, hhmm, whenOptions, type OnboardingDraft } from "../model";
-import { CHIP, INPUT, StepHeading } from "./parts";
-
-// Arrow keys in a radio group move the focus and the choice, as in native radio fields
-function onArrowKeys(e: React.KeyboardEvent<HTMLElement>) {
-  const offset = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-  if (offset === 0) return;
-  e.preventDefault();
-  const radios = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")];
-  const i = radios.indexOf(document.activeElement as HTMLElement);
-  const target = radios[(i + offset + radios.length) % radios.length];
-  target?.focus();
-  target?.click();
-}
+import { CHIP, INPUT, onArrowKeys, RadioTile, StepHeading } from "./parts";
 
 export function StepHabit({ draft, onChange }: { draft: OnboardingDraft; onChange: (next: OnboardingDraft) => void }) {
   const ideas = habitIdeas(draft.goals);
@@ -39,24 +27,17 @@ export function StepHabit({ draft, onChange }: { draft: OnboardingDraft; onChang
         {ideas.map((h, i) => {
           const on = selected === h;
           return (
-            <button
+            <RadioTile
               key={h}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              tabIndex={on || (i === 0 && !ideas.includes(selected ?? "")) ? 0 : -1}
-              onClick={() => {
+              checked={on}
+              inTabOrder={on || (i === 0 && !ideas.includes(selected ?? ""))}
+              onSelect={() => {
                 setCustom("");
                 onChange({ ...draft, habit: h });
               }}
-              className={cn(
-                "flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[8px] border border-black/10 bg-white px-3.5 text-left text-sm font-medium text-[#18181b] shadow-[0_1px_2px_rgba(0,0,0,.04)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3f7350]",
-                on && "border-[#3f7350] shadow-[0_0_0_1px_#3f7350]",
-              )}
             >
-              <i aria-hidden="true" className={cn("size-4 flex-none rounded-full border border-[#8a8a86]", on && "border-[5px] border-[#3f7350]")} />
               {h}
-            </button>
+            </RadioTile>
           );
         })}
       </div>

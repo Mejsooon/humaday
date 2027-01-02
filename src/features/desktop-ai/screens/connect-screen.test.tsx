@@ -12,7 +12,7 @@ import type { AiState } from "@/lib/desktop";
 import { ConnectScreen, type ConnectData } from "./connect-screen";
 
 const moduleRow = (key: string, label: string, health: boolean) => ({ key, label, health, text: "Opis", closed: false });
-const data = { connected: false, isAdult: true, read: [], change: [], modules: [moduleRow("calendar", "Kalendarz i Dziś", false), moduleRow("sport", "Sport", true)] } as unknown as ConnectData;
+const data = { connected: false, isAdult: true, read: [], change: [], about: false, asksAbout: false, modules: [moduleRow("calendar", "Kalendarz i Dziś", false), moduleRow("sport", "Sport", true)] } as unknown as ConnectData;
 const check = vi.fn<() => Promise<AiState>>();
 const signIn = vi.fn<() => Promise<AiState>>();
 
@@ -51,7 +51,7 @@ it("does not connect without the consent to health data", async () => {
   await user.click(screen.getByRole("checkbox", { name: /Zgadzam się/ }));
   await user.click(button("Połącz"));
   await heading("Claude jest połączony");
-  expect(connectProgram).toHaveBeenCalledExactlyOnceWith({ read: ["sport"], change: ["sport"], health: true, adult: true });
+  expect(connectProgram).toHaveBeenCalledExactlyOnceWith({ read: ["sport"], change: ["sport"], health: true, about: false, adult: true });
   expect(screen.getByRole("link", { name: "Zacznij rozmowę" })).toHaveAttribute("href", "/asystent");
 });
 
