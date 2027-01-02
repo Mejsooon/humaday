@@ -10,7 +10,6 @@ import { ModuleHeader } from "@/components/shell/module-header";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { showLimit } from "@/features/plan/limits";
 import { cn } from "@/lib/utils";
 import { DeletePageDialog } from "../delete-page-dialog";
 import { duplicatePage } from "../doc-actions";
@@ -104,7 +103,7 @@ function PageContent({ data, open, fresh }: { data: LoadedPage; open: OpenRow[];
     await ctx.saveAll();
     const result = await duplicatePage(page.id).catch(() => null);
     if (result?.ok) router.push(`/strony/${result.id}`);
-    else if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR, { id: "page-error" });
+    else toast.error(result?.message ?? SAVE_ERROR, { id: "page-error" });
   }
   const icon = parseIcon(page.icon, page.color);
   const iconPopover = (button: ReactNode) => (

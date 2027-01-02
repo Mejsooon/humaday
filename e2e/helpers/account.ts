@@ -112,8 +112,7 @@ async function createUser(
   if (error || !data.user)
     throw new Error(`Could not create the test account: ${error?.message}`);
 
-  // Test accounts are on Pro with all modules, so Free limits do not get in the way of other tests (the limit test
-  // switches to Free)
+  // Test accounts are on Pro with all modules
   const { error: planError } = await admin
     .from("profiles")
     .update({

@@ -16,7 +16,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { viewRange, weekdayOf } from "@/features/calendar/view-range";
 import { weekLabel } from "@/features/learn/model";
-import { showLimit } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
 import { SAVE_ERROR } from "@/features/sport/sport-dialog";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
@@ -130,7 +129,7 @@ export function useProjectSave(serverData: ProjectsData) {
       inFlight.current = false;
       setPlanning(false);
       if (!result?.ok) {
-        if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
+        toast.error(result?.message ?? SAVE_ERROR);
         // The server refused, so the screen may be showing an outdated project
         if (result) router.refresh();
         return false;

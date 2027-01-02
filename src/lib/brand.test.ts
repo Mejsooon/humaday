@@ -31,7 +31,6 @@ const ALLOWED = [
   "rhytm:wpis-treningu:",
   // Events of the window
   "rhytm:database-failed",
-  "rhytm:limit",
   "rhytm:new-page",
   "rhytm:page",
   "rhytm:quick-add",

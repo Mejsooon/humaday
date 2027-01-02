@@ -2,5 +2,5 @@
 export const PAGE_EVENT = "rhytm:page";
 export type PageEventDetail = { id: string; title?: string; icon?: string; favorite?: boolean };
 
-// The database of a block was not created (plan limit, error): the editor removes its block. detail = database id
+// The database of a block was not created (an error): the editor removes its block. detail = database id
 export const DATABASE_FAILED = "rhytm:database-failed";

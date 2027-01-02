@@ -3,7 +3,6 @@
 import { refreshApp } from "@/lib/refresh-app";
 import { redirect } from "next/navigation";
 
-import { limitResult } from "@/features/plan/limits";
 import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import { MODULE_KEYS, type AccountModule } from "./model";
@@ -26,7 +25,7 @@ export async function setModule(key: AccountModule, on: boolean): Promise<Action
     .from("profiles")
     .update({ modules: on ? [...others, key] : others })
     .eq("user_id", user.id);
-  if (updateError) return limitResult(updateError) ?? { ok: false, message: SAVE_ERROR };
+  if (updateError) return { ok: false, message: SAVE_ERROR };
 
   refreshApp();
   return { ok: true };

@@ -47,21 +47,13 @@ describe("trash", () => {
     expect(actions.trash.noteRestore).toHaveBeenCalledWith("Medytacja");
   });
 
-  it("a restore error returns the item and shows the reason; a plan limit opens the dialog instead of a message", async () => {
-    const dialog = vi.fn();
-    window.addEventListener("rhytm:limit", dialog);
+  it("a restore error returns the item and shows the reason", async () => {
     actions.doc.restoreDatabase.mockResolvedValueOnce({ ok: false, message: "Najpierw przywróć stronę." });
     show();
     await user.click(button("Przywróć: Filmy"));
     expect(actions.toast.error).toHaveBeenCalledWith("Najpierw przywróć stronę.");
     expect(button("Przywróć: Filmy")).toBeInTheDocument();
     expect(actions.trash.noteRestore).not.toHaveBeenCalled();
-
-    actions.doc.restoreDatabase.mockResolvedValueOnce({ ok: false, message: "limit", limit: "pages" });
-    await user.click(button("Przywróć: Filmy"));
-    expect(dialog).toHaveBeenCalledOnce();
-    expect(actions.toast.error).toHaveBeenCalledOnce();
-    window.removeEventListener("rhytm:limit", dialog);
   });
 
   it("deletes forever only after confirmation", async () => {

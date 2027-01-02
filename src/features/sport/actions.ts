@@ -45,7 +45,6 @@ import {
   templateNameSchema,
 } from "./schemas";
 import { exerciseIdsByName, ownSession, setsForPlan, setsFromTemplate, sessionsWithValues } from "./template-sets";
-import { limitResult } from "@/features/plan/limits";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const NO_WORKOUT = "Nie znaleziono treningu.";
@@ -923,7 +922,6 @@ export async function saveTemplate(
       .select("id")
       .single();
     if (error && newId) {
-      // Every error: the plan limit answers before the repeated id
       const { data: own, error: ownError } = await supabase
         .from("workout_templates")
         .select("id, workout_template_items(id)")
@@ -935,9 +933,9 @@ export async function saveTemplate(
         refreshApp();
         return { ok: true, id: newId };
       }
-      if (!own) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+      if (!own) return { ok: false, message: SAVE_ERROR };
       templateId = newId;
-    } else if (error || !created) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+    } else if (error || !created) return { ok: false, message: SAVE_ERROR };
     else templateId = created.id;
   }
 
@@ -1088,7 +1086,7 @@ export async function saveSessionAsTemplate(
     })
     .select("id")
     .single();
-  if (error || !created) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  if (error || !created) return { ok: false, message: SAVE_ERROR };
 
   const { error: itemsError } = await supabase
     .from("workout_template_items")

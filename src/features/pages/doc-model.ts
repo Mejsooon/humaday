@@ -1,4 +1,3 @@
-import type { LimitKind } from "@/features/plan/limits";
 
 // Block types and their props (besides textColor, backgroundColor and textAlignment from BlockNote): paragraph,
 // bulletListItem, numberedListItem, toggleListItem, quote, divider, codeBlock; heading { level: 1 | 2 | 3 };
@@ -116,7 +115,7 @@ export const docWith = (doc: DocBlock[], added: DocBlock): DocBlock[] => (docRef
 // `version` of the document the database left; `target`: the page it went to, with the block added at its end
 export type MoveAnswer =
   | { ok: true; version: number; target: { version: number; block: DocBlock } }
-  | { ok: false; message: string; limit?: LimitKind }
+  | { ok: false; message: string }
   | null;
 
 function blockText(b: DocBlock): string {

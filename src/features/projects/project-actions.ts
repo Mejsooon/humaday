@@ -8,7 +8,6 @@ import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
 import { minutesNow } from "@/features/calendar/load-calendar";
 import type { BusySlot } from "@/features/learn/course-model";
 import { loadBusy } from "@/features/learn/load-learn";
-import { limitResult } from "@/features/plan/limits";
 import { SAVE_ERROR } from "@/features/pages/messages";
 import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
@@ -60,7 +59,7 @@ async function saveChange(supabase: Client, id: string | null, version: string |
       block_not_found: BLOCK_CHANGED,
       block_not_recurring: BLOCK_CHANGED,
     };
-    return limitResult(error) ?? { ok: false, message: messages[error.message] ?? SAVE_ERROR };
+    return { ok: false, message: messages[error.message] ?? SAVE_ERROR };
   }
   refreshApp();
   const saved = data as { id: string; saved_at: string };
@@ -152,7 +151,7 @@ export async function undoProject(undo: Json): Promise<ActionResult> {
       }
     }
     const message = error.message === "project_changed" ? "Dane są nowsze, nie można cofnąć." : error.message === "project_not_found" ? PROJECT_NOT_FOUND : SAVE_ERROR;
-    return limitResult(error) ?? { ok: false, message };
+    return { ok: false, message };
   }
   refreshApp();
   return { ok: true };
@@ -177,7 +176,7 @@ export async function restoreProject(id: string): Promise<ActionResult> {
     .not("deleted_at", "is", null)
     .select("id")
     .maybeSingle();
-  if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: PROJECT_NOT_FOUND };
   refreshApp();
   return { ok: true };

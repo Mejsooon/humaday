@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 
 import { todayIso, type IsoDate } from "@/components/controls/calendar-math";
 import { loadCalendar, minutesNow } from "@/features/calendar/load-calendar";
-import { limitResult } from "@/features/plan/limits";
 import { SAVE_ERROR } from "@/features/pages/messages";
 import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
@@ -97,7 +96,7 @@ export async function addCourse(i: CourseInput): Promise<CourseResult & { id?: s
     p_log: null,
     p_blocks: course.status === "active" && course.plan ? { op: "start", ...blocksStart(course.plan, course.title, now) } : null,
   });
-  if (error) return limitResult(error) ?? { ok: false, message: courseError(error) };
+  if (error) return { ok: false, message: courseError(error) };
   refreshApp();
   const saved = data as { id: string; saved_at: string };
   return { ok: true, id: saved.id, undo: data, updatedAt: saved.saved_at };
@@ -206,7 +205,7 @@ async function persistCourse(id: string, patch: (stored: Course) => CourseChange
       },
     });
     if (error?.message === "course_changed" && attempt === 1) continue;
-    if (error) return limitResult(error) ?? { ok: false, message: courseError(error) };
+    if (error) return { ok: false, message: courseError(error) };
     refreshApp();
 
     const undo = data as { saved_at: string; log: { date: string; minutes: number }[]; log_ids: string[] };
@@ -245,7 +244,7 @@ export async function undoCourse(undo: Json): Promise<ActionResult & { updatedAt
   const { error } = await supabase.rpc("undo_learn_course", { p_undo: undo });
   if (error) {
     const message = courseError(error);
-    if (message === SAVE_ERROR) return limitResult(error) ?? { ok: false, message };
+    if (message === SAVE_ERROR) return { ok: false, message };
     // Refused also when the first try undid it and only its answer was lost
     const { data: row, error: readError } = await supabase.from("learn_courses").select("updated_at").eq("id", parsed.data.id).eq("user_id", userId).maybeSingle();
     if (readError) return { ok: false, message: SAVE_ERROR };
@@ -274,7 +273,7 @@ export async function restoreCourse(id: string): Promise<ActionResult> {
   const { supabase, userId } = await authenticate();
   if (!idSchema.safeParse(id).success) return { ok: false, message: COURSE_NOT_FOUND };
   const { data, error } = await supabase.from("learn_courses").update({ deleted_at: null }).eq("id", id).eq("user_id", userId).select("id").maybeSingle();
-  if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  if (error) return { ok: false, message: SAVE_ERROR };
   if (!data) return { ok: false, message: COURSE_NOT_FOUND };
   refreshApp();
   return { ok: true };

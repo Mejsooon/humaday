@@ -16,7 +16,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { minutesNow } from "@/features/calendar/load-calendar";
 import { SlotDialog } from "@/features/calendar/slot-dialog";
 import { type Slot } from "@/features/calendar/slot-model";
-import { showLimit } from "@/features/plan/limits";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { saveSessionAsTemplate } from "./actions";
@@ -229,7 +228,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
     const templateTitle = `${session.title} (${Number(dd)}.${mm})`;
     const result = await saveSessionAsTemplate(session.id, templateTitle).catch(() => null);
     if (!result?.ok) {
-      if (!showLimit(result)) toast.error(result && !result.ok ? result.message : SAVE_ERROR);
+      toast.error(result && !result.ok ? result.message : SAVE_ERROR);
       return;
     }
     toast(`Zapisano szablon „${templateTitle}”`);
@@ -248,7 +247,7 @@ export function GymSummary({ data, onEdit }: { data: WorkoutData; onEdit: () => 
       return;
     }
     setWaiting(false);
-    if (!showLimit(result)) toast.error(result && !result.ok ? result.message : SAVE_ERROR);
+    toast.error(result && !result.ok ? result.message : SAVE_ERROR);
   }
 
   return (

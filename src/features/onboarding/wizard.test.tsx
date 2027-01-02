@@ -12,8 +12,8 @@ import { OnboardingWizard } from "./wizard";
 
 const user = userEvent.setup({ pointerEventsCheck: 0 });
 const EMPTY: OnboardingDraft = { name: "", goals: [], sports: [], blocks: [], habit: "", when: null, frequency: "daily" };
-const show = (step: Step = 1, draft: Partial<OnboardingDraft> = {}, free = true) =>
-  render(<OnboardingWizard step={step} reached={step} today="2026-12-16" nowMin={480} free={free} initialDraft={{ ...EMPTY, ...draft }} />);
+const show = (step: Step = 1, draft: Partial<OnboardingDraft> = {}) =>
+  render(<OnboardingWizard step={step} reached={step} today="2026-12-16" nowMin={480} initialDraft={{ ...EMPTY, ...draft }} />);
 const nextButton = () => screen.getByRole("button", { name: /^Dalej/ });
 // The preview has the same names, so the search stays inside the wizard
 const wizard = () => within(screen.getByRole("main"));
@@ -36,20 +36,6 @@ test("step 1: \"Dalej\" without a name and a goal says what is missing; then sav
   await user.click(nextButton());
   expect(screen.getByRole("heading", { name: "Ułóż swój dzień" })).toBeInTheDocument();
   await waitFor(() => expect(save).toHaveBeenCalledWith(1, expect.objectContaining({ display_name: "Mejson", goals: ["train"], sports: ["Joga"] })));
-});
-
-test("Free: a fourth module does not get checked, but training and sleep still do; no limit on Pro", async () => {
-  const { unmount } = show(1, { goals: ["learn", "proj", "money"] });
-  const food = () => screen.getByRole("checkbox", { name: "Jeść lepiej" });
-  await user.click(food());
-  expect(food()).toHaveAttribute("aria-checked", "false");
-  expect(screen.getByRole("status")).toHaveTextContent("Plan Free ma 3 moduły");
-  await user.click(screen.getByRole("checkbox", { name: "Lepiej spać" }));
-  expect(screen.getByRole("checkbox", { name: "Lepiej spać" })).toHaveAttribute("aria-checked", "true");
-  unmount();
-  show(1, { goals: ["learn", "proj", "money"] }, false);
-  await user.click(food());
-  expect(food()).toHaveAttribute("aria-checked", "true");
 });
 
 test("step 2: a click inserts a block, the keyboard moves and removes it, \"Dalej\" needs two", async () => {
@@ -103,7 +89,7 @@ test("a failed background save returns to the step that was not saved", async ()
 test("a day planned before 20:00 stays today after a refresh in the evening", async () => {
   vi.setSystemTime(new Date(2026, 11, 16, 21, 0));
   const blocks = [1, 2].map((i) => ({ id: String(i), title: `B${i}`, category: "Dom" as const, start: 1200 + i * 60, end: 1230 + i * 60 }));
-  render(<OnboardingWizard step={2} reached={2} today="2026-12-16" nowMin={1260} savedDay="2026-12-16" free initialDraft={{ ...EMPTY, goals: ["sleep"], blocks }} />);
+  render(<OnboardingWizard step={2} reached={2} today="2026-12-16" nowMin={1260} savedDay="2026-12-16" initialDraft={{ ...EMPTY, goals: ["sleep"], blocks }} />);
   expect(screen.getByRole("heading", { name: "Ułóż swój dzień" })).toBeInTheDocument();
   await user.click(nextButton());
   await waitFor(() => expect(save).toHaveBeenCalledWith(2, expect.objectContaining({ date: "2026-12-16" })));

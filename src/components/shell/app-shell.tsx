@@ -21,7 +21,6 @@ import { NewPageHost } from "./new-page-host";
 import { OfflineBar } from "./offline-bar";
 import { QuickAddHost } from "./quick-add-host";
 import { loadAskInClaude } from "@/features/mcp/load-ask";
-import { LimitDialog } from "@/features/plan/limit-dialog";
 import { loadPlan } from "@/features/plan/load-plan";
 import { loadModules } from "@/features/modules/load-modules";
 import { ModuleGate } from "@/features/modules/module-menu";
@@ -136,7 +135,6 @@ async function Shell({
           <DesktopCommands />
           <DesktopNotifications />
           <NewPageHost />
-          <LimitDialog />
         </SidebarStateProvider>
       </VaultProvider>
     </HealthProvider>

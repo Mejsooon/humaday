@@ -11,7 +11,6 @@ import { HeaderSidebarToggle } from "@/components/shell/header-tools";
 import { Button } from "@/components/ui/button";
 import { AskSwitch } from "@/features/assistant/ask/ask-switch";
 import { NotificationBell } from "@/features/notifications/inbox";
-import { isUnlimited, LIMIT_INFO, planLabel, showLimit, type Plan } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -44,11 +43,9 @@ const shadeOf = (dayCount: number) => SHADES[dayCount === 0 ? 0 : dayCount <= 2 
 
 export function HabitsArchive({
   data: server,
-  plan,
 }: {
   data: HabitsPageData;
   // undefined = unknown (read error): no limit on the screen, the database guards it
-  plan: Plan | undefined;
 }) {
   const data = useHabitSaves(server);
   const { today, weekStart } = data;
@@ -68,14 +65,12 @@ export function HabitsArchive({
   const query = foldText(search.trim());
   const visible = rows.filter((row) => foldText(row.h.name).includes(query));
   const activeCount = data.habits.length - rows.length;
-  const isFull = plan === "free" && activeCount >= LIMIT_INFO.habits.limit;
   // A week counts as 7 days, as on the dashboard
   const streakDays = (row: (typeof rows)[number]) => row.streak.value * (row.streak.unit === "weeks" ? 7 : 1);
   const record = rows.reduce<(typeof rows)[number] | null>((a, b) => (a && streakDays(a) >= streakDays(b) ? a : b), null);
   const unitText = (row: (typeof rows)[number]) => streakUnit(activeVersion(row.h, today)?.type, row.streak.value);
 
   async function restore(h: Habit) {
-    if (isFull) return void showLimit({ ok: false, limit: "habits" });
     const saving = restoreHabit(h.id, today, h.name);
     // The button disappears together with the row
     table.current?.focus({ preventScroll: true });
@@ -87,12 +82,9 @@ export function HabitsArchive({
     });
   }
 
-  const { limit } = LIMIT_INFO.habits;
   const kpis: Kpi[] = [
-    { name: "Nawyki w archiwum", value: String(rows.length), text: "nie liczą się do limitu planu" },
-    plan === "free"
-      ? { name: "Aktywne nawyki", value: `${activeCount} z ${limit}`, text: isFull ? "limit pełny, więcej w planie Pro" : "przywrócenie zajmie 1 miejsce" }
-      : { name: "Aktywne nawyki", value: String(activeCount), text: plan && isUnlimited(plan) ? `bez limitu w ${planLabel[plan]}` : "w tabeli nawyków" },
+    { name: "Nawyki w archiwum", value: String(rows.length), text: "odłożone, z całą historią" },
+    { name: "Aktywne nawyki", value: String(activeCount), text: "na liście w Nawykach" },
     { name: "Najdłuższa seria", value: record ? `${record.streak.value} ${unitText(record)}` : "—", text: record?.h.name ?? "brak nawyków w archiwum" },
     { name: "Odhaczenia w historii", value: String(rows.reduce((a, row) => a + row.checkCount, 0)), text: "zostają po przywróceniu" },
   ];

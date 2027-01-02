@@ -30,7 +30,7 @@ async function StepContent({ params }: { params: Promise<{ krok: string }> }) {
   if (profile.onboarded_at) redirect("/dzis");
   // A Server Action redirect skips the proxy
   if (profile.age_confirmed_at === null) redirect("/zanim-zaczniesz");
-  const { hasHealth, reached, timeZone, today, savedDay, isFree, draft } = await loadOnboarding(supabase, profile);
+  const { hasHealth, reached, timeZone, today, savedDay, draft } = await loadOnboarding(supabase, profile);
   if (step > reached) redirect(`/onboarding/${reached}`);
 
   return (
@@ -41,7 +41,6 @@ async function StepContent({ params }: { params: Promise<{ krok: string }> }) {
         today={today}
         nowMin={minutesNow(timeZone)}
         savedDay={savedDay}
-        free={isFree}
         initialDraft={draft}
       />
     </HealthProvider>

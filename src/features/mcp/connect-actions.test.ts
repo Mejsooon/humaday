@@ -103,7 +103,7 @@ describe("approving", () => {
     const { sent, saved } = fake();
     expect(await approveConnection({ id: ID, read: ["food", "calendar"], change: ["calendar"], health: true })).toEqual({ ok: true, address: `${CLAUDE}?code=1&state=2` });
     expect(sent).toEqual(["end client_name Claude", "insert", "approve"]);
-    expect(saved).toEqual([{ client_id: "c1", client_name: "Claude", read_modules: ["calendar", "food"], change_modules: ["calendar"], consent_version: 3 }]);
+    expect(saved).toEqual([{ client_id: "c1", client_name: "Claude", read_modules: ["calendar", "food"], change_modules: ["calendar"], consent_version: 4 }]);
   });
 
   it("Claude added again under a new client takes the place of the old one", async () => {

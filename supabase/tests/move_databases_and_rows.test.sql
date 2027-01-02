@@ -1,5 +1,5 @@
 begin;
-select plan(82);
+select plan(80);
 
 -- Ids: a… pages, b… databases, f… columns, e… rows, d… document blocks; the end is the number.
 -- A: page a1 with database b1 (row e1 with child e2 and a trashed child e9, row e3) and b4; inside e1 database b2,
@@ -59,7 +59,7 @@ select ok((select bool_and(has_function_privilege('authenticated', n.f, 'execute
 select ok((select not bool_or(p.prosecdef) from pg_proc as p where p.pronamespace = 'public'::regnamespace and p.proname in (
   'move_page_database', 'move_rows_to_database', 'page_doc_without', 'page_place_above', 'page_rows_contents_follow')), 'they work with the rights of the user');
 select ok((select not bool_or(has_function_privilege('authenticated', n.f, 'execute')) from unnest(array[
-  'public.page_blocks_tree_guard()', 'public.page_blocks_plan_limit()']) as n (f)), 'triggers stay out of reach');
+  'public.page_blocks_tree_guard()']) as n (f)), 'triggers stay out of reach');
 
 -- ---------- Data ----------
 set local role authenticated;
@@ -162,13 +162,11 @@ select public.move_page_database(pg_temp.i('b', 4), pg_temp.i('a', 5), 2, 2);
 update public.pages set deleted_at = now() where id = pg_temp.i('a', 1);
 select is(pg_temp.places(), 'a4>a2/e1 b1>a2 b2>a2 b3>a2/e4 b4>a5 b6>a2/e1!', 'the trash of the old page does not reach the moved databases');
 
--- ---------- Free plan ----------
+-- ---------- An account with a few databases ----------
 select pg_temp.login('c');
 insert into public.pages (id, title) values (pg_temp.i('c', 1), 'c1'), (pg_temp.i('c', 2), 'c2');
 select public.create_page_database(pg_temp.i('c', n.nr), pg_temp.i('c', 1), null, '{}', '[]', '[]') from generate_series(11, 13) as n (nr);
-select throws_ok($$select public.create_page_database(pg_temp.i('c', 14), pg_temp.i('c', 2), null, '{}', '[]', '[]')$$, 'P0001', 'limit_free:pages', 'the fourth database is over the limit');
-select lives_ok($$select public.move_page_database(pg_temp.i('c', 11), pg_temp.i('c', 2), 0, 0)$$, 'with three databases one can still be moved');
-select throws_ok($$insert into public.page_blocks (page_id, type) values (pg_temp.i('c', 2), 'table')$$, 'P0001', 'limit_free:pages', 'the limit itself stays');
+select lives_ok($$select public.move_page_database(pg_temp.i('c', 11), pg_temp.i('c', 2), 0, 0)$$, 'one of three databases moves');
 
 -- ---------- Rows to another database ----------
 select pg_temp.login('a');

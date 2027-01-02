@@ -48,7 +48,6 @@ export function OnboardingWizard({
   today: serverToday,
   nowMin: serverNowMin,
   savedDay = null,
-  free,
 }: {
   step: Step;
   // The furthest saved step: the progress bar can go back up to it
@@ -60,7 +59,6 @@ export function OnboardingWizard({
   // The day of the blocks saved in step 2; null = none yet
   savedDay?: IsoDate | null;
   // The Free plan: at most 3 modules from goals
-  free: boolean;
 }) {
   const pathStep = stepFromPath(usePathname());
   const [step, setStep] = React.useState<Step>(serverStep);
@@ -284,7 +282,7 @@ export function OnboardingWizard({
 
         <div ref={content} tabIndex={-1} className="-mx-2 flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-2 py-1 outline-none [scrollbar-width:thin]">
           <div key={step} className="animate-[rh-rise_.45s_cubic-bezier(.16,1,.3,1)_both] motion-reduce:animate-none">
-            {step === 1 && <StepGoals draft={draft} onChange={change} tried={triedStep === 1} free={free} />}
+            {step === 1 && <StepGoals draft={draft} onChange={change} tried={triedStep === 1} />}
             {step === 2 && <StepDay draft={draft} onChange={change} nowMin={clock.nowMin} late={late} />}
             {step === 3 && <StepHabit draft={draft} onChange={change} />}
           </div>

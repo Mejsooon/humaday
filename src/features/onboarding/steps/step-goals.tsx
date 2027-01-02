@@ -1,13 +1,12 @@
 "use client";
 
 // Step 1: the name and goals in plain words. A goal turns on a module; sports show up under "Regularnie trenować".
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Activity, Apple, Check, Folder, GraduationCap, Lock, Moon, Plane, Wallet, type LucideIcon } from "lucide-react";
 
 import { useHealthConsent } from "@/features/health/health-gate";
-import { LIMIT_INFO } from "@/features/plan/limits";
 import { cn } from "@/lib/utils";
-import { GOALS, modulesForGoals, SPORTS, HEALTH_GOALS, type GoalKey, type OnboardingDraft } from "../model";
+import { GOALS, SPORTS, HEALTH_GOALS, type GoalKey, type OnboardingDraft } from "../model";
 import { CHIP, INPUT, StepHeading } from "./parts";
 
 export const GOAL_ICONS: Record<GoalKey, LucideIcon> = {
@@ -21,31 +20,23 @@ export const GOAL_ICONS: Record<GoalKey, LucideIcon> = {
   pass: Lock,
 };
 
-const LIMIT = LIMIT_INFO.modules.limit;
-
 export function StepGoals({
   draft,
   onChange,
   tried,
-  free,
 }: {
   draft: OnboardingDraft;
   onChange: (next: OnboardingDraft) => void;
   // "Dalej" failed: shows what is missing
   tried: boolean;
-  free: boolean;
 }) {
   const id = useId();
   const health = useHealthConsent();
-  const [atLimit, setAtLimit] = useState(false);
   const nameMissing = tried && draft.name.trim() === "";
 
   function toggle(key: GoalKey) {
     const enabled = draft.goals.includes(key);
-    const goals = enabled ? draft.goals.filter((g) => g !== key) : [...draft.goals, key];
-    const tooMany = !enabled && free && GOALS.find((g) => g.key === key)!.module !== null && modulesForGoals(goals).length > LIMIT;
-    setAtLimit(tooMany);
-    if (!tooMany) onChange({ ...draft, goals });
+    onChange({ ...draft, goals: enabled ? draft.goals.filter((g) => g !== key) : [...draft.goals, key] });
   }
 
   return (
@@ -149,16 +140,10 @@ export function StepGoals({
       {!health && (
         <p className="m-0 text-[13px] leading-[18px] text-[#52525b]">Trening, sen i odżywianie dołożysz po włączeniu danych o zdrowiu w Ustawieniach, w zakładce Konto.</p>
       )}
-      {atLimit ? (
+      {draft.goals.length > 4 && (
         <p role="status" className="m-0 text-[13px] leading-[18px] text-[#52525b]">
-          Plan Free ma {LIMIT} moduły do wyboru. Odznacz jeden z nich albo dołóż ten później w Pro. {health ? "Trening, sen i hasła są" : "Hasła są"} bez limitu.
+          To sporo na start. Nic nie szkodzi, ale łatwiej zacząć od trzech.
         </p>
-      ) : (
-        draft.goals.length > 4 && (
-          <p role="status" className="m-0 text-[13px] leading-[18px] text-[#52525b]">
-            To sporo na start. Nic nie szkodzi, ale łatwiej zacząć od trzech.
-          </p>
-        )
       )}
       {tried && !nameMissing && draft.goals.length === 0 && (
         <span role="alert" className="text-[12.5px] leading-[17px] text-[#b42318]">

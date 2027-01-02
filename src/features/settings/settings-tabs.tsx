@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Bell, Calendar, CreditCard, Lock, MessageCircleQuestionMark, Plug, Settings, Shield } from "lucide-react";
 
-import { isUnlimited, planLabel, type Plan } from "@/features/plan/limits";
+import { planLabel, type Plan } from "@/features/plan/limits";
 import { cn } from "@/lib/utils";
 
 // short: the end of the title "Ustawienia / ogólne"
@@ -42,7 +42,7 @@ export function SettingsTabs({ active, plan, assistant = false, connections = fa
               <span
                 className={cn(
                   "inline-flex h-[18px] items-center rounded-[4px] bg-black/[.06] px-1.5 text-xs tracking-[.06em] text-[#52525b]",
-                  isUnlimited(plan) && "bg-[#1d3527] text-[#f6e7a6]",
+                  plan === "pro" && "bg-[#1d3527] text-[#f6e7a6]",
                 )}
               >
                 {planLabel[plan]}

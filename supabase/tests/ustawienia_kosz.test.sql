@@ -1,8 +1,8 @@
 begin;
-select plan(55);
+select plan(45);
 
--- Ustawienia i Kosz: limity Free w modułach, Kosz dla nawyków i bloków, nowe powiadomienia.
--- A: Free, Europe/Warsaw. B: cudze konto. C: Pro (bez limitów).
+-- Ustawienia i Kosz: Kosz dla nawyków i bloków, nowe powiadomienia.
+-- A: Free, Europe/Warsaw. B: cudze konto. C: Pro.
 insert into auth.users (id, email, raw_user_meta_data)
 values ('00000000-0000-0000-0000-0000000009a1', 'a91@test.pl', '{"display_name":"A"}'),
        ('00000000-0000-0000-0000-0000000009b1', 'b91@test.pl', '{"display_name":"B"}'),
@@ -30,68 +30,44 @@ select throws_ok(
   $$update public.profiles set learn_goal_hours = 41 where user_id = '00000000-0000-0000-0000-0000000009a1'$$,
   '23514', null, '41 h nauki odrzucone');
 
--- Limity ------------------------------------------------------------------------------------------------------------------
+-- Moduły ------------------------------------------------------------------------------------------------------------------
 
--- Nauka: 10 nieukończonych książek i kursów razem; przeczytane się nie liczą
+-- Nauka
 insert into public.learn_books (title, status, finished_on) select 'Przeczytana ' || n, 'read', date '2026-01-01' from generate_series(1, 12) as n;
 insert into public.learn_books (title, status) select 'Chcę ' || n, 'want' from generate_series(1, 9) as n;
 insert into public.learn_courses (title, platform, lessons, status) values ('Kurs', 'Inna', array['a', 'b'], 'plan');
-select throws_ok(
-  $$insert into public.learn_books (title, status) values ('Nadmiar', 'now')$$, 'P0001', 'limit_free:learn', '11. pozycja Nauki odrzucona');
-select throws_ok(
-  $$update public.learn_books set status = 'now', finished_on = null where title = 'Przeczytana 1'$$,
-  'P0001', 'limit_free:learn', 'powrót przeczytanej do czytanych ponad limit odrzucony');
 insert into public.pages (id, title, template_key) values ('94000000-0000-0000-0000-0000000000f1', 'Dawne książki', 'books');
 insert into public.page_blocks (id, page_id, type) values ('94000000-0000-0000-0000-0000000000f2', '94000000-0000-0000-0000-0000000000f1', 'table');
 insert into public.page_rows (id, block_id) values ('94000000-0000-0000-0000-0000000000f3', '94000000-0000-0000-0000-0000000000f2');
 select lives_ok(
   $$insert into public.learn_books (title, status, source_row_id) values ('Ze starej tabeli', 'want', '94000000-0000-0000-0000-0000000000f3')$$,
-  'przeniesienie ze starej tabeli nie trafia na limit');
-select throws_ok(
-  $$insert into public.learn_books (title, status, source_row_id) values ('Zmyślona', 'want', gen_random_uuid())$$,
-  'P0001', 'limit_free:learn', 'książka z numerem wiersza, którego nie ma, trafia na limit');
-select lives_ok($$update public.learn_books set status = 'now' where title = 'Chcę 1'$$, 'zmiana wśród liczonych działa przy pełnym limicie');
-select lives_ok($$update public.learn_books set status = 'read', finished_on = current_date where title = 'Chcę 2'$$, 'ukończenie działa przy pełnym limicie');
+  'przeniesienie ze starej tabeli');
+select lives_ok($$update public.learn_books set status = 'now' where title = 'Chcę 1'$$, 'zmiana statusu książki');
+select lives_ok($$update public.learn_books set status = 'read', finished_on = current_date where title = 'Chcę 2'$$, 'ukończenie książki');
 
--- Projekty: 8 poza „Zrobiony”
+-- Projekty
 insert into public.project_areas (name) values ('Limit');
 insert into public.projects (title, area_id, status)
 select 'P' || n, (select a.id from public.project_areas as a where a.name = 'Limit'), 'plan' from generate_series(1, 8) as n;
-select throws_ok(
-  $$insert into public.projects (title, area_id, status) select 'P9', a.id, 'plan' from public.project_areas as a where a.name = 'Limit'$$,
-  'P0001', 'limit_free:projects', '9. projekt odrzucony');
 update public.projects set deleted_at = now() where title = 'P1';
 insert into public.projects (title, area_id, status) select 'P9', a.id, 'plan' from public.project_areas as a where a.name = 'Limit';
-select throws_ok(
-  $$update public.projects set deleted_at = null where title = 'P1'$$, 'P0001', 'limit_free:projects', 'przywrócenie projektu ponad limit odrzucone');
 -- „Cofnij” zapisuje istniejący wiersz przez on conflict do update
 select lives_ok(
   $$insert into public.projects as x (id, title, area_id, status) select p.id, p.title, p.area_id, p.status from public.projects as p where p.title = 'P2'
-    on conflict (id) do update set title = 'P2 po cofnięciu'$$, 'zapis istniejącego projektu przez upsert nie trafia na limit');
+    on conflict (id) do update set title = 'P2 po cofnięciu'$$, 'zapis istniejącego projektu przez upsert');
 
--- Przepisy: 20
+-- Przepisy
 insert into public.food_recipes (name, meal, time_min) select 'Przepis ' || n, 'lu', 10 from generate_series(1, 20) as n;
-select throws_ok(
-  $$insert into public.food_recipes (name, meal, time_min) values ('Przepis 21', 'lu', 10)$$, 'P0001', 'limit_free:recipes', '21. przepis odrzucony');
 
--- Podróże: 3 nieskończone; minione się nie liczą
+-- Podróże
 insert into public.trips (title, start_date, end_date, budget) select 'Dawna ' || n, current_date - 40, current_date - 35, 100 from generate_series(1, 4) as n;
 insert into public.trips (title, start_date, end_date, budget) select 'Przyszła ' || n, current_date + 20, current_date + 22, 100 from generate_series(1, 3) as n;
-select throws_ok(
-  $$insert into public.trips (title, start_date, end_date, budget) values ('Czwarta', current_date + 20, current_date + 22, 100)$$,
-  'P0001', 'limit_free:trips', '4. podróż odrzucona');
-select throws_ok(
-  $$update public.trips set end_date = current_date + 1, start_date = current_date where title = 'Dawna 1'$$,
-  'P0001', 'limit_free:trips', 'przeniesienie minionej w przyszłość ponad limit odrzucone');
 
--- Hasła: 25, subskrypcje: 15
+-- Hasła i subskrypcje
 select public.ensure_passwords_page();
 insert into public.page_rows (block_id)
 select b.id from public.page_blocks as b join public.pages as p on p.id = b.page_id cross join generate_series(1, 25) as n
 where p.template_key = 'passwords' and p.is_system and b.type = 'table';
-select throws_ok(
-  $$insert into public.page_rows (block_id) select b.id from public.page_blocks as b join public.pages as p on p.id = b.page_id
-    where p.template_key = 'passwords' and p.is_system and b.type = 'table'$$, 'P0001', 'limit_free:passwords', '26. hasło odrzucone');
 
 reset role;
 -- Strony systemowej nie da się założyć ręcznie, więc tylko na chwilę zapis systemowy
@@ -103,14 +79,11 @@ values ('94000000-0000-0000-0000-000000000001', '93000000-0000-0000-0000-0000000
 select set_config('rhytm.system_write', '', true);
 insert into public.page_rows (block_id, user_id)
 select '94000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000009a1' from generate_series(1, 15);
-select throws_ok(
-  $$insert into public.page_rows (block_id, user_id) values ('94000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000009a1')$$,
-  'P0001', 'limit_free:subscriptions', '16. subskrypcja odrzucona');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000009c1","role":"authenticated"}', true);
 select lives_ok(
-  $$insert into public.food_recipes (name, meal, time_min) select 'Pro ' || n, 'lu', 10 from generate_series(1, 25) as n$$, 'Pro bez limitu przepisów');
+  $$insert into public.food_recipes (name, meal, time_min) select 'Pro ' || n, 'lu', 10 from generate_series(1, 25) as n$$, '25 przepisów na koncie Pro');
 
 -- Kosz --------------------------------------------------------------------------------------------------------------------
 

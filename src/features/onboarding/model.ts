@@ -12,7 +12,7 @@ export const resumeStep = (saved: number, goals: string[] | null) =>
 
 // ---- step 1 ----
 
-// `module`: the goal turns on a module on the account (Free limit); null = every account has it
+// `module`: the goal turns on a module on the account; null = every account has it
 export const GOALS = [
   { key: "train", title: "Regularnie trenować", area: "Sport", module: null },
   { key: "sleep", title: "Lepiej spać", area: "Nawyki i sen", module: null },

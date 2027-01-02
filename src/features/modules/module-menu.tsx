@@ -9,13 +9,11 @@ import { toast } from "sonner";
 import { Button, ConfirmDialog, EmptyState } from "@/components/controls";
 import { NAV_MODULES } from "@/components/shell/nav-items";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { LIMIT_EVENT, LIMIT_INFO, showLimit, type Plan } from "@/features/plan/limits";
 import { setModule } from "./actions";
 import { ACCOUNT_MODULES, moduleOfHref, type AccountModule } from "./model";
 import { ModulesContext } from "./modules-context";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
-const LIMIT = LIMIT_INFO.modules.limit;
 
 // Without useTransition: an async transition would hold back opening another tab until the save ends
 function useSaving() {
@@ -32,15 +30,14 @@ async function addModule(key: AccountModule, label: string): Promise<boolean> {
     toast(`${label}: dodane do konta`);
     return true;
   }
-  if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
+  toast.error(result?.message ?? SAVE_ERROR);
   return false;
 }
 
-export function AddModuleMenu({ modules, plan }: { modules: AccountModule[]; plan?: Plan }) {
+export function AddModuleMenu({ modules }: { modules: AccountModule[] }) {
   const router = useRouter();
   const [pending, save] = useSaving();
   const available = ACCOUNT_MODULES.filter((m) => !modules.includes(m.key));
-  const atLimit = plan === "free" && modules.length >= LIMIT;
 
   return (
     <DropdownMenu modal={false}>
@@ -58,7 +55,7 @@ export function AddModuleMenu({ modules, plan }: { modules: AccountModule[]; pla
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72 rounded-[8px]">
         <DropdownMenuLabel className="kk-12 px-2.5 py-2 text-xs font-normal">
-          {plan === "free" ? `Plan Free · ${modules.length} z ${LIMIT} modułów` : "Dostępne moduły"}
+          Dostępne moduły
         </DropdownMenuLabel>
         {available.map((m) => {
           const Icon = NAV_MODULES.find((n) => n.key === m.key)!.icon;
@@ -66,17 +63,13 @@ export function AddModuleMenu({ modules, plan }: { modules: AccountModule[]; pla
             <DropdownMenuItem
               key={m.key}
               disabled={pending}
-              onSelect={() => {
-                if (atLimit) {
-                  window.dispatchEvent(new CustomEvent(LIMIT_EVENT, { detail: "modules" }));
-                  return;
-                }
+              onSelect={() =>
                 save(async () => {
                   const from = window.location.pathname;
                   // Whoever opened another tab in the meantime stays there
                   if ((await addModule(m.key, m.label)) && window.location.pathname === from) router.push(m.href);
-                });
-              }}
+                })
+              }
               className="gap-3 rounded-[4px]"
             >
               <Icon size={16} aria-hidden="true" className="text-muted-foreground" />
@@ -84,7 +77,6 @@ export function AddModuleMenu({ modules, plan }: { modules: AccountModule[]; pla
                 <span className="block text-[13px] font-medium">{m.label}</span>
                 <span className="block text-xs text-muted-foreground">{m.about}</span>
               </span>
-              {atLimit && <span className="kk-12 rounded-[4px] border border-black/[.1] px-1.5 py-0.5">Pro</span>}
             </DropdownMenuItem>
           );
         })}
@@ -98,14 +90,10 @@ export function AddModuleMenu({ modules, plan }: { modules: AccountModule[]; pla
 export function ModuleMenu({
   moduleKey,
   label,
-  modules,
-  plan,
   className,
 }: {
   moduleKey: AccountModule;
   label: string;
-  modules: AccountModule[];
-  plan?: Plan;
   className?: string;
 }) {
   const router = useRouter();
@@ -149,13 +137,7 @@ export function ModuleMenu({
         destructive={false}
         confirmLabel="Usuń z konta"
         onConfirm={remove}
-      >
-        {plan === "free" && modules.length > LIMIT && (
-          <p className="m-0">
-            W planie Free dodasz go z powrotem dopiero, gdy będziesz mieć mniej niż {LIMIT} moduły. Teraz masz {modules.length}.
-          </p>
-        )}
-      </ConfirmDialog>
+      />
     </>
   );
 }

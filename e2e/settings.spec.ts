@@ -12,7 +12,7 @@ import {
 } from "./helpers/account";
 import { isSaveAction, waitForSave } from "./helpers/calendar";
 import { latestLinkFor } from "./helpers/mailpit";
-import { openSubscriptions, trashRow, createPagesAccount, seedPage, seedTables } from "./helpers/pages";
+import { trashRow, seedTables } from "./helpers/pages";
 import { warsawToday, createAccount, seedHabit } from "./helpers/habits";
 
 test.describe("general settings", () => {
@@ -478,37 +478,5 @@ test.describe("Trash", () => {
     await emptyTrashButton.click();
     await expect(page.getByText("Nic tu nie leży")).toBeVisible();
     expect((await admin.from("trash_items").select("id").eq("user_id", userId)).data).toEqual([]);
-  });
-});
-
-test.describe("Free plan", () => {
-  test.use({ actionTimeout: 10_000 });
-  test.skip(!process.env.E2E_SUPABASE, "needs a local Supabase");
-
-  test("restoring a page with a 4th database from the trash shows the limit dialog, which leads to the plan", async ({ page }, info) => {
-    const userId = await createPagesAccount(page, info.project.name);
-    // Three databases within the limit; the system page, a former catalog page and a page without a database do not
-    // count
-    await openSubscriptions(page);
-    await seedTables(userId, await seedPage(userId, "websites", "Strony WWW"), "websites");
-    await seedPage(userId, null, "bez bazy");
-    for (let i = 1; i <= 3; i++) await seedTables(userId, await seedPage(userId, null, `s${i}`), "people");
-    // The fourth one is in the trash, so the limit is checked by restoring, not by "+"
-    const fourthPageId = await seedPage(userId, null, "s4");
-    await seedTables(userId, fourthPageId, "people");
-    const { error: trashError } = await adminClient().from("pages").update({ deleted_at: new Date().toISOString() }).eq("id", fourthPageId);
-    expect(trashError).toBeNull();
-    // Test accounts are on Pro; go back to Free here
-    const { error } = await adminClient().from("profiles").update({ plan: "free" }).eq("user_id", userId);
-    expect(error).toBeNull();
-
-    await page.goto("/ustawienia/kosz");
-    await trashRow(page, "s4").getByRole("button", { name: /^Przywróć/ }).click();
-    const dialog = page.getByRole("dialog", { name: "Masz już 3 z 3 baz danych" });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("link", { name: /^Porównaj plany/ }).click();
-    await expect(page).toHaveURL(/\/ustawienia\/plan$/);
-    // In the plan screen's content (the sidebar no longer has a plan card)
-    await expect(page.locator("main").getByText("3 / 3", { exact: true })).toBeVisible();
   });
 });
