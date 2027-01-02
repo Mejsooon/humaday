@@ -75,7 +75,7 @@ Zmienia się tylko sposób mówienia. Fakty, uprawnienia, potwierdzanie usunię�
 
 ## Prywatność
 
-- Żadne AI nie widzi pamięci, dopóki człowiek nie połączy go i nie zgodzi się na dostęp. W „Co AI może zobaczyć?” dochodzi wiersz „Co o Tobie wiem”, domyślnie niezaznaczony. Zmienia to treść zgody, więc jej wersja rośnie.
+- Żadne AI nie widzi pamięci, dopóki człowiek nie połączy go i nie zgodzi się na dostęp. W „Co AI może zobaczyć?” dochodzi wiersz „O Tobie”, domyślnie niezaznaczony, z „zawsze pyta” zamiast modyfikacji (plansze `CMOnboardingNewAccess*`, do oceny). Zmienia to treść zgody, więc jej wersja rośnie.
 - Gotowe odpowiedzi nie dotyczą zdrowia. Cele „trening”, „sen” i „jedzenie” są dostępne tylko ze zgodą na dane o zdrowiu, a AI dostaje je tylko z dostępem do danego modułu.
 - Przy polach na własne słowa prosimy, żeby nie pisać o chorobach, lekach i diagnozach. Nie skanujemy treści pod tym kątem.
 - Dzisiejsza pamięć działa tylko ze zgodą na dane o zdrowiu. Tu musi działać też bez niej, więc ten warunek trzeba rozdzielić.
