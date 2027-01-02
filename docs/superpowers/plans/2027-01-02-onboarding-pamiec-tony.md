@@ -15,3 +15,9 @@ Projekt: `specs/2027-01-02-onboarding-pamiec-osobowosci-design.md`. Każde scale
 - **Zgoda.** Osobna kolumna `mcp_connections.about_person`, na start `false`. Stare połączenia nie dostają pamięci. Wersje `MCP_CONSENT_VERSION` i `PROGRAM_CONSENT_VERSION` rosną raz, w PR 3. Zmiana modułów zakłada nowy wiersz, więc musi przepisać tę zgodę.
 - **Zdrowie.** AI bez żadnego modułu ze zdrowiem dostaje tylko odpowiedzi z onboardingu, bez samopoczucia i bez celów z zamkniętych modułów. Cel o śnie ma własny obszar `sleep`.
 - **Dlaczego narzędzie, a nie instrukcja.** Claude Code ucina instrukcje serwera po około 2 tysiącach znaków, a nasza ma już ponad 3. Pamięć na końcu by nie dotarła. Narzędzie czyta ją na bieżąco, więc „Zapomnij” działa od następnego odczytu. Z tego samego powodu ton w PR 2 musi stać na początku instrukcji.
+
+## Po części 2, do pamiętania w części 3
+
+- „Najlepsza pora” i „Nie ruszać” z planszy `CMAssistantAbout` nie mają jeszcze własnego rodzaju w bazie. Dziś `preference` pokazuje się jako „Ważne dla Ciebie”. Gdy onboarding zacznie je zapisywać, trzeba je rozróżnić.
+- Onboarding bierze nazwy, opisy i przykłady tonów z `src/features/assistant/memory/tones.ts`, a zapisuje przez `saveTone`.
+- Zmiana modułów tworzy nowy wiersz w `mcp_connections`, więc zgoda „O Tobie” musi się na niego przenieść.

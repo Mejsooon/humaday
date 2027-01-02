@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { siteOrigin } from "@/features/auth/account";
+import { toneOf } from "@/features/assistant/memory/tones";
 import { reachOf, type Reach } from "@/features/mcp/connection";
 import { isAppToken } from "@/lib/auth/bearer";
 import { markReadOnly, readOnlyFetch } from "@/lib/supabase/read-only";
@@ -57,17 +58,18 @@ async function readProgram(request: Request): Promise<Program | Response> {
   if (!isDesktopAiFor(userId)) return refuse(404, "off");
 
   const supabase = markReadOnly(createTokenClient(token, null, { fetch: readOnlyFetch }));
-  const [row, profile] = await Promise.all([
+  const [row, profile, settings] = await Promise.all([
     openProgram(supabase, userId),
     supabase.from("profiles").select("display_name, modules, health_consent, health_consent_at, weight_kg, age_confirmed_at, adult_confirmed_at, deletion_requested_at").eq("user_id", userId).maybeSingle(),
+    supabase.from("assistant_settings").select("tone").eq("user_id", userId).maybeSingle(),
   ]);
-  const failed = row.error ?? profile.error;
+  const failed = row.error ?? profile.error ?? settings.error;
   if (failed) throw new Error(`Desktop AI connection: ${failed.code}`);
   if (!profile.data || profile.data.deletion_requested_at || !profile.data.age_confirmed_at) return refuse(403, "not-connected");
   if (!profile.data.adult_confirmed_at) return refuse(403, "not-adult");
   if (!row.data) return refuse(403, "not-connected");
   return {
-    connection: { id: row.data.id, supabase, changer: createTokenClient(token, null), userId, ...reachOf(row.data, profile.data) },
+    connection: { id: row.data.id, supabase, changer: createTokenClient(token, null), userId, ...reachOf(row.data, profile.data), tone: toneOf(settings.data) },
     account: { name: firstName(profile.data.display_name) },
   };
 }

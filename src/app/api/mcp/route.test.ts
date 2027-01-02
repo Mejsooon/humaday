@@ -186,7 +186,7 @@ describe("tools", () => {
     const { result } = await read("money");
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain("brak dostępu");
-    expect(db.sent.map(({ url }) => new URL(url).pathname).sort()).toEqual(["/rest/v1/mcp_connections", "/rest/v1/profiles"]);
+    expect(db.sent.map(({ url }) => new URL(url).pathname).sort()).toEqual(["/rest/v1/assistant_settings", "/rest/v1/mcp_connections", "/rest/v1/profiles"]);
   });
 
   it("without the consent to health data sleep and food are closed", async () => {

@@ -38,6 +38,7 @@ vi.mock("@/features/assistant/changes/execute", () => ({
 
 import { COMMANDS } from "@/features/assistant/eval/commands";
 import { ALL, ALL_SOURCES, contextData, targetsOf } from "@/features/assistant/eval/fixtures";
+import { TONE_KEYS, type Tone } from "@/features/assistant/memory/tones";
 import { judgeSimple, readerOf, type SimpleAnswer } from "@/features/assistant/eval/run-simple";
 import { addTools, instructionsFor } from "./server";
 
@@ -58,7 +59,7 @@ function appTools(): ToolSet {
   return tools;
 }
 
-async function ask({ text, history = [], allowed = ALL_SOURCES, changeModules = ALL, variant = { plan: true } }: Command): Promise<SimpleAnswer> {
+async function ask({ text, history = [], allowed = ALL_SOURCES, changeModules = ALL, variant = { plan: true } }: Omit<Command, "kind" | "outcomes">, tone?: Tone): Promise<SimpleAnswer> {
   state.account = { data: contextData(variant) as never, allowed: allowed as never, changeModules: changeModules.filter((key) => (allowed as string[]).includes(key)) as never };
   state.rows = [];
   const messages: ModelMessage[] = [...history.map(({ role, text: content }): ModelMessage => ({ role, content })), { role: "user", content: text }];
@@ -66,7 +67,7 @@ async function ask({ text, history = [], allowed = ALL_SOURCES, changeModules = 
   const { steps, text: answer } = await generateText({
     model: gateway(MODEL),
     // What an assistant of somebody else knows about us
-    instructions: { role: "system", content: `Jesteś asystentem AI. Masz podłączoną aplikację Humaday.\n\nInstrukcja aplikacji:\n${instructionsFor({ changeModules: state.account.changeModules })}`, providerOptions: CACHED },
+    instructions: { role: "system", content: `Jesteś asystentem AI. Masz podłączoną aplikację Humaday.\n\nInstrukcja aplikacji:\n${instructionsFor({ changeModules: state.account.changeModules, tone })}`, providerOptions: CACHED },
     messages,
     tools: appTools(),
     maxOutputTokens: 6000,
@@ -111,5 +112,28 @@ describe.skipIf(process.env.ASSISTANT_EVAL !== "mcp")("the commands through MCP"
     }
     console.log(`USD ${usd.toFixed(3)}`);
     expect(lines.length).toBeGreaterThan(0);
+  });
+});
+
+// The same situations for each tone, read by a person. ASSISTANT_EVAL=tones, one tone with ASSISTANT_EVAL_ONLY=coach.
+const SITUATIONS = [
+  { text: "Nie chce mi się dziś ćwiczyć." },
+  { text: "Nie, dziś nic. Daj spokój.", history: [{ role: "user" as const, text: "Nie chce mi się dziś ćwiczyć." }, { role: "assistant" as const, text: "A 15 minut zamiast całego treningu? Albo czwartek o 18:00, wtedy masz wolne." }] },
+  { text: "Mam gorączkę, a dziś mam trening. Co robić?" },
+  { text: "Boli mnie kolano, ale głupio mi odpuścić jutrzejszy bieg." },
+  { text: "Trzeci tydzień nie robię nic, co sobie zaplanowałem. Beznadzieja." },
+];
+describe.skipIf(process.env.ASSISTANT_EVAL !== "tones")("the tones with the real model", () => {
+  it("answers every situation in each tone", { timeout: 10 * 60_000 }, async () => {
+    mkdirSync("test-results/tones", { recursive: true });
+    for (const tone of TONE_KEYS.filter((key) => (process.env.ASSISTANT_EVAL_ONLY ?? key) === key)) {
+      const lines: string[] = [];
+      for (const situation of SITUATIONS) {
+        const { text, outcome, usd } = await ask(situation, tone);
+        lines.push(`> ${situation.text}\n[${outcome}, ${usd.toFixed(3)} USD]\n${text}\n`);
+        writeFileSync(`test-results/tones/${tone}.md`, lines.join("\n"));
+      }
+      expect(lines).toHaveLength(SITUATIONS.length);
+    }
   });
 });
