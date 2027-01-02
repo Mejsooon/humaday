@@ -190,6 +190,7 @@ test.describe("vault", () => {
     expect(generated).not.toBe(initialPassword);
     forbid(generated);
     await editDialog.getByRole("button", { name: "Zapisz", exact: true }).click();
+    await page.getByRole("button", { name: "Zastąp hasło", exact: true }).click();
     await expect(editDialog).toHaveCount(0);
     const newVisiblePassword = details.getByText(generated, { exact: true });
     await details.getByRole("button", { name: "Pokaż hasło", exact: true }).click();

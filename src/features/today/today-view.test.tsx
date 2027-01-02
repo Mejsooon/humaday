@@ -411,6 +411,21 @@ describe("TodayView — day flow", () => {
     });
   });
 
+  it("with nowhere to move the tasks, deleting them has to be chosen", async () => {
+    finishBlock.mockResolvedValue({ ok: true, moved: 0 });
+    const d = fullDay();
+    d.tasks = [task("r-b", "r1", "2026-11-17", "8 km w tempie", false, 1)];
+    render(<TodayView data={d} name="Mejson" />);
+    await userEvent.click(screen.getByRole("button", { name: "Zakończ" }));
+    const dialog = await screen.findByRole("dialog", { name: "Zakończyć „Bieg 10 km”?" });
+    const remove = within(dialog).getByRole("radio", { name: /^Usuń z planu/ });
+    expect(remove).not.toBeChecked();
+    expect(within(dialog).getByRole("button", { name: "Zakończ blok" })).toBeDisabled();
+    await userEvent.click(remove);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Zakończ blok" }));
+    expect(finishBlock).toHaveBeenCalledWith(expect.objectContaining({ rest: { kind: "delete" } }));
+  });
+
   it("an error saving the block status: a toast with \"Ponów\", which calls the action again", async () => {
     finishBlock.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true, moved: 0 });
     const d = fullDay();

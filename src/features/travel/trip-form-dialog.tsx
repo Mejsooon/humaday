@@ -145,6 +145,7 @@ export function TripFormDialog({ data, onClose }: { data: TravelData; onClose: (
     );
     if (!result) return;
     if (!result.ok) return onScreen.current ? setError(result.message) : void toast.error(result.message);
+    if (result.blocksLeft) toast.error("Wyjazd jest gotowy, ale blok do usunięcia został w planie. Usuń go w Kalendarzu.");
     // After leaving, nothing else says that the trip is there
     if (!onScreen.current) return void toast(`Utworzono wyjazd „${title}”`);
     onClose();

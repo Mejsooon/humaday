@@ -79,6 +79,21 @@ describe("trip", () => {
     expect(p.items).toHaveLength(9);
   });
 
+  it("a one-off block to delete goes to the Trash, and a failure is reported with the trip kept", async () => {
+    findCity.mockResolvedValue(LISBON);
+    tables.blocks = fakeTable({ data: [{ id: POINT }] });
+    const oneOff = [{ id: POINT, action: "delete" as const }, { id: CARD, action: "move" as const }];
+    expect(await createTrip({ ...newTrip, oneOff })).toEqual({ ok: true, id: TRIP, undo: { id: TRIP, blocks: [] } });
+    expect(argsOf("create_trip").p.one_off).toEqual([{ id: CARD, action: "move" }]);
+    expect(argsOf("trash_block")).toEqual({ p_id: POINT });
+    expect(tables.blocks.in).toHaveBeenCalledWith("id", [POINT]);
+    expect(tables.blocks.gte).toHaveBeenCalledWith("start_local", "2027-02-12");
+    expect(tables.blocks.lt).toHaveBeenCalledWith("start_local", "2027-02-17");
+
+    tables.blocks = fakeTable({ error: { message: "down" } });
+    expect(await createTrip({ ...newTrip, oneOff })).toMatchObject({ ok: true, id: TRIP, blocksLeft: true });
+  });
+
   it("a new trip takes its stay and route, and looks up only an address without a place", async () => {
     findCity.mockResolvedValue(LISBON);
     findAddress.mockResolvedValue({ lat: 38.7, lon: -9.1 });

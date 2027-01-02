@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import type { IsoDate } from "@/components/controls/calendar-math";
+import { addDays } from "@/features/calendar/view-range";
 import { defaultAccount } from "@/features/money/default-account";
 import { SAVE_ERROR } from "@/features/pages/messages";
 import { limitResult, type LimitKind } from "@/features/plan/limits";
@@ -49,7 +50,8 @@ import {
 } from "./schemas";
 
 // undo: only after createTrip, for undoCreateTrip
-export type TripResult = ActionResult & { undo?: Json };
+// blocksLeft: the trip is there, but a block meant for the Trash stayed in the plan
+export type TripResult = ActionResult & { undo?: Json; blocksLeft?: true };
 type Db = SupabaseClient<Database>;
 type Failure = { ok: false; message: string; limit?: LimitKind };
 type TrashedRows = "points" | "bookings" | "payments";
@@ -134,6 +136,20 @@ async function findDestination(userId: string, title: string, country: string) {
   return city === null ? findCity(title) : city;
 }
 
+// create_trip deletes blocks for good, so they go to the Trash separately, with the same conditions: one-off and within
+// the trip. false = some block stayed
+async function trashOneOff(supabase: Db, userId: string, ids: string[], from: IsoDate, to: IsoDate): Promise<boolean> {
+  if (ids.length === 0) return true;
+  try {
+    const { data, error } = await supabase.from("blocks").select("id").in("id", ids).eq("user_id", userId).is("recurrence", null).gte("start_local", from).lt("start_local", addDays(to, 1));
+    if (error) return false;
+    const results = await Promise.all(data.map((b) => supabase.rpc("trash_block", { p_id: b.id })));
+    return results.every((r) => !r.error);
+  } catch {
+    return false;
+  }
+}
+
 // An unknown place leaves the trip without a marker, but does not block the save
 export async function createTrip(input: NewTripInput): Promise<TripResult> {
   const { supabase, userId } = await authenticate();
@@ -160,13 +176,15 @@ export async function createTrip(input: NewTripInput): Promise<TripResult> {
         lon: city?.lon ?? null,
         tz: city?.tz ?? null,
         items: templateItems(t.template),
-        one_off: t.oneOff,
+        one_off: t.oneOff.filter((b) => b.action === "move"),
       },
     });
     if (error) return fromDbError(error);
     const w = data as { id: string; undo: Json };
+    const toTrash = t.oneOff.flatMap((b) => (b.action === "delete" ? [b.id] : []));
+    const trashed = await trashOneOff(supabase, userId, toTrash, t.start > today ? t.start : today, t.end);
     refresh();
-    return { ok: true, id: w.id, undo: w.undo };
+    return { ok: true, id: w.id, undo: w.undo, ...(trashed ? {} : { blocksLeft: true as const }) };
   } catch {
     return { ok: false, message: SAVE_ERROR };
   }

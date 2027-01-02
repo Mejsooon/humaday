@@ -112,6 +112,8 @@ export function PasswordDialog({
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
+  // The old password cannot be brought back, so replacing it asks first
+  const [replacing, setReplacing] = useState(false);
   // The vault was created anew in another tab: it is locked only after the dialog closes, so that the content does not
   // disappear
   const [stale, setStale] = useState(false);
@@ -184,7 +186,7 @@ export function PasswordDialog({
   const hasUnsaved =
     plainPassword !== "" && (entry ? passwordChanged : asks || wasShown || plainPassword !== initial.password || `${form.service}${form.login}${form.url}${form.note}`.trim() !== "");
 
-  async function save() {
+  async function save(confirmed = false) {
     if (pending) return;
     setTried(true);
     const firstInvalid = invalid.service ? "ph-serwis" : invalid.login ? "ph-login" : invalid.password ? "ph-haslo" : null;
@@ -202,6 +204,7 @@ export function PasswordDialog({
     if (form.tfa !== entry?.tfa) values[f.tfa] = form.tfa;
     const noteChanged = !entry || form.note !== (stored.note ?? "");
     if (entry && Object.keys(values).length === 0 && !passwordChanged && !noteChanged) return close();
+    if (entry && stored.password && passwordChanged && !confirmed) return setReplacing(true);
 
     setError("");
     const saving = run(async () => {
@@ -521,6 +524,28 @@ export function PasswordDialog({
             {[identity, secret, place][step - 1]}
           </div>
         </StepDialog>
+      )}
+
+      {replacing && (
+        <SportDialog
+          alert
+          title="Zastąpić stare hasło?"
+          description="Starego hasła nie przywrócisz. Upewnij się, że nowe jest już ustawione w serwisie."
+          cancelLabel="Wróć"
+          pending={false}
+          onClose={() => setReplacing(false)}
+          actions={
+            <Button
+              className="px-4"
+              onClick={() => {
+                setReplacing(false);
+                void save(true);
+              }}
+            >
+              Zastąp hasło
+            </Button>
+          }
+        />
       )}
 
       {confirming && (
