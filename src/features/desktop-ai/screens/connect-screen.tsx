@@ -10,7 +10,7 @@ import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { SignOutForm } from "@/features/auth/sign-out-form";
 import type { ConnectModule } from "@/features/mcp/consent";
-import { AI_STEP_NAME, STEP_NAMES } from "@/features/onboarding/model";
+import { AI_STEP_NAME, stepParts } from "@/features/onboarding/model";
 import { StepBar } from "@/features/onboarding/step-bar";
 import type { AiBridge } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
@@ -243,6 +243,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
     ),
   };
 
+  const startSteps = [...stepParts(data.asksAbout).map((part) => part.name), AI_STEP_NAME];
   const main = {
     pick: (
       <Button type="button" onClick={() => (data.isAdult ? start() : setStep("age"))}>
@@ -293,7 +294,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
             </SignOutForm>
           )}
         </div>
-        {isStart && <StepBar names={[...STEP_NAMES, AI_STEP_NAME]} current={STEP_NAMES.length + 1} />}
+        {isStart && <StepBar names={startSteps} current={startSteps.length} />}
         <div ref={bodyRef} tabIndex={-1} role="region" aria-label="Połącz AI" aria-live="polite" className={cn("-mx-2 flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-2 py-1 outline-none [scrollbar-width:thin]", step === "access" && "scroll-pb-[300px] pb-0")}>
           <div key={step} className={cn("flex animate-[rh-rise_.45s_cubic-bezier(.16,1,.3,1)_both] flex-col motion-reduce:animate-none", step === "access" ? "gap-6" : "gap-[18px]")}>
             {screens[step]}

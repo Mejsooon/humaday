@@ -17,7 +17,7 @@ async function createFreeAccount(page: Page, projectName: string) {
   if (error) throw new Error(error.message);
   await logInViaForm(page, email, password);
   await expect(page).toHaveURL(/\/onboarding\/1$/);
-  // The browser sees 10:00, so step 2 lays out today regardless of the time of the run. Only after signing in, because
+  // The browser sees 10:00, so the day laid out is today regardless of the time of the run. Only after signing in, because
   // Turnstile gives no token with a stopped clock.
   await page.clock.setFixedTime(new Date(`${warsawToday()}T09:00:00Z`));
   await page.reload();
@@ -28,11 +28,11 @@ test.describe("onboarding", () => {
   test.skip(!process.env.E2E_SUPABASE, "needs a local Supabase");
   test.use({ timezoneId: "Europe/Warsaw" });
 
-  test("3 steps: goals, blocks, a habit and Today with the day laid out", async ({ page }, info) => {
+  test("goals, blocks, a habit, a tone and Today with the day laid out", async ({ page }, info) => {
     const userId = await createFreeAccount(page, info.project.name);
     const admin = adminClient();
 
-    // Step 1: without a goal "Dalej" says what is missing
+    // Goals: without a goal "Dalej" says what is missing
     await visible(page.getByLabel("Mów mi")).fill("Mejson");
     // Playwright does not click a button with aria-disabled, so press Enter in the field
     await visible(page.getByLabel("Mów mi")).press("Enter");
@@ -42,8 +42,8 @@ test.describe("onboarding", () => {
     await button(page, "Siłownia").click();
     await button(page, /^Dalej/).click();
 
-    // Step 2 appears at once, and step 1 is saved in the background
-    await expect(page).toHaveURL(/\/onboarding\/2$/);
+    // The day appears at once, and the goals are saved in the background
+    await expect(page).toHaveURL(/\/onboarding\/6$/);
     await expect
       .poll(async () => (await admin.from("profiles").select("goals, modules, onboarding_step").eq("user_id", userId).single()).data)
       .toEqual({ goals: ["train", "learn", "proj", "money"], modules: ["pieniadze", "nauka", "projekty"], onboarding_step: 2 });
@@ -64,7 +64,7 @@ test.describe("onboarding", () => {
     await button(page, /^Dalej/).click();
 
     // A reload remembers the blocks, and going back and pressing "Dalej" again does not double them
-    await expect(page).toHaveURL(/\/onboarding\/3$/);
+    await expect(page).toHaveURL(/\/onboarding\/7$/);
     const countBlocks = async () => (await admin.from("blocks").select("id").eq("user_id", userId)).data?.length;
     await expect.poll(countBlocks).toBe(3);
     await expect
@@ -77,6 +77,8 @@ test.describe("onboarding", () => {
     await page.getByRole("radio", { name: "Czytanie 20 min" }).click();
     await page.getByRole("radio", { name: "po: Siłownia" }).click();
     await expect(page.getByText("Codziennie zaraz po bloku „Siłownia”: Czytanie 20 min.")).toBeVisible();
+    await button(page, /^Dalej/).click();
+    await page.getByRole("radio", { name: /^Coach/ }).click();
     await button(page, /^Zacznij dzień/).click();
 
     // Today: the plan is in place, the sidebar has only the chosen modules, the list of steps only what is still
@@ -93,7 +95,9 @@ test.describe("onboarding", () => {
     const { data: habits } = await admin.from("habits").select("name, remind_at").eq("user_id", userId);
     expect(habits).toEqual([{ name: "Czytanie 20 min", remind_at: "19:00:00" }]);
 
-    await page.goto("/onboarding/2");
+    expect((await admin.from("assistant_settings").select("tone").eq("user_id", userId).single()).data).toEqual({ tone: "coach" });
+
+    await page.goto("/onboarding/6");
     await expect(page).toHaveURL(/\/dzis$/);
   });
 

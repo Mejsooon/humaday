@@ -8,7 +8,7 @@ import { NAV_MODULES } from "@/components/shell/nav-items";
 import { isoWeekNumber } from "@/features/calendar/view-range";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
-import { CATEGORY_COLORS, hhmm, modulesForGoals, whenOptions, type OnboardingDraft, type Step } from "./model";
+import { CATEGORY_COLORS, hhmm, modulesForGoals, STEP, whenOptions, type OnboardingDraft, type Step } from "./model";
 
 const NAV_ITEM = "relative flex h-7 items-center gap-2 rounded-[6px] px-2 font-medium whitespace-nowrap text-[#3f3f46] [&>svg]:flex-none [&>svg]:text-[#6b6b73]";
 // The strip of the day: 6:00–24:00
@@ -16,15 +16,15 @@ const onStrip = (min: number) => `${((Math.min(1440, Math.max(360, min)) - 360) 
 const hours = (min: number) => `${(min / 60).toFixed(1).replace(".", ",")} h`;
 const CARD = "flex flex-col rounded-[10px] border border-black/[.07] bg-white shadow-[0_1px_2px_rgba(0,0,0,.04)]";
 const ENTRANCE = "animate-[rh-rise_.4s_cubic-bezier(.16,1,.3,1)_both] motion-reduce:animate-none";
-const STEP_COLORS: Record<Step, string> = { 1: SCENE_COLORS.blue, 2: SCENE_COLORS.yellow, 3: SCENE_COLORS.green };
+const STEP_COLORS: Partial<Record<Step, string>> = { [STEP.goals]: SCENE_COLORS.blue, [STEP.day]: SCENE_COLORS.yellow };
 
 export function LivePreview({ draft, step, today, nowMin, late }: { draft: OnboardingDraft; step: Step; today: IsoDate; nowMin: number; late: boolean }) {
   const name = draft.name.trim();
   const modules = modulesForGoals(draft.goals);
   const { blocks } = draft;
   const when = whenOptions(blocks).find((w) => w.key === draft.when);
-  const habit = step === 3 ? draft.habit.trim() : "";
-  const caption = step === 1 ? `tak będzie wyglądać Twój ${APP_NAME}` : step === 2 ? (late ? "Twoje jutro" : "Twój plan dnia") : "nawyk obok planu dnia";
+  const habit = step === STEP.habit ? draft.habit.trim() : "";
+  const caption = step === STEP.goals ? `tak będzie wyglądać Twój ${APP_NAME}` : step === STEP.day ? (late ? "Twoje jutro" : "Twój plan dnia") : "nawyk obok planu dnia";
   const planned = blocks.reduce((sum, b) => sum + b.end - b.start, 0);
   const next = late ? blocks[0] : blocks.find((b) => b.start >= nowMin);
   const stats = [
@@ -34,7 +34,7 @@ export function LivePreview({ draft, step, today, nowMin, late }: { draft: Onboa
       text: next ? `${late ? "jutro od" : "następny o"} ${hhmm(next.start)}` : blocks.length ? "na dziś koniec" : "brak planu",
     },
     { name: "Czas w blokach", value: "0,0 h", text: planned ? `w planie ${hours(planned)}` : "tylko zrobione" },
-    { name: "Nawyki na dziś", value: habit && when ? "0 z 1" : "—", text: habit && when ? "do odhaczenia" : "w kroku 3" },
+    { name: "Nawyki na dziś", value: habit && when ? "0 z 1" : "—", text: habit && when ? "do odhaczenia" : "jeszcze żadnego" },
     { name: "Sen tej nocy", value: "—", text: "pierwsza noc" },
   ];
 
@@ -45,7 +45,7 @@ export function LivePreview({ draft, step, today, nowMin, late }: { draft: Onboa
     >
       <AssistantScene
         target={{
-          color: STEP_COLORS[step],
+          color: STEP_COLORS[step] ?? SCENE_COLORS.green,
           nod: [step, draft.goals.length, draft.sports.length, blocks.length, habit, draft.when].join(),
           joy: habit !== "" && when !== undefined,
         }}
@@ -158,7 +158,7 @@ export function LivePreview({ draft, step, today, nowMin, late }: { draft: Onboa
             ))}
             {blocks.length === 0 && (
               <span className="px-3.5 pt-1.5 pb-3.5 text-[12.5px] text-[#6b6b73]">
-                {step === 1 ? "Pusty dzień. Ułożysz go w następnym kroku." : "Pusty dzień. Przeciągnij pierwszy blok na oś."}
+                {step === STEP.goals ? "Pusty dzień. Ułożysz go za chwilę." : "Pusty dzień. Przeciągnij pierwszy blok na oś."}
               </span>
             )}
           </div>

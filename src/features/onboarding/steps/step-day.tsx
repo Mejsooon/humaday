@@ -1,6 +1,6 @@
 "use client";
 
-// Step 2: planning the day on the 7–23 axis. Suggestions can be dragged or clicked, the bottom edge of a block changes
+// Planning the day on the 7–23 axis. Suggestions can be dragged or clicked, the bottom edge of a block changes
 // its length, arrow keys move it by a quarter, Delete removes it.
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Plus, X } from "lucide-react";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import {
+  BEST_TIMES,
   CATEGORY_COLORS,
   DAY_FROM,
   DAY_TO,
@@ -17,6 +18,7 @@ import {
   MAX_BLOCKS,
   nearestFree,
   overlaps,
+  OWN_PROJECT,
   parseOwnBlock,
   QUARTER,
   resizedEnd,
@@ -26,7 +28,7 @@ import {
   type OnboardingDraft,
   type Suggestion,
 } from "../model";
-import { StepHeading } from "./parts";
+import { HINT, StepHeading } from "./parts";
 
 // 32 px per hour
 const PX = 32 / 60;
@@ -70,7 +72,9 @@ export function StepDay({
 
   const { blocks } = draft;
   const min = firstFree(late ? null : nowMin);
-  const list = suggestions(draft.goals, draft.sports, blocks);
+  const bestTime = draft.about.time;
+  const list = suggestions(draft.goals, draft.sports, blocks, bestTime);
+  const bestWhen = bestTime && list.some((s) => s.title === OWN_PROJECT) ? BEST_TIMES[bestTime].when : null;
 
   // After a removal the focus returns to the axis, not to the top of the page
   function remove(b: DraftBlock) {
@@ -278,6 +282,7 @@ export function StepDay({
             Wczytaj z kalendarza
           </button>
           <span className="kk-12 text-center">Google, Outlook · wkrótce</span>
+          {bestWhen && <p className={cn(HINT, "mt-1.5")}>{`Kliknij „${OWN_PROJECT}”, a trafi tam, gdzie najlepiej Ci się działa: ${bestWhen}.`}</p>}
         </div>
 
         <div

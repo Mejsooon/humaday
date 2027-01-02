@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeTable } from "@/test-utils/fake-supabase";
+import type { Answers } from "./model";
 
 const { getUser, from, rpc, createHabit, hasProgramAi } = vi.hoisted(() => ({ hasProgramAi: vi.fn(async () => false), getUser: vi.fn(), from: vi.fn(), rpc: vi.fn(), createHabit: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser }, from, rpc }) }));
@@ -34,10 +35,15 @@ beforeEach(() => {
     blocks: fakeTable({ data: [{ id: "stary" }], count: 2 }),
     habits: fakeTable({ data: [] }),
     notification_settings: fakeTable(),
+    assistant_settings: fakeTable(),
+    assistant_memories: fakeTable(),
   };
   from.mockImplementation((name: string) => tables[name]);
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 const step1 = { display_name: " Mejson ", goals: ["train", "learn", "pass"], sports: ["Siłownia", "Joga"], timezone: "Europe/Berlin", week_start: "mon", clock: "24" };
 const block = { title: "Siłownia", category: "Sport", start: 1080, end: 1140 };
@@ -130,5 +136,46 @@ describe("saveOnboardingStep", () => {
     hasProgramAi.mockResolvedValueOnce(true);
     await expect(saveOnboardingStep(3, { habit: null })).rejects.toThrow("REDIRECT:/asystent/polacz?skad=start");
     expect(rpc).toHaveBeenCalledWith("complete_onboarding", { p_categories: [] });
+  });
+
+  const about: Answers = { hard: ["Brakuje mi czasu"], dream: "Mały warsztat", why: "Spokój", values: ["Las"], time: "am", keep: ["Niedziele"] };
+
+  it("saves the tone and the answers about the person, each as one thing in the memory", async () => {
+    vi.stubEnv("ABOUT_PERSON_ENABLED", "1");
+    tables.profiles = profile({ goals: ["sleep", "learn", "pass"] });
+    await expect(saveOnboardingStep(3, { habit: null, tone: "coach", about })).rejects.toThrow("REDIRECT:/dzis");
+    expect(tables.assistant_settings.upsert).toHaveBeenCalledWith({ user_id: "u1", tone: "coach" }, { onConflict: "user_id" });
+    const row = { user_id: "u1", origin: "onboarding", area: null, reason: null };
+    expect(tables.assistant_memories.insert).toHaveBeenCalledWith([
+      { ...row, kind: "goal", text: "Lepiej spać", area: "sleep" },
+      { ...row, kind: "goal", text: "Uczyć się i więcej czytać", area: "learn" },
+      { ...row, kind: "goal", text: "Mały warsztat", reason: "Spokój" },
+      { ...row, kind: "difficulty", text: "Brakuje mi czasu" },
+      { ...row, kind: "preference", text: "Las" },
+      { ...row, kind: "preference", text: "Najlepsza pora: Rano" },
+      { ...row, kind: "preference", text: "Nie ruszać: Niedziele" },
+    ]);
+  });
+
+  it("with the switch off saves the tone and nothing about the person", async () => {
+    vi.stubEnv("ABOUT_PERSON_ENABLED", "");
+    await expect(saveOnboardingStep(3, { habit: null, tone: "plain", about })).rejects.toThrow("REDIRECT:/dzis");
+    expect(tables.assistant_settings.upsert).toHaveBeenCalled();
+    expect(tables.assistant_memories.insert).not.toHaveBeenCalled();
+  });
+
+  it("without the consent to health data leaves out the goals about health", async () => {
+    vi.stubEnv("ABOUT_PERSON_ENABLED", "1");
+    tables.profiles = profile({ goals: ["train", "learn"], health_consent: false });
+    await expect(saveOnboardingStep(3, { habit: null, about: { ...about, hard: [], dream: null, why: null, values: [], time: null, keep: [] } })).rejects.toThrow("REDIRECT:/dzis");
+    expect(tables.assistant_memories.insert).toHaveBeenCalledWith([expect.objectContaining({ text: "Uczyć się i więcej czytać" })]);
+  });
+
+  it("a password in an answer stops the save before anything is written", async () => {
+    vi.stubEnv("ABOUT_PERSON_ENABLED", "1");
+    const result = await saveOnboardingStep(3, { habit: null, tone: "coach", about: { ...about, why: "hasło: Kotek123!" } });
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining("wygląda na hasło") });
+    expect(tables.assistant_settings.upsert).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

@@ -12,12 +12,16 @@ import { SignOutForm } from "@/features/auth/sign-out-form";
 import { safeTimezone } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
 import { saveOnboardingStep } from "./actions";
+import { AssistantPanel, TonePanel } from "./assistant-panel";
 import { LivePreview } from "./live-preview";
-import { AI_STEP_NAME, canContinue, EVENING, NEEDED_BLOCKS, STEP_NAMES, whenOptions, type OnboardingDraft, type Step } from "./model";
+import { AI_STEP_NAME, answersOf, canContinue, EVENING, isAboutStep, NEEDED_BLOCKS, skipQuestion, STEP, stepParts, stepsFor, whenOptions, type OnboardingDraft, type Step } from "./model";
 import { StepBar } from "./step-bar";
+import { StepAbout } from "./steps/step-about";
 import { StepDay } from "./steps/step-day";
 import { StepGoals } from "./steps/step-goals";
 import { StepHabit } from "./steps/step-habit";
+import { StepSummary } from "./steps/step-summary";
+import { StepTone } from "./steps/step-tone";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 
@@ -27,7 +31,7 @@ const isRedirect = (e: unknown) => String((e as { digest?: unknown } | null)?.di
 
 // The step from the address /onboarding/N (null outside the wizard)
 function stepFromPath(pathname: string | null): Step | null {
-  const m = pathname?.match(/^\/onboarding\/([1-3])$/);
+  const m = pathname?.match(/^\/onboarding\/([1-9])$/);
   return m ? (Number(m[1]) as Step) : null;
 }
 
@@ -40,10 +44,11 @@ function browserSettings() {
 }
 
 // The onboarding wizard. Steps change in the browser (window.history.pushState, Next keeps usePathname in sync) and are
-// saved in the background one by one; the server renders the wizard only when entering the address or refreshing.
+// saved in the background one by one (the goals and the day; everything else at the end); the server renders the wizard only when entering the address or refreshing.
 export function OnboardingWizard({
   step: serverStep,
   reached: serverReached,
+  asksAbout = false,
   initialDraft,
   today: serverToday,
   nowMin: serverNowMin,
@@ -53,17 +58,19 @@ export function OnboardingWizard({
   step: Step;
   // The furthest saved step: the progress bar can go back up to it
   reached: Step;
+  // The questions about the person and the summary
+  asksAbout?: boolean;
   initialDraft: OnboardingDraft;
   // The server's clock in the profile's time zone (the same HTML at hydration); then the browser counts
   today: IsoDate;
   nowMin: number;
-  // The day of the blocks saved in step 2; null = none yet
+  // The day of the blocks saved before; null = none yet
   savedDay?: IsoDate | null;
   // The desktop app goes on to connecting the AI
   hasAiStep?: boolean;
 }) {
   const pathStep = stepFromPath(usePathname());
-  const [step, setStep] = React.useState<Step>(serverStep);
+  const [step, setStep] = React.useState<Step>(serverStep < serverReached ? serverStep : serverReached);
   const [reached, setReached] = React.useState<Step>(serverReached);
   // Back and Forward in the browser change the address: the step follows it
   const [lastPathStep, setLastPathStep] = React.useState(pathStep);
@@ -71,6 +78,12 @@ export function OnboardingWizard({
     setLastPathStep(pathStep);
     if (pathStep !== null && pathStep !== step) setStep(pathStep);
   }
+  // A refresh loses what is not saved yet, so the wizard starts again from the first step that is not
+  React.useEffect(() => {
+    if (serverStep > serverReached) window.history.replaceState(null, "", `/onboarding/${serverReached}`);
+    // Only on entry
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [draft, setDraft] = React.useState(initialDraft);
   // "Dalej" failed on this step: shows what is missing; any change clears it
   const [triedStep, setTriedStep] = React.useState<Step | null>(null);
@@ -92,7 +105,7 @@ export function OnboardingWizard({
     tick(true);
     const t = window.setInterval(() => tick(false), 30_000);
     return () => window.clearInterval(t);
-    // savedDay is the state from entry; a later one (after saving step 2) is the same day
+    // savedDay is the state from entry; a later one (after saving the day) is the same day
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -113,13 +126,13 @@ export function OnboardingWizard({
     content.current?.focus({ preventScroll: true });
   }
 
-  // Steps 1 and 2 are saved in the background, one after another (blocks need the goals and time zone from step 1). The
+  // The goals and the day are saved in the background, one after another (blocks need the time zone saved with the goals). The
   // value of the chain: whether all saves so far succeeded. After an error later saves wait, and the user returns to
   // the step that was not saved.
   const queue = React.useRef<Promise<boolean>>(Promise.resolve(true));
   const failedStep = React.useRef<Step | null>(null);
   const redirected = React.useRef(false);
-  function saveInBackground(stepToSave: Step, payload: unknown) {
+  function saveInBackground(stepToSave: typeof STEP.goals | typeof STEP.day, payload: unknown) {
     // "Dalej" again from the step that failed to save (or an earlier one) starts the chain over
     if (failedStep.current !== null && stepToSave <= failedStep.current) {
       failedStep.current = null;
@@ -127,7 +140,7 @@ export function OnboardingWizard({
     }
     queue.current = queue.current.then(async (okSoFar) => {
       if (!okSoFar) return false;
-      const result = await saveOnboardingStep(stepToSave, payload).catch((e) =>
+      const result = await saveOnboardingStep(stepToSave === STEP.goals ? 1 : 2, payload).catch((e) =>
         isRedirect(e) ? null : { ok: false as const, message: SAVE_ERROR },
       );
       if (result === null) {
@@ -143,22 +156,34 @@ export function OnboardingWizard({
     });
   }
 
-  // Step 3 waits for the background saves, then saves and ends onboarding (the action redirects to /dzis)
+  // The last step waits for the background saves, then saves the rest and ends onboarding (the action redirects to /dzis)
   const inProgress = React.useRef(false);
-  async function finish(habit: unknown) {
+  async function finish() {
     if (inProgress.current) return;
+    const habit = draft.habit.trim();
+    const when = whenOptions(draft.blocks).find((w) => w.key === draft.when);
+    // The block that the habit follows was removed later
+    if (habit && !when) {
+      goTo(STEP.habit);
+      setTriedStep(STEP.habit);
+      return;
+    }
     inProgress.current = true;
     setFinishing(true);
     setError(null);
     if (await queue.current) {
       try {
-        const result = await saveOnboardingStep(3, { habit });
+        const result = await saveOnboardingStep(3, {
+          habit: when && habit ? { name: habit, time: when.time, frequency: draft.frequency } : null,
+          tone: draft.tone,
+          ...(asksAbout && { about: answersOf(draft.about) }),
+        });
         // A successful save redirects: the button stays disabled until the page changes
         if (result.ok) return;
-        setError({ step: 3, message: result.message });
+        setError({ step, message: result.message });
       } catch (e) {
         if (isRedirect(e)) return;
-        setError({ step: 3, message: SAVE_ERROR });
+        setError({ step, message: SAVE_ERROR });
       }
     } else if (redirected.current) {
       return;
@@ -191,34 +216,43 @@ export function OnboardingWizard({
     };
   }, []);
 
-  function proceed(habit: OnboardingDraft["habit"] | null) {
+  // Leaving the goals or the day by any button saves them: the next steps and the end read them from the database
+  function leaveTo(target: Step) {
     setError(null);
-    if (step === 3) {
-      const when = whenOptions(draft.blocks).find((w) => w.key === draft.when);
-      void finish(habit && when ? { name: habit, time: when.time, frequency: draft.frequency } : null);
-      return;
+    if (step === STEP.goals || step === STEP.day) {
+      if (step === STEP.goals && !ready) return setTriedStep(step);
+      // An earlier step waits for a fix: saving this one would not start anyway
+      if (failedStep.current !== null && step > failedStep.current) {
+        setError({ step: failedStep.current, message: SAVE_ERROR });
+        goTo(failedStep.current);
+        return;
+      }
+      saveInBackground(
+        step,
+        step === STEP.goals
+          ? { display_name: draft.name, goals: draft.goals, sports: draft.sports, ...browserSettings() }
+          : { date: clock.day, blocks: draft.blocks.map(({ title, category, start, end }) => ({ title, category, start, end })) },
+      );
     }
-    // An earlier step waits for a fix: saving this one would not start anyway
-    if (failedStep.current !== null && step > failedStep.current) {
-      setError({ step: failedStep.current, message: SAVE_ERROR });
-      goTo(failedStep.current);
-      return;
-    }
-    saveInBackground(
-      step,
-      step === 1
-        ? { display_name: draft.name, goals: draft.goals, sports: draft.sports, ...browserSettings() }
-        : { date: clock.day, blocks: draft.blocks.map(({ title, category, start, end }) => ({ title, category, start, end })) },
-    );
-    goTo((step + 1) as Step);
+    goTo(target);
   }
 
+  const steps = stepsFor(asksAbout);
+  const index = steps.indexOf(step);
+  const isLast = index === steps.length - 1;
   const ready = canContinue(step, draft);
   function next() {
     if (finishing) return;
     if (!ready) setTriedStep(step);
-    else proceed(draft.habit.trim());
+    else if (isLast) void finish();
+    else leaveTo(steps[index + 1]);
   }
+  function skip() {
+    if (isAboutStep(step)) setDraft({ ...draft, about: skipQuestion(draft.about, step) });
+    if (step === STEP.habit) setDraft({ ...draft, habit: "", when: null });
+    leaveTo(steps[index + 1]);
+  }
+  const parts = stepParts(asksAbout, late);
 
   // Enter outside fields and buttons works like "Dalej" (⏎ on the button)
   const nextRef = React.useRef(next);
@@ -238,11 +272,11 @@ export function OnboardingWizard({
 
   const missingBlocks = NEEDED_BLOCKS - draft.blocks.length;
   const hint =
-    step === 2 && missingBlocks > 0
+    step === STEP.day && missingBlocks > 0
       ? draft.blocks.length === 0
         ? `Ułóż ${NEEDED_BLOCKS} bloki`
         : "Jeszcze 1 blok"
-      : step === 3 && !ready && triedStep === 3
+      : step === STEP.habit && !ready && triedStep === STEP.habit
         ? draft.habit.trim()
           ? "Wybierz, kiedy"
           : "Wybierz nawyk"
@@ -262,16 +296,22 @@ export function OnboardingWizard({
         </div>
 
         <StepBar
-          names={[STEP_NAMES[0], late ? "Twoje jutro" : STEP_NAMES[1], STEP_NAMES[2], ...(hasAiStep ? [AI_STEP_NAME] : [])]}
-          current={step}
-          onSelect={(n) => (n === step || n > reached || finishing ? null : () => goTo(n as Step))}
+          names={[...parts.map((part) => part.name), ...(hasAiStep ? [AI_STEP_NAME] : [])]}
+          current={parts.findIndex((part) => step >= part.from && step <= part.to) + 1}
+          onSelect={(n) => {
+            const part = parts[n - 1];
+            return !part || part.from > reached || (step >= part.from && step <= part.to) || finishing ? null : () => leaveTo(part.from);
+          }}
         />
 
         <div ref={content} tabIndex={-1} className="-mx-2 flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-2 py-1 outline-none [scrollbar-width:thin]">
           <div key={step} className="animate-[rh-rise_.45s_cubic-bezier(.16,1,.3,1)_both] motion-reduce:animate-none">
-            {step === 1 && <StepGoals draft={draft} onChange={change} tried={triedStep === 1} />}
-            {step === 2 && <StepDay draft={draft} onChange={change} nowMin={clock.nowMin} late={late} />}
-            {step === 3 && <StepHabit draft={draft} onChange={change} />}
+            {step === STEP.goals && <StepGoals draft={draft} onChange={change} tried={triedStep === step} />}
+            {isAboutStep(step) && <StepAbout step={step} about={draft.about} onChange={(about) => change({ ...draft, about })} />}
+            {step === STEP.day && <StepDay draft={draft} onChange={change} nowMin={clock.nowMin} late={late} />}
+            {step === STEP.habit && <StepHabit draft={draft} onChange={change} />}
+            {step === STEP.tone && <StepTone tone={draft.tone} onChange={(tone) => change({ ...draft, tone })} hasAiStep={hasAiStep} />}
+            {step === STEP.summary && <StepSummary draft={draft} onChange={change} goTo={goTo} />}
           </div>
         </div>
 
@@ -281,8 +321,8 @@ export function OnboardingWizard({
               {message}
             </p>
           )}
-          {step > 1 && (
-            <Button variant="ghost" disabled={finishing} onClick={() => goTo((step - 1) as Step)} className="h-9">
+          {index > 0 && (
+            <Button variant="ghost" disabled={finishing} onClick={() => leaveTo(steps[index - 1])} className="h-9">
               <ArrowLeft size={14} aria-hidden="true" />
               Wstecz
             </Button>
@@ -293,8 +333,8 @@ export function OnboardingWizard({
               {hint}
             </span>
           )}
-          {step > 1 && (
-            <Button variant="ghost" disabled={finishing} onClick={() => proceed(null)} className="h-9">
+          {index > 0 && step < STEP.tone && (
+            <Button variant="ghost" disabled={finishing} onClick={skip} className="h-9">
               Pomiń na razie
             </Button>
           )}
@@ -304,9 +344,9 @@ export function OnboardingWizard({
               // The second click of a double click would already hit the button of the next step
               if (e.detail <= 1) next();
             }}
-            className="h-9 rounded-[6px] aria-disabled:cursor-default aria-disabled:opacity-45"
+            className="h-9 rounded-[6px] aria-disabled:cursor-default aria-disabled:border-[#ececef] aria-disabled:bg-[#fafafa] aria-disabled:text-[#6b6b73]"
           >
-            {step === 3 && !hasAiStep ? "Zacznij dzień" : "Dalej"}
+            {step === STEP.summary ? (hasAiStep ? "Zapisz i dalej" : "Zapisz i zacznij dzień") : isLast && !hasAiStep ? "Zacznij dzień" : "Dalej"}
             <span aria-hidden="true" className="grid h-5 min-w-5 place-items-center rounded-[4px] bg-white/[.14] px-1 font-mono text-xs text-white/80">
               ⏎
             </span>
@@ -314,7 +354,13 @@ export function OnboardingWizard({
         </div>
       </main>
 
-      <LivePreview draft={draft} step={step} today={clock.today} nowMin={clock.nowMin} late={late} />
+      {step === STEP.tone ? (
+        <TonePanel draft={draft} />
+      ) : isAboutStep(step) || step === STEP.summary ? (
+        <AssistantPanel step={step} draft={draft} />
+      ) : (
+        <LivePreview draft={draft} step={step} today={clock.today} nowMin={clock.nowMin} late={late} />
+      )}
     </div>
   );
 }

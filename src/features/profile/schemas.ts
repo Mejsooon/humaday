@@ -1,14 +1,22 @@
 import { z } from "zod";
+import { KEEP_LABEL, MAX_GOAL_CHARS } from "@/features/assistant/memory/goals";
+import { TONE_KEYS } from "@/features/assistant/memory/tones";
 import {
+  BEST_TIMES,
   CATEGORY_NAMES,
   DAY_FROM,
   DAY_TO,
   FREQUENCIES,
   GOAL_KEYS,
+  HARD,
+  KEEPS,
   MAX_BLOCKS,
+  MAX_VALUES,
   QUARTER,
   SPORTS,
+  type BestTime,
 } from "@/features/onboarding/model";
+import { oneLine } from "@/features/assistant/context/facts";
 import { safeTimezone } from "@/lib/time/timezones";
 
 // "72,5" -> 72.5, "" -> null, "abc" -> NaN
@@ -99,6 +107,10 @@ export type GoalsPatch = z.input<typeof goalsPatchSchema>;
 // Day axis in onboarding: 7:00–23:00, every quarter of an hour
 const axisMinute = z.number().int().min(DAY_FROM).max(DAY_TO).multipleOf(QUARTER);
 
+// Answers about the person become single lines in the memory
+const answer = (max = MAX_GOAL_CHARS) => z.string().transform(oneLine).pipe(z.string().min(1, "Jedna z odpowiedzi jest pusta.").max(max, `Odpowiedź może mieć maksymalnie ${max} znaków.`));
+const answers = (count: number, max?: number) => z.array(answer(max)).max(count);
+
 // The client sends JSON (arrays, numbers)
 export const onboardingStepSchemas = {
   1: z.object({
@@ -126,8 +138,19 @@ export const onboardingStepSchemas = {
       )
       .max(MAX_BLOCKS, `Maksymalnie ${MAX_BLOCKS} bloków.`),
   }),
-  // null = step skipped
+  // null = the habit was skipped. tone and about: an older tab does not send them.
   3: z.object({
+    tone: z.enum(TONE_KEYS).optional(),
+    about: z
+      .object({
+        hard: answers(HARD.length + 1),
+        values: answers(MAX_VALUES),
+        keep: answers(KEEPS.length + 1, MAX_GOAL_CHARS - `${KEEP_LABEL}: `.length),
+        dream: answer().nullable(),
+        why: answer().nullable(),
+        time: z.enum(Object.keys(BEST_TIMES) as [BestTime, ...BestTime[]]).nullable(),
+      })
+      .optional(),
     habit: z
       .object({
         name: z.string().trim().min(1, "Wybierz nawyk.").max(80, "Nazwa może mieć maksymalnie 80 znaków."),

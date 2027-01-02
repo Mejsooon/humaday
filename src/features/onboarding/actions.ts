@@ -5,6 +5,8 @@ import { z } from "zod";
 
 import { todayIso } from "@/components/controls/calendar-math";
 import { addDays } from "@/features/calendar/view-range";
+import { isAboutPersonFor } from "@/features/assistant/memory/about-person-switch";
+import { BEST_TIME_LABEL, KEEP_LABEL, looksSecret, type GoalArea } from "@/features/assistant/memory/goals";
 import { CONNECT_FROM_START } from "@/features/desktop-ai/program-host";
 import { hasProgramAi } from "@/features/desktop-ai/screens/require-program";
 import { createHabit } from "@/features/habits/actions";
@@ -14,12 +16,13 @@ import { ACTIVITY_COLORS, activityKinds } from "@/features/sport/activities";
 import { createClient } from "@/lib/supabase/server";
 import { safeTimezone } from "@/lib/time/timezones";
 import type { Json } from "@/types/database";
-import { CATEGORY_COLORS, categoriesForGoals, hhmm, modulesForGoals, type CategoryName, type GoalKey, type Sport, type Step } from "./model";
+import { CATEGORY_COLORS, categoriesForGoals, BEST_TIMES, GOALS, HEALTH_GOALS, hhmm, modulesForGoals, type Answers, type CategoryName, type GoalKey, type SavedPart, type Sport } from "./model";
 
+const SECRET = "Jedna z odpowiedzi wygląda na hasło, numer karty albo klucz. Popraw ją i zapisz jeszcze raz.";
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 
-// The step number comes from the client, so it is checked before anything is saved
-const stepSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+// The number comes from the client, so it is checked before anything is saved
+const partSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 
 export type StepResult = { ok: true } | { ok: false; message: string };
 
@@ -28,7 +31,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 // Icons of the suggested habits (others get the default one)
 const ICONS = { Czytanie: "book", Woda: "water", "Bez telefonu": "phone", Rozciąganie: "act", Spacer: "leaf", Plan: "pen", Zapisać: "pen" } as const;
 
-// Adds missing categories (by name) and returns ids by name; null = error. The blocks of step 2 need categories before
+// Adds missing categories (by name) and returns ids by name; null = error. The blocks of the day need categories before
 // the wizard ends.
 async function ensureCategories(supabase: Supabase, userId: string, goals: GoalKey[], used: CategoryName[] = []) {
   const { data: existing, error } = await supabase.from("categories").select("id, name, position").eq("user_id", userId);
@@ -44,7 +47,7 @@ async function ensureCategories(supabase: Supabase, userId: string, goals: GoalK
   return new Map([...existing, ...created.data].map((c) => [c.name, c.id]));
 }
 
-// Sports from step 1: what "Twój sport" tracks (profiles.tracked_sports) and the missing activity kinds. null = error.
+// Sports from the goals: what "Twój sport" tracks (profiles.tracked_sports) and the missing activity kinds. null = error.
 // Without the "train" goal or a chosen sport the default running and gym stay.
 async function saveSports(supabase: Supabase, userId: string, sports: Sport[]) {
   if (sports.length === 0) return { tracked_sports: {} as Json, km_goal_on: true, workouts_goal_on: true };
@@ -78,11 +81,28 @@ async function saveSports(supabase: Supabase, userId: string, sports: Sport[]) {
   };
 }
 
-// Saves one step of the wizard and raises onboarding_step (never lowers it). Step 3 ends onboarding and leads to /dzis.
-export async function saveOnboardingStep(requestedStep: Step, payload: unknown): Promise<StepResult> {
-  const parsedStep = stepSchema.safeParse(requestedStep);
-  if (!parsedStep.success) return { ok: false, message: SAVE_ERROR };
-  const step = parsedStep.data;
+const MEMORY_AREAS = { train: "sport", sleep: "sleep", learn: "learn", proj: "projects", money: "money", food: "food", travel: "travel", pass: null } as const satisfies Record<GoalKey, GoalArea | null>;
+
+// The goals and the answers as things in the memory, each in the words the person has seen. No AI can help with the vault,
+// so that goal stays out.
+function memoriesOf(goals: readonly GoalKey[], { hard, dream, why, values, time, keep }: Answers) {
+  return [
+    ...GOALS.filter(({ key }) => goals.includes(key) && MEMORY_AREAS[key]).map(({ key, title }) => ({ kind: "goal", text: title, area: MEMORY_AREAS[key], reason: null })),
+    ...(dream ? [{ kind: "goal", text: dream, area: null, reason: why }] : []),
+    ...[
+      ...hard.map((text) => ({ kind: "difficulty", text })),
+      ...values.map((text) => ({ kind: "preference", text })),
+      ...(time ? [{ kind: "preference", text: `${BEST_TIME_LABEL}: ${BEST_TIMES[time].label}` }] : []),
+      ...keep.map((text) => ({ kind: "preference", text: `${KEEP_LABEL}: ${text}` })),
+    ].map((row) => ({ ...row, area: null, reason: null })),
+  ];
+}
+
+// Saves one part of the wizard and raises onboarding_step (never lowers it). Part 3 ends onboarding and leads to /dzis.
+export async function saveOnboardingStep(requestedPart: SavedPart, payload: unknown): Promise<StepResult> {
+  const parsedPart = partSchema.safeParse(requestedPart);
+  if (!parsedPart.success) return { ok: false, message: SAVE_ERROR };
+  const part = parsedPart.data;
 
   const supabase = await createClient();
   const {
@@ -90,21 +110,21 @@ export async function saveOnboardingStep(requestedStep: Step, payload: unknown):
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
-  const parsed = onboardingStepSchemas[step].safeParse(payload);
+  const parsed = onboardingStepSchemas[part].safeParse(payload);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Sprawdź dane i spróbuj ponownie." };
   const failure = { ok: false as const, message: SAVE_ERROR };
 
   // A tab opened before onboarding ended must not overwrite anything, let alone replace blocks
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("onboarded_at, goals, timezone, pending_pages, first_steps")
+    .select("onboarded_at, goals, timezone, pending_pages, first_steps, health_consent")
     .eq("user_id", user.id)
     .maybeSingle();
   if (profileError || !profile) return failure;
   if (profile.onboarded_at) redirect(await pathAfterStart());
   const goals = (profile.goals ?? []) as GoalKey[];
 
-  if (step === 1) {
+  if (part === 1) {
     const d = parsed.data as z.infer<(typeof onboardingStepSchemas)[1]>;
     const sportFields = await saveSports(supabase, user.id, d.goals.includes("train") ? d.sports : []);
     if (!sportFields) return failure;
@@ -121,7 +141,7 @@ export async function saveOnboardingStep(requestedStep: Step, payload: unknown):
       })
       .eq("user_id", user.id);
     if (error) return failure;
-  } else if (step === 2) {
+  } else if (part === 2) {
     const d = parsed.data as z.infer<(typeof onboardingStepSchemas)[2]>;
     const timeZone = safeTimezone(profile.timezone);
     const today = todayIso(timeZone);
@@ -161,7 +181,11 @@ export async function saveOnboardingStep(requestedStep: Step, payload: unknown):
       if (error) return failure;
     }
   } else {
-    const { habit } = parsed.data as z.infer<(typeof onboardingStepSchemas)[3]>;
+    const { habit, tone, about } = parsed.data as z.infer<(typeof onboardingStepSchemas)[3]>;
+    const openGoals = goals.filter((goal) => profile.health_consent !== false || !HEALTH_GOALS.includes(goal));
+    const memories = about && isAboutPersonFor(user.id) ? memoriesOf(openGoals, about) : [];
+    // Before anything is saved, so that the person only has to correct the text
+    if (memories.some(({ text, reason }) => looksSecret(text) || (reason && looksSecret(reason)))) return { ok: false, message: SECRET };
     if (habit) {
       // A retry after an error later in this step does not create the same habit again
       const { data: existing, error } = await supabase.from("habits").select("id").eq("user_id", user.id).eq("name", habit.name).limit(1);
@@ -190,6 +214,17 @@ export async function saveOnboardingStep(requestedStep: Step, payload: unknown):
         .upsert({ user_id: user.id, habits_enabled: true }, { onConflict: "user_id" });
       if (remindersError) return failure;
     }
+    if (tone) {
+      const { error: toneError } = await supabase.from("assistant_settings").upsert({ user_id: user.id, tone }, { onConflict: "user_id" });
+      if (toneError) return failure;
+    }
+    if (memories.length > 0) {
+      // A retry after an error later in this step: the answers replace those of the failed attempt
+      const { error: clearError } = await supabase.from("assistant_memories").delete().eq("user_id", user.id).eq("origin", "onboarding");
+      if (clearError) return failure;
+      const { error: memoryError } = await supabase.from("assistant_memories").insert(memories.map((memory) => ({ ...memory, user_id: user.id, origin: "onboarding" })));
+      if (memoryError) return failure;
+    }
     const { count, error } = await supabase.from("blocks").select("id", { count: "exact", head: true }).eq("user_id", user.id);
     if (error) return failure;
     if (!(await ensureCategories(supabase, user.id, goals))) return failure;
@@ -211,11 +246,11 @@ export async function saveOnboardingStep(requestedStep: Step, payload: unknown):
     redirect(next === "/dzis" && (await hasProgramAi(user.id)) ? CONNECT_FROM_START : next);
   }
 
-  // Progress: onboarding_step = step + 1, only when the current one is lower (never back)
+  // Progress: onboarding_step = part + 1, only when the current one is lower (never back)
   const { error: progressError } = await supabase
     .from("profiles")
-    .update({ onboarding_step: step + 1 })
+    .update({ onboarding_step: part + 1 })
     .eq("user_id", user.id)
-    .lt("onboarding_step", step + 1);
+    .lt("onboarding_step", part + 1);
   return progressError ? failure : { ok: true };
 }
