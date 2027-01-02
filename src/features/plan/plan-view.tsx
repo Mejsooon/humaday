@@ -4,13 +4,11 @@ import { useLayoutEffect, useState, type ReactNode } from "react";
 import { CreditCard } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Pill, Row, Section, Seg } from "@/features/settings/section";
+import { Pill, Section, Seg } from "@/features/settings/section";
 import { SportDialog } from "@/features/sport/sport-dialog";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
-import { ACCOUNT_MODULES } from "@/features/modules/model";
-import { isUnlimited, LIMIT_INFO, LIMIT_KINDS, DAILY_CHANGES, DAILY_READS, MONTHLY_CHANGES, planLabel, PRICE, type LimitKind, type Plan } from "./limits";
+import { DAILY_CHANGES, DAILY_READS, MONTHLY_CHANGES, planLabel, PRICE, type Plan } from "./limits";
 
 type Period = "month" | "year";
 
@@ -18,21 +16,19 @@ const PERIODS = [
   { value: "month", label: "Miesięcznie" },
   { value: "year", label: "Rocznie −17%" },
 ] as const;
-const price = (p: Period) => `${PRICE.pro[p]} / ${p === "month" ? "mies." : "rok"}`;
+const price = (p: Period) => `${PRICE[p]} / ${p === "month" ? "mies." : "rok"}`;
 
-// Not available yet, so they are not promised as part of Pro
-const COMING_SOON = [
-  ["Historia statystyk", "6 mies.", "pełna"],
-  ["Import z Garmin i Amazfit", "—", "tak"],
-  ["Plany treningowe od trenera", "—", "tak"],
-] as const;
-
-const OPTIONAL_MODULES = ACCOUNT_MODULES.map((m) => m.label).join(", ");
-
-const CONNECTION_ROWS = [
-  ["Claude i ChatGPT · czytanie danych", "bez limitu"],
-  ["Claude i ChatGPT · zmiany", `${MONTHLY_CHANGES} / mies.`],
-] as const;
+type Feature = { name: string; free: string; pro: string; isSoon?: boolean; needsConnections?: boolean };
+// isSoon: not there yet, so the table does not promise it as working
+const FEATURES: Feature[] = [
+  { name: "Moduły i wpisy", free: "bez limitu", pro: "bez limitu" },
+  { name: "Urządzenia", free: "jedno naraz", pro: "wszystkie naraz", isSoon: true },
+  { name: "AI w programie na Windows · z Twoim kontem ChatGPT, Claude albo Gemini", free: "tak", pro: "tak", isSoon: true },
+  { name: "Twoje dane w Claude i ChatGPT · na stronie i w aplikacji na telefon", free: `${MONTHLY_CHANGES} zmian / mies.`, pro: "tak", needsConnections: true },
+  { name: "Historia statystyk", free: "pełna", pro: "pełna", isSoon: true },
+  { name: "Import z Garmin i Amazfit", free: "—", pro: "tak", isSoon: true },
+  { name: "Plany treningowe od trenera", free: "—", pro: "tak", isSoon: true },
+];
 
 const TH = "h-12 border-b border-black/[.07] bg-[#fafafa] px-4 max-[1439px]:px-2 font-mono text-xs font-medium tracking-[.07em] whitespace-nowrap text-muted-foreground uppercase first:pl-7 last:pr-7";
 const TD = "h-14 border-t border-black/[.07] px-4 py-3 max-[1439px]:px-2 first:pl-7 last:pr-7";
@@ -51,14 +47,13 @@ function EmptyNote({ title, description, children }: { title: string; descriptio
 
 // There are no payments yet: the purchase dialog shows the price and says so, and a Pro account has nothing to renew or
 // cancel. connections: the account can connect Claude and ChatGPT.
-export function PlanView({ plan, usage, connections = false }: { plan: Plan; usage: Record<LimitKind, number>; connections?: boolean }) {
+export function PlanView({ plan, connections = false }: { plan: Plan; connections?: boolean }) {
   const [period, setPeriod] = useState<Period>("month");
   const [buying, setBuying] = useState(false);
   // The dialog lies above the route, and Next hides the route together with its state, so close it on leaving
   useLayoutEffect(() => () => setBuying(false), []);
-  const pro = isUnlimited(plan);
+  const pro = plan === "pro";
   const label = planLabel[plan];
-  const atLimitCount = LIMIT_KINDS.filter((k) => usage[k] >= LIMIT_INFO[k].limit).length;
 
   return (
     <>
@@ -66,7 +61,7 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
         testId="plan-card"
         nr="02"
         title="Obecny plan"
-        description={pro ? "Wszystkie moduły bez limitów." : "Bez karty i bez limitu czasu. Limity dotyczą liczby modułów i elementów w nich."}
+        description={`${pro ? "" : "Bez karty i bez limitu czasu. "}Masz wszystkie moduły i dodajesz tyle wpisów, ile chcesz.`}
         meta={
           <Pill tone={pro ? "ok" : "gray"} dot={pro}>
             {pro ? "aktywny" : label}
@@ -87,45 +82,10 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
         </div>
       </Section>
 
-      <Section
-        testId="limits-card"
-        nr="03"
-        title={pro ? "Wykorzystanie" : "Limity planu Free"}
-        name={pro ? "Wykorzystanie" : "Limity"}
-        description={pro ? `Ile elementów masz w modułach. W ${label} nie ma limitów.` : "Ile miejsca zostało w każdym module. Pro znosi wszystkie limity."}
-        meta={pro ? "bez limitu" : `Free · ${atLimitCount} z ${LIMIT_KINDS.length} na limicie`}
-      >
-        {LIMIT_KINDS.map((k) => {
-          const { limit, module, unit } = LIMIT_INFO[k];
-          const atLimit = !pro && usage[k] >= limit;
-          return (
-            <Row
-              key={k}
-              title={module}
-              warn={atLimit}
-              description={`${unit} · ${pro ? "bez limitu" : atLimit ? "limit wykorzystany" : `zostało ${limit - usage[k]}`}`}
-            >
-              {pro ? (
-                <span aria-hidden="true" className="h-2 w-[200px] rounded-full bg-[repeating-linear-gradient(90deg,#3f7350_0_10px,#6b9a78_10px_20px)]" />
-              ) : (
-                <Progress
-                  aria-label={`${module}: ${unit}`}
-                  value={Math.min(usage[k], limit)}
-                  max={limit}
-                  getValueLabel={() => `${usage[k]} z ${limit}`}
-                  className={cn("w-[200px] bg-black/[.06] [&>*]:rounded-full [&>*]:bg-[#3f7350]", atLimit && "[&>*]:bg-[#d97706]")}
-                />
-              )}
-              <b className="w-[76px] text-right font-mono text-[12.5px] font-medium whitespace-nowrap tabular-nums">{pro ? usage[k] : `${usage[k]} / ${limit}`}</b>
-            </Row>
-          );
-        })}
-      </Section>
-
       {!pro && (
         <Section
           testId="comparison-card"
-          nr="04"
+          nr="03"
           title="Porównaj plany"
           name="Free · Pro"
           description="Rocznie płacisz za 10 miesięcy."
@@ -153,46 +113,28 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
                 <td className={cn(TD, FREE, "text-[#52525b]")}>0 zł</td>
                 <td className={cn(TD, PRO, "bg-[#f6faf7] font-medium text-[#1d3527]")}>{price(period)}</td>
               </tr>
-              {LIMIT_KINDS.map((k) => (
-                <tr key={k}>
-                  <th scope="row" className={cn(TD, "text-left font-normal")}>
-                    {LIMIT_INFO[k].module} · {k === "modules" ? OPTIONAL_MODULES : LIMIT_INFO[k].unit}
-                  </th>
-                  <td className={cn(TD, FREE, "text-[#52525b]")}>{k === "modules" ? `${LIMIT_INFO[k].limit} do wyboru` : `do ${LIMIT_INFO[k].limit}`}</td>
-                  <td className={cn(TD, PRO, "bg-[#f6faf7] font-medium text-[#1d3527]")}>{k === "modules" ? "wszystkie" : "bez limitu"}</td>
-                </tr>
-              ))}
-              {connections &&
-                CONNECTION_ROWS.map(([name, free]) => (
-                  <tr key={name}>
-                    <th scope="row" className={cn(TD, "text-left font-normal")}>
-                      {name}
-                    </th>
-                    <td className={cn(TD, FREE, "text-[#52525b]")}>{free}</td>
-                    <td className={cn(TD, PRO, "bg-[#f6faf7] font-medium text-[#1d3527]")}>bez limitu</td>
-                  </tr>
-                ))}
-              {COMING_SOON.map(([name, free, inPro]) => (
+              {FEATURES.filter((f) => connections || !f.needsConnections).map(({ name, free, pro: inPro, isSoon }) => (
                 <tr key={name}>
-                  <th scope="row" className={cn(TD, "text-left font-normal text-muted-foreground")}>
-                    {name} <span className="text-xs">(wkrótce)</span>
+                  <th scope="row" className={cn(TD, "text-left font-normal", isSoon && "text-muted-foreground")}>
+                    {name} {isSoon && "(wkrótce)"}
                   </th>
-                  <td className={cn(TD, FREE, "text-muted-foreground")}>{free}</td>
-                  <td className={cn(TD, PRO, "bg-[#f6faf7] text-muted-foreground")}>{inPro}</td>
+                  <td className={cn(TD, FREE, isSoon ? "text-muted-foreground" : "text-[#52525b]")}>{free}</td>
+                  <td className={cn(TD, PRO, "bg-[#f6faf7]", isSoon ? "text-muted-foreground" : "font-medium text-[#1d3527]")}>{inPro}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div className="flex min-h-[84px] items-center justify-end gap-6 rounded-b-[12px] border-t border-black/[.07] bg-[#fafafa] px-7 py-5">
-            {connections && <p className="mr-auto text-xs text-muted-foreground">Claude i ChatGPT bez limitu: do {DAILY_READS} odczytów i {DAILY_CHANGES} zmian dziennie.</p>}
+            {connections && <p className="mr-auto text-xs text-muted-foreground">Claude i ChatGPT w Pro: do {DAILY_READS} odczytów i {DAILY_CHANGES} zmian dziennie. W becie połączenie działa też we Free, do {MONTHLY_CHANGES} zmian miesięcznie.</p>}
             <Button onClick={() => setBuying(true)}>Przejdź na Pro · {price(period)}</Button>
           </div>
         </Section>
       )}
 
       <Section
-        nr={pro ? "04" : "05"}
+        nr={pro ? "03" : "04"}
         title="Metoda płatności"
+        meta="wkrótce"
         description={pro ? `Płatności nie są jeszcze aktywne. ${label} działa bez opłat.` : "Karta albo BLIK, dodasz ją przy przejściu na Pro."}
       >
         <EmptyNote title="Brak zapisanej metody płatności" description="Pojawi się tu po pierwszej płatności.">
@@ -200,10 +142,10 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
         </EmptyNote>
       </Section>
       <Section
-        nr={pro ? "05" : "06"}
+        nr={pro ? "04" : "05"}
         title="Faktury"
         description={pro ? "PDF z danymi podanymi przy płatności." : "Do pobrania jako PDF. Dane do faktury podasz przy płatności."}
-        meta="0"
+        meta="wkrótce"
       >
         <EmptyNote title="Brak faktur" description={pro ? "Pierwsza pojawi się po pierwszej płatności." : "Pierwsza pojawi się po opłaceniu Pro."} />
       </Section>
@@ -212,7 +154,7 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
         <SportDialog
           kk={`:: Plan · ${APP_NAME} Pro`}
           title={`Przejdź na ${APP_NAME} Pro`}
-          description={connections ? "Bez limitów w modułach i w zmianach z Claude i ChatGPT." : "Bez limitów w modułach."}
+          description={connections ? "Claude i ChatGPT bez miesięcznego limitu zmian." : "Rocznie płacisz za 10 miesięcy."}
           pending={false}
           cancelLabel={null}
           onClose={() => setBuying(false)}
@@ -224,7 +166,7 @@ export function PlanView({ plan, usage, connections = false }: { plan: Plan; usa
               {[
                 ["Plan", `${APP_NAME} Pro`],
                 ["Okres", period === "month" ? "miesięcznie" : "rocznie · 12 mies."],
-                ["Cena", PRICE.pro[period]],
+                ["Cena", PRICE[period]],
               ].map(([k, v], i) => (
                 <div key={k} className={cn("flex h-[46px] items-center justify-between gap-3 border-t border-black/[.07] px-4 first:border-t-0", i === 2 && "rounded-b-[8px] bg-[#fafafa]")}>
                   <dt>{k}</dt>

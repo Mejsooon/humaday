@@ -105,8 +105,8 @@ describe("rows", () => {
     expect(newRefs[0]).not.toBe(id(70));
     expect(newRefs[1]).toBe(id(71));
     expect(rpc).toHaveBeenLastCalledWith("clone_page_database", { p_from: id(70), p_id: newRefs[0], p_page_id: id(80), p_row_id: id(11) });
-    rpc.mockImplementation(async (n: string) => ({ data: null, error: n === "clone_page_database" ? { message: "limit_free:pages" } : null }));
-    expect(await copyRows(BLOCK, copies)).toMatchObject({ ok: false, limit: "pages" });
+    rpc.mockImplementation(async (n: string) => ({ data: null, error: n === "clone_page_database" ? { message: "x" } : null }));
+    expect(await copyRows(BLOCK, copies)).toMatchObject({ ok: false });
     expect(rpc).toHaveBeenLastCalledWith("purge_page_rows", { p_block_id: BLOCK, p_ids: [id(11)], p_field_ids: [] });
   });
   it("trash: entries and the number of children come from the database", async () => {

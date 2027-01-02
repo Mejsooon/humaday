@@ -6,7 +6,6 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
-import { showLimit } from "@/features/plan/limits";
 import type { ActionResult } from "./action-result";
 import { beginSave } from "./unsaved";
 
@@ -154,7 +153,7 @@ async function run(key: string, queue: Save[]) {
         s.end();
         s.finish(false);
       });
-      if (!showLimit(result)) toast.error(message);
+      toast.error(message);
       continue;
     }
     // Otherwise the later changes counted on this one, so they wait for "Ponów" together and in order: an
@@ -168,7 +167,6 @@ async function run(key: string, queue: Save[]) {
     failed.set(key, failure);
     setState({ ...state, shown: state.shown.filter((s) => !lost.some((l) => l.id === s.id)) });
     dropped.forEach((s) => s.finish(false));
-    showLimit(result);
     toast.error(message, {
       id: failure.toastId,
       // Until the user decides: the toast is the only place that still has what they typed

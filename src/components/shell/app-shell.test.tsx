@@ -49,7 +49,6 @@ vi.mock("./desktop-commands", () => ({ DesktopCommands: () => null }));
 vi.mock("@/features/notifications/desktop-notifications", () => ({ DesktopNotifications: () => null }));
 vi.mock("./quick-add-host", () => ({ QuickAddHost: () => null }));
 vi.mock("./new-page-host", () => ({ NewPageHost: () => null }));
-vi.mock("@/features/plan/limit-dialog", () => ({ LimitDialog: () => null }));
 
 import { AppShell } from "./app-shell";
 

@@ -10,14 +10,12 @@ const m = vi.hoisted(() => ({
   openGymLog: vi.fn(),
   saveTemplate: vi.fn(),
   deleteTemplate: vi.fn(),
-  showLimit: vi.fn(),
 }));
 // A stable router object (as in Next): effects depend on it
 const router = { push: m.push, replace: m.replace, refresh: m.refresh };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("@/features/notifications/inbox", () => ({ NotificationBell: () => null }));
-vi.mock("@/features/plan/limits", () => ({ showLimit: m.showLimit }));
 vi.mock("./gym-actions", () => ({ openGymLog: m.openGymLog }));
 vi.mock("./actions", () => ({ saveTemplate: m.saveTemplate, deleteTemplate: m.deleteTemplate }));
 
@@ -166,16 +164,15 @@ describe("TemplatesList", () => {
     expect(m.openGymLog).toHaveBeenCalledWith({ date: "2026-11-17", templateId: id });
   });
 
-  it("\"Duplikuj\" shortens the name to 60 characters and shows the limit dialog at the plan limit", async () => {
+  it("\"Duplikuj\" shortens the name to 60 characters, and a refusal shows no success", async () => {
     const d = templatesData();
     d.templates[0] = { ...d.templates[0], name: "x".repeat(60) };
-    m.saveTemplate.mockResolvedValue({ ok: false, message: "Masz już 3 z 3 szablonów", limit: "templates" });
+    m.saveTemplate.mockResolvedValue({ ok: false, message: "Nie wyszło." });
     render(<TemplatesList data={d} deleteId={null} />);
     await userEvent.click(screen.getByRole("button", { name: `Opcje: ${"x".repeat(60)}` }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Duplikuj" }));
     await waitFor(() => expect(m.saveTemplate).toHaveBeenCalled());
     expect(m.saveTemplate.mock.calls[0][0].name).toBe(`${"x".repeat(52)} (kopia)`);
-    await waitFor(() => expect(m.showLimit).toHaveBeenCalled());
     expect(m.toast).not.toHaveBeenCalled();
   });
 

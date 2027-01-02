@@ -15,7 +15,7 @@ const USER = "u1";
 const CLAUDE = "11111111-1111-4111-8111-111111111111";
 const CLOCK = { timezone: "Europe/Warsaw", today: "2026-11-17" };
 const NOW = new Date("2026-11-17T12:00:00Z");
-const connection = (o: object = {}) => ({ id: CLAUDE, user_id: USER, client_id: "c1", client_name: "Claude", read_modules: ["calendar", "sport", "habits", "food", "money"], change_modules: ["calendar", "habits"], consent_version: 3, created_at: "2026-11-12T09:00:00Z", ended_at: null, ...o });
+const connection = (o: object = {}) => ({ id: CLAUDE, user_id: USER, client_id: "c1", client_name: "Claude", read_modules: ["calendar", "sport", "habits", "food", "money"], change_modules: ["calendar", "habits"], consent_version: 4, created_at: "2026-11-12T09:00:00Z", ended_at: null, ...o });
 
 const revokeGrant = vi.fn();
 function account(rows: object[], profile: object = {}, usage: object[] = [], before?: Hook) {

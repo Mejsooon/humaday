@@ -56,7 +56,7 @@ import { NotificationsTab } from "@/features/notifications/notifications-card";
 import { describeUserAgent, isDesktopApp } from "@/lib/user-agent";
 import { timezoneOptions } from "@/lib/time/timezones";
 import { createClient } from "@/lib/supabase/server";
-import { loadAssistantEnabled, loadPlan, loadUsage } from "@/features/plan/load-plan";
+import { loadAssistantEnabled, loadPlan } from "@/features/plan/load-plan";
 import { PlanView } from "@/features/plan/plan-view";
 
 async function General() {
@@ -300,8 +300,8 @@ async function PlanAndBilling() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
-  const [plan, usage, mcp] = await Promise.all([accountPlan(), loadUsage(supabase, user.id), mcpHere()]);
-  return <PlanView plan={plan ?? "free"} usage={usage} connections={mcp !== null} />;
+  const [plan, mcp] = await Promise.all([accountPlan(), mcpHere()]);
+  return <PlanView plan={plan ?? "free"} connections={mcp !== null} />;
 }
 
 async function Calendar() {

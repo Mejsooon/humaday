@@ -41,13 +41,12 @@ it("a blank page goes to the end of the list and refreshes the sidebar; a subpag
   expect((await createSubpage("x", null)).ok).toBe(false);
 });
 
-it("document: a conflict and a missing page have codes, a plan limit has its kind", async () => {
+it("document: a conflict and a missing page have codes", async () => {
   rpc.mockResolvedValue({ data: 3, error: null });
   expect(await savePageBody(id(1), [], 2, [id(2)], [])).toEqual({ ok: true, version: 3 });
   for (const [error, result] of [
     [{ message: "body_conflict" }, { code: "conflict" }],
     [{ code: "P0002", message: "Nie znaleziono strony" }, { code: "stale" }],
-    [{ message: "limit_free:pages" }, { limit: "pages" }],
   ] as const) {
     rpc.mockResolvedValue({ data: null, error });
     expect(await savePageBody(id(1), [], 2, [], [id(2)])).toMatchObject({ ok: false, ...result });

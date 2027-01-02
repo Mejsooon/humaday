@@ -1,5 +1,5 @@
 begin;
-select plan(124);
+select plan(118);
 
 -- Id: a… strony, b… bazy, f… kolumny, e… wiersze, d… bloki dokumentu; końcówka to numer.
 -- A: strona a1 z bazą b1 (wiersze e1 Remont z podwierszem e2, e3 Rower). W treści e1 baza b2, a w treści jej wiersza e4 baza b3.
@@ -31,8 +31,7 @@ select ok((select not bool_or(p.prosecdef) from pg_proc as p where p.pronamespac
   'i działają z uprawnieniami użytkownika');
 select ok((select not bool_or(has_function_privilege('authenticated', n.f, 'execute') or has_function_privilege('anon', n.f, 'execute')) from unnest(array[
   'public.pages_tree_guard()', 'public.page_blocks_tree_guard()', 'public.pages_trash_follow()', 'public.page_rows_trash_follow()',
-  'public.page_blocks_trash_follow()', 'public.page_rows_purge_follow()', 'public.page_blocks_plan_limit()', 'public.pages_plan_limit()',
-  'public.check_plan_limit(uuid, text, int)']) as n (f)), 'funkcji wyzwalaczy i limitu nie wykonuje klient');
+  'public.page_blocks_trash_follow()', 'public.page_rows_purge_follow()']) as n (f)), 'funkcji wyzwalaczy nie wykonuje klient');
 select hasnt_function('public', 'save_row_body', array['uuid', 'jsonb', 'integer'], 'stara wersja save_row_body usunięta');
 select is((select count(*)::int from pg_constraint as c where c.contype = 'f' and c.conrelid = 'public.page_blocks'::regclass and c.confrelid = 'public.page_rows'::regclass),
   0, 'page_blocks nie ma klucza do page_rows (embed PostgREST zostaje jednoznaczny)');
@@ -281,36 +280,30 @@ reset role;
 select ok((select bool_and(p.deleted_at is null) from public.pages as p where p.id in ('a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002')) and (select b.deleted_at is null from public.page_blocks as b where b.id = 'b0000000-0000-0000-0000-000000000001'), 'dane A nietknięte');
 select is((select count(*)::int from storage.objects as o where o.bucket_id = 'page-icons'), 1, 'ikona B leży');
 
--- ---------- C (Free): 3 bazy danych ----------
+-- ---------- C: kilka baz danych ----------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 insert into public.pages (id, title, position) select ('c0000000-0000-0000-0000-00000000000' || n)::uuid, 'c' || n, n from generate_series(1, 6) as n;
 select public.create_page_database('c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', null, '{}', '[{"name":"Nazwa","type":"text","is_title":true}]', '[{"id":"c0000000-0000-0000-0000-000000000007","values":{}}]');
 select public.create_page_database('c0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000007', '{}', '[]', '[]');
 select public.create_page_database('c0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000002', null, '{}', '[]', '[]');
-select throws_ok($$select public.create_page_database('c0000000-0000-0000-0000-000000000004', 'c0000000-0000-0000-0000-000000000003', null, '{}', '[]', '[]')$$, 'P0001', 'limit_free:pages', 'czwarta baza odrzucona, liczy się też ta w wierszu');
-select lives_ok($$select public.create_page_database('c0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000002', null, '{}', '[]', '[]')$$, 'ponowienie przy pełnym limicie przechodzi');
-select throws_ok($$select public.create_page(p_title => 'x', p_icon => '', p_template_key => 'sites', p_blocks => '[{"type":"table"}]')$$, 'P0001', 'limit_free:pages', 'stary kod dostaje ten sam błąd');
+select lives_ok($$select public.create_page_database('c0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000002', null, '{}', '[]', '[]')$$, 'ponowienie przechodzi');
 select lives_ok($$select public.create_page('bez bazy', '', null, '[]')$$, 'strona bez bazy przechodzi');
-select throws_ok($$select public.duplicate_page('c0000000-0000-0000-0000-000000000002', 'x')$$, 'P0001', 'limit_free:pages', 'kopia strony z bazą ponad limit odrzucona');
 select lives_ok($$select public.duplicate_page('c0000000-0000-0000-0000-000000000003', 'x')$$, 'a kopia strony bez bazy nie');
-select lives_ok($$select public.ensure_passwords_page()$$, 'Hasła powstają przy pełnym limicie');
+select lives_ok($$select public.ensure_passwords_page()$$, 'Hasła powstają');
 select lives_ok($$select public.ensure_subscriptions_page('[{"type":"table","fields":[{"name":"Nazwa","type":"text","is_title":true},{"id":"00000000-0000-0000-0000-000000000302","name":"Kwota","type":"recurring"},
   {"id":"00000000-0000-0000-0000-000000000303","name":"Aktywna","type":"checkbox"},{"name":"Odnowienie","type":"renewal","config":{"cycle_field_id":"00000000-0000-0000-0000-000000000302","active_field_id":"00000000-0000-0000-0000-000000000303"}}]}]')$$, 'Subskrypcje też');
 -- Strona c1 z dwiema bazami idzie do Kosza, w jej miejsce wchodzi jedna
 update public.pages set deleted_at = now() where id = 'c0000000-0000-0000-0000-000000000001';
 select public.create_page_database('c0000000-0000-0000-0000-000000000004', 'c0000000-0000-0000-0000-000000000003', null, '{}', '[]', '[]');
-select throws_ok($$update public.pages set deleted_at = null where id = 'c0000000-0000-0000-0000-000000000001'$$, 'P0001', 'limit_free:pages', 'strona z 2 bazami nie wraca przy 2 innych');
-select is(public.save_page_body('c0000000-0000-0000-0000-000000000003', '[]', 0, array['c0000000-0000-0000-0000-000000000004']::uuid[], '{}'), 1, 'usunięcie bazy zwalnia miejsce');
-select lives_ok($$update public.pages set deleted_at = null where id = 'c0000000-0000-0000-0000-000000000001'$$, 'przy jednej innej strona wraca');
-select throws_ok($$select public.save_page_body('c0000000-0000-0000-0000-000000000003', '[{"id":"1"}]', 1, '{}', array['c0000000-0000-0000-0000-000000000004']::uuid[])$$, 'P0001', 'limit_free:pages', 'przywrócenie bazy ponad limit odrzucone');
+select is(public.save_page_body('c0000000-0000-0000-0000-000000000003', '[]', 0, array['c0000000-0000-0000-0000-000000000004']::uuid[], '{}'), 1, 'usunięcie bazy');
+select lives_ok($$update public.pages set deleted_at = null where id = 'c0000000-0000-0000-0000-000000000001'$$, 'strona z 2 bazami wraca');
 select is((select p.body from public.pages as p where p.id = 'c0000000-0000-0000-0000-000000000003'), '[]'::jsonb, 'razem z zapisem');
 update public.pages set deleted_at = now() where id = 'c0000000-0000-0000-0000-000000000005';
 select lives_ok($$update public.pages set deleted_at = null where id = 'c0000000-0000-0000-0000-000000000005'$$, 'strona bez baz wraca zawsze');
 -- Wiersz z bazą w treści: usunięcie i przywrócenie
 select public.delete_page_rows(array['c0000000-0000-0000-0000-000000000007']::uuid[]);
 update public.page_blocks set deleted_at = null where id = 'c0000000-0000-0000-0000-000000000004';
-select throws_ok($$select public.restore_page_rows(array['c0000000-0000-0000-0000-000000000007']::uuid[])$$, 'P0001', 'limit_free:pages', 'wiersz z bazą nie wraca ponad limit');
 
 -- ---------- Zdjęcia ----------
 reset role;

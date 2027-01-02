@@ -75,14 +75,6 @@ describe("saveOnboardingStep", () => {
     expect(tables.profiles.update).toHaveBeenNthCalledWith(2, { onboarding_step: 2 });
   });
 
-  it("step 1: a fourth module on the Free plan ends with a clear message", async () => {
-    tables.profiles = fakeTable({ single: { onboarded_at: null, goals: [] } });
-    const read = tables.profiles;
-    const write = fakeTable({ error: { message: "limit_free:modules" } });
-    from.mockImplementation((n: string) => (n === "profiles" ? { select: () => read.select(), update: () => write.update() } : tables[n]));
-    expect(await saveOnboardingStep(1, step1)).toMatchObject({ ok: false, message: expect.stringContaining("3 moduły") });
-  });
-
   it("step 2: in the evening saves tomorrow and replaces the earlier blocks of the step", async () => {
     expect(await saveOnboardingStep(2, { date: "2026-11-29", blocks: [block] })).toEqual({ ok: true });
     expect(tables.blocks.insert).toHaveBeenCalledWith([

@@ -11,7 +11,7 @@ vi.mock("next/navigation", async (original) => ({
 }));
 vi.mock("next/server", async (original) => ({ ...(await original<object>()), connection: async () => {} }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) } }) }));
-vi.mock("@/features/plan/load-plan", () => ({ loadPlan: async () => "free", loadUsage: vi.fn(), loadAssistantEnabled: async () => true }));
+vi.mock("@/features/plan/load-plan", () => ({ loadPlan: async () => "free", loadAssistantEnabled: async () => true }));
 vi.mock("@/features/mcp/config", () => ({ MCP_PATH: "/api/mcp", mcpOriginFor: async () => null }));
 vi.mock("@/features/assistant/load-chat", () => ({ loadEnabledAccess }));
 

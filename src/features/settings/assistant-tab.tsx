@@ -33,7 +33,7 @@ import { TalkSwitches, type TalkSettings } from "./assistant-talk";
 import { useAutosave, useTrackSave } from "./autosave";
 import { BTN_DNG, BTN_S, Foot, Pick, Pill, Row, RowError, RowIcon, Section, Toggle, Used } from "./section";
 
-const { free, pro, ultra } = ASSISTANT_LIMITS;
+const { free, pro } = ASSISTANT_LIMITS;
 const LINE = "border-t border-black/[.07]";
 const TH = "kk-12 px-7 py-3 text-left font-medium";
 const TD = "px-7 py-3.5 align-top text-[13px] leading-5 text-[#3f3f46]";
@@ -46,8 +46,7 @@ const LATER = [
 
 const PLANS: { plan: Plan; price: string; includes: string }[] = [
   { plan: "free", price: "0 zł", includes: `${free.question} pytań i ${free.plan} ułożony plan w miesiącu, do ${COST_LIMITS.free} USD zużycia` },
-  { plan: "pro", price: `${PRICE.pro.month} / mies.`, includes: `${pro.question} pytań i ${pro.plan} ułożonych planów w miesiącu, do ${COST_LIMITS.pro} USD zużycia` },
-  { plan: "ultra", price: `${PRICE.ultra.month} / mies.`, includes: `${ultra.question} pytań i ${ultra.plan} ułożonych planów w miesiącu, do ${COST_LIMITS.ultra} USD zużycia` },
+  { plan: "pro", price: `${PRICE.month} / mies.`, includes: `${pro.question} pytań i ${pro.plan} ułożonych planów w miesiącu, do ${COST_LIMITS.pro} USD zużycia` },
 ];
 
 // Only looks like a choice: there is one provider so far
@@ -83,7 +82,7 @@ function Providers() {
             </Pill>
           </span>
         }
-        description={`W miesiącu: Free ${free.question} pytań, Pro ${pro.question}, Ultra ${ultra.question}.`}
+        description={`W miesiącu: Free ${free.question} pytań, Pro ${pro.question}.`}
       />
       {LATER.map(({ name, short, color, background, description }) => (
         <Row

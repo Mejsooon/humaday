@@ -9,7 +9,6 @@ import { CONNECT_FROM_START } from "@/features/desktop-ai/program-host";
 import { hasProgramAi } from "@/features/desktop-ai/screens/require-program";
 import { createHabit } from "@/features/habits/actions";
 import { pathAfterStart } from "@/features/mcp/after-start";
-import { limitResult } from "@/features/plan/limits";
 import { onboardingStepSchemas } from "@/features/profile/schemas";
 import { ACTIVITY_COLORS, activityKinds } from "@/features/sport/activities";
 import { createClient } from "@/lib/supabase/server";
@@ -121,7 +120,7 @@ export async function saveOnboardingStep(requestedStep: Step, payload: unknown):
         ...sportFields,
       })
       .eq("user_id", user.id);
-    if (error) return limitResult(error) ? { ok: false, message: "W planie Free wybierasz 3 moduły. Odznacz jeden z celów." } : failure;
+    if (error) return failure;
   } else if (step === 2) {
     const d = parsed.data as z.infer<(typeof onboardingStepSchemas)[2]>;
     const timeZone = safeTimezone(profile.timezone);

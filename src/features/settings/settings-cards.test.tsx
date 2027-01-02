@@ -141,27 +141,19 @@ describe("account dialogs", () => {
   });
 
   it("plan: \"Przejdź na Pro\" shows the period price and says payments are not there yet; Pro has no buy button", async () => {
-    const usage = { modules: 2, subscriptions: 2, learn: 1, projects: 8, passwords: 0, recipes: 0, trips: 0, pages: 1, habits: 4, templates: 0 };
-    const { rerender } = render(<PlanView plan="free" usage={usage} />);
-    expect(screen.getByText("Free · 1 z 10 na limicie")).toBeInTheDocument();
+    const { rerender } = render(<PlanView plan="free" />);
     await user.click(screen.getByRole("radio", { name: /Rocznie/ }));
-    await user.click(screen.getByRole("button", { name: "Przejdź na Pro · 290 zł / rok" }));
+    await user.click(screen.getByRole("button", { name: "Przejdź na Pro · 190 zł / rok" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Płatności będą dostępne wkrótce");
     await user.click(screen.getByRole("button", { name: "Rozumiem" }));
-    rerender(<PlanView plan="pro" usage={usage} />);
+    rerender(<PlanView plan="pro" />);
     expect(screen.queryByRole("button", { name: /Przejdź na Pro/ })).not.toBeInTheDocument();
   });
 
-  it("the connected apps are a part of the plans only where they can be connected, and nobody can buy Ultra", () => {
-    const usage = { modules: 2, subscriptions: 2, learn: 1, projects: 8, passwords: 0, recipes: 0, trips: 0, pages: 1, habits: 4, templates: 0 };
-    const { rerender } = render(<PlanView plan="free" usage={usage} />);
-    expect(screen.queryByText(/Claude/)).not.toBeInTheDocument();
-    rerender(<PlanView plan="free" usage={usage} connections />);
-    expect(screen.getByRole("row", { name: "Claude i ChatGPT · zmiany 25 / mies. bez limitu" })).toBeInTheDocument();
-    expect(screen.queryByText(/Ultra/)).not.toBeInTheDocument();
-    // An account that already has it keeps it
-    rerender(<PlanView plan="ultra" usage={usage} connections />);
-    expect(screen.getByText("Humaday Ultra")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Przejdź na/ })).not.toBeInTheDocument();
+  it("the connected apps are a part of the plans only where they can be connected", () => {
+    const { rerender } = render(<PlanView plan="free" />);
+    expect(screen.queryByRole("row", { name: /^Twoje dane/ })).not.toBeInTheDocument();
+    rerender(<PlanView plan="free" connections />);
+    expect(screen.getByRole("row", { name: /^Twoje dane w Claude i ChatGPT .* 250 zmian \/ mies\. tak$/ })).toBeInTheDocument();
   });
 });

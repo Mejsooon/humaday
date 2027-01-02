@@ -1,5 +1,5 @@
 begin;
-select plan(52);
+select plan(51);
 
 -- A uses the assistant; B owns one row in every table and A tries to reach them.
 insert into auth.users (id, email) values
@@ -40,8 +40,8 @@ select ok(not has_function_privilege('anon', 'public.assistant_usage()', 'execut
 select is(
   (select string_agg(public.assistant_limit(p.name, k.name)::text, ' ' order by k.nr, p.nr)
     from unnest(array['question', 'deep', 'plan']) with ordinality as k (name, nr)
-    cross join unnest(array['free', 'pro', 'ultra']) with ordinality as p (name, nr)),
-  '10 100 200 0 30 100 1 8 30', 'the nine limits'
+    cross join unnest(array['free', 'pro']) with ordinality as p (name, nr)),
+  '10 100 0 30 1 8', 'the six limits'
 );
 select is(public.assistant_limit('free', 'other'), 0, 'an unknown kind has no requests');
 
@@ -83,7 +83,7 @@ select throws_ok(
 
 -- What no user may do, also on their own account
 select throws_ok($$update public.profiles set assistant_enabled = true$$, '42501', null, 'a user does not enable the assistant');
-select throws_ok($$update public.profiles set plan = 'ultra'$$, '42501', null, 'a user does not set the plan');
+select throws_ok($$update public.profiles set plan = 'pro'$$, '42501', null, 'a user does not set the plan');
 select throws_ok(
   $$insert into public.profiles (user_id, assistant_enabled) values ('00000000-0000-0000-0000-00000000000a', true)$$,
   '42501', null, 'a user does not insert a profile'
@@ -207,11 +207,11 @@ delete from public.assistant_conversations where id = 'c0000000-0000-0000-0000-0
 select is((select count(*) from public.assistant_messages), 0::bigint, 'the messages go with the conversation');
 select is(public.assistant_usage(), '{"question":10,"deep":0,"plan":0,"spent":0}'::jsonb, 'the used questions stay');
 
--- Ultra
+-- Pro
 reset role;
 select lives_ok(
-  $$update public.profiles set plan = 'ultra' where user_id = '00000000-0000-0000-0000-00000000000a'$$,
-  'an administrator sets Ultra'
+  $$update public.profiles set plan = 'pro' where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+  'an administrator sets Pro'
 );
 insert into public.assistant_conversations (id, user_id, title)
 values ('c0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'A talk');
@@ -219,13 +219,7 @@ insert into public.assistant_messages (conversation_id, user_id, role)
 values ('c0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'user');
 select is(
   pg_temp.reserve('deep', 'c0000000-0000-0000-0000-00000000000a') - 'id',
-  '{"ok":true,"used":1,"max":100}'::jsonb, 'deep analysis on Ultra'
-);
-set local role authenticated;
-select lives_ok(
-  $$insert into public.workout_templates (user_id, name)
-    select '00000000-0000-0000-0000-00000000000a', 't' || n from generate_series(1, 4) as n$$,
-  'Ultra has no module limits'
+  '{"ok":true,"used":1,"max":30}'::jsonb, 'deep analysis on Pro'
 );
 
 reset role;

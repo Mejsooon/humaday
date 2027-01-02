@@ -1,4 +1,4 @@
-// Creates the demo account (plan Ultra, the assistant switched on) and fills it with data up to today.
+// Creates the demo account (plan Pro, the assistant switched on) and fills it with data up to today.
 // Run again before a recording: it refreshes the dates and leaves the password and the vault as they were.
 // From the main folder: node --env-file=.env.local <path to this file>
 import "./alias.mjs";
@@ -54,7 +54,7 @@ if (!user) {
   const password = await newPassword("Hasło do logowania");
   user = ok(await admin.auth.admin.createUser({ email: EMAIL, password, email_confirm: true }), "Zakładanie konta").user;
 }
-ok(await admin.from("profiles").update({ plan: "ultra", assistant_enabled: true, age_confirmed_at: new Date().toISOString(), health_consent: true, health_consent_version: 1 }).eq("user_id", user.id), "Plan Ultra");
+ok(await admin.from("profiles").update({ plan: "pro", assistant_enabled: true, age_confirmed_at: new Date().toISOString(), health_consent: true, health_consent_version: 1 }).eq("user_id", user.id), "Plan Ultra");
 
 const link = ok(await admin.auth.admin.generateLink({ type: "magiclink", email: EMAIL }), "Logowanie");
 const client = createClient(url, publishable, session);

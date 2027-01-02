@@ -199,7 +199,7 @@ export function AskSession({ data, opened, onClose, onChange }: { data: AskData;
           <div role="status" className="m-3.5 mt-0 flex flex-col items-start gap-2.5 rounded-[10px] border border-border bg-[#fafaf9] p-3.5">
             <b className="text-sm font-medium">{limited === "cost" ? "Limit zużycia na ten miesiąc wykorzystany" : "Limit pytań na ten miesiąc wykorzystany"}</b>
             <p className="m-0 text-[13px] leading-[19px] text-[#52525b]">{`Kolejne${limited === "cost" ? " pytania" : ""} ${fromDay(usage.resetsOn)}. Rozmowy możesz dalej czytać.`}</p>
-            {(limited === "cost" ? COST_LIMITS[plan] < COST_LIMITS.ultra : plan !== "ultra") && (
+            {plan !== "pro" && (
               <Button asChild size="sm">
                 <Link href="/ustawienia/plan">Porównaj plany</Link>
               </Button>

@@ -1,5 +1,5 @@
 begin;
-select plan(118);
+select plan(117);
 
 -- Projekty: przejęcie, zapis z kamieniami, zadaniami i blokami, wspólne odhaczanie, cofanie, obszary, limit i Kosz.
 -- „Teraz” dla bloków podajemy wprost; 2026-12-16 to środa. Operacja „until” bierze je z zegara, więc ma daty z 2036.
@@ -705,7 +705,7 @@ select results_eq(
   $$values ('[]'::jsonb, null::jsonb)$$, 'ani zakończyć lub odczytać jego bloku'
 );
 
--- C (Free): strona Projektów nie zajmuje miejsca w limicie 3 baz
+-- C (Free): strona Projektów obok zwykłych baz
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 insert into public.pages (id, title, icon, position, template_key) values
   ('00000000-0000-0000-0000-00000000c001', 'Projekty', '', 0, 'projects'), ('00000000-0000-0000-0000-00000000c002', 'Książki', '', 1, 'books');
@@ -715,10 +715,8 @@ select lives_ok(
   $$insert into public.page_blocks (page_id, type) select p.id, 'table' from public.pages as p where p.title in ('s1', 's2', 's3')$$,
   'obok Projektów i Książek mieszczą się 3 bazy'
 );
-select throws_ok($$insert into public.page_blocks (page_id, type) select p.id, 'table' from public.pages as p where p.title = 's4'$$,
-  'P0001', 'limit_free:pages', 'czwarta zwykła baza odrzucona');
 update public.pages set deleted_at = now() where id = '00000000-0000-0000-0000-00000000c001';
-select lives_ok($$update public.pages set deleted_at = null where id = '00000000-0000-0000-0000-00000000c001'$$, 'Projekty wracają z Kosza przy pełnym limicie');
+select lives_ok($$update public.pages set deleted_at = null where id = '00000000-0000-0000-0000-00000000c001'$$, 'Projekty wracają z Kosza');
 
 -- Czyszczenie po 30 dniach (jako właściciel, jak pg_cron)
 reset role;

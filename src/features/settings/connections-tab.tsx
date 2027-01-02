@@ -17,7 +17,7 @@ import { APPS, type AppName } from "@/features/mcp/connect-path";
 import { disconnectApp } from "@/features/mcp/disconnect-action";
 import type { ConnectedApp, Connections } from "@/features/mcp/load-connections";
 import { forgetOldApproval } from "@/features/mcp/reconnect-action";
-import { isUnlimited, MONTHLY_CHANGES, planLabel } from "@/features/plan/limits";
+import { MONTHLY_CHANGES, planLabel } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
 import { APP_NAME } from "@/lib/brand";
 import { RecentChanges } from "./assistant-changes";
@@ -208,7 +208,7 @@ function Connect({ address }: { address: string }) {
 }
 
 function Limit({ plan, used, resetsOn }: Pick<Connections, "plan" | "used" | "resetsOn">) {
-  const isFree = !isUnlimited(plan);
+  const isFree = plan !== "pro";
   return (
     <Section
       testId="connections-limit-card"

@@ -8,8 +8,8 @@ update public.profiles set assistant_enabled = true where user_id = '00000000-00
 
 select is(
   (select string_agg(public.assistant_cost_limit(p.name)::text, ' ' order by p.nr)
-    from unnest(array['free', 'pro', 'ultra', 'other']) with ordinality as p (name, nr)),
-  '1 5 10 0', 'USD a month: 1 on Free, 5 on Pro, 10 on Ultra, 0 on an unknown one'
+    from unnest(array['free', 'pro', 'other']) with ordinality as p (name, nr)),
+  '1 5 0', 'USD a month: 1 on Free, 5 on Pro, 0 on an unknown one'
 );
 select ok(not has_function_privilege('anon', 'public.assistant_spent(uuid)', 'execute'), 'anon does not read the cost');
 select ok(not has_function_privilege('authenticated', 'public.assistant_cost_limit(text)', 'execute'), 'a user does not call the limit');

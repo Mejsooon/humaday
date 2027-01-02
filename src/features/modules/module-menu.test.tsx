@@ -7,7 +7,6 @@ vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname, useR
 const setModule = vi.hoisted(() => vi.fn());
 vi.mock("./actions", () => ({ setModule }));
 
-import { LIMIT_EVENT } from "@/features/plan/limits";
 import { AddModuleMenu, ModuleGate, ModuleMenu } from "./module-menu";
 
 const user = userEvent.setup({ pointerEventsCheck: 0 });
@@ -19,7 +18,7 @@ beforeEach(() => {
 });
 
 test("\"+\" lists only modules that are not on the account and adds the chosen one", async () => {
-  render(<AddModuleMenu modules={["nauka"]} plan="free" />);
+  render(<AddModuleMenu modules={["nauka"]} />);
   await user.click(screen.getByRole("button", { name: "Dodaj moduł" }));
   expect(screen.queryByRole("menuitem", { name: /Nauka/ })).toBeNull();
   await user.click(screen.getByRole("menuitem", { name: /Podróże/ }));
@@ -27,19 +26,9 @@ test("\"+\" lists only modules that are not on the account and adds the chosen o
   await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/podroze"));
 });
 
-test("Free with 3 modules: the fourth opens the limit dialog instead of saving", async () => {
-  const limit = vi.fn();
-  window.addEventListener(LIMIT_EVENT, limit, { once: true });
-  render(<AddModuleMenu modules={["nauka", "projekty", "podroze"]} plan="free" />);
-  await user.click(screen.getByRole("button", { name: "Dodaj moduł" }));
-  await user.click(screen.getByRole("menuitem", { name: /Wydatki/ }));
-  expect(limit).toHaveBeenCalled();
-  expect(setModule).not.toHaveBeenCalled();
-});
-
 test("removing asks for confirmation and leaves the screen of the removed module", async () => {
   window.history.replaceState(null, "", "/projekty/1");
-  render(<ModuleMenu moduleKey="projekty" label="Projekty" modules={["projekty"]} plan="free" />);
+  render(<ModuleMenu moduleKey="projekty" label="Projekty" />);
   await user.click(screen.getByRole("button", { name: "Menu modułu Projekty" }));
   await user.click(screen.getByRole("menuitem", { name: "Usuń z konta…" }));
   expect(setModule).not.toHaveBeenCalled();

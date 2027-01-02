@@ -180,7 +180,7 @@ export function ChatComposer({
                 <b className="block text-sm leading-5 font-medium text-foreground">{limited === "cost" ? "Limit zużycia na ten miesiąc wykorzystany" : "Limit pytań na ten miesiąc wykorzystany"}</b>
                 {`Kolejne${limited === "cost" ? " pytania" : ""} ${fromDay(usage.resetsOn)}. Rozmowy możesz dalej czytać.`}
               </p>
-              {(limited === "cost" ? COST_LIMITS[plan] < COST_LIMITS.ultra : plan !== "ultra") && (
+              {plan !== "pro" && (
                 <Button asChild size="sm">
                   <Link href="/ustawienia/plan">Porównaj plany</Link>
                 </Button>

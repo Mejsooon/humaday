@@ -12,7 +12,6 @@ import { HeaderSidebarToggle } from "@/components/shell/header-tools";
 import { Button } from "@/components/ui/button";
 import { AskSwitch } from "@/features/assistant/ask/ask-switch";
 import { NotificationBell } from "@/features/notifications/inbox";
-import { showLimit } from "@/features/plan/limits";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { saveTemplate } from "./actions";
@@ -196,7 +195,6 @@ export function TemplateEditor({
         return;
       }
       setError(result.message);
-      showLimit(result);
     } catch {
       setError(SAVE_ERROR);
     }

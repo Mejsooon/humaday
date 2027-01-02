@@ -662,21 +662,18 @@ test.describe("pages", () => {
     await expect(page).toHaveURL(new RegExp(`/strony/${id}$`));
   });
 
-  test("Free plan: the third database is created, the fourth opens the limit dialog; a former catalog page does not count", async ({ page }, info) => {
+  test("Free plan: a fourth database is created", async ({ page }, info) => {
     const userId = await createPagesAccount(page, info.project.name);
-    for (const [templateKey, title] of [["websites", "Strony WWW"], [null, "s1"], [null, "s2"]] as const) await seedTables(userId, await seedPage(userId, templateKey, title), "people");
+    for (const title of ["s1", "s2", "s3"]) await seedTables(userId, await seedPage(userId, null, title), "people");
     // Test accounts are on Pro
     const { error } = await adminClient().from("profiles").update({ plan: "free" }).eq("user_id", userId);
     expect(error).toBeNull();
 
     await page.reload();
-    await createPage(page, "s3");
+    await createPage(page, "s4");
     await page.getByRole("button", { name: "Baza danych", exact: true }).click();
     await expect(page.getByRole("group", { name: "Od czego zacząć" })).toBeVisible();
     await expectSaved(page);
-    await createPage(page, "s4");
-    await page.getByRole("button", { name: "Baza danych", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Masz już 3 z 3 baz danych" })).toBeVisible();
   });
 
   test("page icon: page menu in the sidebar → \"Zmień ikonę\" → \"rakieta\" → icon in the sidebar", async ({ page }, info) => {

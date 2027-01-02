@@ -20,7 +20,6 @@ vi.mock("@/features/calendar/actions", () => ({ createBlock }));
 vi.mock("@/features/habits/actions", () => ({ createHabit, saveSleepLog }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
-vi.mock("@/features/plan/limits", () => ({ showLimit: vi.fn() }));
 
 import { clearSaves } from "@/lib/saves";
 import { toast } from "sonner";

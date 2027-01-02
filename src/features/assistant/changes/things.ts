@@ -15,7 +15,6 @@ import { guessAisle } from "@/features/food/library";
 import { DEFAULT_KCAL, goalOn, type Goal, type GoalKind } from "@/features/food/model";
 import { loadProjects } from "@/features/projects/load-projects";
 import type { Project } from "@/features/projects/model";
-import { LIMIT_INFO, limitResult } from "@/features/plan/limits";
 import { changeProject, undoProject } from "@/features/projects/project-actions";
 import type { ProjectInput } from "@/features/projects/project-change";
 import { addTask, deleteTask, saveTask, setTaskStatus, type TaskInput } from "@/features/projects/task-actions";
@@ -509,10 +508,7 @@ async function addMeals({ supabase, userId }: Env, { products = [], recipes, ent
     p_recipes: recipes.map(({ id, name, meal, timeMin, items }) => ({ id, name, meal, time_min: timeMin, items: items.map(([product, qty]) => ({ product_id: ids.get(product) ?? product, qty })) })),
     p_entries: entries.map(({ id, date, meal, recipeId, qty }) => ({ id, date, meal, recipe_id: recipeId, qty })),
   });
-  if (error) {
-    if (limitResult(error)) return { ok: false, message: `Plan Free ma miejsce na ${LIMIT_INFO.recipes.limit} przepisów, a nowe potrawy z tego jadłospisu się w nim nie mieszczą.` };
-    return reply({ ok: false, message: error.code === "23505" ? "Przepis o takiej nazwie już jest w bazie." : error.code === "P0002" ? "Któregoś przepisu albo produktu z tego planu już nie ma." : undefined });
-  }
+  if (error) return reply({ ok: false, message: error.code === "23505" ? "Przepis o takiej nazwie już jest w bazie." : error.code === "P0002" ? "Któregoś przepisu albo produktu z tego planu już nie ma." : undefined });
   refreshApp();
   return { ok: true };
 }

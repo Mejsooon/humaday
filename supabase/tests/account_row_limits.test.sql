@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(23);
 
 -- A: Free account at the limits, B: somebody else
 insert into auth.users (id, email, raw_user_meta_data)
@@ -80,20 +80,11 @@ select lives_ok(
   $$select public.save_learn_course(null, null, '{"title":"K","platform":"Inna","lessons":["a","b"],"done":1}',
     '{"op":"add","from":1,"to":1,"date":"2026-12-01","minutes":30}', null)$$, 'an ordinary one works');
 
--- Habits on the Free plan
+-- A version of a habit keeps its date
 insert into public.habit_schedules (habit_id, user_id, valid_from, schedule_type)
 values ('11700000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000117a1', current_date + 300, 'paused');
-select throws_ok(
-  $$insert into public.habits (user_id, name) values ('00000000-0000-0000-0000-0000000117a1', 'n11')$$,
-  'P0001', 'limit_free:habits', 'a pause planned for later does not free a place');
 insert into public.habit_schedules (habit_id, user_id, valid_from, schedule_type)
 values ('11700000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000117a1', current_date, 'paused');
-select lives_ok(
-  $$insert into public.habits (user_id, name) values ('00000000-0000-0000-0000-0000000117a1', 'n11')$$, 'a pause from today does');
-select throws_ok(
-  $$insert into public.habit_schedules (habit_id, user_id, valid_from, schedule_type)
-    values ('11700000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000117a1', current_date + 1, 'daily')$$,
-  'P0001', 'limit_free:habits', 'a return planned for tomorrow takes a place');
 select throws_ok(
   $$update public.habit_schedules set valid_from = current_date + 400
     where habit_id = '11700000-0000-0000-0000-000000000002' and schedule_type = 'paused'$$,

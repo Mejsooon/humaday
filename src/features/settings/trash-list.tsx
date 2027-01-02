@@ -36,7 +36,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SAVE_ERROR } from "@/features/pages/messages";
-import { showLimit } from "@/features/plan/limits";
 import { plPlural } from "@/features/sport/model";
 import { FERR, FLD, LBL, INPUT, SportDialog } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
@@ -130,7 +129,7 @@ export function TrashView({
     if (result?.ok) return true;
     setHidden((prev) => new Set([...prev].filter((id) => id !== i.id)));
     // The reason from the server, such as a parent in the trash or a taken name
-    if (!showLimit(result)) toast.error(result?.message ?? SAVE_ERROR);
+    toast.error(result?.message ?? SAVE_ERROR);
     return false;
   }
 

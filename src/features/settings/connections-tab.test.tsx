@@ -71,12 +71,12 @@ it("copies the address and shows the steps of the chosen app", async () => {
 });
 
 it("Free has a limit that can run out, Pro has none", () => {
-  const { unmount } = show({ used: 25 });
+  const { unmount } = show({ used: 250 });
   expect(screen.getByText("Limit zmian się skończył.")).toBeInTheDocument();
   unmount();
   show({ plan: "pro", used: 41 });
   expect(screen.queryByText("Limit zmian się skończył.")).toBeNull();
-  expect(screen.queryByText(/\/ 25/)).toBeNull();
+  expect(screen.queryByText(/\/ 250/)).toBeNull();
 });
 
 it("a change says which app made it, also after undoing and bringing back", async () => {

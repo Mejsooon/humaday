@@ -1,7 +1,7 @@
 begin;
-select plan(17);
+select plan(16);
 
--- Moduły na koncie: limit 3 w planie Free, usuwanie bez limitu, cisza powiadomień usuniętego modułu.
+-- Moduły na koncie: stała kolejność, cisza powiadomień usuniętego modułu.
 -- A: Free. B: Pro. C: Free ze wszystkimi modułami (konto sprzed zmiany).
 insert into auth.users (id, email, raw_user_meta_data)
 values ('00000000-0000-0000-0000-00000000aaa1', 'm1@test.pl', '{"display_name":"A"}'),
@@ -22,9 +22,9 @@ select lives_ok(
   'Free: 3 moduły');
 select is((select p.modules from public.profiles as p where p.user_id = '00000000-0000-0000-0000-00000000aaa1'),
   array['pieniadze', 'nauka', 'projekty'], 'bez powtórzeń, w stałej kolejności');
-select throws_ok(
-  $$update public.profiles set modules = array_append(modules, 'podroze') where user_id = '00000000-0000-0000-0000-00000000aaa1'$$,
-  'P0001', 'limit_free:modules', 'Free: 4. moduł odrzucony');
+select lives_ok(
+  $$update public.profiles set modules = modules || array['podroze', 'odzywianie'] where user_id = '00000000-0000-0000-0000-00000000aaa1'$$,
+  'Free: all five modules');
 select lives_ok(
   $$update public.profiles set modules = array['nauka', 'projekty', 'podroze'] where user_id = '00000000-0000-0000-0000-00000000aaa1'$$,
   'Free: wymiana modułu na inny');
@@ -43,9 +43,6 @@ select is((select cardinality(p.modules) from public.profiles as p where p.user_
 select lives_ok(
   $$update public.profiles set modules = array_remove(modules, 'podroze') where user_id = '00000000-0000-0000-0000-00000000aac1'$$,
   'stare konto Free usuwa moduł, choć zostają 4');
-select throws_ok(
-  $$update public.profiles set modules = array_append(modules, 'podroze') where user_id = '00000000-0000-0000-0000-00000000aac1'$$,
-  'P0001', 'limit_free:modules', 'i nie doda go z powrotem, dopóki ma ich 3 albo więcej');
 
 -- Powiadomienia -----------------------------------------------------------------------------------------------------------
 reset role;

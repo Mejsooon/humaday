@@ -8,7 +8,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "humad
 import { loadAskInClaude } from "./load-ask";
 
 const USER = "11111111-1111-4111-8111-111111111111";
-const connection = { id: "c", user_id: USER, client_name: "Claude", consent_version: 3, ended_at: null };
+const connection = { id: "c", user_id: USER, client_name: "Claude", consent_version: 4, ended_at: null };
 const ask = (rows: object[], user = USER) => loadAskInClaude(memorySupabase({ mcp_connections: rows as Record<string, unknown>[] }) as never, user);
 
 beforeEach(() => {

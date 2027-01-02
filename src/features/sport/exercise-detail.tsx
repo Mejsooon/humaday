@@ -15,7 +15,6 @@ import { Switch } from "@/components/ui/switch";
 import { weekdayOf } from "@/features/calendar/view-range";
 import { AskSwitch } from "@/features/assistant/ask/ask-switch";
 import { NotificationBell } from "@/features/notifications/inbox";
-import { showLimit } from "@/features/plan/limits";
 import { APP_NAME } from "@/lib/brand";
 import { formatClockTime } from "@/lib/time/timezones";
 import { cn } from "@/lib/utils";
@@ -149,7 +148,7 @@ export function ExerciseDetail({ data: server }: { data: ExerciseData }) {
       return;
     }
     setStarting(false);
-    if (!showLimit(result)) toast.error(result && !result.ok ? result.message : SAVE_ERROR);
+    toast.error(result && !result.ok ? result.message : SAVE_ERROR);
   }
 
   return (

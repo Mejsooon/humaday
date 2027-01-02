@@ -11,7 +11,6 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { showLimit } from "@/features/plan/limits";
 import { cn } from "@/lib/utils";
 import type { IsoDate } from "./model";
 import { shortDay } from "./week-model";
@@ -40,8 +39,6 @@ export function useSave(flush?: () => Promise<boolean>) {
     setPending(true);
     const result = !flush || (await flush()) ? await action().catch(() => ({ ok: false as const, message: SAVE_ERROR, field: undefined })) : null;
     if (!result?.ok) {
-      // Free plan limit: a shared dialog above this one, and the reason stays in the form anyway
-      showLimit(result);
       inProgress.current = false;
       setPending(false);
     }

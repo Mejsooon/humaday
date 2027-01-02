@@ -7,13 +7,11 @@ const m = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() }),
   saveTemplate: vi.fn(),
   deleteTemplate: vi.fn(),
-  showLimit: vi.fn(),
   saveExercise: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: m.push }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 vi.mock("@/features/notifications/inbox", () => ({ NotificationBell: () => null }));
-vi.mock("@/features/plan/limits", () => ({ showLimit: m.showLimit }));
 vi.mock("./exercise-actions", () => ({ saveExercise: m.saveExercise }));
 vi.mock("./actions", () => ({ saveTemplate: m.saveTemplate, deleteTemplate: m.deleteTemplate }));
 
@@ -199,12 +197,11 @@ describe("TemplateEditor", () => {
     });
   });
 
-  it("a server error stays on the screen, and the plan limit opens the limit dialog", async () => {
-    m.saveTemplate.mockResolvedValue({ ok: false, message: "Masz już 3 z 3 szablonów", limit: "templates" });
+  it("a server error stays on the screen", async () => {
+    m.saveTemplate.mockResolvedValue({ ok: false, message: "Nie wyszło." });
     render(<TemplateEditor data={editorData()} />);
     await userEvent.click(saveButton());
-    expect(await screen.findByRole("alert")).toHaveTextContent("Masz już 3 z 3 szablonów");
-    expect(m.showLimit).toHaveBeenCalled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nie wyszło.");
     expect(m.push).not.toHaveBeenCalled();
   });
 

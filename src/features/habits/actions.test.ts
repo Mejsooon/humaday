@@ -177,7 +177,7 @@ describe("createHabit, repeated with the same id", () => {
 
   it.each([
     ["the id exists", { code: "23505", message: "duplicate key" }],
-    ["the plan limit already counts this habit", { code: "P0001", message: "plan_limit:habits" }],
+    ["another refusal comes first", { code: "P0001", message: "x" }],
   ])("%s: the first save is finished, not added again", async (_, error) => {
     failedInsert(error, { id: HABIT, habit_schedules: [] });
     expect(await createHabit(input, { id: HABIT })).toEqual({ ok: true, id: HABIT });
@@ -991,9 +991,6 @@ function makeDb(data: Record<string, Row[]>) {
       return q;
     }
     function run() {
-      // The Free limit trigger
-      if (errors.has(`limit:${table}.${operation}`))
-        return { data: null, error: { message: "limit_free:habits" } };
       if (errors.has(`${table}.${operation}`))
         return { data: null, error: { message: "x" } };
       const rows = (data[table] ??= []);
@@ -1629,20 +1626,6 @@ describe("setHabitArchived and undoHabitArchive", () => {
       expect(habitOf(db).show_on_today).toBe(true);
     },
   );
-
-  it("the Free limit during the undo comes back as a limit, the habit stays archived", async () => {
-    const db = dbWithHabits(0);
-    const result = await setArchived(true);
-    db.errors.add("limit:habit_schedules.delete");
-    expect(await undoHabitArchive(HABIT, result.undo)).toMatchObject({
-      ok: false,
-      limit: "habits",
-    });
-    expect(versionsOf(db)).toEqual([
-      ["2026-10-01", "daily"],
-      ["2026-11-18", "paused"],
-    ]);
-  });
 
   it("a bad undo payload and someone else's habit → rejected, nothing saved", async () => {
     const db = dbWithHabits(0, { versions: [version(HABIT, "2026-11-18")] });

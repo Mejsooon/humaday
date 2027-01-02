@@ -45,7 +45,6 @@ import {
   noteTextSchema,
   sleepInputSchema,
 } from "./schemas";
-import { limitResult } from "@/features/plan/limits";
 
 const SAVE_ERROR = "Nie udało się zapisać. Spróbuj ponownie.";
 const NO_HABIT = "Nie znaleziono nawyku.";
@@ -210,7 +209,7 @@ export async function createHabit(
     .single();
   let created = inserted;
   if (error && o.id) {
-    // Any error, not only 23505: the plan limit is checked before the duplicate id
+    // Any error, not only 23505
     const { data: own, error: ownError } = await supabase
       .from("habits")
       .select("id, habit_schedules(valid_from)")
@@ -225,7 +224,7 @@ export async function createHabit(
       return { ok: true, id: own.id };
     }
   }
-  if (!created) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+  if (!created) return { ok: false, message: SAVE_ERROR };
 
   // The first try may have written these rows already
   const once = { onConflict: "habit_id,valid_from", ignoreDuplicates: true };
@@ -901,7 +900,7 @@ export async function setHabitArchived(
       .eq("habit_id", habitId)
       .eq("user_id", user.id)
       .eq("valid_from", today);
-    if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+    if (error) return { ok: false, message: SAVE_ERROR };
   } else if (archived) {
     // A schedule dated today moves to yesterday, otherwise "paused" would overwrite it (in one query, so that an error
     // does not leave only the move). Ordinary restoring on the same day, without the undo, leaves it on yesterday.
@@ -914,7 +913,7 @@ export async function setHabitArchived(
     if (error) return { ok: false, message: SAVE_ERROR };
   } else {
     const { error } = await upsertVersions(version(today, previous.type));
-    if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+    if (error) return { ok: false, message: SAVE_ERROR };
   }
 
   refreshApp();
@@ -976,7 +975,7 @@ export async function undoHabitArchive(
     return { ok: false, message: SAVE_ERROR };
 
   // The write first (one query), then deleting the rest: the habit is never without a version, and after an error the
-  // same undo finishes the job. The database checks the Free limit when a habit becomes active again.
+  // same undo finishes the job.
   refreshApp();
   if (targets.length > 0) {
     const { error } = await supabase.from("habit_schedules").upsert(
@@ -990,7 +989,7 @@ export async function undoHabitArchive(
       })),
       { onConflict: "habit_id,valid_from" },
     );
-    if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+    if (error) return { ok: false, message: SAVE_ERROR };
   }
   const stale = habit.schedules
     .filter(isTouched)
@@ -1003,7 +1002,7 @@ export async function undoHabitArchive(
       .eq("habit_id", id)
       .eq("user_id", user.id)
       .in("valid_from", stale);
-    if (error) return limitResult(error) ?? { ok: false, message: SAVE_ERROR };
+    if (error) return { ok: false, message: SAVE_ERROR };
   }
   if (payload.showOnToday !== habit.showOnToday) {
     const { error } = await supabase

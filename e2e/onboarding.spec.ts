@@ -32,16 +32,13 @@ test.describe("onboarding", () => {
     const userId = await createFreeAccount(page, info.project.name);
     const admin = adminClient();
 
-    // Step 1: without a goal "Dalej" says what is missing; a fourth module cannot be selected in the Free plan
+    // Step 1: without a goal "Dalej" says what is missing
     await visible(page.getByLabel("Mów mi")).fill("Mejson");
     // Playwright does not click a button with aria-disabled, so press Enter in the field
     await visible(page.getByLabel("Mów mi")).press("Enter");
     await expect(page.getByText("Wybierz co najmniej jedną rzecz.")).toBeVisible();
     for (const goal of ["Regularnie trenować", "Uczyć się i więcej czytać", "Kończyć swoje projekty", "Wiedzieć, na co idą pieniądze"])
       await page.getByRole("checkbox", { name: goal }).click();
-    await page.getByRole("checkbox", { name: "Jeść lepiej" }).click();
-    await expect(page.getByRole("checkbox", { name: "Jeść lepiej" })).toHaveAttribute("aria-checked", "false");
-    await expect(page.getByText("Plan Free ma 3 moduły do wyboru.")).toBeVisible();
     await button(page, "Siłownia").click();
     await button(page, /^Dalej/).click();
 
@@ -100,7 +97,7 @@ test.describe("onboarding", () => {
     await expect(page).toHaveURL(/\/dzis$/);
   });
 
-  test("modules: limit of 3 in the Free plan, removing one from the account and adding another", async ({ page }, info) => {
+  test("modules: Free adds a fourth one, and a removed one leaves the account", async ({ page }, info) => {
     const email = uniqueEmail(info.project.name);
     const password = randomPassword();
     const userId = await createConfirmedUser(email, password);
@@ -111,8 +108,8 @@ test.describe("onboarding", () => {
 
     await sidebar.getByRole("button", { name: "Dodaj moduł" }).click();
     await page.getByRole("menuitem", { name: /Podróże/ }).click();
-    await expect(page.getByRole("dialog", { name: "Masz już 3 z 3 modułów" })).toBeVisible();
-    await page.getByRole("button", { name: "Nie teraz" }).click();
+    await expect(page).toHaveURL(/\/podroze$/);
+    await expect(sidebar.getByRole("link", { name: /^Podróże/ })).toBeVisible();
 
     await sidebar.getByRole("link", { name: /^Projekty/ }).hover();
     await sidebar.getByRole("button", { name: "Menu modułu Projekty" }).click();
@@ -121,11 +118,6 @@ test.describe("onboarding", () => {
     // An open dialog hides the sidebar from getByRole, so the link would count as gone before the removal
     await expect(sidebar).toBeVisible();
     await expect(sidebar.getByRole("link", { name: /^Projekty/ })).toHaveCount(0);
-
-    await sidebar.getByRole("button", { name: "Dodaj moduł" }).click();
-    await page.getByRole("menuitem", { name: /Podróże/ }).click();
-    await expect(page).toHaveURL(/\/podroze$/);
-    await expect(sidebar.getByRole("link", { name: /^Podróże/ })).toBeVisible();
 
     // The address of a removed module does not show its screen
     await page.goto("/projekty");
