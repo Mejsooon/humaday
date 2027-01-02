@@ -5,14 +5,14 @@ import { useState } from "react";
 import { FieldError } from "@/components/auth/parts";
 import type { ChangeModule, ReadModule } from "@/features/assistant/sources";
 import type { ConnectModule } from "@/features/mcp/consent";
-import { addsHealth, ConsentFooter, DataInfo, HealthConsent, ModuleTable, pickedHealth, type Choice } from "@/features/mcp/module-access";
+import { AboutPersonBox, addsHealth, ConsentFooter, DataInfo, HealthConsent, ModuleTable, pickedHealth, type Choice } from "@/features/mcp/module-access";
 
 // The button is outside the form
 export const ACCESS_FORM = "desktop-ai-access";
-export type Access = { read: ReadModule[]; change: ChangeModule[]; agreed: boolean };
+export type Access = { read: ReadModule[]; change: ChangeModule[]; agreed: boolean; about: boolean };
 
 // The texts are a part of the consent: a change needs a new PROGRAM_CONSENT_VERSION
-export function AccessForm({ modules, access, onChange, onConnect, error }: { modules: ConnectModule[]; access: Access; onChange: (access: Access) => void; onConnect: () => void; error: string }) {
+export function AccessForm({ modules, asksAbout, access, onChange, onConnect, error }: { modules: ConnectModule[]; asksAbout: boolean; access: Access; onChange: (access: Access) => void; onConnect: () => void; error: string }) {
   const { read, change, agreed } = access;
   // "Połącz" was pressed without the consent
   const [isAsked, setAsked] = useState(false);
@@ -21,7 +21,7 @@ export function AccessForm({ modules, access, onChange, onConnect, error }: { mo
   function choose(next: Choice) {
     const isMore = addsHealth(modules, read, next.read);
     if (isMore) setAsked(false);
-    onChange({ ...next, agreed: agreed && !isMore });
+    onChange({ ...access, ...next, agreed: agreed && !isMore });
   }
 
   return (
@@ -35,6 +35,7 @@ export function AccessForm({ modules, access, onChange, onConnect, error }: { mo
         onConnect();
       }}
     >
+      {asksAbout && <AboutPersonBox checked={access.about} onChange={(about) => onChange({ ...access, about })} />}
       <ModuleTable modules={modules} read={read} change={change} onChange={choose} />
       <ConsentFooter>
         <DataInfo text="Zaznaczone dane trafią do firmy Twojego AI: OpenAI, Anthropic albo Google. ">

@@ -2,7 +2,8 @@ import { offeredModules, type ReadModule } from "@/features/assistant/sources";
 import type { AccountModule } from "@/features/modules/model";
 
 // Grows with every change of the consent texts in connect-form.tsx, and when the screen lets an app see or do more than
-// before. Connections with an older version stop working. Less data needs no new consent.
+// before. Connections with an older version stop working. Less data needs no new consent. "O Tobie" did not raise it: it is
+// written down in a column of its own (about_person), false in every older connection, so nobody has to connect again.
 export const MCP_CONSENT_VERSION = 4;
 
 type Module = { label: string; text: string; health?: true };

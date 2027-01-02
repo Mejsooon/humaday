@@ -17,7 +17,7 @@ const EXPIRED = { ok: false, message: "Ta prośba o połączenie jest już niewa
 const failedAfter = (hadOne: boolean) => (hadOne ? ({ ok: false, message: "Nie udało się połączyć, a poprzednie połączenie zostało zakończone. Zacznij łączenie jeszcze raz w aplikacji." } as const) : FAILED);
 
 // The browser sends only the id and the modules; who asks and where it goes back is read again from Supabase
-export async function approveConnection(input: { id: string; read: ReadModule[]; change: ReadModule[]; health: boolean }): Promise<ConnectResult> {
+export async function approveConnection(input: { id: string; read: ReadModule[]; change: ReadModule[]; health: boolean; about?: boolean }): Promise<ConnectResult> {
   if (!input) return FAILED;
   if (!(await mcpOrigin({ headers: await headers() }))) return FAILED;
   try {
@@ -37,7 +37,7 @@ export async function approveConnection(input: { id: string; read: ReadModule[];
     if (before.error) return FAILED;
     const added = await supabase
       .from("mcp_connections")
-      .insert({ client_id: request.clientId, client_name: request.app.name, read_modules: read, change_modules: change, consent_version: MCP_CONSENT_VERSION })
+      .insert({ client_id: request.clientId, client_name: request.app.name, read_modules: read, change_modules: change, consent_version: MCP_CONSENT_VERSION, about_person: request.asksAbout && input.about === true })
       .select("id")
       .single();
     if (added.error) return failedAfter(before.data.length > 0);

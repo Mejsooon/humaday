@@ -20,8 +20,8 @@ async function Screen({ searchParams }: { searchParams: PageProps<"/polacz">["se
   if (request.kind === "connected") return <AlreadyConnected app={request.app} address={request.address} />;
   if (request.kind === "expired") return <NotConnected host={null} />;
   if (request.kind === "unknown") return <NotConnected host={request.host} />;
-  const { app, email, modules, isFree } = request;
-  return <ConnectForm id={id as string} app={app} email={email} modules={modules} isFree={isFree} />;
+  const { app, email, modules, asksAbout, isFree } = request;
+  return <ConnectForm id={id as string} app={app} email={email} modules={modules} asksAbout={asksAbout} isFree={isFree} />;
 }
 
 export default function ConnectPage(props: PageProps<"/polacz">) {

@@ -21,7 +21,7 @@ import { CLAUDE, type AiInfo } from "./ai-info";
 import { AiTile } from "./ai-tile";
 import { useAiBridgeOrLeave } from "./use-ai-bridge";
 
-export type ConnectData = { connected: boolean; isAdult: boolean; modules: ConnectModule[] } & Omit<Access, "agreed">;
+export type ConnectData = { connected: boolean; isAdult: boolean; modules: ConnectModule[]; asksAbout: boolean } & Omit<Access, "agreed">;
 type Step = "pick" | "age" | "under" | "wait" | "missing" | "offline" | "failed" | "signed-out" | "access" | "done";
 
 const TROUBLE: AssistantTarget = { color: SCENE_COLORS.peach, pose: "think" };
@@ -63,7 +63,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
   const step = found !== "ready" ? found : data.connected && data.isAdult ? "done" : "access";
   const [isAdult, setIsAdult] = useState<boolean | null>(null);
   const [isFound, setIsFound] = useState(false);
-  const [access, setAccess] = useState<Access>({ read: data.read, change: data.change, agreed: false });
+  const [access, setAccess] = useState<Access>({ read: data.read, change: data.change, agreed: false, about: data.about });
   const [error, setError] = useState("");
   const [saving, startSaving] = useTransition();
   // A result of an earlier try, or one that comes after leaving, changes nothing
@@ -109,7 +109,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
     setError("");
     startSaving(async () => {
       try {
-        const result = await connectProgram({ read: access.read, change: access.change, health: access.agreed, adult: true });
+        const result = await connectProgram({ read: access.read, change: access.change, health: access.agreed, about: access.about, adult: true });
         if (!result.ok) return setError(result.message);
         setStep("done");
         // The conversation screen may still remember that nothing is connected
@@ -226,7 +226,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
     access: (
       <>
         <Head title="Co AI może zobaczyć?">Wybierasz raz, dla każdego AI, które połączysz w programie.</Head>
-        <AccessForm modules={data.modules} access={access} onChange={setAccess} onConnect={connect} error={error} />
+        <AccessForm modules={data.modules} asksAbout={data.asksAbout} access={access} onChange={setAccess} onConnect={connect} error={error} />
       </>
     ),
     done: (
@@ -234,7 +234,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
         <Head title={`${ai.name} jest połączony`}>Zacznie od jednego krótkiego pytania. Później znajdziesz go w pasku po lewej, pod „Asystent”.</Head>
         <Rules
           rows={[
-            ["Odczyt", names(access.read)],
+            ["Odczyt", `${access.about ? "O Tobie, " : ""}${names(access.read)}`],
             ["Modyfikacja", names(access.change)],
             ["Zmienisz zdanie?", "AI rozłączysz w Ustawieniach, w zakładce Połączenia."],
           ]}
@@ -335,7 +335,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
         </div>
       </main>
       <aside aria-hidden="true" className="relative min-w-0 overflow-hidden max-[1100px]:hidden">
-        <AssistantScene target={{ ...ASSISTANT[step], nod: [step, access.read.length, access.change.length, access.agreed].join() }} />
+        <AssistantScene target={{ ...ASSISTANT[step], nod: [step, access.read.length, access.change.length, access.agreed, access.about].join() }} />
       </aside>
     </div>
   );

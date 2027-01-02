@@ -97,6 +97,21 @@ describe("another choice of data", () => {
     expect(open()).toMatchObject([{ read_modules: ["calendar", "projects", "sport"], change_modules: ["projects"], consent_version: 2 }]);
   });
 
+  it("what the person says about themselves needs its own tick, and another choice of modules keeps it", async () => {
+    await connect({ about: true });
+    expect(open()).toMatchObject([{ about_person: false }]);
+    vi.stubEnv("ABOUT_PERSON_ENABLED", "1");
+    await connect({ about: true });
+    expect(open()).toMatchObject([{ about_person: true }]);
+    await change({ read: ["calendar"] });
+    expect(open()).toMatchObject([{ read_modules: ["calendar"], about_person: true }]);
+    await change({ read: ["calendar"], about: false });
+    expect(open()).toMatchObject([{ about_person: false }]);
+    vi.stubEnv("ABOUT_PERSON_ENABLED", "");
+    await change({ read: ["calendar"], about: true });
+    expect(open()).toMatchObject([{ about_person: false }]);
+  });
+
   it("new health data need the consent to that module", async () => {
     await connect({ read: ["calendar"], change: [], health: false });
     for (const agreed of [[], ["habits"]]) expect((await change({ agreed })).ok).toBe(false);
