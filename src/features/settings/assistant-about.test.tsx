@@ -61,6 +61,26 @@ it("forgets everything only after a question, and shows it again when that faile
   expect(actions.forgetMemories.mock.calls[0][0]).toHaveLength(2);
   expect(await screen.findByText("Nie udało się usunąć.")).toBeInTheDocument();
   expect(screen.getByText("Szybko tracę zapał")).toBeInTheDocument();
+  await press("Zapomnij: Szybko tracę zapał");
+  expect(screen.getByRole("button", { name: "Cofnij: Szybko tracę zapał" })).toBeInTheDocument();
+});
+
+it("while one thing is corrected, no other form can take its place", async () => {
+  show({ items, isUsed: true, readers: [] });
+  await press("Popraw: Szybko tracę zapał");
+  expect(screen.getByRole("button", { name: "Popraw: Regularnie trenować" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Dopisz" })).toBeDisabled();
+  await userEvent.type(screen.getByRole("textbox"), " szybko{Enter}");
+  expect(actions.editMemory).toHaveBeenCalledExactlyOnceWith("a", "Szybko tracę zapał szybko");
+  await vi.waitFor(() => expect(screen.getByRole("button", { name: "Popraw: Szybko tracę zapał szybko" })).toHaveFocus());
+});
+
+it("forgetting everything during a correction does not block adding", async () => {
+  show({ items, isUsed: true, readers: [] });
+  await press("Popraw: Szybko tracę zapał");
+  await press("Zapomnij wszystko");
+  await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Zapomnij wszystko" }));
+  expect(screen.getByRole("button", { name: "Dopisz" })).toBeEnabled();
 });
 
 it("a new thing that was not saved stays in the field", async () => {

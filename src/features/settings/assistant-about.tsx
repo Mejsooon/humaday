@@ -30,7 +30,11 @@ export type AboutSettings = { tone: Tone; memory: Memory | null; clock: Clock };
 const FIELD = "h-9 min-w-0 flex-1 rounded-[6px] border-black/10 bg-white px-3 text-[13.5px] shadow-none md:text-[13.5px]";
 
 function ToneCard({ saved }: { saved: Tone }) {
-  const { value, set, error } = useAutosave({ tone: saved }, (patch) => saveTone(patch.tone!));
+  const { value, set, error } = useAutosave({ tone: saved }, async (patch) => {
+    const result = await saveTone(patch.tone!);
+    if (result.ok) toast(`Od następnej rozmowy: ${TONES[patch.tone!].label}`);
+    return result;
+  });
   const id = React.useId();
   return (
     <Section
@@ -43,10 +47,7 @@ function ToneCard({ saved }: { saved: Tone }) {
       <RadioGroup
         aria-label="Ton rozmowy"
         value={value.tone}
-        onValueChange={(tone) => {
-          set({ tone: tone as Tone });
-          toast(`Od następnej rozmowy: ${TONES[tone as Tone].label}`);
-        }}
+        onValueChange={(tone) => set({ tone: tone as Tone })}
         className="gap-0"
       >
         {TONE_KEYS.map((key) => (
@@ -115,6 +116,19 @@ function MemoryCard({ memory: { items, isUsed, readers }, clock, canConnect }: {
   const track = useTrackSave();
   // The id of the thing being corrected, or "new"
   const [edited, setEdited] = React.useState<string | null>(null);
+  // One form at a time, so another one never closes it or drops what was typed. Focus goes back to the button that opened it.
+  const buttons = React.useRef(new Map<string, HTMLButtonElement | null>());
+  const closed = React.useRef<string | null>(null);
+  const close = () => {
+    closed.current = edited;
+    setAddError("");
+    setEdited(null);
+  };
+  React.useEffect(() => {
+    if (edited !== null || closed.current === null) return;
+    buttons.current.get(closed.current)?.focus();
+    closed.current = null;
+  }, [edited]);
   const [addError, setAddError] = React.useState("");
   const [isWiping, setWiping] = React.useState(false);
   // Forgotten together, without "Cofnij"
@@ -123,6 +137,9 @@ function MemoryCard({ memory: { items, isUsed, readers }, clock, canConnect }: {
   React.useLayoutEffect(() => () => setWiping(false), []);
   const order = (memory: MemoryView) => ["Cel", "Marzenie", "Trudne dla Ciebie", "Ważne dla Ciebie", "Warto wiedzieć", "Samopoczucie"].indexOf(kindName(memory));
   const rows = shown.filter((row) => !(row.isForgotten && wiped.includes(row.memory.id))).sort((a, b) => order(a.memory) - order(b.memory));
+
+  // The thing can disappear while its form is open
+  const isEditing = edited === "new" || live.some(({ memory }) => memory.id === edited);
 
   async function add(text: string) {
     setAddError("");
@@ -153,7 +170,7 @@ function MemoryCard({ memory: { items, isUsed, readers }, clock, canConnect }: {
           <div key={memory.id} className="flex min-h-[72px] items-center gap-5 border-t border-black/[.07] px-7 py-3.5">
             <span className="w-[118px] flex-none text-[12.5px] leading-[17px] text-muted-foreground">{kindName(memory)}</span>
             {edited === memory.id && !isForgotten ? (
-              <TextForm label={`Popraw: ${kindName(memory)}`} text={memory.text} onSave={(text) => change([{ memory: { ...memory, text }, isForgotten: false }], () => editMemory(memory.id, text))} onClose={() => setEdited(null)} />
+              <TextForm label={`Popraw: ${kindName(memory)}`} text={memory.text} onSave={(text) => change([{ memory: { ...memory, text }, isForgotten: false }], () => editMemory(memory.id, text))} onClose={close} />
             ) : (
               <>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -165,7 +182,7 @@ function MemoryCard({ memory: { items, isUsed, readers }, clock, canConnect }: {
                 </div>
                 <div className="flex flex-none items-center gap-2.5">
                   {!isForgotten && (
-                    <Button variant="ghost" aria-label={`Popraw: ${memory.text}`} onClick={() => setEdited(memory.id)}>
+                    <Button ref={(node) => void buttons.current.set(memory.id, node)} variant="ghost" disabled={isEditing} aria-label={`Popraw: ${memory.text}`} onClick={() => setEdited(memory.id)}>
                       Popraw
                     </Button>
                   )}
@@ -181,7 +198,7 @@ function MemoryCard({ memory: { items, isUsed, readers }, clock, canConnect }: {
       {rows.length === 0 && edited !== "new" && <Row title="Lista jest pusta" description="Dopisz coś, co warto wiedzieć przy planowaniu, na przykład „We wtorki wieczorem mam próby chóru”." />}
       {edited === "new" && (
         <div className="flex min-h-[72px] items-center border-t border-black/[.07] px-7 py-3.5">
-          <TextForm label="Nowa rzecz do zapamiętania" placeholder="np. We wtorki wieczorem mam próby chóru" onSave={add} onClose={() => setEdited(null)} />
+          <TextForm label="Nowa rzecz do zapamiętania" placeholder="np. We wtorki wieczorem mam próby chóru" onSave={add} onClose={close} />
         </div>
       )}
       <Foot text="Nie wpisuj chorób, leków ani diagnoz">
@@ -191,7 +208,7 @@ function MemoryCard({ memory: { items, isUsed, readers }, clock, canConnect }: {
               Zapomnij wszystko
             </Button>
           )}
-          <Button variant="outline" className={BTN_S} disabled={live.length >= MAX_MEMORIES} onClick={() => setEdited("new")}>
+          <Button ref={(node) => void buttons.current.set("new", node)} variant="outline" className={BTN_S} disabled={isEditing || live.length >= MAX_MEMORIES} onClick={() => setEdited("new")}>
             Dopisz
           </Button>
         </span>
@@ -206,7 +223,9 @@ function MemoryCard({ memory: { items, isUsed, readers }, clock, canConnect }: {
         onConfirm={() => {
           setWiping(false);
           setWiped(shown.map((row) => row.memory.id));
-          forget(live, () => forgetMemories(live.map((row) => row.memory.id)));
+          void change(live.map(({ memory }) => ({ memory, isForgotten: true })), () => forgetMemories(live.map((row) => row.memory.id))).then((ok) => {
+            if (!ok) setWiped([]);
+          });
         }}
       />
     </Section>
