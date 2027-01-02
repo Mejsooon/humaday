@@ -13,7 +13,7 @@ import { parseAmount } from "@/features/money/model";
 import { FERR } from "@/features/sport/sport-dialog";
 import { plPlural } from "@/features/sport/model";
 import { cn } from "@/lib/utils";
-import { calendarCount, dayColor, dayPoints, dayRoute, dayText, kmText, legText, parseTime, placeKey, pointCost, pointNumbers, pointPaid, stayRows, timeText, tripBudget, tripDays, tripMoney, TRAVEL_NAME, tzShift, withStays, type PlanRow, type PointKind, type RouteLeg, type StayRow, type Trip, type TripPage, type TripPoint } from "./model";
+import { calendarCount, dayColor, dayPoints, dayText, kmText, legText, parseTime, placeKey, pointCost, pointNumbers, pointPaid, stayNear, stayRows, timeText, tripBudget, tripDays, tripMoney, tripRoutes, tripStays, TRAVEL_NAME, tzShift, withStays, type PlanRow, type PointKind, type RouteLeg, type StayRow, type Trip, type TripPage, type TripPoint } from "./model";
 import { PointPayment } from "./point-payment";
 import { TRAVELS, type Travel } from "./routes";
 import { ENTRANCE, FOOT } from "./trip-ui";
@@ -68,6 +68,9 @@ const rowClass = (clock: "12" | "24", isOnMap: boolean, isLit: boolean) =>
     isOnMap && isLit && "bg-[#f3f6f8] shadow-[inset_3px_0_0_var(--c)] hover:bg-[#f3f6f8]",
   );
 
+const STAY_LABEL = { in: "Zameldowanie", out: "Wymeldowanie", night: "Nocleg" };
+const stayTitle = (r: StayRow) => `${STAY_LABEL[r.kind]}: ${r.stay.name}`;
+
 function StayLine({
   row,
   trip,
@@ -90,9 +93,9 @@ function StayLine({
   onEdit: () => void;
   onAddress: () => void;
 }) {
-  const { booking, isMain, startMin } = row;
-  const title = `${row.out ? "Wymeldowanie" : "Zameldowanie"}: ${row.name}`;
-  const address = isMain ? trip.stayAddress : (booking?.details ?? "");
+  const { startMin } = row;
+  const { booking, address, at } = row.stay;
+  const title = stayTitle(row);
   const inCalendar = trip.inCalendar && booking !== null && booking.inCalendar && startMin !== null;
   const calendarLabel = inCalendar ? `W Kalendarzu: ${title}` : `Nie ma w Kalendarzu: ${title}. ${booking ? "Dodasz w edycji rezerwacji" : "Dodasz przez rezerwację noclegu"}`;
   return (
@@ -117,7 +120,7 @@ function StayLine({
             {address}
           </small>
         )}
-        {isMain && !trip.stayAt && (
+        {!at && (
           <>
             <small className="flex-none text-[13px] text-muted-foreground">{address ? "nie ma na mapie" : "bez adresu"}</small>
             <button
@@ -206,6 +209,8 @@ export function DayPlan({
   // The day with an open form stays, so the typed text does not vanish
   const visibleDays = days.filter(({ day }) => shown === null || day === shown || day === adding?.day);
   const blockCount = calendarCount(data, page);
+  const routes = tripRoutes(data);
+  const allStays = tripStays(data);
   const shift = tzShift(trip, timezone);
 
   const focusAfterDelete = useRowFocus();
@@ -251,10 +256,10 @@ export function DayPlan({
       <div className="flex flex-col pt-[18px] pb-6">
         {visibleDays.map(({ day, date }, i) => {
           const rows = dayPoints(data, day, timezone);
-          const stays = stayRows(data, day);
-          const numbers = pointNumbers(data, day);
+          const { km, legs } = routes[day - 1];
+          const stays = stayRows(data, day, legs.find((l) => l.pointId === null));
+          const numbers = pointNumbers(data, day, allStays);
           const dayCost = rows.reduce((a, r) => a + (r.point ? pointCost(r.point, data.payments) : 0), 0);
-          const { km, legs } = dayRoute(data, day);
           const isOpen = adding?.day === day;
           return (
             <div key={day} role="group" aria-label={`Dzień ${day}, ${dayText(date)}`} className="relative pr-7 pb-3 pl-16" style={{ "--c": dayColor(day) } as CSSProperties}>
@@ -277,11 +282,13 @@ export function DayPlan({
               </div>
 
               {withStays(rows, stays).map((r) => {
-                if ("out" in r) {
-                  const place = r.isMain && trip.stayAt ? "bed" : null;
+                if ("stay" in r) {
+                  const { place, booking, isMain } = r.stay;
+                  const { leg } = r;
                   return (
+                    <Fragment key={r.key}>
+                    {leg && <Leg leg={leg} title={r.stay.name} wide={clock === "12"} onTravel={(travel) => save.setTravel([leg], travel)} />}
                     <StayLine
-                      key={r.key}
                       row={r}
                       trip={trip}
                       clock={clock}
@@ -289,14 +296,16 @@ export function DayPlan({
                       isSelected={place !== null && place === selected}
                       onSelect={place === null ? undefined : () => onSelect(place, day)}
                       onHover={place === null ? undefined : (isOver) => onHover(isOver ? place : null)}
-                      onEdit={() => (r.booking ? onBooking(r.booking.id) : onStay())}
-                      onAddress={onStay}
+                      onEdit={() => (booking ? onBooking(booking.id) : onStay())}
+                      onAddress={() => (isMain || !booking ? onStay() : onBooking(booking.id))}
                     />
+                    </Fragment>
                   );
                 }
                 const { point: p, flight } = r;
                 const place = p && placeKey(trip, p);
-                const isStay = place === "bed";
+                const stay = place === null ? undefined : allStays.find((s) => s.place === place);
+                const isStay = place === "bed" || stay !== undefined;
                 const Icon = flight ? Plane : isStay ? Bed : KIND_ICON[p!.kind];
                 const isSelected = place !== null && place === selected;
                 const inCalendar = trip.inCalendar && r.startMin !== null && (flight ?? p!).inCalendar;
@@ -305,12 +314,12 @@ export function DayPlan({
                   : !trip.inCalendar
                     ? `Nie ma w Kalendarzu: ${r.title}. Wyjazd nie trafia do Kalendarza, włączysz to w Edytuj`
                     : `Nie ma w Kalendarzu: ${r.title}. Dodasz w edycji ${flight ? "rezerwacji" : "punktu"}`;
-                const placeName = flight ? "" : isStay ? trip.stay || "Nocleg" : p!.place;
+                const placeName = flight ? "" : isStay ? stay?.name || trip.stay || "Nocleg" : p!.place;
                 const paid = p && pointPaid(p.id, data.payments);
                 const leg = p && legs.find((l) => l.pointId === p.id);
                 return (
                   <Fragment key={r.key}>
-                  {leg && <Leg leg={leg} title={r.title} wide={clock === "12"} onTravel={(travel) => save.setTravel([p.id], travel)} />}
+                  {leg && <Leg leg={leg} title={r.title} wide={clock === "12"} onTravel={(travel) => save.setTravel([leg], travel)} />}
                   <div
                     // A click anywhere in the row selects the point; the keyboard uses the button with the name
                     onClick={place === null ? undefined : () => onSelect(place, day)}
@@ -426,7 +435,7 @@ export function DayPlan({
                   </Button>
                 </div>
               )}
-              {isOpen && <AddPoint day={day} draft={adding.draft} onDraft={(draft) => onAdding({ day, draft })} currency={currency} bed={trip.stayAt !== null} onAdd={(p) => addPoint(day, p)} onCancel={() => close(day)} />}
+              {isOpen && <AddPoint day={day} draft={adding.draft} onDraft={(draft) => onAdding({ day, draft })} currency={currency} bed={stayNear(data, day, allStays) !== null} onAdd={(p) => addPoint(day, p)} onCancel={() => close(day)} />}
             </div>
           );
         })}

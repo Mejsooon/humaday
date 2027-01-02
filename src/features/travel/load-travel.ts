@@ -112,6 +112,8 @@ const toBooking = (b: Row<"trip_bookings">): TripBooking => ({
   inCalendar: b.in_calendar,
   dueDate: b.due_date,
   securityDeposit: toCents(b.security_deposit ?? 0),
+  address: b.address ?? "",
+  at: toLatLon(b.lat, b.lon),
   createdAt: b.created_at,
 });
 const toItem = (i: Row<"trip_items">): TripItem => ({ id: i.id, grp: i.grp as TripItem["grp"], title: i.title, done: i.done, fromTemplate: i.from_template, position: i.position });
@@ -132,7 +134,7 @@ const withoutRoute = (p: Row<"trip_points">) => ({ ...p, route: null });
 // The length and the time stay; the phone's plan of the day shows them without a map
 const withoutLine = (p: Row<"trip_points">) => ({ ...p, route: p.route && typeof p.route === "object" ? { ...p.route, line: "" } : null });
 
-type SnapshotRows = { trip: Row<"trips">; points: Row<"trip_points">[]; bookings: Row<"trip_bookings">[]; items: Row<"trip_items">[]; expenses: Row<"trip_expenses">[]; payments: Row<"money_transactions">[] };
+type SnapshotRows = { trip: Row<"trips">; points: Row<"trip_points">[]; bookings: Row<"trip_bookings">[]; items: Row<"trip_items">[]; expenses: Row<"trip_expenses">[]; payments: Row<"money_transactions">[]; stay_legs?: Row<"trip_stay_legs">[] };
 const live = <T extends { deleted_at: string | null }>(rows: T[]) => rows.filter((x) => x.deleted_at === null);
 const toData = (rows: SnapshotRows): TripData => ({
   trip: toTrip(rows.trip),
@@ -141,6 +143,7 @@ const toData = (rows: SnapshotRows): TripData => ({
   items: rows.items.map(toItem),
   expenses: rows.expenses.map(toExpense),
   payments: live(rows.payments).filter((m) => m.kind === "expense").map((m) => toPayment(m, live(rows.bookings).some((b) => b.id === m.booking_id), live(rows.points).some((p) => p.id === m.point_id), rows.expenses.some((e) => e.id === m.expense_id))),
+  stayLegs: rows.stay_legs?.map((l) => ({ day: l.day, spot: l.spot, travel: l.travel as Travel | null, route: savedRouteSchema.safeParse(l.route).data ?? null })),
 });
 
 // null = the trip does not exist or is in the trash

@@ -3450,6 +3450,9 @@ export type Database = {
       };
       trip_bookings: {
         Row: {
+          address: string | null;
+          lat: number | null;
+          lon: number | null;
           code: string;
           created_at: string;
           date: string | null;
@@ -3472,6 +3475,9 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          address?: string | null;
+          lat?: number | null;
+          lon?: number | null;
           code?: string;
           created_at?: string;
           date?: string | null;
@@ -3494,6 +3500,9 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          address?: string | null;
+          lat?: number | null;
+          lon?: number | null;
           code?: string;
           created_at?: string;
           date?: string | null;
@@ -3553,6 +3562,20 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "trip_expenses_trip_id_user_id_fkey";
+            columns: ["trip_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      trip_stay_legs: {
+        Row: { day: number; route: Json | null; spot: string; travel: string | null; trip_id: string; user_id: string };
+        Insert: { day: number; route?: Json | null; spot: string; travel?: string | null; trip_id: string; user_id?: string };
+        Update: { day?: number; route?: Json | null; spot?: string; travel?: string | null; trip_id?: string; user_id?: string };
+        Relationships: [
+          {
+            foreignKeyName: "trip_stay_legs_trip_id_user_id_fkey";
             columns: ["trip_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "trips";

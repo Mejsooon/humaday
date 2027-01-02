@@ -70,6 +70,7 @@ const TABLES: [string, string[], string][] = [
   ["trip_bookings", ["id"], "*"],
   ["trip_items", ["id"], "*"],
   ["trip_expenses", ["id"], "*"],
+  ["trip_stay_legs", ["trip_id", "day"], "*"],
   ["assistant_settings", ["user_id"], "*"],
   ["assistant_consents", ["id"], "*"],
   ["assistant_conversations", ["id"], "*"],

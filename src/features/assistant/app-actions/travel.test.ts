@@ -238,6 +238,17 @@ describe("travel for the agent", () => {
     });
   });
 
+  it("a stay gets its place on the map, keeps it when another one is not found, and says so", async () => {
+    findNamed.mockImplementation(async (q: string) => (q.startsWith("Hotel Rio") ? [{ title: "Hotel Rio", address: "Rua Nova 1, Lizbona", lat: 38.72, lon: -9.14, kind: "bed", names: ["Hotel Rio"], importance: 0.3, box: [-9.14, 38.72, -9.14, 38.72] }] : []));
+    const stay = () => find("trip_bookings", (b) => b.title === "Hotel Rio")!;
+    const input = { trip: ref, kind: "stay", title: "Hotel Rio", date: "2027-02-12", return_date: "2027-02-13", price: 300, payment: "due", address: "Hotel Rio" };
+    await thereAndBack("save_booking", input, () => expect(stay()).toMatchObject({ address: "Hotel Rio, Rua Nova 1, Lizbona", lat: 38.72, lon: -9.14 }));
+    await carryOut(db, "save_booking", input);
+    const planned = await thereAndBack("save_booking", { id: refOf(stay().id as string), address: "Zmyślony", price: 310 }, () => expect(stay()).toMatchObject({ price: 310, address: "Hotel Rio, Rua Nova 1, Lizbona", lat: 38.72 }));
+    expect(planned.card.rows[0].join(" ")).toContain("bez znacznika na mapie: Zmyślony");
+    await expect(plan(db, "save_booking", { trip: ref, kind: "ticket", title: "Bilet", price: 10, payment: "due", address: "Hotel Rio" })).rejects.toThrow(/tylko przy noclegu/);
+  });
+
   it("adds and deletes an expense", async () => {
     await thereAndBack("add_trip_expense", { trip: ref, name: "Ubezpieczenie", amount: 49.9 }, () => expect(find("money_transactions", (m) => m.description === "Ubezpieczenie")).toMatchObject({ amount: 49.9, date: TODAY, trip_id: TRIP, category_id: uid("travel") }));
     await thereAndBack("delete_trip_expense", { id: refOf(SIM) }, () => expect(find("money_transactions", (m) => m.id === SIM)!.deleted_at).not.toBeNull());

@@ -4,7 +4,7 @@ import "server-only";
 
 import { plain, sameWord, words } from "@/features/food/library";
 import { isKnownCity, samePlaceName } from "./airports";
-import { findCity, findNamed, findNear, type Box, type FoundCity, type NamedPlace, type Place, type Reach } from "./geo";
+import { findAddress, findCity, findNamed, findNear, type Box, type FoundCity, type NamedPlace, type Place, type Reach } from "./geo";
 import { distanceKm, type LatLon, type Trip } from "./model";
 
 // Public map servers cut off our whole server for asking too often, so each account has a limit. shortcut: the counter
@@ -118,4 +118,13 @@ export async function locatePlaces(userId: string, trip: Before & { before?: Bef
     result.push(isLate ? missing("notChecked") : reach ? await locateWithin(place, reach) : await locateNear(place, trip.title, at!));
   }
   return result;
+}
+
+// A stay is often known only by its street, which has no name to compare, so an address with a house number takes the
+// first answer, as the address of the whole trip does
+export async function locateStay(userId: string, trip: Before, place: string, until?: number): Promise<Located> {
+  const [named] = await locatePlaces(userId, trip, [place], until);
+  if (named.at || named.why !== "unknown" || !/\d/.test(place)) return named;
+  const at = await findAddress(place, trip.at);
+  return at ? { address: place, kind: "bed", at } : missing(at === null ? "unknown" : "noAnswer");
 }

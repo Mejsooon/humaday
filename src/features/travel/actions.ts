@@ -17,9 +17,9 @@ import { cityCode, isKnownCity, samePlaceName } from "./airports";
 import { findAddress, findRoute, searchPlaces, type FoundCity, type Place } from "./geo";
 import { loadSnapshot, loadTripProfile } from "./load-travel";
 import { findDestination, isVaguer, tooOften } from "./locate";
-import { bookingMoney, bookingName, dayRoute, HOME, nextPayments, nights, otherExpenses, samePlace, tripHome, type LatLon, type Trip, type TripData, type TripPayment } from "./model";
+import { bookingMoney, bookingName, dayRoute, HOME, nextPayments, nights, otherExpenses, samePlace, stayLeg, tripHome, tripRoutes, type LatLon, type Trip, type TripData, type TripPayment } from "./model";
 import { templateItems, type Template } from "./packing";
-import type { SavedRoute, Travel } from "./routes";
+import { spotOf, type SavedRoute, type Travel } from "./routes";
 import {
   BAD_PAID_DAY,
   bookingProblem,
@@ -448,10 +448,18 @@ export async function setPointCalendar(tripId: string, pointId: string, on: bool
 }
 
 // null = the default mode. The route is fetched later (loadRoute).
-export async function setTravel(tripId: string, pointIds: string[], travel: Travel | null): Promise<TripResult> {
-  return changeTrip(tripId, travelSchema, { pointIds, travel }, ({ supabase, data }) =>
-    check(supabase.from("trip_points").update({ travel: data.travel }).in("id", data.pointIds).eq("trip_id", tripId).is("deleted_at", null).select("id"), NO_POINT),
-  );
+export async function setTravel(tripId: string, pointIds: string[], travel: Travel | null, nights: number[] = []): Promise<TripResult> {
+  return changeTrip(tripId, travelSchema, { pointIds, nights, travel }, async ({ supabase, data, state }) => {
+    const routes = tripRoutes(state);
+    const rows = data.nights.flatMap((day) => {
+      const leg = routes[day - 1]?.legs.find((l) => l.pointId === null);
+      return leg ? [{ trip_id: tripId, day, spot: spotOf(leg.to), travel: data.travel }] : [];
+    });
+    const { error } = rows.length ? await supabase.from("trip_stay_legs").upsert(rows, { onConflict: "trip_id,day" }) : { error: null };
+    if (error) return fromDbError(error);
+    if (!data.pointIds.length) return null;
+    return check(supabase.from("trip_points").update({ travel: data.travel }).in("id", data.pointIds).eq("trip_id", tripId).is("deleted_at", null).select("id"), NO_POINT);
+  });
 }
 
 // For save_trip_booking: an existing payment with its id, a new one without
@@ -501,6 +509,9 @@ export async function saveBooking(tripId: string, input: BookingInput): Promise<
         // A paid booking remembers its due date: when its payment is deleted in money, it is due again, with a reminder
         due_date: b.pay.mode === "paid" || gross === 0 ? (existing?.dueDate ?? null) : b.dueDate,
         security_deposit: b.securityDeposit ? b.securityDeposit / 100 : null,
+        address: b.address,
+        lat: b.at?.lat ?? null,
+        lon: b.at?.lon ?? null,
         payments: paymentsAfter.map((p) => toDbPayment(p, payments)),
       },
     });
@@ -651,22 +662,25 @@ export async function lookupCity(title: string, country: string): Promise<FoundC
   return parsedTitle.success && parsedCountry.success && !tooOften(userId) ? ((await findDestination(parsedTitle.data, parsedCountry.data)) ?? null) : null;
 }
 
+// pointId: null = the way to the stay at the end of the day.
 // Positions come from the database, not from the client. null = no road, the route server does not answer or there are
 // too many requests.
-export async function loadRoute(tripId: string, pointId: string): Promise<SavedRoute | null> {
+export async function loadRoute(tripId: string, day: number, pointId: string | null): Promise<SavedRoute | null> {
   const { supabase, userId } = await authenticate();
-  if (!idSchema.safeParse(tripId).success || !idSchema.safeParse(pointId).success) return null;
+  if (!idSchema.safeParse(tripId).success) return null;
   const data = (await loadSnapshot(supabase, tripId))?.data;
-  const p = data?.points.find((x) => x.id === pointId);
-  const leg = data && p && dayRoute(data, p.day).legs.find((l) => l.pointId === pointId);
+  const leg = data && dayRoute(data, day).legs.find((l) => l.pointId === pointId);
   if (!leg || leg.travel === "straight") return null;
-  if (leg.line) return p.route ?? null;
+  const toStay = pointId === null ? stayLeg(data, day, leg.to) : undefined;
+  if (leg.line) return (pointId === null ? toStay : data.points.find((p) => p.id === pointId))?.route ?? null;
   // A separate counter, so routes do not use up the place search
   if (tooOften(`routes:${userId}`, ROUTES_PER_MINUTE)) return null;
   const route = await findRoute(leg.travel, leg.from, leg.to);
   if (!route) return null;
   const result = { key: leg.key, ...route };
   // A failed write does no harm: the route is on screen anyway and is fetched again next time
-  await supabase.from("trip_points").update({ route: result }).eq("id", pointId).eq("trip_id", tripId);
+  if (pointId !== null) await supabase.from("trip_points").update({ route: result }).eq("id", pointId).eq("trip_id", tripId);
+  // A mode chosen for another stay goes away with it; otherwise it is left alone, because it can be changing right now
+  else await supabase.from("trip_stay_legs").upsert({ trip_id: tripId, day, spot: spotOf(leg.to), route: result, ...(!toStay && data.stayLegs?.some((l) => l.day === day) && { travel: null }) }, { onConflict: "trip_id,day" });
   return result;
 }

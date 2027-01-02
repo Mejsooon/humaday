@@ -103,7 +103,7 @@ describe("booking", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(actions.saveBooking).toHaveBeenCalledWith("lis", {
       id: expect.any(String), kind: "ticket", title: "Oceanarium", details: "", code: "OC-5521", price: 4000, per: "person", date: "2027-02-15", startMin: 1050, endMin: 1170, date2: null, start2: null, end2: null,
-      inCalendar: true, dueDate: null, securityDeposit: 0, pay: { mode: "paid", date: "2026-11-17", deposit: 0 },
+      inCalendar: true, dueDate: null, securityDeposit: 0, address: "", at: null, pay: { mode: "paid", date: "2026-11-17", deposit: 0 },
     });
   });
 

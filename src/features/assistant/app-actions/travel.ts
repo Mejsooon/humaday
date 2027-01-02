@@ -28,7 +28,7 @@ import {
   updateTrip,
 } from "@/features/travel/actions";
 import { loadSnapshot, loadTravel } from "@/features/travel/load-travel";
-import { locatePlaces, type Missing } from "@/features/travel/locate";
+import { locatePlaces, locateStay, type Missing } from "@/features/travel/locate";
 import {
   bookingMoney,
   bookingName,
@@ -41,6 +41,7 @@ import {
   skipPreview,
   tripDays,
   tripMoney,
+  tripStays,
   TRIP_COLORS,
   type PayForm,
   type TravelData,
@@ -550,7 +551,7 @@ const whenOf = (b: Pick<TripBooking, "kind" | "date" | "startMin" | "date2" | "s
 
 const saveBookingAction = action({
   signature:
-    `save_booking { id?: "#…", trip?: "#…" (dla nowej), kind?: flight|stay|ticket|other, title?: nazwa, details?: tekst, code?: kod rezerwacji, date?: "RRRR-MM-DD", start?: "GG:MM", end?: "GG:MM", return_date?, return_start?, return_end? (powrót przy flight; przy stay return_date to dzień wymeldowania, a return_end jego godzina), price?: kwota, ${CURRENCY}, per?: person|group (cena za osobę albo za wszystkich), payment?: paid|deposit|due (opłacone, zaliczka, do zapłaty), deposit?: kwota, paid_on?: "RRRR-MM-DD", due_date?: "RRRR-MM-DD" termin zapłaty, gdy jest znany, security_deposit?: kaucja zwrotna, czyli blokada na karcie poza ceną i budżetem (0 usuwa), in_calendar?: true|false } dodaje rezerwację albo zmienia istniejącą. Nazwę i adres noclegu zapisz też w wyjeździe przez save_trip (stay, stay_address). Z ceną podaj payment. payment: paid przy istniejącej dopłaca brakującą resztę, a due usuwa zapisane wpłaty`,
+    `save_booking { id?: "#…", trip?: "#…" (dla nowej), kind?: flight|stay|ticket|other, title?: nazwa, details?: tekst, code?: kod rezerwacji, date?: "RRRR-MM-DD", start?: "GG:MM", end?: "GG:MM", address?: nazwa albo adres noclegu z miejscowością (tylko stay; podaj zawsze, gdy nocleg jest znany, bo bez tego nie ma go na mapie ani w trasie dnia), return_date?, return_start?, return_end? (powrót przy flight; przy stay return_date to dzień wymeldowania, a return_end jego godzina), price?: kwota, ${CURRENCY}, per?: person|group (cena za osobę albo za wszystkich), payment?: paid|deposit|due (opłacone, zaliczka, do zapłaty), deposit?: kwota, paid_on?: "RRRR-MM-DD", due_date?: "RRRR-MM-DD" termin zapłaty, gdy jest znany, security_deposit?: kaucja zwrotna, czyli blokada na karcie poza ceną i budżetem (0 usuwa), in_calendar?: true|false } dodaje rezerwację albo zmienia istniejącą. Jeden nocleg na cały wyjazd zapisz też w wyjeździe przez save_trip (stay, stay_address), a przy objeździe każdy nocleg z datami osobno. Gdy wynik akcji albo read mówi, że noclegu nie ma na mapie, powiedz o tym tej osobie i popraw address. Z ceną podaj payment. payment: paid przy istniejącej dopłaca brakującą resztę, a due usuwa zapisane wpłaty`,
   schema: z.object({
     id: refSchema.nullish(),
     trip: refSchema.nullish(),
@@ -561,6 +562,7 @@ const saveBookingAction = action({
     date: date.nullish(),
     start: start.nullish(),
     end: end.nullish(),
+    address: z.string().trim().min(2).max(200).nullish(),
     return_date: date.nullish(),
     return_start: start.nullish(),
     return_end: end.nullish(),
@@ -613,15 +615,19 @@ const saveBookingAction = action({
       securityDeposit: input.security_deposit == null ? (old?.securityDeposit ?? 0) : cents(input.security_deposit),
       pay: { mode, date: input.paid_on ?? last?.date ?? data.today, deposit },
     };
-    const problem = bookingProblem({ ...booking, details: "", code: "" }, t.trip, data.today, old?.dueDate, soFar?.refunded);
+    const problem = bookingProblem({ ...booking, details: "", code: "", address: "", at: null }, t.trip, data.today, old?.dueDate, soFar?.refunded);
     if (problem) throw new Refusal(problem.message);
+    if (input.address && kind !== "stay") throw new Refusal("address jest tylko przy noclegu (kind: stay).");
+    const located = input.address ? await locateStay(env.userId, t.trip, input.address, env.searchUntil) : null;
+    // A place that was not found leaves the one saved before
+    const place = located?.at ? { address: [input.address!, located.address].filter((x, i) => i === 0 || !x.startsWith(input.address!)).filter(Boolean).join(", ").slice(0, 200), at: located.at } : null;
     const payText = (how: PayForm["mode"], all: number, paid: number, due: IsoDate | null) => {
       const state = how === "paid" ? "opłacone" : `${how === "due" ? "do zapłaty" : `zaliczka ${tripMoney(paid, data.currency)}, reszta`}${due ? ` do ${due}` : ""}`;
       return all > 0 && `${tripMoney(all, data.currency)}, ${state}`;
     };
     return {
       // The code and details of an old booking stay out of the stored change: run() takes them from the database
-      input: { tripId: t.trip.id, booking, details: input.details ?? null, code: input.code?.toUpperCase() ?? null },
+      input: { tripId: t.trip.id, booking, details: input.details ?? null, code: input.code?.toUpperCase() ?? null, place },
       name: clean(old?.title ?? title),
       before: old && soFar ? [whenOf(old), modeSoFar && payText(modeSoFar, soFar.gross, soFar.paidIn, old.dueDate)].filter(Boolean).join(" · ") : "",
       after: [
@@ -636,6 +642,8 @@ const saveBookingAction = action({
         input.code != null && onCard("kod", input.code.toUpperCase()),
         input.details != null && onCard("szczegóły", input.details),
         booking.inCalendar !== (old?.inCalendar ?? true) && yesNo("w kalendarzu", booking.inCalendar),
+        place && `miejsce: ${clean(place.address)}`,
+        located && !located.at && `bez znacznika na mapie: ${clean(input.address!)} (${WHY[located.why]})`,
       ]
         .filter(Boolean)
         .join(" · "),
@@ -650,9 +658,9 @@ const saveBookingAction = action({
     { table: "trip_bookings", column: "id", values: [booking.id] },
     { table: "money_transactions", column: "booking_id", values: [booking.id] },
   ],
-  async run({ tripId, booking, details, code }, { supabase }) {
+  async run({ tripId, booking, details, code, place }, { supabase }) {
     const old = (await loadSnapshot(supabase, tripId))?.data.bookings.find((b) => b.id === booking.id);
-    return saveBooking(tripId, { ...booking, details: details ?? old?.details ?? "", code: code ?? old?.code ?? "" } satisfies BookingInput);
+    return saveBooking(tripId, { ...booking, details: details ?? old?.details ?? "", code: code ?? old?.code ?? "", address: old?.address ?? "", at: old?.at ?? null, ...place } satisfies BookingInput);
   },
 });
 
@@ -791,6 +799,7 @@ function rowsOf(t: TripSummary, currency: string): string[] {
   const { trip, points, bookings, items, expenses, payments } = t;
   const money = (value: number) => tripMoney(value, currency);
   const facts = [trip.country && clean(trip.country), `${trip.people} os.`, `budżet ${money(trip.budget)}`, trip.stay && `nocleg: ${clean(trip.stay)}${trip.stayAt ? "" : trip.stayAddress ? " (adresu nie ma na mapie)" : " (bez adresu)"}`, trip.keep.length > 0 && `zostają zajęcia: ${trip.keep.map((k) => clean(k)).join(", ")}`, !trip.inCalendar && "poza kalendarzem"];
+  const offMap = new Set(tripStays(t).flatMap((s) => (s.booking && !s.at ? s.booking.id : [])));
   const costOf = (p: TripPoint) => {
     const paid = pointPaid(p.id, payments);
     return paid ? `, zapłacone ${money(paid.amount)}` : p.cost > 0 ? `, planowany koszt ${money(p.cost)}` : "";
@@ -803,7 +812,7 @@ function rowsOf(t: TripSummary, currency: string): string[] {
       .map((p) => `${refOf(p.id)} punkt planu ${[addDays(trip.start, p.day - 1), hoursOf(p), `„${clean(p.title)}”`].filter(Boolean).join(" ")}${p.place ? `, miejsce: ${clean(p.place)}${p.at ? "" : " (nie ma go na mapie)"}` : ""}${costOf(p)}${p.inCalendar ? ", w kalendarzu" : ""}`),
     ...bookings.map((b) => {
       const { left } = bookingMoney(b, trip.people, payments);
-      return `${refOf(b.id)} rezerwacja (${KIND_LABEL[b.kind]}) ${[`„${clean(b.title)}”`, whenOf(b)].filter(Boolean).join(" ")}${left > 0 ? `, do zapłaty ${money(left)}${b.dueDate ? ` do ${b.dueDate}` : ""}` : ""}${b.securityDeposit > 0 ? `, kaucja zwrotna ${money(b.securityDeposit)}` : ""}`;
+      return `${refOf(b.id)} rezerwacja (${KIND_LABEL[b.kind]}) ${[`„${clean(b.title)}”`, whenOf(b)].filter(Boolean).join(" ")}${offMap.has(b.id) ? " (nie ma go na mapie)" : ""}${left > 0 ? `, do zapłaty ${money(left)}${b.dueDate ? ` do ${b.dueDate}` : ""}` : ""}${b.securityDeposit > 0 ? `, kaucja zwrotna ${money(b.securityDeposit)}` : ""}`;
     }),
     ...expenses.map((e) => {
       const { paid, left } = expenseMoney(e, payments);
