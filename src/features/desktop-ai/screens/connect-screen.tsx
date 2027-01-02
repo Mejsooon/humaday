@@ -10,7 +10,7 @@ import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { SignOutForm } from "@/features/auth/sign-out-form";
 import type { ConnectModule } from "@/features/mcp/consent";
-import { AI_STEP_NAME, STEP_NAMES } from "@/features/onboarding/model";
+import { AI_STEP_NAME, stepParts } from "@/features/onboarding/model";
 import { StepBar } from "@/features/onboarding/step-bar";
 import type { AiBridge } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ import { CLAUDE, type AiInfo } from "./ai-info";
 import { AiTile } from "./ai-tile";
 import { useAiBridgeOrLeave } from "./use-ai-bridge";
 
-export type ConnectData = { connected: boolean; isAdult: boolean; modules: ConnectModule[] } & Omit<Access, "agreed">;
+export type ConnectData = { connected: boolean; isAdult: boolean; modules: ConnectModule[]; asksAbout: boolean } & Omit<Access, "agreed">;
 type Step = "pick" | "age" | "under" | "wait" | "missing" | "offline" | "failed" | "signed-out" | "access" | "done";
 
 const TROUBLE: AssistantTarget = { color: SCENE_COLORS.peach, pose: "think" };
@@ -63,7 +63,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
   const step = found !== "ready" ? found : data.connected && data.isAdult ? "done" : "access";
   const [isAdult, setIsAdult] = useState<boolean | null>(null);
   const [isFound, setIsFound] = useState(false);
-  const [access, setAccess] = useState<Access>({ read: data.read, change: data.change, agreed: false });
+  const [access, setAccess] = useState<Access>({ read: data.read, change: data.change, agreed: false, about: data.about });
   const [error, setError] = useState("");
   const [saving, startSaving] = useTransition();
   // A result of an earlier try, or one that comes after leaving, changes nothing
@@ -109,7 +109,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
     setError("");
     startSaving(async () => {
       try {
-        const result = await connectProgram({ read: access.read, change: access.change, health: access.agreed, adult: true });
+        const result = await connectProgram({ read: access.read, change: access.change, health: access.agreed, about: access.about, adult: true });
         if (!result.ok) return setError(result.message);
         setStep("done");
         // The conversation screen may still remember that nothing is connected
@@ -226,7 +226,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
     access: (
       <>
         <Head title="Co AI może zobaczyć?">Wybierasz raz, dla każdego AI, które połączysz w programie.</Head>
-        <AccessForm modules={data.modules} access={access} onChange={setAccess} onConnect={connect} error={error} />
+        <AccessForm modules={data.modules} asksAbout={data.asksAbout} access={access} onChange={setAccess} onConnect={connect} error={error} />
       </>
     ),
     done: (
@@ -234,7 +234,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
         <Head title={`${ai.name} jest połączony`}>Zacznie od jednego krótkiego pytania. Później znajdziesz go w pasku po lewej, pod „Asystent”.</Head>
         <Rules
           rows={[
-            ["Odczyt", names(access.read)],
+            ["Odczyt", `${access.about ? "O Tobie, " : ""}${names(access.read)}`],
             ["Modyfikacja", names(access.change)],
             ["Zmienisz zdanie?", "AI rozłączysz w Ustawieniach, w zakładce Połączenia."],
           ]}
@@ -243,6 +243,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
     ),
   };
 
+  const startSteps = [...stepParts(data.asksAbout).map((part) => part.name), AI_STEP_NAME];
   const main = {
     pick: (
       <Button type="button" onClick={() => (data.isAdult ? start() : setStep("age"))}>
@@ -293,7 +294,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
             </SignOutForm>
           )}
         </div>
-        {isStart && <StepBar names={[...STEP_NAMES, AI_STEP_NAME]} current={STEP_NAMES.length + 1} />}
+        {isStart && <StepBar names={startSteps} current={startSteps.length} />}
         <div ref={bodyRef} tabIndex={-1} role="region" aria-label="Połącz AI" aria-live="polite" className={cn("-mx-2 flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-2 py-1 outline-none [scrollbar-width:thin]", step === "access" && "scroll-pb-[300px] pb-0")}>
           <div key={step} className={cn("flex animate-[rh-rise_.45s_cubic-bezier(.16,1,.3,1)_both] flex-col motion-reduce:animate-none", step === "access" ? "gap-6" : "gap-[18px]")}>
             {screens[step]}
@@ -335,7 +336,7 @@ function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; br
         </div>
       </main>
       <aside aria-hidden="true" className="relative min-w-0 overflow-hidden max-[1100px]:hidden">
-        <AssistantScene target={{ ...ASSISTANT[step], nod: [step, access.read.length, access.change.length, access.agreed].join() }} />
+        <AssistantScene target={{ ...ASSISTANT[step], nod: [step, access.read.length, access.change.length, access.agreed, access.about].join() }} />
       </aside>
     </div>
   );

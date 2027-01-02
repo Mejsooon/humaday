@@ -9,6 +9,14 @@ import type { SourceKey } from "../sources";
 export const MEMORY_KINDS = ["plain", "goal", "difficulty", "preference", "mood"] as const;
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 
+// Two answers from the start that mean nothing without the question, so the question stands in the text: "Nie ruszać: Niedziele"
+export const BEST_TIME_LABEL = "Najlepsza pora";
+export const KEEP_LABEL = "Nie ruszać";
+export function splitLabel({ kind, text }: { kind?: MemoryKind; text: string }): { label: string | null; prefix: string; text: string } {
+  const label = kind === "preference" ? [BEST_TIME_LABEL, KEEP_LABEL].find((l) => text.startsWith(`${l}: `)) : undefined;
+  return label ? { label, prefix: `${label}: `, text: text.slice(label.length + 2) } : { label: null, prefix: "", text };
+}
+
 export const MAX_GOALS = 10;
 export const MAX_GOAL_CHARS = 160;
 

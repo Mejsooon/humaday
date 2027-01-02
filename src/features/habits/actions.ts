@@ -157,7 +157,8 @@ async function ownSeries(
 // browser, and a repeated save with the same one finishes the first instead of adding a second habit.
 export async function createHabit(
   input: HabitInput,
-  o: { fitToday?: boolean; id?: string } = {},
+  // refresh: false for a caller that saves more after the habit and ends with a redirect
+  o: { fitToday?: boolean; id?: string; refresh?: boolean } = {},
 ): Promise<ActionResult & { id?: string; hiddenFromToday?: boolean }> {
   const supabase = await createClient();
   const {
@@ -261,7 +262,7 @@ export async function createHabit(
       .eq("id", created.id)
       .eq("user_id", user.id);
     if (undoError) {
-      refreshApp();
+      if (o.refresh !== false) refreshApp();
       return {
         ok: false,
         message:
@@ -271,7 +272,7 @@ export async function createHabit(
     return { ok: false, message: SAVE_ERROR };
   }
 
-  refreshApp();
+  if (o.refresh !== false) refreshApp();
   return { ok: true, id: created.id, ...(isFull ? { hiddenFromToday: true } : {}) };
 }
 

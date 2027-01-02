@@ -1,18 +1,42 @@
-// The model of onboarding in 3 steps: goals, the day axis and one habit. Times are minutes from midnight.
+// The model of onboarding: goals, questions about the person, the day axis, one habit, the tone of the AI and a summary.
+// Times are minutes from midnight.
+import { BEST_TIME_LABEL, KEEP_LABEL } from "@/features/assistant/memory/goals";
+import type { Tone } from "@/features/assistant/memory/tones";
 import type { AccountModule } from "@/features/modules/model";
 
-export const STEP_NAMES = ["Cele", "Twój dzień", "Nawyk"] as const;
+// Numbers in the addresses (/onboarding/6). Without the questions about the person 2–5 and 9 do not exist.
+export const STEP = { goals: 1, hard: 2, dream: 3, values: 4, time: 5, day: 6, habit: 7, tone: 8, summary: 9 } as const;
+export type Step = (typeof STEP)[keyof typeof STEP];
+export const isAboutStep = (step: Step) => step >= STEP.hard && step <= STEP.time;
+export const stepsFor = (asksAbout: boolean): Step[] => Object.values(STEP).filter((step) => asksAbout || !(isAboutStep(step) || step === STEP.summary));
+
 // Only in the desktop app, after the wizard has ended
 export const AI_STEP_NAME = "Twoje AI";
 
-export type Step = 1 | 2 | 3;
+// The parts of the progress bar
+export const stepParts = (asksAbout: boolean, late = false): { name: string; from: Step; to: Step }[] => [
+  { name: "Cele", from: STEP.goals, to: STEP.goals },
+  ...(asksAbout ? [{ name: "O Tobie", from: STEP.hard, to: STEP.time }] : []),
+  { name: late ? "Twoje jutro" : "Twój dzień", from: STEP.day, to: STEP.day },
+  { name: "Nawyk", from: STEP.habit, to: STEP.habit },
+  { name: "Asystent", from: STEP.tone, to: STEP.summary },
+];
 
-// Saved onboarding_step → step of the wizard. Without goals (a new account or halfway through the old wizard) always
-// from step 1, because that step turns on the modules.
-export const resumeStep = (saved: number, goals: string[] | null) =>
-  (goals ?? []).some((g) => (GOAL_KEYS as string[]).includes(g)) ? (Math.min(Math.max(saved, 1), 3) as Step) : 1;
+// Parts saved on the account: 1 goals, 2 the day, 3 everything else, which also ends onboarding. onboarding_step is the
+// first one not saved yet.
+export type SavedPart = 1 | 2 | 3;
 
-// ---- step 1 ----
+// Without goals (a new account or halfway through the old wizard) always from the start, because goals turn on the
+// modules. Answers about the person are not kept before the end, so they never count as done.
+export function resumeStep(saved: number, goals: string[] | null, asksAbout: boolean): Step {
+  if (saved <= 1 || !(goals ?? []).some((g) => (GOAL_KEYS as string[]).includes(g))) return STEP.goals;
+  return saved >= 3 ? STEP.habit : asksAbout ? STEP.hard : STEP.day;
+}
+
+// After a refresh the wizard starts at `reached`, but moving inside it needs no more saves until the end of a part
+export const openTo = (reached: Step): Step => (reached === STEP.goals ? STEP.goals : reached === STEP.habit ? STEP.summary : STEP.day);
+
+// ---- goals ----
 
 // `module`: the goal turns on a module on the account; null = every account has it
 export const GOALS = [
@@ -37,12 +61,12 @@ export type Sport = (typeof SPORTS)[number];
 export const modulesForGoals = (goals: readonly GoalKey[]): AccountModule[] =>
   GOALS.flatMap((g) => (g.module && goals.includes(g.key) ? [g.module] : []));
 
-// ---- step 2: the day axis 7–23, every quarter ----
+// ---- the day axis 7–23, every quarter ----
 
 export const DAY_FROM = 7 * 60;
 export const DAY_TO = 23 * 60;
 export const QUARTER = 15;
-// From this hour on step 2 plans tomorrow
+// From this hour on tomorrow is planned
 export const EVENING = 20 * 60;
 export const NEEDED_BLOCKS = 2;
 export const MAX_BLOCKS = 12;
@@ -70,13 +94,14 @@ export type DraftBlock = { id: string; title: string; category: CategoryName; st
 export type Suggestion = { title: string; category: CategoryName; duration: number; at: number };
 
 // Suggestions come only from goals; those already on the axis are left out
-export function suggestions(goals: readonly GoalKey[], sports: readonly Sport[], blocks: readonly DraftBlock[]): Suggestion[] {
+export const OWN_PROJECT = "Mój projekt";
+export function suggestions(goals: readonly GoalKey[], sports: readonly Sport[], blocks: readonly DraftBlock[], bestTime: BestTime | null = null): Suggestion[] {
   const has = (k: GoalKey) => goals.includes(k);
   const list: Suggestion[] = [{ title: "Praca albo zajęcia", category: "Praca", duration: 240, at: 9 * 60 }];
   if (has("train"))
     (sports.length > 0 ? sports.slice(0, 2) : ["Trening"]).forEach((s, i) => list.push({ title: s, category: "Sport", duration: 60, at: (18 - i) * 60 }));
   if (has("learn")) list.push({ title: "Czytanie", category: "Nauka", duration: 30, at: 20 * 60 + 30 });
-  if (has("proj")) list.push({ title: "Mój projekt", category: "Projekty", duration: 90, at: 16 * 60 });
+  if (has("proj")) list.push({ title: OWN_PROJECT, category: "Projekty", duration: 90, at: bestTime ? BEST_TIMES[bestTime].at : 16 * 60 });
   if (has("food")) list.push({ title: "Obiad", category: "Zdrowie", duration: 45, at: 13 * 60 + 15 });
   if (has("money")) list.push({ title: "Przejrzeć wydatki", category: "Dom", duration: 15, at: 19 * 60 + 30 });
   if (has("travel")) list.push({ title: "Plan wyjazdu", category: "Dom", duration: 30, at: 19 * 60 });
@@ -129,7 +154,7 @@ export function parseOwnBlock(
   return { ok: true, title: (m[3].charAt(0).toUpperCase() + m[3].slice(1)).slice(0, 120), start, end };
 }
 
-// ---- step 3 ----
+// ---- the habit ----
 
 export function habitIdeas(goals: readonly GoalKey[]): string[] {
   const has = (k: GoalKey) => goals.includes(k);
@@ -149,7 +174,7 @@ export function habitIdeas(goals: readonly GoalKey[]): string[] {
 
 export type When = { key: string; chip: string; phrase: string; time: number };
 
-// "po: Siłownia" is the time the block ends: the blocks of step 2 are for one day only, so the habit gets just the time
+// "po: Siłownia" is the time the block ends: the blocks of the day are for one day only, so the habit gets just the time
 export function whenOptions(blocks: readonly DraftBlock[]): When[] {
   return [
     ...[...blocks]
@@ -168,6 +193,87 @@ export const FREQUENCIES = [
 ] as const;
 export type Frequency = (typeof FREQUENCIES)[number]["key"];
 
+// ---- about the person ----
+
+export const HARD = ["Brakuje mi czasu", "Biorę na siebie za dużo", "Odkładam na później", "Nie wiem, od czego zacząć", "Szybko tracę zapał", "Rozprasza mnie telefon", "Trudno mi odmawiać", "Nie wiem, czego chcę"] as const;
+export const DREAMS = ["Otworzyć własną firmę", "Nauczyć się nowego języka", "Pojechać gdzieś na miesiąc", "Mieć wolne weekendy"] as const;
+export const VALUES = ["Rodzina i bliscy", "Czas dla siebie", "Spokój", "Praca i rozwój", "Bezpieczeństwo finansowe", "Niezależność", "Tworzenie własnych rzeczy", "Nowe miejsca i przygody"] as const;
+export const MAX_VALUES = 3;
+// at: where the project of the person is suggested; when: the same in a sentence, null = no one good time
+export const BEST_TIMES = {
+  am: { label: "Rano", at: 8.5 * 60, when: "rano" },
+  mid: { label: "W środku dnia", at: 13 * 60, when: "w środku dnia" },
+  pm: { label: "Wieczorem", at: 19.5 * 60, when: "wieczorem" },
+  any: { label: "Różnie", at: 16 * 60, when: null },
+} as const;
+export type BestTime = keyof typeof BEST_TIMES;
+export const KEEPS = ["Poranki", "Przerwa na obiad", "Wieczory", "Soboty", "Niedziele"] as const;
+
+export type About = {
+  hard: string[];
+  values: string[];
+  keep: string[];
+  time: BestTime | null;
+  own: Record<OwnField, string>;
+  // Corrected and removed in the summary, by the id of the line
+  edits: Record<string, string>;
+  removed: string[];
+};
+export type OwnField = "hardOwn" | "dream" | "why" | "valueOwn" | "keepOwn";
+export const NO_ANSWERS: About = { hard: [], values: [], keep: [], time: null, own: { hardOwn: "", dream: "", why: "", valueOwn: "", keepOwn: "" }, edits: {}, removed: [] };
+
+// An answer changed in its own question is shown in the summary as it is now
+function withoutCorrection({ edits, removed }: About, id: string): Pick<About, "edits" | "removed"> {
+  return { edits: Object.fromEntries(Object.entries(edits).filter(([key]) => key !== id)), removed: removed.filter((key) => key !== id) };
+}
+export const ownText = (about: About, field: OwnField) => about.edits[field] ?? about.own[field];
+export const setOwnText = (about: About, field: OwnField, text: string): About => ({ ...about, ...withoutCorrection(about, field), own: { ...about.own, [field]: text } });
+export const toggleAnswer = (about: About, list: "hard" | "values" | "keep", answer: string): About => ({
+  ...about,
+  ...withoutCorrection(about, `${list}:${answer}`),
+  [list]: about[list].includes(answer) ? about[list].filter((a) => a !== answer) : [...about[list], answer],
+});
+export const pickTime = (about: About, time: BestTime): About => ({ ...about, ...withoutCorrection(about, "time"), time });
+export const countValues = (about: About) => about.values.length + (ownText(about, "valueOwn").trim() ? 1 : 0);
+
+// "Pomiń na razie" leaves nothing from the skipped question
+export function skipQuestion(about: About, step: Step): About {
+  const clear = (fields: OwnField[], rest: Partial<About> = {}) => ({ ...fields.reduce((next, field) => setOwnText(next, field, ""), about), ...rest });
+  if (step === STEP.hard) return clear(["hardOwn"], { hard: [] });
+  if (step === STEP.dream) return clear(["dream", "why"]);
+  if (step === STEP.values) return clear(["valueOwn"], { values: [] });
+  return clear(["keepOwn"], { keep: [], time: null });
+}
+
+// One line of the summary is one thing in the memory; only "Po co" belongs to the dream
+export type Line = { id: string; kind: "hard" | "dream" | "why" | "value" | "time" | "keep"; label: string; text: string; isRemoved: boolean };
+export function aboutLines(about: About): Line[] {
+  const line = (kind: Line["kind"], label: string, id: string, text: string): Line => ({ id, kind, label, text: about.edits[id] ?? text, isRemoved: about.removed.includes(id) });
+  // One line, as it will be saved
+  const own = (kind: Line["kind"], label: string, field: OwnField) => (about.own[field].trim() ? [line(kind, label, field, about.own[field].replace(/\s+/g, " ").trim())] : []);
+  const dream = own("dream", "Marzenie", "dream");
+  return [
+    ...about.hard.map((text) => line("hard", "Trudne dla Ciebie", `hard:${text}`, text)),
+    ...own("hard", "Trudne dla Ciebie", "hardOwn"),
+    ...dream,
+    ...(dream.some((d) => !d.isRemoved && d.text.trim() !== "") ? own("why", "Po co", "why") : []),
+    ...about.values.map((text) => line("value", "Ważne dla Ciebie", `values:${text}`, text)),
+    ...own("value", "Ważne dla Ciebie", "valueOwn"),
+    ...(about.time ? [line("time", BEST_TIME_LABEL, "time", BEST_TIMES[about.time].label)] : []),
+    ...about.keep.map((text) => line("keep", KEEP_LABEL, `keep:${text}`, text)),
+    ...own("keep", KEEP_LABEL, "keepOwn"),
+  ];
+}
+
+// What goes to the server after "Zapisz"
+export type Answers = Record<"hard" | "values" | "keep", string[]> & Record<"dream" | "why", string | null> & { time: BestTime | null };
+export function answersOf(about: About): Answers {
+  const kept = aboutLines(about).filter((line) => !line.isRemoved && line.text.trim() !== "");
+  const texts = (kind: Line["kind"]) => kept.filter((line) => line.kind === kind).map((line) => line.text.trim());
+  const dream = texts("dream")[0] ?? null;
+  return { hard: texts("hard"), values: texts("value"), keep: texts("keep"), dream, why: dream && (texts("why")[0] ?? null), time: kept.some((line) => line.kind === "time") ? about.time : null };
+}
+
 // ---- the whole ----
 
 export type OnboardingDraft = {
@@ -179,11 +285,16 @@ export type OnboardingDraft = {
   // A key from whenOptions; null = not chosen yet
   when: string | null;
   frequency: Frequency;
+  tone: Tone;
+  about: About;
 };
 
 export function canContinue(step: Step, d: OnboardingDraft): boolean {
-  if (step === 1) return d.name.trim() !== "" && d.goals.length > 0;
-  if (step === 2) return d.blocks.length >= NEEDED_BLOCKS;
+  if (step === STEP.goals) return d.name.trim() !== "" && d.goals.length > 0;
+  // The reason is kept only together with the dream
+  if (step === STEP.dream) return !ownText(d.about, "why").trim() || ownText(d.about, "dream").trim() !== "";
+  if (step === STEP.day) return d.blocks.length >= NEEDED_BLOCKS;
+  if (step !== STEP.habit) return true;
   return d.habit.trim() !== "" && whenOptions(d.blocks).some((w) => w.key === d.when);
 }
 

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
+import { isAboutPersonFor } from "@/features/assistant/memory/about-person-switch";
 import { resumeStep } from "@/features/onboarding/model";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,7 +20,7 @@ async function GoToSavedStep(): Promise<never> {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  redirect(`/onboarding/${resumeStep(profile?.onboarding_step ?? 1, profile?.goals ?? null)}`);
+  redirect(`/onboarding/${resumeStep(profile?.onboarding_step ?? 1, profile?.goals ?? null, isAboutPersonFor(user.id))}`);
 }
 
 export default function OnboardingPage() {

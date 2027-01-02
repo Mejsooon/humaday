@@ -161,8 +161,10 @@ test("the start screens end with connecting the AI, which can be left out", asyn
   const { userId } = await createCalendarAccount(page, info.project.name);
   const { error } = await adminClient().from("profiles").update({ onboarded_at: null, onboarding_step: 3, goals: ["train"] }).eq("user_id", userId);
   expect(error).toBeNull();
-  await page.goto("/onboarding/3");
+  await page.goto("/onboarding/7");
   await page.getByRole("button", { name: "Pomiń na razie" }).click();
+  await expect(page.getByRole("heading", { name: "Jak AI ma z Tobą rozmawiać?" })).toBeVisible();
+  await page.getByRole("button", { name: /^Dalej/ }).click();
   await expect(page.getByRole("heading", { name: "Połącz AI, którego używasz" })).toBeVisible();
   await page.getByRole("link", { name: "Pomiń na razie" }).click();
   await expect(page).toHaveURL(/\/dzis$/);

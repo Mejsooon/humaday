@@ -1,6 +1,6 @@
 "use client";
 
-// Step 1: the name and goals in plain words. A goal turns on a module; sports show up under "Regularnie trenować".
+// The name and goals in plain words. A goal turns on a module; sports show up under "Regularnie trenować".
 import { useId } from "react";
 import { Activity, Apple, Check, Folder, GraduationCap, Lock, Moon, Plane, Wallet, type LucideIcon } from "lucide-react";
 

@@ -95,6 +95,22 @@ export function ModuleTable({ modules, read, change, onChange }: { modules: Conn
   );
 }
 
+// What the person says about themselves. Apart from the modules, so "Zaznacz cały odczyt" never ticks it (decision of Mejson).
+export function AboutPersonBox({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className={cn(ROW, "rounded-lg border border-black/[.07]")}>
+      <div className="col-span-2">
+        <span className="text-sm leading-5 font-medium">O Tobie</span>
+        <p id={id} className="m-0 mt-px text-[13px] leading-[18px] text-[#52525b]">
+          Co jest dla Ciebie trudne, o czym marzysz, na czym Ci zależy i co dopiszesz w Ustawieniach. Nowe rzeczy AI zapisuje tylko po Twoim kliknięciu.
+        </p>
+      </div>
+      <Checkbox className="justify-self-center" aria-label="O Tobie: odczyt" aria-describedby={id} checked={checked} onCheckedChange={(on) => onChange(on === true)} />
+    </div>
+  );
+}
+
 // Stays in view while the list scrolls. The fade says there is more of it; at the end it covers only the gap.
 export function ConsentFooter({ className, children }: { className?: string; children: ReactNode }) {
   return (

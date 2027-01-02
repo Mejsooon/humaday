@@ -14,8 +14,8 @@ async function Connect({ searchParams }: Search) {
   const { supabase, user } = await requireProgram();
   const data = await loadDesktopAi(supabase, user.id);
   if (!data) redirect("/dzis");
-  const { connected, isAdult, read, change, modules } = data;
-  return <ConnectScreen key={user.id} from={fromOf((await searchParams).skad)} data={{ connected, isAdult, read, change, modules }} />;
+  const { connected, isAdult, read, change, modules, asksAbout, about } = data;
+  return <ConnectScreen key={user.id} from={fromOf((await searchParams).skad)} data={{ connected, isAdult, read, change, modules, asksAbout, about }} />;
 }
 
 export default function ConnectPage({ searchParams }: Search) {

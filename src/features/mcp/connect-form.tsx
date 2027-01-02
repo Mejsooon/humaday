@@ -17,13 +17,14 @@ import { cn } from "@/lib/utils";
 import { approveConnection, denyConnection, type ConnectResult } from "./connect-actions";
 import type { App } from "./connect-path";
 import type { ConnectModule } from "./consent";
-import { addsHealth, ConsentFooter, DataInfo, HealthConsent, ModuleTable, pickedHealth, type Choice } from "./module-access";
+import { AboutPersonBox, addsHealth, ConsentFooter, DataInfo, HealthConsent, ModuleTable, pickedHealth, type Choice } from "./module-access";
 
-type Props = { id: string; app: App; email: string; modules: ConnectModule[]; isFree: boolean };
+type Props = { id: string; app: App; email: string; modules: ConnectModule[]; asksAbout: boolean; isFree: boolean };
 
-export function ConnectForm({ id, app, email, modules, isFree }: Props) {
+export function ConnectForm({ id, app, email, modules, asksAbout, isFree }: Props) {
   const [read, setRead] = useState<ReadModule[]>([]);
   const [change, setChange] = useState<ReadModule[]>([]);
+  const [about, setAbout] = useState(false);
   const [agreed, setAgreed] = useState(false);
   // "Połącz" was pressed without the consent
   const [isAsked, setAsked] = useState(false);
@@ -69,7 +70,7 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
         e.preventDefault();
         if (read.length === 0) return;
         if (health.length > 0 && !agreed) return setAsked(true);
-        run(() => approveConnection({ id, read, change, health: agreed }));
+        run(() => approveConnection({ id, read, change, health: agreed, about }));
       }}
     >
       <div className="flex flex-col gap-4">
@@ -89,6 +90,7 @@ export function ConnectForm({ id, app, email, modules, isFree }: Props) {
           ))}
         </dl>
       </div>
+      {asksAbout && <AboutPersonBox checked={about} onChange={setAbout} />}
       <ModuleTable modules={modules} read={read} change={change} onChange={choose} />
       <ConsentFooter className="[@media(max-height:640px)]:static [@media(max-height:640px)]:before:hidden">
         <DataInfo

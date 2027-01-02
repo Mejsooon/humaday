@@ -224,15 +224,15 @@ test.describe("screens with a session", () => {
     await screenshot(page, "dzis-podsumuj-dzien", projectName);
   });
 
-  test("screenshots of /onboarding/1–3 (mockups CMOnboarding*)", async ({
+  test("screenshots of onboarding (mockups CMOnboarding*)", async ({
     page,
   }, info) => {
     const email = uniqueEmail(info.project.name);
     const password = randomPassword();
     await createUserAtOnboardingEnd(email, password);
     await logInViaForm(page, email, password);
-    await expect(page).toHaveURL(/\/onboarding\/3$/);
-    for (const step of [1, 2, 3]) {
+    await expect(page).toHaveURL(/\/onboarding\/7$/);
+    for (const step of [1, 6, 7]) {
       await page.goto(`/onboarding/${step}`);
       await expect(
         page.getByRole("button", { name: /^(Dalej|Zacznij dzień)/ }).locator("visible=true"),
