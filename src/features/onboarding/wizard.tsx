@@ -132,7 +132,15 @@ export function OnboardingWizard({
   const queue = React.useRef<Promise<boolean>>(Promise.resolve(true));
   const failedStep = React.useRef<Step | null>(null);
   const redirected = React.useRef(false);
-  function saveInBackground(stepToSave: typeof STEP.goals | typeof STEP.day, payload: unknown) {
+  const savedParts = (d: OnboardingDraft) => ({ [STEP.goals]: JSON.stringify([d.name, d.goals, d.sports]), [STEP.day]: JSON.stringify(d.blocks.map(({ title, category, start, end }) => [title, category, start, end])) });
+  // What the database has: Back and Forward in the browser leave a step without saving it
+  const saved = React.useRef(savedParts(initialDraft));
+  function saveInBackground(stepToSave: typeof STEP.goals | typeof STEP.day) {
+    const part = savedParts(draft)[stepToSave];
+    const payload =
+      stepToSave === STEP.goals
+        ? { display_name: draft.name, goals: draft.goals, sports: draft.sports, ...browserSettings() }
+        : { date: clock.day, blocks: draft.blocks.map(({ title, category, start, end }) => ({ title, category, start, end })) };
     // "Dalej" again from the step that failed to save (or an earlier one) starts the chain over
     if (failedStep.current !== null && stepToSave <= failedStep.current) {
       failedStep.current = null;
@@ -147,7 +155,10 @@ export function OnboardingWizard({
         redirected.current = true;
         return false;
       }
-      if (result.ok) return true;
+      if (result.ok) {
+        saved.current[stepToSave] = part;
+        return true;
+      }
       failedStep.current = stepToSave;
       setError({ step: stepToSave, message: result.message });
       setStep(stepToSave);
@@ -162,6 +173,11 @@ export function OnboardingWizard({
     if (inProgress.current) return;
     const habit = draft.habit.trim();
     const when = whenOptions(draft.blocks).find((w) => w.key === draft.when);
+    if (!canContinue(STEP.goals, draft)) {
+      goTo(STEP.goals);
+      setTriedStep(STEP.goals);
+      return;
+    }
     // The block that the habit follows was removed later
     if (habit && !when) {
       goTo(STEP.habit);
@@ -171,6 +187,9 @@ export function OnboardingWizard({
     inProgress.current = true;
     setFinishing(true);
     setError(null);
+    if (await queue.current) {
+      for (const part of [STEP.goals, STEP.day] as const) if (saved.current[part] !== savedParts(draft)[part]) saveInBackground(part);
+    }
     if (await queue.current) {
       try {
         const result = await saveOnboardingStep(3, {
@@ -227,12 +246,7 @@ export function OnboardingWizard({
         goTo(failedStep.current);
         return;
       }
-      saveInBackground(
-        step,
-        step === STEP.goals
-          ? { display_name: draft.name, goals: draft.goals, sports: draft.sports, ...browserSettings() }
-          : { date: clock.day, blocks: draft.blocks.map(({ title, category, start, end }) => ({ title, category, start, end })) },
-      );
+      saveInBackground(step);
     }
     goTo(target);
   }
@@ -263,7 +277,7 @@ export function OnboardingWizard({
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       // The own block field handles Enter itself (defaultPrevented)
-      if (e.key !== "Enter" || e.defaultPrevented || e.isComposing) return;
+      if (e.key !== "Enter" || e.defaultPrevented || e.isComposing || e.repeat) return;
       if (target === document.body || target === content.current || target instanceof HTMLInputElement) nextRef.current();
     };
     document.addEventListener("keydown", onKeyDown);
@@ -280,7 +294,9 @@ export function OnboardingWizard({
         ? draft.habit.trim()
           ? "Wybierz, kiedy"
           : "Wybierz nawyk"
-        : null;
+        : step === STEP.dream && !ready && triedStep === STEP.dream
+          ? "Wpisz też marzenie"
+          : null;
   const message = error?.step === step ? error.message : null;
 
   return (
@@ -305,7 +321,7 @@ export function OnboardingWizard({
         />
 
         <div ref={content} tabIndex={-1} className="-mx-2 flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-2 py-1 outline-none [scrollbar-width:thin]">
-          <div key={step} className="animate-[rh-rise_.45s_cubic-bezier(.16,1,.3,1)_both] motion-reduce:animate-none">
+          <div key={step} inert={finishing} className="animate-[rh-rise_.45s_cubic-bezier(.16,1,.3,1)_both] motion-reduce:animate-none">
             {step === STEP.goals && <StepGoals draft={draft} onChange={change} tried={triedStep === step} />}
             {isAboutStep(step) && <StepAbout step={step} about={draft.about} onChange={(about) => change({ ...draft, about })} />}
             {step === STEP.day && <StepDay draft={draft} onChange={change} nowMin={clock.nowMin} late={late} />}

@@ -22,15 +22,19 @@ export function StepSummary({ draft, onChange, goTo }: { draft: OnboardingDraft;
   // What is typed counts at once, so "Zapisz" never leaves out a line with an open field; `before` is for "Anuluj"
   const [edited, setEdited] = useState<{ id: string; before: string } | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement | null>());
+  // The line whose buttons have just changed: its new button takes the focus, otherwise Enter would save everything
   const closed = useRef<string | null>(null);
   useEffect(() => {
-    if (edited !== null || closed.current === null) return;
+    if (closed.current === null) return;
     buttons.current.get(closed.current)?.focus();
     closed.current = null;
-  }, [edited]);
+  }, [edited, about.removed]);
 
   const setText = (id: string, text: string) => onChange({ ...draft, about: { ...about, edits: { ...about.edits, [id]: text } } });
-  const setRemoved = (id: string, isRemoved: boolean) => onChange({ ...draft, about: { ...about, removed: isRemoved ? [...about.removed, id] : about.removed.filter((key) => key !== id) } });
+  function setRemoved(id: string, isRemoved: boolean) {
+    closed.current = id;
+    onChange({ ...draft, about: { ...about, removed: isRemoved ? [...about.removed, id] : about.removed.filter((key) => key !== id) } });
+  }
   function close(line: Line, text: string) {
     if (edited && (text !== line.text || !text.trim())) setText(line.id, text.trim() ? text : edited.before);
     closed.current = line.id;
@@ -88,7 +92,7 @@ export function StepSummary({ draft, onChange, goTo }: { draft: OnboardingDraft;
               <>
                 <span className={cn(TEXT, line.isRemoved && "font-normal text-[#6b6b73] line-through")}>{line.text}</span>
                 {line.isRemoved ? (
-                  <Button variant="ghost" className={ACTION} aria-label={`Przywróć: ${line.text}`} onClick={() => setRemoved(line.id, false)}>
+                  <Button ref={(node) => void buttons.current.set(line.id, node)} variant="ghost" className={ACTION} aria-label={`Przywróć: ${line.text}`} onClick={() => setRemoved(line.id, false)}>
                     Przywróć
                   </Button>
                 ) : (

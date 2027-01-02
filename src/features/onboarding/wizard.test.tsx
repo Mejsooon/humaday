@@ -5,13 +5,14 @@ import { beforeEach, expect, test, vi } from "vitest";
 const save = vi.hoisted(() => vi.fn());
 vi.mock("./actions", () => ({ saveOnboardingStep: save }));
 vi.mock("@/features/auth/actions", () => ({ signOut: vi.fn() }));
-vi.mock("next/navigation", () => ({ usePathname: () => null }));
+const address = vi.hoisted(() => ({ path: null as string | null }));
+vi.mock("next/navigation", () => ({ usePathname: () => address.path }));
 
 import { NO_ANSWERS, STEP, type OnboardingDraft, type Step } from "./model";
 import { OnboardingWizard } from "./wizard";
 
 const user = userEvent.setup({ pointerEventsCheck: 0 });
-const EMPTY: OnboardingDraft = { name: "", goals: [], sports: [], blocks: [], habit: "", when: null, frequency: "daily", tone: "friend", about: NO_ANSWERS };
+const EMPTY: OnboardingDraft = { name: "Mejson", goals: [], sports: [], blocks: [], habit: "", when: null, frequency: "daily", tone: "friend", about: NO_ANSWERS };
 const show = (step: Step = 1, draft: Partial<OnboardingDraft> = {}, asksAbout = false) =>
   render(<OnboardingWizard step={step} reached={step} asksAbout={asksAbout} today="2026-12-16" nowMin={480} initialDraft={{ ...EMPTY, ...draft }} />);
 const nextButton = () => screen.getByRole("button", { name: /^Dalej/ });
@@ -20,13 +21,14 @@ const wizard = () => within(screen.getByRole("main"));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  address.path = null;
   save.mockResolvedValue({ ok: true });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 16, 8, 0));
 });
 
 test("goals: \"Dalej\" without a name and a goal says what is missing; then saves in the background", async () => {
-  show();
+  show(1, { name: "" });
   await user.click(nextButton());
   expect(screen.getByRole("alert")).toHaveTextContent("Wpisz imię");
   expect(save).not.toHaveBeenCalled();
@@ -100,7 +102,7 @@ test("a day planned before 20:00 stays today after a refresh in the evening", as
 
 test("a redirect from the action is not a save error", async () => {
   save.mockRejectedValue(Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/dzis;307;" }));
-  show(STEP.habit, { habit: "Woda 2 l", when: "rano" });
+  show(STEP.habit, { goals: ["sleep"], habit: "Woda 2 l", when: "rano" });
   await user.click(nextButton());
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Zacznij dzień/ })));
   expect(save).toHaveBeenCalled();
@@ -164,4 +166,38 @@ test("a habit tied to a block that is gone is asked about again instead of being
   await user.click(screen.getByRole("button", { name: /^Zacznij dzień/ }));
   expect(screen.getByRole("status")).toHaveTextContent("Wybierz, kiedy");
   expect(save).not.toHaveBeenCalled();
+});
+
+test("goals changed and left with Back in the browser are saved before the end", async () => {
+  const wizardAt = <OnboardingWizard step={STEP.summary} reached={STEP.summary} asksAbout today="2026-12-16" nowMin={480} initialDraft={{ ...EMPTY, goals: ["sleep"] }} />;
+  const { rerender } = render(wizardAt);
+  await user.click(screen.getByRole("button", { name: "Zmień: Cele" }));
+  await user.click(screen.getByRole("checkbox", { name: "Uczyć się i więcej czytać" }));
+  address.path = "/onboarding/9";
+  rerender(<OnboardingWizard {...wizardAt.props} />);
+  expect(save).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: /^Zapisz i zacznij dzień/ }));
+  await waitFor(() => expect(save.mock.calls.map(([part]) => part)).toEqual([1, 3]));
+  expect(save.mock.calls[0][1]).toMatchObject({ goals: ["sleep", "learn"] });
+});
+
+test("in the summary Enter after a removed line brings it back, and a held Enter saves nothing", async () => {
+  show(STEP.summary, { goals: ["sleep"], about: { ...NO_ANSWERS, hard: ["Brakuje mi czasu"] } }, true);
+  screen.getByRole("button", { name: "Usuń: Brakuje mi czasu" }).focus();
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("button", { name: "Przywróć: Brakuje mi czasu" })).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("button", { name: "Popraw: Brakuje mi czasu" })).toHaveFocus();
+  fireEvent.keyDown(document.body, { key: "Enter", repeat: true });
+  expect(save).not.toHaveBeenCalled();
+});
+
+test("a reason without the dream is not lost in silence", async () => {
+  show(STEP.dream, { goals: ["sleep"] }, true);
+  await user.type(screen.getByLabelText(/^Co by Ci to dało/), "Spokój");
+  await user.click(nextButton());
+  expect(screen.getByRole("status")).toHaveTextContent("Wpisz też marzenie");
+  await user.type(screen.getByLabelText("Marzenie"), "Mały warsztat");
+  await user.click(nextButton());
+  expect(screen.getByRole("heading", { name: "Na czym Ci najbardziej zależy?" })).toBeInTheDocument();
 });

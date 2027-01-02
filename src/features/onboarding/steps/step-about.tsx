@@ -71,7 +71,7 @@ function Values({ about, onChange }: Props) {
         aria-label="Własna odpowiedź"
         placeholder="Albo wpisz własne"
         maxLength={MAX_OWN_CHARS}
-        disabled={own === "" && count >= MAX_VALUES}
+        disabled={own.trim() === "" && count >= MAX_VALUES}
         value={own}
         onChange={(e) => onChange(setOwnText(about, "valueOwn", e.target.value))}
       />

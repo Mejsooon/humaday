@@ -74,7 +74,7 @@ export function StepDay({
   const min = firstFree(late ? null : nowMin);
   const bestTime = draft.about.time;
   const list = suggestions(draft.goals, draft.sports, blocks, bestTime);
-  const bestWhen = bestTime && list.some((s) => s.title === OWN_PROJECT) ? BEST_TIMES[bestTime].when : null;
+  const bestWhen = bestTime && BEST_TIMES[bestTime].at >= min && list.some((s) => s.title === OWN_PROJECT) ? BEST_TIMES[bestTime].when : null;
 
   // After a removal the focus returns to the axis, not to the top of the page
   function remove(b: DraftBlock) {

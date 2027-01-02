@@ -183,7 +183,8 @@ export async function saveOnboardingStep(requestedPart: SavedPart, payload: unkn
   } else {
     const { habit, tone, about } = parsed.data as z.infer<(typeof onboardingStepSchemas)[3]>;
     const openGoals = goals.filter((goal) => profile.health_consent !== false || !HEALTH_GOALS.includes(goal));
-    const memories = about && isAboutPersonFor(user.id) ? memoriesOf(openGoals, about) : [];
+    const savesAbout = about !== undefined && isAboutPersonFor(user.id);
+    const memories = savesAbout ? memoriesOf(openGoals, about) : [];
     // Before anything is saved, so that the person only has to correct the text
     if (memories.some(({ text, reason }) => looksSecret(text) || (reason && looksSecret(reason)))) return { ok: false, message: SECRET };
     if (habit) {
@@ -204,7 +205,8 @@ export async function saveOnboardingStep(requestedPart: SavedPart, payload: unkn
             showOnToday: true,
             icon: Object.entries(ICONS).find(([p]) => habit.name.startsWith(p))?.[1],
           },
-          { fitToday: true },
+          // A refresh mounts the wizard anew: an error later in this step would then lose every answer
+          { fitToday: true, refresh: false },
         );
         if (!result.ok) return { ok: false, message: result.message };
       }
@@ -218,12 +220,14 @@ export async function saveOnboardingStep(requestedPart: SavedPart, payload: unkn
       const { error: toneError } = await supabase.from("assistant_settings").upsert({ user_id: user.id, tone }, { onConflict: "user_id" });
       if (toneError) return failure;
     }
-    if (memories.length > 0) {
-      // A retry after an error later in this step: the answers replace those of the failed attempt
+    if (savesAbout) {
+      // A retry after an error later in this step: the answers replace those of the failed attempt, also when none are left
       const { error: clearError } = await supabase.from("assistant_memories").delete().eq("user_id", user.id).eq("origin", "onboarding");
       if (clearError) return failure;
-      const { error: memoryError } = await supabase.from("assistant_memories").insert(memories.map((memory) => ({ ...memory, user_id: user.id, origin: "onboarding" })));
-      if (memoryError) return failure;
+      if (memories.length > 0) {
+        const { error: memoryError } = await supabase.from("assistant_memories").insert(memories.map((memory) => ({ ...memory, user_id: user.id, origin: "onboarding" })));
+        if (memoryError) return failure;
+      }
     }
     const { count, error } = await supabase.from("blocks").select("id", { count: "exact", head: true }).eq("user_id", user.id);
     if (error) return failure;

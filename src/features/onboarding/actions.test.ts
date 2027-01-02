@@ -108,7 +108,7 @@ describe("saveOnboardingStep", () => {
     await expect(saveOnboardingStep(3, { habit: { name: "Czytanie 20 min", time: 1140, frequency: "workdays" } })).rejects.toThrow("REDIRECT:/dzis");
     expect(createHabit).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Czytanie 20 min", remindAt: "19:00", icon: "book", schedule: { type: "weekdays", weekdays: [1, 2, 3, 4, 5], timesPerWeek: null } }),
-      { fitToday: true },
+      { fitToday: true, refresh: false },
     );
     expect(tables.profiles.update).toHaveBeenCalledWith({ first_steps: { pomin: ["blok", "nawyk", "trening"] }, pending_pages: ["Subscriptions"] });
     expect(rpc).toHaveBeenCalledWith("complete_onboarding", { p_categories: [] });
@@ -169,6 +169,14 @@ describe("saveOnboardingStep", () => {
     tables.profiles = profile({ goals: ["train", "learn"], health_consent: false });
     await expect(saveOnboardingStep(3, { habit: null, about: { ...about, hard: [], dream: null, why: null, values: [], time: null, keep: [] } })).rejects.toThrow("REDIRECT:/dzis");
     expect(tables.assistant_memories.insert).toHaveBeenCalledWith([expect.objectContaining({ text: "Uczyć się i więcej czytać" })]);
+  });
+
+  it("a retry with every answer removed clears those of the failed attempt", async () => {
+    vi.stubEnv("ABOUT_PERSON_ENABLED", "1");
+    tables.profiles = profile({ goals: ["pass"] });
+    await expect(saveOnboardingStep(3, { habit: null, about: { hard: [], dream: null, why: null, values: [], time: null, keep: [] } })).rejects.toThrow("REDIRECT:/dzis");
+    expect(tables.assistant_memories.delete).toHaveBeenCalled();
+    expect(tables.assistant_memories.insert).not.toHaveBeenCalled();
   });
 
   it("a password in an answer stops the save before anything is written", async () => {

@@ -249,13 +249,14 @@ export function skipQuestion(about: About, step: Step): About {
 export type Line = { id: string; kind: "hard" | "dream" | "why" | "value" | "time" | "keep"; label: string; text: string; isRemoved: boolean };
 export function aboutLines(about: About): Line[] {
   const line = (kind: Line["kind"], label: string, id: string, text: string): Line => ({ id, kind, label, text: about.edits[id] ?? text, isRemoved: about.removed.includes(id) });
-  const own = (kind: Line["kind"], label: string, field: OwnField) => (about.own[field].trim() ? [line(kind, label, field, about.own[field].trim())] : []);
+  // One line, as it will be saved
+  const own = (kind: Line["kind"], label: string, field: OwnField) => (about.own[field].trim() ? [line(kind, label, field, about.own[field].replace(/\s+/g, " ").trim())] : []);
   const dream = own("dream", "Marzenie", "dream");
   return [
     ...about.hard.map((text) => line("hard", "Trudne dla Ciebie", `hard:${text}`, text)),
     ...own("hard", "Trudne dla Ciebie", "hardOwn"),
     ...dream,
-    ...(dream.some((d) => !d.isRemoved) ? own("why", "Po co", "why") : []),
+    ...(dream.some((d) => !d.isRemoved && d.text.trim() !== "") ? own("why", "Po co", "why") : []),
     ...about.values.map((text) => line("value", "Ważne dla Ciebie", `values:${text}`, text)),
     ...own("value", "Ważne dla Ciebie", "valueOwn"),
     ...(about.time ? [line("time", BEST_TIME_LABEL, "time", BEST_TIMES[about.time].label)] : []),
@@ -290,6 +291,8 @@ export type OnboardingDraft = {
 
 export function canContinue(step: Step, d: OnboardingDraft): boolean {
   if (step === STEP.goals) return d.name.trim() !== "" && d.goals.length > 0;
+  // The reason is kept only together with the dream
+  if (step === STEP.dream) return !ownText(d.about, "why").trim() || ownText(d.about, "dream").trim() !== "";
   if (step === STEP.day) return d.blocks.length >= NEEDED_BLOCKS;
   if (step !== STEP.habit) return true;
   return d.habit.trim() !== "" && whenOptions(d.blocks).some((w) => w.key === d.when);

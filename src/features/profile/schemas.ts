@@ -109,7 +109,7 @@ const axisMinute = z.number().int().min(DAY_FROM).max(DAY_TO).multipleOf(QUARTER
 
 // Answers about the person become single lines in the memory
 const answer = (max = MAX_GOAL_CHARS) => z.string().transform(oneLine).pipe(z.string().min(1, "Jedna z odpowiedzi jest pusta.").max(max, `Odpowiedź może mieć maksymalnie ${max} znaków.`));
-const answers = (count: number, max?: number) => z.array(answer(max)).max(count);
+const answers = (count: number, max?: number) => z.array(answer(max)).max(count, `Możesz podać najwyżej ${count} odpowiedzi na jedno pytanie.`);
 
 // The client sends JSON (arrays, numbers)
 export const onboardingStepSchemas = {
