@@ -10,7 +10,7 @@ import { formatClockTime } from "@/lib/time/timezones";
 import { cityCode, cityOfCode } from "./airports";
 import type { PackGroup, Template } from "./packing";
 import type { MapLine } from "./map-math";
-import { decodeLine, routeKey, type SavedRoute, type Travel } from "./routes";
+import { decodeLine, routeKey, spotOf, type SavedRoute, type Travel } from "./routes";
 
 export type LatLon = { lat: number; lon: number };
 export type Trip = {
@@ -81,15 +81,20 @@ export type TripBooking = {
   dueDate: IsoDate | null;
   // Blocked on the card and given back, outside the price and the budget; 0 = none
   securityDeposit: number;
+  // Only for a stay; without a position there is no address either
+  address: string;
+  at: LatLon | null;
   createdAt: string;
 };
+// The way to the stay at the end of a day; only on the trip page. spot: where the stay was, with another one it is out of date
+export type StayLeg = { day: number; spot: string; travel: Travel | null; route: SavedRoute | null };
 export type TripItem = { id: string; grp: PackGroup; title: string; done: boolean; fromTemplate: boolean; position: number };
 // Negative = a refund. Without a booking and a plan point it is another expense. cancelled: a payment left by a booking
 // that is in the trash; it goes back to the booking when that is restored
 export type TripPayment = { id: string; bookingId: string | null; pointId?: string | null; expenseId?: string | null; cancelled?: boolean; amount: number; date: IsoDate; description: string; createdAt: string };
 // A cost of the whole trip, such as fuel. Payments towards it have its expenseId.
 export type PlannedExpense = { id: string; name: string; amount: number; createdAt: string };
-export type TripData = { trip: Trip; points: TripPoint[]; bookings: TripBooking[]; items: TripItem[]; expenses: PlannedExpense[]; payments: TripPayment[] };
+export type TripData = { trip: Trip; points: TripPoint[]; bookings: TripBooking[]; items: TripItem[]; expenses: PlannedExpense[]; payments: TripPayment[]; stayLegs?: StayLeg[] };
 
 export type Schedule = {
   blocks: BlockRow[];
@@ -494,109 +499,169 @@ export function dayPoints(d: TripData, day: number, timezone: string): PlanRow[]
     })),
   ].sort((a, b) => (a.startMin ?? 9999) - (b.startMin ?? 9999));
 }
-// Checking in to a stay and out of it, taken from its booking or from the trip itself
-export type StayRow = {
-  key: string;
-  out: boolean;
+// A stay from its booking or from the trip itself
+export type Stay = {
   name: string;
-  startMin: number | null;
   booking: TripBooking | null;
-  // the stay of the trip, the only one with an address and a place on the map
+  // the stay of the trip: its address is edited with the trip
   isMain: boolean;
+  address: string;
+  at: LatLon | null;
+  // the key of its place, as in placeKey; null = it is not on the map
+  place: string | null;
+  from: IsoDate | null;
+  to: IsoDate | null;
+  // the day after the last night; without its own last day it lasts until the next stay
+  until: IsoDate;
 };
+const SAME_HOUSE_KM = 0.3;
+export function tripStays({ trip, bookings }: Pick<TripData, "trip" | "bookings">): Stay[] {
+  const booked = bookings.filter((b) => b.kind === "stay");
+  const stays = booked.map((b): Omit<Stay, "until"> => {
+    // The web form does not ask for the last day, so the only stay from the first day lasts the whole trip
+    const isWhole = booked.length === 1 && (b.date === null || b.date === trip.start) && (b.date2 === null || b.date2 === trip.end);
+    const isMain = isWhole || isSameName(nameId(trip.stay), nameId(bookingName(b.title)));
+    // The place of the booking wins, unless it is the same house found twice
+    const ofTrip = isMain && (b.at === null || (trip.stayAt !== null && distanceKm(b.at, trip.stayAt) < SAME_HOUSE_KM));
+    const at = ofTrip ? trip.stayAt : b.at;
+    return {
+      name: (ofTrip && trip.stay) || bookingName(b.title), booking: b, isMain, address: ofTrip ? trip.stayAddress : b.address, at, place: at && spotKey(trip, at),
+      from: b.date ?? (isWhole ? trip.start : null), to: b.date2 ?? (isWhole ? trip.end : null),
+    };
+  });
+  // Next to other stays it has no days of its own: it is where the other nights are
+  if (!stays.some((s) => s.isMain) && (trip.stay || trip.stayAddress || trip.stayAt)) {
+    const [from, to] = booked.length ? [null, null] : [trip.start, trip.end];
+    stays.push({ name: trip.stay || "Nocleg", booking: null, isMain: true, address: trip.stayAddress, at: trip.stayAt, place: trip.stayAt && "bed", from, to });
+  }
+  const starts = stays.flatMap((s) => s.from ?? []).sort();
+  return stays.map((s) => ({ ...s, until: s.to ?? starts.find((start) => s.from !== null && start > s.from) ?? trip.end }));
+}
+// The stay of the night after this day; null = none, as after the last day
+export function nightStay(d: Pick<TripData, "trip" | "bookings">, day: number, stays = tripStays(d)): Stay | null {
+  const date = addDays(d.trip.start, day - 1);
+  if (day < 1 || date >= d.trip.end) return null;
+  const [latest] = stays.filter((s) => s.from !== null && s.from <= date && date < s.until).sort((a, b) => b.from!.localeCompare(a.from!));
+  // Also when the trip was moved and its booking still has the old dates
+  return latest ?? stays.find((s) => s.isMain && (s.from === null || s.from >= d.trip.end || s.until <= d.trip.start)) ?? null;
+}
+// Where a point without an address stands on the map
+export const stayNear = (d: Pick<TripData, "trip" | "bookings">, day: number, stays = tripStays(d)): LatLon | null =>
+  nightStay(d, day, stays)?.at ?? nightStay(d, day - 1, stays)?.at ?? d.trip.stayAt;
+
+// Checking in to a stay, out of it, or a night in it at the end of the route
+export type StayRow = { key: string; kind: "in" | "out" | "night"; startMin: number | null; stay: Stay; leg?: RouteLeg };
 const isCheckOut = (p: TripPoint) => /wymeldowa|check.?out/i.test(p.title);
 const isCheckIn = (p: TripPoint) => p.kind !== "air" && !isCheckOut(p) && (p.kind === "bed" || /zameldowa|meldunek|check.?in/i.test(p.title));
 const isSameName = (a: string, b: string) => a !== "" && b !== "" && (a.includes(b) || b.includes(a));
-export function stayRows(d: TripData, day: number): StayRow[] {
-  const { trip } = d;
-  const date = addDays(trip.start, day - 1);
+// leg: the way to the stay that ends the day (from dayRoute)
+export function stayRows(d: TripData, day: number, leg?: RouteLeg): StayRow[] {
+  const date = addDays(d.trip.start, day - 1);
   const points = d.points.filter((p) => p.day === day);
-  const bookings = d.bookings.filter((b) => b.kind === "stay");
-  const stays = bookings.map((b) => {
-    // The web form does not ask for the last day, so the only stay from the first day lasts the whole trip
-    const isWhole = bookings.length === 1 && (b.date === null || b.date === trip.start);
-    const isMain = isWhole || isSameName(nameId(trip.stay), nameId(bookingName(b.title)));
-    return { booking: b as TripBooking | null, isMain, name: (isMain && trip.stay) || bookingName(b.title), from: b.date ?? (isWhole ? trip.start : null), to: b.date2 ?? (isWhole ? trip.end : null) };
-  });
-  if (!stays.length && (trip.stay || trip.stayAddress)) stays.push({ booking: null, isMain: true, name: trip.stay || "Nocleg", from: trip.start, to: trip.end });
+  const stays = tripStays(d);
+  const idOf = (s: Stay) => s.booking?.id ?? "trip";
   // A point somebody wrote for the same thing is enough
-  return stays.flatMap(({ booking, from, to, ...stay }): StayRow[] => {
-    const id = booking?.id ?? "trip";
-    if (from === date) return points.some(isCheckIn) ? [] : [{ ...stay, key: `s:${id}:in`, out: false, startMin: booking?.startMin ?? null, booking }];
-    if (to === date && from !== null && to > from) return points.some(isCheckOut) ? [] : [{ ...stay, key: `s:${id}:out`, out: true, startMin: booking?.end2 ?? null, booking }];
+  const rows = stays.flatMap((stay): StayRow[] => {
+    const { booking, from, to } = stay;
+    if (from === date) return points.some(isCheckIn) ? [] : [{ key: `s:${idOf(stay)}:in`, kind: "in", startMin: booking?.startMin ?? null, stay }];
+    if (to === date && from !== null && to > from) return points.some(isCheckOut) ? [] : [{ key: `s:${idOf(stay)}:out`, kind: "out", startMin: booking?.end2 ?? null, stay }];
     return [];
   });
+  const tonight = leg && nightStay(d, day, stays);
+  if (!tonight) return rows;
+  // A check-in with no point after it already ends the day
+  const last = rows.find((r) => r.kind === "in" && r.stay === tonight && (r.startMin === null || points.every((p) => p.startMin !== null && p.startMin <= r.startMin!)));
+  return last ? rows.map((r) => (r === last ? { ...r, leg } : r)) : [...rows, { key: `s:${idOf(tonight)}:night`, kind: "night", startMin: null, stay: tonight, leg }];
 }
 // Without a time the check-out opens the day and the check-in ends it
 export function withStays(rows: PlanRow[], stays: StayRow[]): (PlanRow | StayRow)[] {
-  const order = (r: PlanRow | StayRow) => r.startMin ?? ("out" in r && r.out ? -1 : 9999);
-  return [...stays.filter((s) => s.out), ...rows, ...stays.filter((s) => !s.out)].sort((a, b) => order(a) - order(b));
+  const order = (r: PlanRow | StayRow) => r.startMin ?? ("stay" in r && r.kind === "out" ? -1 : 9999);
+  return [...stays.filter((s) => s.kind === "out"), ...rows, ...stays.filter((s) => s.kind !== "out")].sort((a, b) => order(a) - order(b));
 }
 export const emptyDays = (d: TripData, timezone: string) => tripDays(d.trip).filter((x) => !dayPoints(d, x.day, timezone).length);
 
 // null = no address
 export const pointAt = (trip: Pick<Trip, "stayAt">, p: TripPoint): LatLon | null => (p.atStay ? trip.stayAt : p.at);
 export const sameSpot = (a: LatLon | null, b: LatLon | null) => !!a && !!b && Math.abs(a.lat - b.lat) < 1e-5 && Math.abs(a.lon - b.lon) < 1e-5;
-// Points in the same place share it (selection on the map and in the plan): "bed" = the stay, a point without an
-// address has its own
+const spotKey = (trip: Pick<Trip, "stayAt">, at: LatLon) => (sameSpot(at, trip.stayAt) ? "bed" : spotOf(at));
+// Points in the same place share it (selection on the map and in the plan): "bed" = the stay of the trip, a point
+// without an address has its own
 export const placeKey = (trip: Pick<Trip, "stayAt">, p: TripPoint): string =>
-  p.atStay || sameSpot(p.at, trip.stayAt) ? "bed" : p.at ? `${p.at.lat.toFixed(5)},${p.at.lon.toFixed(5)}` : p.id;
+  p.atStay ? "bed" : p.at ? spotKey(trip, p.at) : p.id;
 // The timezone does not affect the order of points
 const pointsOfDay = (d: TripData, day: number) => dayPoints(d, day, "UTC").flatMap((r) => r.point ?? []);
 
 // The stay has no number, and the same place has one number
-export function pointNumbers(d: TripData, day: number): Map<string, number> {
+export function pointNumbers(d: TripData, day: number, stays = tripStays(d)): Map<string, number> {
   const numbers = new Map<string, number>();
   const places: (LatLon | null)[] = [];
   for (const p of pointsOfDay(d, day)) {
-    if (p.atStay || sameSpot(p.at, d.trip.stayAt)) continue;
+    if (p.atStay || sameSpot(p.at, d.trip.stayAt) || stays.some((s) => sameSpot(s.at, p.at))) continue;
     const known = places.findIndex((at) => sameSpot(at, p.at));
     numbers.set(p.id, known >= 0 ? known + 1 : places.push(p.at));
   }
   return numbers;
 }
 
-// pointId: the point the leg leads to. min and line come with the fetched route, before that km is a straight line.
-export type RouteLeg = { pointId: string; from: LatLon; to: LatLon; travel: Travel; key: string; km: number; min: number | null; line: [lon: number, lat: number][] | null };
+// pointId: the point the leg leads to, null = the stay at the end of the day. min and line come with the fetched route,
+// before that km is a straight line. start: where the first leg of a later day begins.
+export type RouteLeg = { day: number; pointId: string | null; start: string; from: LatLon; to: LatLon; travel: Travel; key: string; km: number; min: number | null; line: [lon: number, lat: number][] | null };
 export type DayRoute = { legs: RouteLeg[]; km: number };
-// From day 2 the route starts at the stay; it follows roads, and until they are fetched a straight line
-export function dayRoute(d: TripData, day: number): DayRoute {
-  const stops = pointsOfDay(d, day).flatMap((p) => {
-    const at = pointAt(d.trip, p);
-    return at ? [{ at, p }] : [];
-  });
-  let from = day > 1 ? d.trip.stayAt : null;
-  const legs: RouteLeg[] = [];
-  for (const { at: to, p } of stops) {
-    if (from && !sameSpot(from, to)) {
-      const straightKm = distanceKm(from, to);
-      const travel = p.travel ?? (straightKm <= WALK_KM ? "walk" : "car");
-      const key = routeKey(travel, from, to);
-      const r = p.route?.key === key ? p.route : null;
-      legs.push({ pointId: p.id, from, to, travel, key, km: r?.km ?? straightKm, min: r?.min ?? null, line: r && decodeLine(r.line) });
+// One route through the whole trip: a day starts at the stay of the night before, or where the route ended when that
+// stay is not on the map, and ends at the stay of its night. It follows roads, and until they are fetched a straight line.
+export function tripRoutes(d: TripData): DayRoute[] {
+  const stays = tripStays(d);
+  let last: { at: LatLon; name: string } | null = null;
+  return tripDays(d.trip).map(({ day }) => {
+    const before = nightStay(d, day - 1, stays);
+    if (before?.at) last = { at: before.at, name: before.name };
+    const legs: RouteLeg[] = [];
+    let isFirst = day > 1;
+    const goTo = (at: LatLon, name: string, pointId: string | null, saved: { travel?: Travel | null; route?: SavedRoute | null } | undefined) => {
+      if (last && !sameSpot(last.at, at)) {
+        const straightKm = distanceKm(last.at, at);
+        const travel = saved?.travel ?? (straightKm <= WALK_KM ? "walk" : "car");
+        const key = routeKey(travel, last.at, at);
+        const r = saved?.route?.key === key ? saved.route : null;
+        legs.push({ day, pointId, start: isFirst ? last.name : "", from: last.at, to: at, travel, key, km: r?.km ?? straightKm, min: r?.min ?? null, line: r && decodeLine(r.line) });
+      }
+      isFirst = false;
+      last = { at, name };
+    };
+    for (const p of pointsOfDay(d, day)) {
+      const at = pointAt(d.trip, p);
+      if (at) goTo(at, p.atStay ? d.trip.stay || "Nocleg" : p.place || p.title, p.id, p);
     }
-    from = to;
-  }
-  return { legs, km: legs.reduce((a, l) => a + l.km, 0) };
+    const tonight = nightStay(d, day, stays);
+    if (tonight?.at) goTo(tonight.at, tonight.name, null, stayLeg(d, day, tonight.at));
+    return { legs, km: legs.reduce((a, l) => a + l.km, 0) };
+  });
+}
+export const dayRoute = (d: TripData, day: number): DayRoute => tripRoutes(d)[day - 1] ?? { legs: [], km: 0 };
+export const stayLeg = (d: TripData, day: number, at: LatLon) => d.stayLegs?.find((l) => l.day === day && l.spot === spotOf(at));
+// Changes the way to the stay at the end of these days
+export function withStayLegs(d: TripData, legs: Pick<RouteLeg, "day" | "to">[], change: (l: StayLeg) => StayLeg): TripData {
+  const changed = legs.map(({ day, to }) => change(stayLeg(d, day, to) ?? { day, spot: spotOf(to), travel: null, route: null }));
+  return changed.length ? { ...d, stayLegs: [...(d.stayLegs ?? []).filter((l) => !changed.some((c) => c.day === l.day)), ...changed] } : d;
 }
 
 export const samePlace = (a: Pick<TripPoint, "at" | "atStay">, b: Pick<TripPoint, "at" | "atStay">) => a.atStay === b.atStay && a.at?.lat === b.at?.lat && a.at?.lon === b.at?.lon;
 
-export const missingRoutes = (d: TripData): Pick<RouteLeg, "pointId" | "key">[] =>
-  tripDays(d.trip).flatMap(({ day }) => dayRoute(d, day).legs.filter((l) => l.travel !== "straight" && l.line === null));
+export const missingRoutes = (d: TripData): RouteLeg[] => tripRoutes(d).flatMap((r) => r.legs.filter((l) => l.travel !== "straight" && l.line === null));
 export const TRAVEL_NAME: Record<Travel, string> = { walk: "Pieszo", car: "Samochodem", straight: "W linii prostej" };
-// "Pieszo 12 min · 0,9 km"; without a fetched route "Pieszo · ≈ 0,9 km"
-export const legText = (l: RouteLeg) => `${TRAVEL_NAME[l.travel]}${l.min === null ? "" : ` ${hoursText(Math.max(1, l.min))}`} · ${l.line ? "" : "≈ "}${kmText(l.km)}`;
+// "Pieszo 12 min · 0,9 km"; without a fetched route "Pieszo · ≈ 0,9 km"; the first one of a day also says where it starts
+export const legText = (l: RouteLeg) => `${TRAVEL_NAME[l.travel]}${l.min === null ? "" : ` ${hoursText(Math.max(1, l.min))}`} · ${l.line ? "" : "≈ "}${kmText(l.km)}${l.start && ` · start: ${l.start}`}`;
 
-// The stay is drawn separately from trip.stayAt
+// Stays are drawn separately (stayMarks)
 export type MapMark = { pointId: string; day: number; number: number; at: LatLon; title: string; noAddress: boolean };
 // One mark per place; a point without an address stands at the stay, and without a stay it is left out
 export function mapMarks(d: TripData, days: number[]): MapMark[] {
   const result: MapMark[] = [];
-  const stayAt = d.trip.stayAt;
+  const stays = tripStays(d);
   let noAddressCount = 0;
   for (const day of days) {
-    const numbers = pointNumbers(d, day);
+    const numbers = pointNumbers(d, day, stays);
+    const stayAt = stayNear(d, day, stays);
     for (const p of pointsOfDay(d, day)) {
       const number = numbers.get(p.id);
       if (number === undefined) continue;
@@ -609,18 +674,28 @@ export function mapMarks(d: TripData, days: number[]): MapMark[] {
   }
   return result;
 }
+// The stays of the nights before and after these days, and those where a point of these days is; one mark per place
+export function stayMarks(d: TripData, days: number[]): Stay[] {
+  const stays = tripStays(d);
+  if (days.length === nights(d.trip) + 1) return onePerPlace(stays);
+  const slept = days.flatMap((day) => [nightStay(d, day - 1, stays), nightStay(d, day, stays)]);
+  const visited = d.points.filter((p) => days.includes(p.day)).map((p) => placeKey(d.trip, p));
+  return onePerPlace(stays.filter((s) => slept.includes(s) || (s.place && visited.includes(s.place)) || (s.isMain && slept.every((x) => x === null))));
+}
+const onePerPlace = (stays: Stay[]) => stays.filter((s, i) => s.place && stays.findIndex((x) => x.place === s.place) === i);
 // The same leg there and back is drawn once. A road route starts and ends at the markers, not at the nearest street.
 export function routeLines(d: TripData, days: number[]): MapLine[] {
   const lines = new Map<string, MapLine>();
+  const routes = tripRoutes(d);
   for (const day of days) {
-    for (const l of dayRoute(d, day).legs) {
+    for (const l of routes[day - 1]?.legs ?? []) {
       const id = `${day}:${[l.from, l.to].map((x) => `${x.lat},${x.lon}`).sort().join("|")}:${l.travel}`;
       lines.set(id, { id, coords: [[l.from.lon, l.from.lat], ...(l.line ?? []), [l.to.lon, l.to.lat]], color: dayColor(day), dashed: l.line === null, dotted: l.line !== null && l.travel === "walk" });
     }
   }
   return [...lines.values()];
 }
-export const hasMap = (d: TripData) => d.trip.stayAt !== null || d.points.some((p) => p.at !== null);
+export const hasMap = (d: TripData) => tripStays(d).some((s) => s.at) || d.points.some((p) => p.at !== null);
 
 
 export type TripEvent = {

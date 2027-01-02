@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { locatePlaces as LocatePlaces } from "./locate";
+import type { locatePlaces as LocatePlaces, locateStay as LocateStay } from "./locate";
 
 const json = (body: unknown, status = 200) => ({ ok: status === 200, status, json: async () => body });
 type Spot = { names: string[]; lat: number; lon: number; country?: string; importance?: number; type?: [category: string, type: string, addresstype: string]; box?: [number, number, number, number] };
@@ -23,6 +23,7 @@ let isDown: Record<"photon" | "nominatim", boolean>;
 let refuses: boolean;
 let asked: { host: "photon" | "nominatim"; q: string; at: number; params: URLSearchParams }[];
 let locatePlaces: typeof LocatePlaces;
+let locateStay: typeof LocateStay;
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date", "setTimeout"] });
   [known, photonKnows, isDown, asked] = [{ Norwegia: [NORWAY], "Lizbona, Portugalia": [LISBON] }, {}, { photon: false, nominatim: false }, []];
@@ -40,7 +41,7 @@ beforeEach(async () => {
   });
   // The counters and remembered answers live as long as the module
   vi.resetModules();
-  ({ locatePlaces } = await import("./locate"));
+  ({ locatePlaces, locateStay } = await import("./locate"));
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -54,6 +55,21 @@ async function locate(...[trip, places]: [Parameters<typeof LocatePlaces>[1], st
   return result;
 }
 const askedOf = (host: "photon" | "nominatim") => asked.filter((a) => a.host === host);
+
+it("a stay is found by its name or by its street with a number, and another unknown name is not guessed", async () => {
+  const stay = async (place: string) => {
+    let result: Awaited<ReturnType<typeof LocateStay>> | undefined;
+    void locateStay("user", TOUR, place).then((r) => (result = r));
+    while (!result) await vi.advanceTimersByTimeAsync(100);
+    return result;
+  };
+  known["Fjord Hotel, Bergen"] = [spot("Fjord Hotel", 60.39, 5.32)];
+  known["Bryggen 5, Bergen"] = [spot("", 60.4, 5.33)];
+  known["Cicha przystań"] = [spot("Coś innego", 60, 5)];
+  expect(await stay("Fjord Hotel, Bergen")).toMatchObject({ at: { lat: 60.39 } });
+  expect(await stay("Bryggen 5, Bergen")).toMatchObject({ at: { lat: 60.4 }, address: "Bryggen 5, Bergen" });
+  expect(await stay("Cicha przystań")).toEqual({ at: null, why: "unknown" });
+});
 
 describe("a tour with a descriptive title", () => {
   it("is looked for in its country, also far from the middle, without the title in the question", async () => {

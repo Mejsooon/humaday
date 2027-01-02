@@ -337,8 +337,8 @@ it("labels on the map do not overlap each other, the markers or the edge", () =>
 });
 
 it("routes are fetched one by one, and when the server is silent straight lines stay after two tries", async () => {
-  actions.loadRoute.mockImplementation(async (_: string, id: string) => {
-    const leg = [1, 2, 3].flatMap((n) => dayRoute(lisbon(), n).legs).find((l) => l.pointId === id);
+  actions.loadRoute.mockImplementation(async (_: string, day: number, id: string | null) => {
+    const leg = dayRoute(lisbon(), day).legs.find((l) => l.pointId === id);
     return id === "lis-p2" ? { key: leg!.key, km: 9.9, min: 14, line: "_p~iF~ps|U_ulLnnqC" } : null;
   });
   renderTrip();
@@ -352,10 +352,43 @@ it("the travel mode changes at a leg and for the whole day at once", async () =>
   const { user } = renderTrip();
   await user.click(buttonNamed(/^Dojazd do: Pastéis de Belém\. Pieszo/));
   await user.click(await screen.findByRole("menuitemradio", { name: "Samochodem" }));
-  expect(actions.setTravel).toHaveBeenLastCalledWith("lis", ["lis-p5"], "car");
+  expect(actions.setTravel).toHaveBeenLastCalledWith("lis", ["lis-p5"], "car", []);
   await user.click(screen.getByRole("radio", { name: "Dzień 2" }));
   await user.click(within(screen.getByRole("radiogroup", { name: "Jak się poruszasz: dzień 2" })).getByRole("radio", { name: "Pieszo" }));
-  expect(actions.setTravel).toHaveBeenLastCalledWith("lis", ["lis-p4", "lis-p5", "lis-p6"], "walk");
+  expect(actions.setTravel).toHaveBeenLastCalledWith("lis", ["lis-p4", "lis-p5", "lis-p6"], "walk", [2]);
+});
+
+it("the day ends with the way to the stay, which has its own mode", async () => {
+  const { user } = renderTrip();
+  const day = within(screen.getByRole("group", { name: /^Dzień 2,/ }));
+  expect(day.getByRole("button", { name: /^Dojazd do: Belém.* · start: Casa Alfama\. Zmień sposób$/ })).toBeInTheDocument();
+  await user.click(day.getByRole("button", { name: /^Dojazd do: Casa Alfama\. Pieszo/ }));
+  await user.click(await screen.findByRole("menuitemradio", { name: /W linii prostej/ }));
+  expect(actions.setTravel).toHaveBeenLastCalledWith("lis", [], "straight", [2]);
+  expect(day.getByRole("button", { name: /^Dojazd do: Casa Alfama\. W linii prostej/ })).toBeInTheDocument();
+  await user.click(day.getByRole("button", { name: "Nocleg: Casa Alfama" }));
+  expect(day.getByRole("button", { name: "Nocleg: Casa Alfama" })).toHaveAttribute("aria-pressed", "true");
+});
+
+it("a stay from a booking gets its place in the booking, and then a marker on the map", async () => {
+  const d = lisbon();
+  d.trip = { ...d.trip, stay: "", stayAddress: "", stayAt: null };
+  d.points = [];
+  d.bookings = d.bookings.flatMap((b) => (b.kind === "stay" ? [{ ...b, title: "Hostel", date: "2027-02-12", date2: "2027-02-14" }, { ...b, id: "second", title: "Pensjonat", date: "2027-02-14" }] : []));
+  actions.findPlaces.mockResolvedValue([{ title: "Hostel Porto", address: "Rua das Flores 1, Porto", lat: 41.14, lon: -8.61, kind: "bed" }]);
+  const { user } = renderTrip(d);
+  await user.click(buttonNamed("Dodaj adres: Zameldowanie: Hostel"));
+  await user.click(dialog().getByRole("button", { name: "Dodaj miejsce" }));
+  expect(dialog().getByRole("combobox", { name: "Szukaj miejsca" })).toHaveValue("Hostel");
+  await user.click(await screen.findByRole("option", { name: /Hostel Porto/ }));
+  await user.click(dialog().getByRole("button", { name: "Wybierz miejsce" }));
+  expect(dialog().getByText("Hostel Porto, Rua das Flores 1, Porto")).toBeInTheDocument();
+  await waitFor(() => expect(dialog().getByRole("button", { name: "Zmień" })).toHaveFocus());
+  await user.click(dialog().getByRole("button", { name: "Zapisz zmiany" }));
+  expect(actions.saveBooking).toHaveBeenCalledWith("lis", expect.objectContaining({ id: "lis-casa", address: "Hostel Porto, Rua das Flores 1, Porto", at: { lat: 41.14, lon: -8.61 } }));
+  expect(screen.queryByRole("button", { name: "Dodaj adres: Zameldowanie: Hostel" })).not.toBeInTheDocument();
+  expect(buttonNamed("Dodaj adres: Zameldowanie: Pensjonat")).toBeInTheDocument();
+  expect(screen.queryByText("Mapa czeka na pierwsze miejsce")).not.toBeInTheDocument();
 });
 
 it("the last step done on screen does not hide the first steps card, so the page does not jump", () => {

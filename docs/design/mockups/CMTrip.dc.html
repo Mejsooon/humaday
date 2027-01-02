@@ -1535,13 +1535,15 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
     <div class="scrim" onClick="{{closeDlg}}"></div>
     <div class="{{D.W.c}}" role="dialog" aria-modal="true" aria-labelledby="nb-t" onKeyDown="{{dlgKey}}">
       <sc-if value="{{D.W.on}}" hint-placeholder-val="{{true}}"><div class="wz-p" aria-hidden="true"><sc-for list="{{D.W.bars}}" as="b" hint-placeholder-count="3"><i class="{{b.c}}"></i></sc-for></div></sc-if>
-      <div class="dlg-h"><div><sc-if value="{{D.W.one}}" hint-placeholder-val="{{false}}"><span class="sx-kk">:: podróże · Lizbona · rezerwacja</span></sc-if><sc-if value="{{D.W.on}}" hint-placeholder-val="{{true}}"><span class="sx-kk">:: {{D.W.kick}} · {{D.W.stepT}}</span></sc-if><h2 id="nb-t" tabindex="-1">{{D.W.h}}</h2><sc-if value="{{D.W.one}}" hint-placeholder-val="{{false}}"><p class="sm mut">{{D.lead}}</p></sc-if></div><button type="button" class="xbtn" aria-label="Zamknij" onClick="{{closeDlg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <div class="dlg-h"><div><sc-if value="{{D.W.one}}" hint-placeholder-val="{{false}}"><span class="sx-kk">:: podróże · {{tripT}} · rezerwacja</span></sc-if><sc-if value="{{D.W.on}}" hint-placeholder-val="{{true}}"><span class="sx-kk">:: {{D.W.kick}} · {{D.W.stepT}}</span></sc-if><h2 id="nb-t" tabindex="-1">{{D.W.h}}</h2><sc-if value="{{D.W.one}}" hint-placeholder-val="{{false}}"><p class="sm mut">{{D.lead}}</p></sc-if></div><button type="button" class="xbtn" aria-label="Zamknij" onClick="{{closeDlg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       <sc-if value="{{D.W.hasCr}}" hint-placeholder-val="{{false}}"><div class="wz-cr"><sc-for list="{{D.W.crumbs}}" as="c" hint-placeholder-count="1"><button type="button" aria-label="{{c.a}}" title="Zmień" onClick="{{c.go}}">{{c.t}}</button></sc-for></div></sc-if>
       <div class="dlg-b" onKeyDown="{{D.W.key}}" style="gap: 14px">
         <sc-if value="{{D.W.s1}}" hint-placeholder-val="{{true}}"><div class="fld"><span class="lbl">Rodzaj</span><div class="seg" role="radiogroup" aria-label="Rodzaj rezerwacji"><sc-for list="{{D.types}}" as="t" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{t.p}}" aria-pressed="{{t.p}}" onClick="{{t.pick}}">{{t.t}}</button></sc-for></div></div></sc-if>
         <sc-if value="{{D.W.s1}}" hint-placeholder-val="{{true}}"><div class="fld"><label class="lbl" for="nb-n">Nazwa</label><input id="nb-n" class="inp" placeholder="{{D.ph}}" aria-label="Nazwa rezerwacji" aria-invalid="{{D.tInv}}" value="{{D.t}}" onInput="{{D.onT}}">
           <sc-if value="{{D.tErr}}" hint-placeholder-val="{{false}}"><span class="ferr" role="alert">Wpisz nazwę rezerwacji.</span></sc-if></div></sc-if>
         <sc-if value="{{D.W.s1}}" hint-placeholder-val="{{true}}"><div class="fld"><label class="lbl" for="nb-d">Szczegóły</label><input id="nb-d" class="inp" placeholder="np. adres, numer lotu, bagaż" aria-label="Szczegóły rezerwacji" value="{{D.d}}" onInput="{{D.onD}}"></div></sc-if>
+        <sc-if value="{{D.W.s1}}" hint-placeholder-val="{{true}}"><sc-if value="{{D.isBed}}" hint-placeholder-val="{{false}}"><div class="fld"><span class="lbl">Miejsce</span><div class="tp-plc"><span class="tp-pli"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span>
+          <span class="tp-plt"><b>{{D.at}}</b><small>{{D.atS}}</small></span><sc-if value="{{D.canAt}}" hint-placeholder-val="{{true}}"><button type="button" class="btn s" onClick="{{D.pickAt}}">{{D.atB}}</button></sc-if><sc-if value="{{D.hasAt}}" hint-placeholder-val="{{false}}"><button type="button" class="btn s g" aria-label="Usuń miejsce" onClick="{{D.clrAt}}">Usuń</button></sc-if></div></div></sc-if></sc-if>
         <sc-if value="{{D.W.s2}}" hint-placeholder-val="{{false}}"><div class="tp-f4">
           <div class="fld"><label class="lbl" for="nb-dt">Data</label><input id="nb-dt" class="inp" placeholder="dd.mm" aria-label="Data rezerwacji" aria-invalid="{{D.dtInv}}" value="{{D.date}}" onInput="{{D.onDate}}" onChange="{{D.chPd}}"></div>
           <div class="fld"><label class="lbl" for="nb-tm">{{D.h1}}</label><input id="nb-tm" class="inp" placeholder="09:30" aria-label="Godzina rezerwacji" aria-invalid="{{D.tmInv}}" value="{{D.tm}}" onInput="{{D.onTm}}" onChange="{{D.chPd}}"></div>
@@ -1605,7 +1607,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   <!-- Wybór miejsca: w aplikacji prawdziwa mapa ulic i wyszukiwarka adresów, tu podkład zastępczy -->
   <sc-if value="{{ppOn}}" hint-placeholder-val="{{false}}"><div class="scrim" onClick="{{PP.back}}"></div>
     <div class="dlg tp-pd" role="dialog" aria-modal="true" aria-labelledby="pp-t" onKeyDown="{{dlgKey}}">
-      <div class="dlg-h"><div><span class="sx-kk">:: punkt planu · miejsce</span><h2 id="pp-t">Wybierz miejsce</h2></div><button type="button" class="xbtn" aria-label="Wróć do punktu" onClick="{{PP.back}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <div class="dlg-h"><div><span class="sx-kk">{{PP.kk}}</span><h2 id="pp-t">Wybierz miejsce</h2></div><button type="button" class="xbtn" aria-label="{{PP.bk}}" onClick="{{PP.back}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       <div class="tp-pb">
         <div class="tp-pl"><label class="tp-sq"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Nazwa albo adres" aria-label="Szukaj miejsca" value="{{PP.q}}" onInput="{{PP.onQ}}" onKeyDown="{{PP.key}}"></label>
           <sc-if value="{{PP.head}}" hint-placeholder-val="{{true}}"><span class="sx-kk tp-plh">{{PP.head}}</span></sc-if>
@@ -1678,7 +1680,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"costs":{"editor":"select","options":["","1","pay"],"default":""},"tab":{"editor":"select","options":["","book","budget","pack"],"default":""},"open":{"editor":"select","options":["","booking","car","deposit","edit","point","paid","place","new"],"default":""},"$preview":{"width":1440,"height":2120}}'>
+<script type="text/x-dc" data-dc-script data-props='{"anim":{"editor":"boolean","default":true},"costs":{"editor":"select","options":["","1","pay"],"default":""},"tab":{"editor":"select","options":["","book","budget","pack"],"default":""},"open":{"editor":"select","options":["","booking","bed","car","deposit","edit","point","paid","place","new"],"default":""},"tour":{"editor":"select","options":["","1"],"default":""},"$preview":{"width":1440,"height":2120}}'>
 class Component extends DCLogic {
   // okna dodawania w krótkich krokach: pasek postępu, zebrane wybory, Wstecz i Dalej. „Dalej” sprawdza tylko bieżący krok.
   // Edycja (one) zostaje jednym oknem. Bez parametrów: okno zamknięte, następnym razem zaczyna od pierwszego kroku.
@@ -1734,6 +1736,9 @@ class Component extends DCLogic {
     // koszty całego wyjazdu, kaucje i rezerwacja bez terminu płatności: od 2.01.2027; costs dokłada przykładowe dane
     const COSTS = !!P.costs;
     if (COSTS) TRIP0.budget = 5000;
+    // objazd: kilka noclegów z rezerwacji, każdy z własnym miejscem na mapie (od 2.01.2027)
+    const TOUR = !!P.tour;
+    if (TOUR) Object.assign(TRIP0, { t: 'Lizbona i Sintra', budget: 4000, stay: '', addr: '' });
     const TR = st.trip || TRIP0;
     const pd = (v) => { const m = String(v || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if (!m) return null; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? d : null; };
     const p2 = (n) => String(n).padStart(2, '0');
@@ -1749,13 +1754,17 @@ class Component extends DCLogic {
     // punkty: k = typ (pl lot, bed nocleg, see atrakcja, food jedzenie, tr transport), wp = punkt przesiadki bez numeru, l = etykieta po lewej
     const PTS = {
       lis: { t: 'Lotnisko LIS', a: 'Alameda das Comunidades Portuguesas', la: 38.7742, lo: -9.1342, k: 'pl', l: true },
-      casa: { t: TR.stay, la: 38.7118, lo: -9.1300, k: 'bed' },
+      casa: { t: TR.stay || 'Casa Alfama', la: 38.7118, lo: -9.1300, k: 'bed' },
       tom: { t: 'Time Out Market', la: 38.7069, lo: -9.1459, k: 'food', l: true },
       jer: { t: 'Klasztor Hieronimitów', la: 38.6979, lo: -9.2068, k: 'see', l: true },
       past: { t: 'Pastéis de Belém', la: 38.6975, lo: -9.2032, k: 'food' },
       mir: { t: 'Miradouro da Senhora do Monte', la: 38.7193, lo: -9.1324, k: 'see' },
       ros: { t: 'Dworzec Rossio', la: 38.7139, lo: -9.1411, k: 'tr', l: true },
-      pena: { t: 'Pałac Pena', a: 'Estrada da Pena, Sintra', la: 38.7876, lo: -9.3906, k: 'see' }
+      pena: { t: 'Pałac Pena', a: 'Estrada da Pena, Sintra', la: 38.7876, lo: -9.3906, k: 'see' },
+      roca: { t: 'Cabo da Roca', a: 'Colares', la: 38.7804, lo: -9.4989, k: 'see' },
+      boca: { t: 'Boca do Inferno', a: 'Cascais', la: 38.6911, lo: -9.4305, k: 'see' },
+      s2: { t: 'Quinta do Vale', la: 38.7990, lo: -9.3800, k: 'bed' },
+      s3: { t: 'Pensão da Praia', la: 38.6990, lo: -9.4190, k: 'bed' }
     };
     // plan: m = jak dojechać do punktu (walk / car / straight = pociąg, metro, prom); bez m: do 2 km pieszo, dalej samochodem. Loty dokłada rezerwacja
     const PLAN0 = [
@@ -1768,12 +1777,21 @@ class Component extends DCLogic {
     const FADO = { tm: '21:00', t: 'Fado w Alfamie', p: 'x0', e: '' };
     if (P.open === 'place') PLAN0[1].push(FADO);
     if (P.open === 'stay') PLAN0[0][1] = { tm: '15:00', t: 'Spacer po Alfamie', p: 'mir' };
+    if (TOUR) PLAN0.splice(0, 5, [{ tm: '11:00', t: 'Odbiór auta na lotnisku', p: 'lis' }, { tm: '20:00', t: 'Kolacja: Time Out Market', p: 'tom', c: 140, e: '22:00' }],
+      [{ tm: '09:00', t: 'Belém: klasztor Hieronimitów', p: 'jer', c: 36, e: '11:30' }, { tm: '13:00', t: 'Pastéis de Belém', p: 'past' }],
+      [{ tm: '11:00', t: 'Pałac Pena', p: 'pena', c: 190, e: '14:00' }],
+      [{ tm: '11:00', t: 'Cabo da Roca', p: 'roca' }, { tm: '16:00', t: 'Boca do Inferno', p: 'boca' }],
+      [{ tm: '17:00', t: 'Zwrot auta na lotnisku', p: 'lis' }]);
     if (NEW) PLAN0.splice(0);
     const BK0 = NEW ? [] : [
       { k: 'pl', t: 'Lot WAW ⇄ LIS · TAP', d: 'TP1245 · TP1246', code: 'QX7R2M', price: 690, per: 'os', cal: true, date: '12.02', tm: '06:35', te: '10:20', date2: '16.02', tm2: '19:40', te2: '00:35', calT: 'Lot WAW → LIS · TP1245', calT2: 'Lot LIS → WAW · TP1246', pays: [{ v: 1380, d: '14.11.2026' }] },
       { k: 'bed', t: 'Casa Alfama · 4 noce', d: 'Rua de São Miguel · 12–16.02', code: 'HB-88213', price: 920, per: 'grp', pays: [{ v: 300, d: '14.11.2026' }], due: '12.02.2027' },
       { k: 'tic', t: 'Lisboa Card 72 h', d: '13–15.02 · komunikacja i muzea', code: '', price: 100, per: 'os', pays: [], due: '10.12.2026' }
     ];
+    // ns = noce noclegu: od dnia, do dnia; at = miejsce na mapie z adresem
+    if (TOUR) BK0.splice(1, 2, { k: 'bed', t: 'Casa Alfama · 2 noce', d: 'śniadanie w cenie', at: 'Rua de São Miguel, Lizbona', p: 'casa', ns: [0, 2], code: 'HB-88213', price: 460, per: 'grp', pays: [{ v: 460, d: '14.11.2026' }], due: '', date: '12.02' },
+      { k: 'bed', t: 'Quinta do Vale · 1 noc', d: 'parking przy domu', at: 'Rua do Roseiral, Sintra', p: 's2', ns: [2, 3], code: 'QV-2071', price: 280, per: 'grp', pays: [], due: '', date: '14.02' },
+      { k: 'bed', t: 'Pensão da Praia · 1 noc', d: '', at: 'Rua das Flores, Cascais', p: 's3', ns: [3, 4], code: 'PP-5518', price: 310, per: 'grp', pays: [], due: '', date: '15.02' });
     const EX0 = NEW ? [] : [{ t: 'Karta SIM', v: 39, d: '16.11.2026' }, { t: 'Ubezpieczenie podróżne', v: 50, d: '14.11.2026' }];
     if (COSTS) { if (P.open !== 'car') BK0.push({ k: 'oth', t: 'Auto na 3 dni', d: 'odbiór na lotnisku', code: '', price: 420, per: 'grp', pays: [], due: '', bl: 3000 }); EX0.unshift({ t: 'Paliwo', plan: 260, v: 0 }, { t: 'Autostrady', plan: 60, v: 0 }, { t: 'Jedzenie poza planem', plan: 400, v: 120, d: '16.11.2026' }); }
     const PACKS = { city: { 'Dokumenty': [['Paszport'], ['Karta EKUZ'], ['Bilety (aplikacja)']], 'Ubrania': [['Kurtka przeciwdeszczowa'], ['Wygodne buty'], ['Sweter']], 'Elektronika': [['Ładowarka'], ['Adapter', 'niepotrzebny w PT (EU)'], ['Powerbank']] },
@@ -1811,24 +1829,31 @@ class Component extends DCLogic {
 
     // ---- trasa dnia: węzły w kolejności planu ----
     const hav = (a, b) => { const R = 6371, r = Math.PI / 180, dLa = (b.la - a.la) * r, dLo = (b.lo - a.lo) * r; const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.la * r) * Math.cos(b.la * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+    const beds = BK.map((b, bi) => ({ b, bi })).filter((x) => x.b.k === 'bed'), bedB = beds[0] || null, bedN = TR.stay || (bedB ? bedB.b.t.split(' · ')[0] : '');
+    const STAYS = beds.some((x) => x.b.ns) ? beds.filter((x) => x.b.ns).map((x) => ({ p: x.b.p, n: x.b.t.split(' · ')[0], a: x.b.at || '', ns: x.b.ns, bed: x })) : bedN && NDAYS > 1 ? [{ p: 'casa', n: bedN, a: TR.addr, ns: [0, NDAYS - 1], bed: bedB, main: true }] : [];
+    const nightOf = (di) => STAYS.find((x) => di >= x.ns[0] && di < x.ns[1]) || null, isBedP = (p) => STAYS.some((x) => x.p === p && x.a);
+    let lastP = null;
     const routes = PL.map((items, di) => {
-      const nodes = [];
-      if (di > 0 && TR.addr) nodes.push({ p: 'casa' });
-      items.forEach((it, ii) => { const a = nodes[nodes.length - 1], b = pt(it.p); if (b.na || (a && a.p === it.p)) return; if (!a) return nodes.push({ p: it.p, ii });
-        const air = hav(pt(a.p), b), m = it.m || (air <= 2 ? 'walk' : 'car'), k = m === 'straight' ? air : air * 1.3; nodes.push({ p: it.p, ii, m, km: k, min: m === 'walk' ? k * 12 : m === 'car' ? k * 2.2 + 3 : 0 }); });
+      const nodes = [], eve = di > 0 ? nightOf(di - 1) : null, tonight = nightOf(di);
+      if (eve && eve.a) lastP = eve.p;
+      if (lastP) nodes.push({ p: lastP });
+      const go = (p, mode, o) => { const a = nodes[nodes.length - 1], b = pt(p); if (b.na || (a && a.p === p)) return; lastP = p; if (!a) return nodes.push(Object.assign({ p }, o));
+        const air = hav(pt(a.p), b), m = mode || (air <= 2 ? 'walk' : 'car'), k = m === 'straight' ? air : air * 1.3; nodes.push(Object.assign({ p, m, km: k, min: m === 'walk' ? k * 12 : m === 'car' ? k * 2.2 + 3 : 0, from: nodes.length === 1 && di > 0 ? pt(a.p).t : '' }, o)); };
+      items.forEach((it, ii) => go(it.p, it.m, { ii }));
+      if (tonight && tonight.a) go(tonight.p, (st.em || {})[di], { ii: 'e' });
       return nodes;
     });
     const TV = { walk: 'Pieszo', car: 'Samochodem', straight: 'W linii prostej' }, hrs = (v) => { const n = Math.max(1, Math.round(v)); return [n >= 60 ? Math.floor(n / 60) + ' h' : '', n % 60 ? n % 60 + ' min' : ''].filter(Boolean).join(' '); };
-    const legT = (n) => TV[n.m] + (n.min ? ' ' + hrs(n.min) : '') + ' · ' + (n.min ? '' : '≈ ') + km(n.km);
+    const legT = (n) => TV[n.m] + (n.min ? ' ' + hrs(n.min) : '') + ' · ' + (n.min ? '' : '≈ ') + km(n.km) + (n.from ? ' · start: ' + n.from : '');
     // zmiana sposobu dojazdu: jeden odcinek albo wszystkie widoczne; null = domyślnie
-    const setTv = (keys, m, toast) => set({ plan: PL.map((d, a) => d.map((x, b) => { if (!keys.includes(a + ':' + b)) return x; const o = Object.assign({}, x); if (m) o.m = m; else delete o.m; return o; })), lm: null, last: snap, canUndo: true, toast });
+    const setTv = (keys, m, toast) => set({ em: PL.reduce((a, _, d) => keys.includes(d + ':e') ? Object.assign({}, a, { [d]: m }) : a, st.em || {}), plan: PL.map((d, a) => d.map((x, b) => { if (!keys.includes(a + ':' + b)) return x; const o = Object.assign({}, x); if (m) o.m = m; else delete o.m; return o; })), lm: null, last: snap, canUndo: true, toast });
     const dist = routes.map((n) => n.slice(1).reduce((a, x) => a + x.km, 0));
     const distAll = dist.reduce((a, v) => a + v, 0);
 
     // ---- widok mapy: Wszystkie albo jeden dzień ----
     const dSel = st.day === undefined || st.day >= NDAYS ? 'all' : st.day;
     const vis = dSel === 'all' ? DAYS.map((_, k) => k) : [dSel];
-    const ids = TR.addr ? ['casa'] : [];
+    const visS = STAYS.filter((x) => x.a && (x.main || vis.some((di) => nightOf(di) === x || (di > 0 && nightOf(di - 1) === x)))), ids = visS.map((x) => x.p);
     vis.forEach((di) => routes[di].forEach((n) => { if (!ids.includes(n.p)) ids.push(n.p); }));
     // projekcja równoodległościowa z poprawką cos(szerokości) w km świata (te same wzory co woda i siatka w SVG), dopasowana do bboxu punktów
     const W = 1141, H = 440, MX = 160, MY = 56, KX = 111.32 * Math.cos(38.74 * Math.PI / 180), KY = 110.57;
@@ -1859,19 +1884,20 @@ class Component extends DCLogic {
     const dayTxt = (di) => 'Dzień ' + (di + 1) + ' · ' + DAYS[di][0] + ' ' + DAYS[di][1];
     const kinds = (k) => ({ iPl: k === 'pl', iBed: k === 'bed', iSee: k === 'see', iFood: k === 'food', iTr: k === 'tr' });
     const numOf = {}; // numer punktu w dniu: di -> pid -> n
-    PL.forEach((items, di) => { let n = 0; numOf[di] = {}; items.forEach((it) => { if (it.p === 'casa' || numOf[di][it.p]) return; numOf[di][it.p] = ++n; }); });
+    PL.forEach((items, di) => { let n = 0; numOf[di] = {}; items.forEach((it) => { if (isBedP(it.p) || numOf[di][it.p]) return; numOf[di][it.p] = ++n; }); });
     const tipCls = (la, lo) => { const [x, y] = px(la, lo); return (y < 120 ? ' dn' : '') + (x < 130 ? ' tl' : x > W - 130 ? ' tr' : ''); };
     const marks = [], seen = {};
     vis.forEach((di) => PL[di].forEach((it, ii) => {
-      if (it.p === 'casa' || seen[it.p]) return; seen[it.p] = 1;
+      if (isBedP(it.p) || seen[it.p]) return; seen[it.p] = 1;
       const q = pt(it.p), on = sp === it.p || hv === it.p;
       marks.push(Object.assign({ c: 'tp-mk' + (q.l ? ' l' : '') + (on ? ' on' : '') + tipCls(q.la, q.lo), s: pos(q.la, q.lo) + ';--c:' + COL[di % COL.length], n: String(numOf[di][it.p]),
         lb: q.t + (q.na ? ' · bez adresu' : ''), t: q.t, when: dayTxt(di) + ' · ' + it.tm + (q.na ? ' · bez adresu' : ''), cost: it.c ? 'koszt ' + zl(it.c) : 'bez kosztu',
         aria: q.t + ', ' + dayTxt(di) + ', ' + it.tm, pick: () => set({ sp: sp === it.p ? null : it.p }), hov: () => { if (st.hv !== it.p) set({ hv: it.p }); } }, kinds(q.k || 'see')));
     }));
-    const casa = PTS.casa, casaOn = sp === 'casa' || hv === 'casa';
-    if (TR.addr) marks.push(Object.assign({ c: 'tp-mk bed' + (casaOn ? ' on' : '') + tipCls(casa.la, casa.lo), s: pos(casa.la, casa.lo) + ';--c:#18181b', n: '', lb: TR.stay + ' · nocleg', t: TR.stay + ' · nocleg',
-      when: rngShort(D0, D1) + ' · ' + nTxt(NIGHTS) + ' · ' + TR.addr, cost: 'nocleg na cały wyjazd', aria: 'Nocleg ' + TR.stay + ', ' + rngShort(D0, D1), pick: () => set({ sp: sp === 'casa' ? null : 'casa' }), hov: () => { if (st.hv !== 'casa') set({ hv: 'casa' }); } }, kinds('none'), { iBed: true }));
+    const casa = PTS.casa;
+    visS.forEach((x) => { const q = pt(x.p), on = sp === x.p || hv === x.p, rng = rngShort(dAt(x.ns[0]), dAt(x.ns[1]));
+      marks.push(Object.assign({ c: 'tp-mk bed' + (on ? ' on' : '') + tipCls(q.la, q.lo), s: pos(q.la, q.lo) + ';--c:#18181b', n: '', lb: x.n + ' · nocleg', t: x.n + ' · nocleg',
+        when: rng + ' · ' + nTxt(x.ns[1] - x.ns[0]) + ' · ' + x.a, cost: x.main ? 'nocleg na cały wyjazd' : 'nocleg z rezerwacji', aria: 'Nocleg ' + x.n + ', ' + rng, pick: () => set({ sp: sp === x.p ? null : x.p }), hov: () => { if (st.hv !== x.p) set({ hv: x.p }); } }, kinds('none'), { iBed: true })); });
     // etykiety: chowamy te, które nachodzą na już opisane znaczniki (nocleg ma najniższy priorytet), przy krawędzi przerzucamy na drugą stronę
     {
       const xy = (m) => m.s.match(/left:([\d.-]+)%;top:([\d.-]+)%/).slice(1).map((v, k) => v * (k ? H : W) / 100);
@@ -1884,7 +1910,7 @@ class Component extends DCLogic {
     vis.forEach((di) => routes[di].forEach((n) => { const q = pt(n.p); if (q.wp && !wps.find((w) => w.id === n.p)) { const [x, y] = px(q.la, q.lo), near = marks.some((m) => { const [u, v] = m.s.match(/left:([\d.-]+)%;top:([\d.-]+)%/).slice(1).map(Number); return Math.hypot(x - u * W / 100, y - v * H / 100) < 30; });
       wps.push({ id: n.p, t: q.t, s: pos(q.la, q.lo), c: 'tp-wp' + (near ? ' nl' : '') }); } }));
 
-    const bkEdit = (b, i) => { const l = (b.pays || []).filter((p) => p.v > 0).slice(-1)[0] || {}; set({ bm: null, f: { i, k: b.k, t: b.t, d: b.d, date: b.date || '', tm: b.tm || '', te: b.te || '', date2: b.date2 || '', tm2: b.tm2 || '', te2: b.te2 || '', code: b.code, price: b.price ? num(b.price).replace(/\s/g, '') : '', per: b.per, cal: !!b.cal, pay: !bkLeft(b) ? 'paid' : payIn(b) ? 'dep' : 'due', pd: l.d || NOWD, dep: payIn(b) && bkLeft(b) ? num(payIn(b)).replace(/\s/g, '') : '', due: b.due || TR.from } }); };
+    const bkEdit = (b, i) => { const l = (b.pays || []).filter((p) => p.v > 0).slice(-1)[0] || {}; set({ bm: null, f: { i, k: b.k, t: b.t, d: b.d, at: b.at || '', p: b.p, ns: b.ns, date: b.date || '', tm: b.tm || '', te: b.te || '', date2: b.date2 || '', tm2: b.tm2 || '', te2: b.te2 || '', code: b.code, price: b.price ? num(b.price).replace(/\s/g, '') : '', per: b.per, cal: !!b.cal, pay: !bkLeft(b) ? 'paid' : payIn(b) ? 'dep' : 'due', pd: l.d || NOWD, dep: payIn(b) && bkLeft(b) ? num(payIn(b)).replace(/\s/g, '') : '', due: b.due || TR.from } }); };
     // ---- plan dni ----
     const addDi = st.addDi === undefined ? null : st.addDi;
     const DR = st.dr || { tm: '', te: '', tx: '', c: '' };
@@ -1900,9 +1926,10 @@ class Component extends DCLogic {
     // loty z rezerwacji stoją w planie dnia jako osobne wiersze
     const flights = BK.flatMap((b, bi) => b.k !== 'pl' ? [] : [[b.date, b.tm, b.te, b.calT || b.t, ['Warszawa', TR.t]], [b.date2, b.tm2, b.te2, b.calT2 || b.t + ' · powrót', [TR.t, 'Warszawa']]].filter((l) => l[0] && l[1]).map(([d, tm, te, t, c]) => { const [name, nr] = t.split(' · '); return { bi, d, tm, te, t: name, cal: TR.cal && b.cal, s: [/\d/.test(nr || '') ? nr : '', c.join(' → '), te && te < tm ? 'ląduje następnego dnia' : ''].filter(Boolean).join(' · ') }; }));
     // nocleg z rezerwacji (albo z samego wyjazdu): zameldowanie w dniu przyjazdu, wymeldowanie w dniu wyjazdu; własny punkt o tym samym go zastępuje
-    const beds = BK.map((b, bi) => ({ b, bi })).filter((x) => x.b.k === 'bed'), bedB = beds[0] || null, bedN = TR.stay || (bedB ? bedB.b.t.split(' · ')[0] : '');
-    const stOf = (di) => [[0, 'Zameldowanie', /(^|[^y])(za)?meldowa/i], [NDAYS - 1, 'Wymeldowanie', /wymeldowa/i]].filter(([d, , re]) => bedN && NDAYS > 1 && d === di && !PL[di].some((i) => re.test(i.t)))
-      .map(([, w]) => ({ t: w + ': ' + bedN, tm: w === 'Zameldowanie' && bedB && bedB.b.tm ? bedB.b.tm : '—', out: w === 'Wymeldowanie', cal: !!(bedB && bedB.b.cal && bedB.b.tm && w === 'Zameldowanie') }));
+    const stOf = (di) => STAYS.flatMap((x) => [[x.ns[1], 'Wymeldowanie', /wymeldowa/i], [x.ns[0], 'Zameldowanie', /(^|[^y])(za)?meldowa/i]].filter(([d, , re]) => d === di && !PL[di].some((i) => re.test(i.t)))
+      .map(([, w]) => { const b = x.bed && x.bed.b, inn = w === 'Zameldowanie'; return { x, inn, t: w + ': ' + x.n, tm: inn && b && b.tm ? b.tm : '—', out: !inn, cal: !!(b && b.cal && b.tm && inn) }; }));
+    // dojazd na noc: przy zameldowaniu, które zamyka dzień, a w pozostałe dni nad wierszem „Nocleg”
+    const bedsOf = (di) => { const l = stOf(di), e = routes[di].find((n) => n.ii === 'e' && n.m), x = nightOf(di); if (!e) return l; const c = l.find((r) => r.inn && r.tm === '—'); if (c) c.L = e; else l.push({ x, L: e, end: true, t: 'Nocleg: ' + x.n, tm: '—', out: false, cal: false }); return l; };
     const flOf = (di) => flights.filter((l) => l.d === DAYS[di][1]);
     // edycja punktu; godziny lotu zmienia się w rezerwacji
     const formPt = (di, ii) => { const it = PL[di][ii]; return { di, ii, day: di, tm: it.tm === '—' ? '' : it.tm, te: it.e || '', tx: it.t, c: it.c ? num(it.c).replace(/\s/g, '') : '', cal: !!it.cal, p: it.p, paid: !!it.pay, pv: it.pay ? num(it.pay.v).replace(/\s/g, '') : it.c ? num(it.c).replace(/\s/g, '') : '', pdt: it.pay ? it.pay.d : NOWD }; };
@@ -1929,7 +1956,7 @@ class Component extends DCLogic {
     };
     const errT = { tm: 'Godzina 00:00–23:59, np. 930 albo 9:30.', te: '„Do” musi być po godzinie startu, np. 11:30.', tx: 'Wpisz, co planujesz.', c: 'Koszt w złotych, np. 80 albo 12,50.', pv: 'Wpisz zapłaconą kwotę, np. 42 albo 12,50.', pd: 'Data zapłaty najpóźniej dziś.' };
     const days = PL.map((items, di) => {
-      const sum = items.reduce((a, i) => a + ptV(i), 0), adding = addDi === di, fl = flOf(di), bd = stOf(di), any = items.length + fl.length > 0, r = routes[di];
+      const sum = items.reduce((a, i) => a + ptV(i), 0), adding = addDi === di, fl = flOf(di), bd = bedsOf(di), any = items.length + fl.length > 0, r = routes[di];
       return { n: String(di + 1), t: 'Dzień ' + (di + 1), dt: DAYS[di][0] + ' ' + DAYS[di][1], cs: '--c:' + COL[di % COL.length],
         meta: any ? [items.length ? items.length + ' ' + plural(items.length, ['punkt', 'punkty', 'punktów']) : '', fl.length ? (fl.length === 1 ? 'lot' : fl.length + ' ' + plural(fl.length, ['lot', 'loty', 'lotów'])) : '', sum ? zl(sum) : 'bez kosztów', dist[di] ? '≈ ' + km(dist[di]) : ''].filter(Boolean).join(' · ') : bd.length ? 'nocleg' : 'pusty', emT: bd.length ? 'Poza noclegiem nic jeszcze nie zaplanowane' : 'Pusty dzień · nic jeszcze nie zaplanowane',
         hasItems: any, empty: !any && !adding, adding,
@@ -1939,7 +1966,7 @@ class Component extends DCLogic {
         tmInv: DR.err === 'tm' ? 'true' : 'false', hasErr: !!DR.err, errT: errT[DR.err] || '',
         onTm: (e) => quiet('dr', { tm: e.target.value }), onTx: (e) => quiet('dr', { tx: e.target.value }), onC: (e) => quiet('dr', { c: e.target.value }),
         key: (e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(di); } else if (e.key === 'Escape') set({ addDi: null }); }, add: () => addItem(di),
-        items: items.map((it, ii) => { const q = pt(it.p), bed = it.p === 'casa', on = it.p === sp || it.p === hv, lk = di + ':' + ii, ni = r.findIndex((x) => x.ii === ii && x.m), L = ni > 0 ? r[ni] : null;
+        items: items.map((it, ii) => { const q = pt(it.p), bed = it.p === 'casa' || isBedP(it.p), on = it.p === sp || it.p === hv, lk = di + ':' + ii, ni = r.findIndex((x) => x.ii === ii && x.m), L = ni > 0 ? r[ni] : null;
           return Object.assign({ isPt: true, noPt: false, isFl: false, addT: 'Dodaj miejsce', leg: L ? legT(L) : '', iW: !!L && L.m === 'walk', iC: !!L && L.m === 'car', iS: !!L && L.m === 'straight', legA: L ? 'Dojazd do: ' + it.t + '. ' + legT(L) + '. Zmień sposób' : '', legOn: st.lm === lk, legE: st.lm === lk ? 'true' : 'false', legGo: () => set({ lm: st.lm === lk ? null : lk }),
             legM: Object.keys(TV).map((k) => ({ t: TV[k], s: k === 'straight' ? 'pociąg, metro, prom' : '', p: L && L.m === k ? 'true' : 'false', pick: () => setTv([lk], k, TV[k] + ' do: ' + it.t) })), c: 'tp-it' + (on ? ' on' : ''), na: !!q.na, hasPl: !q.na && !it.t.toLowerCase().includes(q.t.toLowerCase()), editL: 'Edytuj: ' + it.t, edit: (e) => { e.stopPropagation(); openPt(di, ii); }, addPl: (e) => { e.stopPropagation(); openPt(di, ii, true); }, tm: it.tm, te: it.e || '', n: bed ? '' : String(numOf[di][it.p] || ''), nC: 'tp-nq' + (bed ? ' bed' : ''), isBed: bed,
             t: it.t, pl: q.na ? 'bez adresu' : q.t, cost: it.pay ? zl(it.pay.v) : it.c ? '≈ ' + zl(it.c) : 'Brak kwoty', costC: 'tp-co' + (it.pay ? ' pd' : it.c ? '' : ' no'),
@@ -1950,10 +1977,13 @@ class Component extends DCLogic {
             delL: 'Usuń: ' + it.t, del: (e) => { e.stopPropagation(); if (it.pay) return set({ rp: { di, ii } }); putPlan(PL.map((d, k) => k === di ? d.filter((_, z) => z !== ii) : d), { toast: 'Usunięto „' + it.t + '”' }); },
             pick: () => set({ sp: it.p, day: dSel === 'all' || dSel === di ? dSel : di }), hov: () => { if (st.hv !== it.p) set({ hv: it.p }); } }, kinds(bed ? 'bed' : q.k || 'see'));
         }).concat(fl.map((l) => Object.assign({ isPt: false, noPt: true, isFl: true, leg: '', c: 'tp-it', na: false, hasPl: true, tm: l.tm, te: l.te || '', n: '', nC: 'tp-nq', isBed: false, t: l.t, pl: l.s, cost: 'w rezerwacji', costC: 'tp-co no', editL: 'Edytuj rezerwację: ' + l.t, edit: (e) => { e.stopPropagation(); bkEdit(BK[l.bi], l.bi); },
-          cal: l.cal ? 'true' : 'false', calOff: !l.cal, calL: l.cal ? 'W Kalendarzu: ' + l.t : 'Nie ma w Kalendarzu: ' + l.t + '. Dodasz w edycji rezerwacji', togCal: (e) => { e.stopPropagation(); set({ toast: 'Ten lot jest w Kalendarzu z rezerwacji. Wyłączysz go tam.', canUndo: false }); }, pick: () => {}, hov: () => {} }, kinds('pl')))).concat(bd.map((x) => Object.assign({ isPt: false, noPt: true, isFl: false, isBed: true, leg: '', c: 'tp-it' + (TR.addr && (sp === 'casa' || hv === 'casa') ? ' on' : ''), out: x.out, na: !TR.addr, addT: 'Dodaj adres', addPl: (e) => { e.stopPropagation(); set({ e: formOf(TR), f: null, hp: null }); }, hasPl: !!TR.addr, tm: x.tm, te: '', n: '', nC: 'tp-nq bed', t: x.t, pl: TR.addr, cost: bedB ? 'w rezerwacji' : 'Brak kwoty', costC: 'tp-co no',
-          editL: (bedB ? 'Edytuj rezerwację: ' : 'Edytuj nocleg: ') + x.t, edit: (e) => { e.stopPropagation(); if (bedB) bkEdit(bedB.b, bedB.bi); else set({ e: formOf(TR), f: null, hp: null }); },
-          cal: x.cal ? 'true' : 'false', calOff: !x.cal, calL: x.cal ? 'W Kalendarzu: ' + x.t : 'Nie ma w Kalendarzu: ' + x.t + (bedB ? '. Dodasz w edycji rezerwacji' : '. Dodasz przez rezerwację noclegu'), togCal: (e) => { e.stopPropagation(); set({ toast: 'Ten nocleg jest w Kalendarzu z rezerwacji. Wyłączysz go tam.', canUndo: false }); },
-          pick: () => { if (TR.addr) set({ sp: 'casa', day: dSel === 'all' || dSel === di ? dSel : di }); }, hov: () => { if (TR.addr && st.hv !== 'casa') set({ hv: 'casa' }); } }, kinds('bed')))).sort((p, q) => (q.out && q.tm === '—' ? 1 : 0) - (p.out && p.tm === '—' ? 1 : 0) || cmpTm(p, q)) };
+          cal: l.cal ? 'true' : 'false', calOff: !l.cal, calL: l.cal ? 'W Kalendarzu: ' + l.t : 'Nie ma w Kalendarzu: ' + l.t + '. Dodasz w edycji rezerwacji', togCal: (e) => { e.stopPropagation(); set({ toast: 'Ten lot jest w Kalendarzu z rezerwacji. Wyłączysz go tam.', canUndo: false }); }, pick: () => {}, hov: () => {} }, kinds('pl')))).concat(bd.map((r1) => { const x = r1.x, own = x.bed, L = r1.L, lk = di + ':e'; return Object.assign({ isPt: false, noPt: true, isFl: false, isBed: true,
+          leg: L ? legT(L) : '', iW: !!L && L.m === 'walk', iC: !!L && L.m === 'car', iS: !!L && L.m === 'straight', legA: L ? 'Dojazd do: ' + x.n + '. ' + legT(L) + '. Zmień sposób' : '', legOn: st.lm === lk, legE: st.lm === lk ? 'true' : 'false', legGo: () => set({ lm: st.lm === lk ? null : lk }),
+          legM: Object.keys(TV).map((k) => ({ t: TV[k], s: k === 'straight' ? 'pociąg, metro, prom' : '', p: L && L.m === k ? 'true' : 'false', pick: () => setTv([lk], k, TV[k] + ' do: ' + x.n) })),
+          c: 'tp-it' + (x.a && (sp === x.p || hv === x.p) ? ' on' : ''), out: r1.out, na: !x.a, addT: 'Dodaj adres', addPl: (e) => { e.stopPropagation(); if (x.main) set({ e: formOf(TR), f: null, hp: null }); else bkEdit(own.b, own.bi); }, hasPl: !!x.a, tm: r1.tm, te: '', n: '', nC: 'tp-nq bed', t: r1.t, pl: x.a, cost: own ? 'w rezerwacji' : 'Brak kwoty', costC: 'tp-co no',
+          editL: (own ? 'Edytuj rezerwację: ' : 'Edytuj nocleg: ') + r1.t, edit: (e) => { e.stopPropagation(); if (own) bkEdit(own.b, own.bi); else set({ e: formOf(TR), f: null, hp: null }); },
+          cal: r1.cal ? 'true' : 'false', calOff: !r1.cal, calL: r1.cal ? 'W Kalendarzu: ' + r1.t : 'Nie ma w Kalendarzu: ' + r1.t + (own ? '. Dodasz w edycji rezerwacji' : '. Dodasz przez rezerwację noclegu'), togCal: (e) => { e.stopPropagation(); set({ toast: 'Ten nocleg jest w Kalendarzu z rezerwacji. Wyłączysz go tam.', canUndo: false }); },
+          pick: () => { if (x.a) set({ sp: x.p, day: dSel === 'all' || dSel === di ? dSel : di }); }, hov: () => { if (x.a && st.hv !== x.p) set({ hv: x.p }); } }, kinds('bed')); })).sort((p, q) => (q.out && q.tm === '—' ? 1 : 0) - (p.out && p.tm === '—' ? 1 : 0) || cmpTm(p, q)) };
     });
 
     // ---- okno punktu planu ----
@@ -1987,23 +2017,24 @@ class Component extends DCLogic {
     // ---- wybór miejsca: wyszukiwarka i mapa ulic ----
     const pp = st.pp !== undefined ? st.pp : !st.inited && P.open === 'place' ? { q: 'fado', sel: 0 } : null;
     let PP = {};
-    if (pe && pp) {
+    const fp = !pe && st.f ? st.f : null; // wybór miejsca otwarty z rezerwacji noclegu
+    if ((pe || fp) && pp) {
       const GEO = [['Clube de Fado', 'Rua de São João da Praça 92', 38.7099, -9.1316, 'food'], ['Museu do Fado', 'Largo do Chafariz de Dentro 1', 38.7111, -9.1276, 'see'], ['Tasca do Chico (fado)', 'Rua do Diário de Notícias 39', 38.7126, -9.1444, 'food'], ['Sé de Lisboa', 'Largo da Sé 1', 38.7098, -9.1326, 'see'], ['Castelo de São Jorge', 'Rua de Santa Cruz do Castelo', 38.7139, -9.1335, 'see'],
         ['Elevador de Santa Justa', 'Rua do Ouro', 38.7121, -9.1394, 'see'], ['Oceanário de Lisboa', 'Esplanada Dom Carlos I', 38.7636, -9.0937, 'see'], ['Torre de Belém', 'Avenida Brasília', 38.6916, -9.2160, 'see'], ['MAAT', 'Avenida Brasília', 38.6957, -9.1947, 'see'], ['LX Factory', 'Rua Rodrigues de Faria 103', 38.7034, -9.1788, 'food'],
         ['Pastéis de Belém', 'Rua de Belém 84', 38.6975, -9.2032, 'food'], ['Klasztor Hieronimitów', 'Praça do Império', 38.6979, -9.2068, 'see'], ['Time Out Market', 'Avenida 24 de Julho 49', 38.7069, -9.1459, 'food'], ['Miradouro da Senhora do Monte', 'Largo Monte', 38.7193, -9.1324, 'see'], ['Dworzec Rossio', 'Rua 1º de Dezembro', 38.7139, -9.1411, 'tr']].map((g) => ({ t: g[0], a: g[1], la: g[2], lo: g[3], k: g[4] }));
       const nz = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l'), Q = nz(pp.q).trim();
       const hit = (w) => GEO.filter((g) => nz(g.t + ' ' + g.a).includes(w)), words = Q.split(/\s+/).filter((w) => w.length > 3);
       // puste pole: nocleg i miejsca już użyte w planie
-      const used = [Object.assign({}, casa, { a: TR.addr + ' · nocleg', bed: true })].concat(PL.flat().map((it) => it.p).filter((p, k, a) => p !== 'casa' && !pt(p).na && a.indexOf(p) === k).map((p) => Object.assign({ a: (GEO.find((g) => g.t === pt(p).t) || {}).a }, pt(p))));
+      const used = STAYS.filter((x) => x.a).map((x) => Object.assign({}, pt(x.p), { a: x.a + ' · nocleg', bed: true })).concat(PL.flat().map((it) => it.p).filter((p, k, a) => !isBedP(p) && !pt(p).na && a.indexOf(p) === k).map((p) => Object.assign({ a: (GEO.find((g) => g.t === pt(p).t) || {}).a }, pt(p))));
       const found = !Q ? used : pp.sr ? [] : (hit(Q).length ? hit(Q) : GEO.filter((g) => words.some((w) => nz(g.t + ' ' + g.a).includes(w)))).sort((a, b) => hav(casa, a) - hav(casa, b)).slice(0, 6);
-      const cur0 = pe.pn || (pe.p ? pt(pe.p) : null), sel = pp.pin || (pp.sel !== undefined ? found[pp.sel] : null) || (cur0 && !cur0.na ? cur0 : null);
+      const cur0 = fp ? pp.cur : pe.pn || (pe.p ? pt(pe.p) : null), sel = pp.pin || (pp.sel !== undefined ? found[pp.sel] : null) || (cur0 && !cur0.na ? cur0 : null);
       const c0 = pp.c || sel || casa, Z = pp.z || 190, MW = 420, MH = 400, cx = wx(c0.lo), cy = wy(c0.la);
-      const upQ = (o) => set({ pe: this.state.pe || pe, pp: Object.assign({}, this.state.pp || pp, o) });
+      const upQ = (o) => set({ pe: fp ? null : this.state.pe || pe, pp: Object.assign({}, this.state.pp || pp, o) });
       const at = (g) => [MW / 2 + (wx(g.lo) - cx) * Z, MH / 2 + (wy(g.la) - cy) * Z];
       const un = (x, y) => ({ lo: ((x - MW / 2) / Z + cx) / KX - 9.25, la: 38.74 - ((y - MH / 2) / Z + cy) / KY });
-      const put = (x, y) => upQ({ c: { la: c0.la, lo: c0.lo }, sel: undefined, pin: Object.assign(un(x, y), { t: (this.state.pe || pe).tx || 'Miejsce na mapie', a: 'wskazane na mapie', k: 'see' }) });
+      const put = (x, y) => upQ({ c: { la: c0.la, lo: c0.lo }, sel: undefined, pin: Object.assign(un(x, y), { t: (fp ? fp.t : (this.state.pe || pe).tx) || 'Miejsce na mapie', a: 'wskazane na mapie', k: 'see' }) });
       const [sx, sy] = sel ? at(sel) : [0, 0];
-      PP = { q: pp.q, onQ: (e) => { const val = e.target.value; clearTimeout(this._qT); this.state.pp = Object.assign({}, this.state.pp || pp, { q: val, sel: undefined, pin: null, ex: false }); this._qT = setTimeout(() => { upQ({ sr: !!val.trim() }); this._qT = setTimeout(() => upQ({ sr: false }), 300); }, 250); },
+      PP = { kk: fp ? ':: rezerwacja · miejsce noclegu' : ':: punkt planu · miejsce', bk: fp ? 'Wróć do rezerwacji' : 'Wróć do punktu', q: pp.q, onQ: (e) => { const val = e.target.value; clearTimeout(this._qT); this.state.pp = Object.assign({}, this.state.pp || pp, { q: val, sel: undefined, pin: null, ex: false }); this._qT = setTimeout(() => { upQ({ sr: !!val.trim() }); this._qT = setTimeout(() => upQ({ sr: false }), 300); }, 250); },
         noEx: !pp.ex, exact: () => { upQ({ sr: true }); this._qT = setTimeout(() => upQ({ sr: false, ex: true }), 700); },
         key: (e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (sel && (pp.pin || pp.sel !== undefined)) PP.ok(); else if (!found.length && !pp.ex) PP.exact(); else if (found.length) upQ({ sel: 0, pin: null, c: null }); },
         list: found.map((g, k) => ({ bed: !!g.bed, pin: !g.bed, t: g.t, s: g.bed ? g.a : [g.a, fromBed(g)].filter(Boolean).join(' · '), p: sel && sel.t === g.t && !pp.pin ? 'true' : 'false', pick: () => upQ({ sel: k, pin: null, c: null }) })), none: !!Q && !pp.sr && !found.length, head: pp.sr ? 'Szukam…' : Q ? found.length ? 'Wyniki' : '' : 'W tym wyjeździe',
@@ -2018,7 +2049,7 @@ class Component extends DCLogic {
           window.addEventListener('mousemove', mv); window.addEventListener('mouseup', upE2); },
         zin: (e) => { e.stopPropagation(); upQ({ z: Math.min(420, Z * 1.5) }); }, zout: (e) => { e.stopPropagation(); upQ({ z: Math.max(60, Z / 1.5) }); },
         selT: sel ? sel.t : 'Nic nie wybrano', selS: sel ? [sel.a, fromBed(sel)].filter(Boolean).join(' · ') : 'Wybierz z listy albo kliknij mapę.', off: !sel ? 'true' : 'false',
-        back: () => set({ pp: null, pe: Object.assign({}, this.state.pe || pe) }), ok: () => { if (!sel) return; set({ pp: null, pe: Object.assign({}, this.state.pe || pe, { pn: Object.assign({}, sel, { l: false }) }) }); } };
+        back: () => set(fp ? { pp: null } : { pp: null, pe: Object.assign({}, this.state.pe || pe) }), ok: () => { if (!sel) return; if (fp) { const p = 'n' + Date.now(); return set({ pp: null, xp: Object.assign({}, XP, { [p]: Object.assign({}, sel, { k: 'bed', l: false }) }), f: Object.assign({}, this.state.f, { at: [sel.t, sel.a].filter(Boolean).join(', '), p, pn: sel }) }); } set({ pp: null, pe: Object.assign({}, this.state.pe || pe, { pn: Object.assign({}, sel, { l: false }) }) }); } };
     }
 
     // ---- kalendarz: bloki z rezerwacji i planu ----
@@ -2035,7 +2066,7 @@ class Component extends DCLogic {
 
     // ---- rezerwacja: okno ----
     const DEMO = { k: 'tic', t: 'Oceanarium · bilety', d: 'Parque das Nações · wejście o 17:30', date: '15.02', tm: '17:30', te: '19:30', code: 'OC-5521', price: '40', per: 'os', cal: true, pay: 'paid', pd: NOWD, dep: '', due: '' }, DEMOD = { k: 'bed', t: 'Hostel Porto · 1 noc', d: 'Rua das Flores', date: '15.02', tm: '', code: 'PT-4410', price: '320', per: 'grp', cal: false, pay: 'dep', pd: NOWD, dep: '100', due: '15.02.2027' }, DEMOC = { k: 'oth', t: 'Auto na 3 dni', d: 'odbiór na lotnisku', date: '13.02', tm: '', code: '', price: '420', per: 'grp', cal: false, pay: 'due', pd: NOWD, dep: '', due: '', bl: '3000' };
-    const fx = st.f || (!st.inited && P.open === 'booking' ? DEMO : !st.inited && P.open === 'deposit' ? DEMOD : !st.inited && P.open === 'car' ? DEMOC : null);
+    const fx = st.f || (!st.inited && P.open === 'booking' ? DEMO : !st.inited && P.open === 'deposit' ? DEMOD : !st.inited && P.open === 'car' ? DEMOC : !st.inited && P.open === 'bed' ? Object.assign({ i: 2, pay: 'due', dep: '', pd: NOWD, tm: '', cal: false }, BK[2], { price: '280' }) : null);
     let D = {};
     if (fx) {
       const upF = (p) => set({ f: Object.assign({}, this.state.f || fx, p) });
@@ -2059,6 +2090,9 @@ class Component extends DCLogic {
         d: fx.d || '', onD: (e) => qF({ d: e.target.value }), date: fx.date || '', onDate: (e) => qF({ date: e.target.value }), tm: fx.tm || '', onTm: (e) => qF({ tm: e.target.value }),
         code: fx.code || '', onCode: (e) => qF({ code: e.target.value.toUpperCase() }),
         dtInv: fx.tried && !dOk ? 'true' : 'false', tmInv: fx.tried && !tOk ? 'true' : 'false', whenErr: !!fx.tried && (!dOk || !tOk || !teOk || !d2Ok || !tm2Ok || !te2Ok), whenE: !dOk || !tOk ? 'Data w terminie wyjazdu (' + dmy(D0) + '–' + dmy(D1) + '), godzina 00:00–23:59.' : !teOk ? (pl ? 'Lądowanie: inna godzina niż wylot.' : '„Do” musi być po godzinie startu.') : d2No || !te2Ok ? 'Powrót: podaj datę i godzinę wylotu.' : 'Powrót: data po wylocie i w terminie wyjazdu.',
+        isBed: fx.k === 'bed', ...(() => { const main = ed && BK[fx.i].k === 'bed' && !BK[fx.i].ns && !!TR.addr, q = fx.pn || (fx.p && fx.at ? pt(fx.p) : null);
+          return { at: main ? TR.addr : fx.at || 'Bez adresu', atS: main ? 'adres z okna „Edytuj wyjazd”' : fx.at ? 'nocleg jest na mapie i w trasie dnia' : 'bez miejsca nie będzie go na mapie', canAt: !main, hasAt: !main && !!fx.at, atB: fx.at ? 'Zmień' : 'Dodaj miejsce',
+            pickAt: () => set({ f: Object.assign({}, this.state.f || fx), pp: { q: fx.at ? '' : (this.state.f || fx).t || '', cur: q } }), clrAt: () => upF({ at: '', pn: null }) }; })(),
         isPl: pl, h1: pl ? 'Wylot' : 'Od', h2: pl ? 'Lądowanie' : 'Do', te: fx.te || '', onTe: (e) => qF({ te: e.target.value }), teInv: fx.tried && !teOk ? 'true' : 'false',
         date2: fx.date2 || '', onDate2: (e) => qF({ date2: e.target.value }), d2Inv: fx.tried && !d2Ok ? 'true' : 'false', tm2: fx.tm2 || '', onTm2: (e) => qF({ tm2: e.target.value }), tm2Inv: fx.tried && !tm2Ok ? 'true' : 'false', te2: fx.te2 || '', onTe2: (e) => qF({ te2: e.target.value }), te2Inv: fx.tried && !te2Ok ? 'true' : 'false',
         price: fx.price || '', onPrice: (e) => qF({ price: e.target.value }), chPrice: () => upF({}), pErr: !!fx.tried && !pOk, pInv: fx.tried && !pOk ? 'true' : 'false',
@@ -2075,7 +2109,7 @@ class Component extends DCLogic {
           // edycja zachowuje wcześniejsze wpłaty; „Opłacona” dopisuje tylko brakującą resztę
           const old = f.i !== undefined ? BK[f.i] : null, oldP = old ? (old.pays || []) : [], oldIn = old ? payIn(old) : 0, w1 = (v) => ({ v, d: f.pd.trim() });
           const pays = !add ? [] : f.pay === 'due' ? [] : f.pay === 'dep' ? (old && oldP.length && oldIn === depV ? oldP : [w1(depV)]) : oldIn && oldIn <= add ? (oldIn < add ? oldP.concat([w1(add - oldIn)]) : oldP.length === 1 ? [w1(add)] : oldP) : [w1(add)];
-          const rec = { pays, bl: money(f.bl) || 0, due: add && f.pay !== 'paid' ? f.due.trim() : '', calT: old && old.calT, calT2: old && old.calT2, te: te || '', date2: any ? d2 : '', tm2: any ? tm2 : '', te2: any ? te2 || '' : '', k: f.k, t, d: (f.d || '').trim(), code: (f.code || '').trim(), price: pv || 0, per: f.per, cal: !!f.cal && !!date && !!tmV, date, tm: tmV || '' };
+          const rec = { at: f.k === 'bed' ? f.at || '' : '', p: f.p, ns: f.ns, pays, bl: money(f.bl) || 0, due: add && f.pay !== 'paid' ? f.due.trim() : '', calT: old && old.calT, calT2: old && old.calT2, te: te || '', date2: any ? d2 : '', tm2: any ? tm2 : '', te2: any ? te2 || '' : '', k: f.k, t, d: (f.d || '').trim(), code: (f.code || '').trim(), price: pv || 0, per: f.per, cal: !!f.cal && !!date && !!tmV, date, tm: tmV || '' };
           set({ bk: old ? BK.map((b, k) => k === f.i ? rec : b) : BK.concat([rec]), f: null, last: snap, canUndo: true, toast: (old ? 'Zapisano „' : 'Dodano rezerwację „') + t + '”' + (add ? ' · ' + (f.pay === 'paid' ? zl(add) + ' opłacone' : f.pay === 'dep' ? 'zaliczka ' + zl(depV) : zl(add) + ' do opłacenia') : '') + (rec.cal ? ' · w Kalendarzu' : '') });
         } };
       const now = () => calc(this.state.f || fx), fN = this.state.f || fx;
@@ -2229,10 +2263,10 @@ class Component extends DCLogic {
       packReset: () => set({ chk: {}, last: snap, canUndo: true, toast: 'Odznaczono listę pakowania' }),
       // okno
       stepsOn: NEW && STEPS.some((x) => x.no), steps: STEPS, stepN: STEPS.filter((x) => x.ok).length + ' z 3', mapOn: !NEW, mapOff: NEW,
-      peOn: !!pe && !pp, PE, ppOn: !!pe && !!pp, PP,
-      dOn: !!fx, D, eOn: !!ex, E, openEdit: () => set({ e: formOf(TR), f: null, hp: null }), closeEdit: () => set({ e: null }),
+      peOn: !!pe && !pp, PE, ppOn: !!(pe || fp) && !!pp, PP,
+      dOn: !!fx && !pp, D, eOn: !!ex, E, openEdit: () => set({ e: formOf(TR), f: null, hp: null }), closeEdit: () => set({ e: null }),
       closeDlg: () => set({ f: null }),
-      dlgKey: (e) => { if (e && e.key === 'Escape') { if (pp) return set({ pp: null, pe: this.state.pe || pe }); set({ f: null, e: null, rf: null, rb: null, pe: null }); } },
+      dlgKey: (e) => { if (e && e.key === 'Escape') { if (pp) return set(fp ? { pp: null } : { pp: null, pe: this.state.pe || pe }); set({ f: null, e: null, rf: null, rb: null, pe: null }); } },
       escKey: (e) => { if (e && e.key === 'Escape') set({ lm: null, f: null, e: null, sp: null, bm: null, rf: null, rb: null }); },
       toastOn: !!st.toast && !st.canUndo, toast: st.toast || ''
     };
