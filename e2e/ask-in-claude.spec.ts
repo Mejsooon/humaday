@@ -35,9 +35,9 @@ test.describe("the ask mode without the assistant of the app", () => {
     const href = await bubble.getByRole("link", { name: "Otwórz w Claude" }).getAttribute("href");
     expect(new URL(href!).searchParams.get("q")).toBe(`Przesuń na 17:00\n\nChodzi o „Fryzjer” w Humaday, moduł Kalendarz, numer #${blockId.slice(0, 8)}.`);
 
-    // What the assistant had is not there, and its old addresses do not break
+    // The tab is there for the tone, and the old addresses do not break
     await page.goto("/ustawienia/polaczenia");
     await expect(page.getByRole("group", { name: "Claude" })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Sekcje ustawień" }).getByRole("link", { name: "Asystent" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Sekcje ustawień" }).getByRole("link", { name: "Asystent" })).toBeVisible();
   });
 });

@@ -16,6 +16,8 @@ import { loadGoalLinks, loadLinkOptions } from "@/features/assistant/memory/goal
 import { GOAL_AREAS } from "@/features/assistant/memory/goals";
 import { loadMemories } from "@/features/assistant/memory/memory-store";
 import { offeredModules } from "@/features/assistant/sources";
+import { AssistantAbout } from "@/features/settings/assistant-about";
+import { loadAbout } from "@/features/settings/load-about";
 import { AssistantTab } from "@/features/settings/assistant-tab";
 import { AppearanceCard } from "@/features/settings/appearance-card";
 import { AccountCard } from "@/features/settings/account-card";
@@ -195,15 +197,6 @@ const accountPlan = cache(async () => {
   return user ? await loadPlan(supabase, user.id) : undefined;
 });
 
-const assistantEnabled = cache(async () => {
-  if (!isAssistantInApp()) return false;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user ? await loadAssistantEnabled(supabase, user.id) : false;
-});
-
 // Where MCP is, or null when it is off here or for this account
 const mcpHere = cache(async () => {
   const supabase = await createClient();
@@ -225,21 +218,20 @@ const hasConnections = cache(async () => {
 // Read separately, so navigation does not wait for the profile
 async function TabsWithPlan({ active }: { active: SettingsTabSlug }) {
   await connection();
-  const [plan, assistant, connections] = await Promise.all([accountPlan(), assistantEnabled(), hasConnections()]);
-  return <SettingsTabs active={active} plan={plan} assistant={assistant} connections={connections} />;
+  const [plan, connections] = await Promise.all([accountPlan(), hasConnections()]);
+  return <SettingsTabs active={active} plan={plan} connections={connections} />;
 }
 
 async function Assistant() {
   await connection();
-  if (!isAssistantInApp()) notFound();
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/logowanie");
 
-  const access = await loadEnabledAccess(supabase, user.id);
-  if (!access) notFound();
+  const access = isAssistantInApp() ? await loadEnabledAccess(supabase, user.id) : null;
+  if (!access) return <AssistantAbout {...await loadAbout(supabase, user.id)} canConnect={await hasConnections()} />;
   const [usage, history, recent, memories, { timezone, today, clock, weekStart }] = await Promise.all([
     loadAssistantUsage(supabase),
     loadHistorySummary(supabase, user.id),

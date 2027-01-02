@@ -13,8 +13,10 @@ vi.mock("next/server", async (original) => ({ ...(await original<object>()), con
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) } }) }));
 vi.mock("@/features/plan/load-plan", () => ({ loadPlan: async () => "free", loadAssistantEnabled: async () => true }));
 vi.mock("@/features/mcp/config", () => ({ MCP_PATH: "/api/mcp", mcpOriginFor: async () => null }));
+vi.mock("@/features/settings/load-about", () => ({ loadAbout: async () => ({ tone: "friend", memory: null, clock: {} }) }));
 vi.mock("@/features/assistant/load-chat", () => ({ loadEnabledAccess }));
 
+import { AssistantAbout } from "@/features/settings/assistant-about";
 import SettingsTabPage from "./page";
 
 // The server components inside the page, by name
@@ -23,10 +25,10 @@ function inside(node: ReactNode, name: string): ReactElement<object> | undefined
   if (!isValidElement<{ children?: ReactNode }>(node)) return undefined;
   return typeof node.type === "function" && node.type.name === name ? node : inside(node.props.children, name);
 }
-async function run(name: string) {
+async function run() {
   const page = await SettingsTabPage({ params: Promise.resolve({ zakladka: "asystent" }), searchParams: Promise.resolve({}) });
-  const element = inside(page, name)!;
-  return (element.type as (props: object) => Promise<ReactElement<{ assistant: boolean }>>)(element.props);
+  const element = inside(page, "Assistant")!;
+  return (element.type as (props: object) => Promise<ReactElement>)(element.props);
 }
 
 beforeEach(() => {
@@ -34,14 +36,14 @@ beforeEach(() => {
   loadEnabledAccess.mockReset().mockResolvedValue(null);
 });
 
-it("an account with the assistant has no tab of it and no page when the assistant is off", async () => {
+it("without the old assistant the tab shows the tone, and its settings are not read", async () => {
   vi.stubEnv("ASSISTANT_IN_APP", "");
-  expect((await run("TabsWithPlan")).props.assistant).toBe(false);
-  await expect(run("Assistant")).rejects.toThrow("NEXT_NOT_FOUND");
+  expect((await run()).type).toBe(AssistantAbout);
   expect(loadEnabledAccess).not.toHaveBeenCalled();
 });
 
-it("the switch brings the tab back", async () => {
+it("an account outside the old assistant gets the tone too", async () => {
   vi.stubEnv("ASSISTANT_IN_APP", "1");
-  expect((await run("TabsWithPlan")).props.assistant).toBe(true);
+  expect((await run()).type).toBe(AssistantAbout);
+  expect(loadEnabledAccess).toHaveBeenCalled();
 });

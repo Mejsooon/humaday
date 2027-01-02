@@ -16,7 +16,9 @@ import { CONSENT_VERSION, hasConsent, loadAccess, type Access } from "./access";
 import { oneLine } from "./context/facts";
 import type { AddressForm } from "./instructions";
 import { MESSAGE_COLUMNS, toMessage } from "./load-conversations";
+import { isAboutPersonFor } from "./memory/about-person-switch";
 import { AREA_KEYS, goalSchema, LINK_KINDS, looksSecret, MAX_GOALS, MEMORY_KINDS, ORIGINS, type GoalInput } from "./memory/goals";
+import { TONE_KEYS, type Tone } from "./memory/tones";
 import { goalColumns, MAX_MEMORIES, MAX_MEMORY_CHARS, restoreMemories as restoreStoredMemories, type MemoryView } from "./memory/memory-store";
 import { dropReturn as dropStoredReturn, endReturn as endStoredReturn, isReturnDate, MAX_RETURN_CHARS, setReturnDate, storeReturn } from "./returns/return-store";
 import { changeableModules, CHANGES, healthModules, MODULES, offeredModules, SOURCES, type ChangeModule, type ReadModule, type SourceKey } from "./sources";
@@ -307,6 +309,35 @@ export async function waitForData(messageId: string): Promise<ActionResult> {
       needs: need.rows.map((r) => r.key), sources: row.sources, expires_on: addDays(today, DATA_EXPIRES_DAYS),
     });
   });
+}
+
+// How the AI talks. It needs no consent, so the row may not exist yet.
+export async function saveTone(tone: Tone): Promise<ActionResult> {
+  const { supabase, userId } = await session();
+  const parsed = z.enum(TONE_KEYS).safeParse(tone);
+  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
+  return finish(await supabase.from("assistant_settings").upsert({ user_id: userId, tone: parsed.data }, { onConflict: "user_id" }), SAVE_ERROR);
+}
+
+// Whether any AI of the person gets the list. Also without a consent to the old assistant.
+export async function saveMemoryUse(on: boolean): Promise<ActionResult> {
+  const { supabase, userId } = await session();
+  const parsed = z.boolean().safeParse(on);
+  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
+  return finish(await supabase.from("assistant_settings").upsert({ user_id: userId, memory_on: parsed.data }, { onConflict: "user_id" }), SAVE_ERROR);
+}
+
+// Typed in Settings, in the person's own words
+export async function addMemory(text: string): Promise<ActionResult> {
+  const { supabase, userId } = await session();
+  const parsed = memorySchema.safeParse(text);
+  if (!parsed.success) return { ok: false, message: `Wpisz od 1 do ${MAX_MEMORY_CHARS} znaków.` };
+  if (!isAboutPersonFor(userId)) return { ok: false, message: SAVE_ERROR };
+  if (looksSecret(parsed.data)) return { ok: false, message: SECRET };
+  const room = await roomLeft(supabase, userId);
+  if (!room) return { ok: false, message: SAVE_ERROR };
+  if (room.memories.length >= MAX_MEMORIES) return { ok: false, message: FULL };
+  return finish(await supabase.from("assistant_memories").insert({ user_id: userId, text: parsed.data, kind: "plain", origin: "settings" }), SAVE_ERROR);
 }
 
 // Memory can be corrected and forgotten also without a consent and with the switch off

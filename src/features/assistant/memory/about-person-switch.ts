@@ -7,11 +7,11 @@ import type { Database } from "@/types/database";
 
 // Questions about the person (what is hard, dreams, what matters) and giving the answers to an AI. Off until a lawyer
 // answers the questions in spec 2027-01-02. ABOUT_PERSON_ENABLED has the format of MCP_ENABLED.
-const { isFor } = accountSwitch(() => process.env.ABOUT_PERSON_ENABLED);
+export const { isFor: isAboutPersonFor } = accountSwitch(() => process.env.ABOUT_PERSON_ENABLED);
 
 // A connection whose consent opens it
 type Hearer = { userId?: string; aboutPerson?: boolean };
-export const hearsAboutPerson = ({ userId, aboutPerson }: Hearer): boolean => aboutPerson === true && userId !== undefined && isFor(userId);
+export const hearsAboutPerson = ({ userId, aboutPerson }: Hearer): boolean => aboutPerson === true && userId !== undefined && isAboutPersonFor(userId);
 
 // Also the person's own switch of the memory, as it is now
 export async function isMemoryOpen(supabase: SupabaseClient<Database>, hearer: Required<Hearer>): Promise<boolean> {

@@ -20,6 +20,18 @@ test.describe("general settings", () => {
   test.use({ actionTimeout: 10_000 });
   test.skip(!process.env.E2E_SUPABASE, "needs a local Supabase");
 
+  test("the tone of the assistant is for everyone, and stays after a reload", async ({ page }, info) => {
+    await createAccount(page, info.project.name);
+    await page.goto("/ustawienia/asystent");
+    await expect(page.getByRole("radio", { name: "Przyjaciel" })).toBeChecked();
+    await Promise.all([waitForSave(page), page.getByRole("radio", { name: "Coach" }).click()]);
+    await expect(page.getByText("Zapisano · przed chwilą")).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("radio", { name: "Coach" })).toBeChecked();
+    // Off until the questions about the person are switched on
+    await expect(page.getByTestId("about-memory-card")).toHaveCount(0);
+  });
+
   test("changing the name, weight validation and the sleep goal", async ({ page }, info) => {
     const email = uniqueEmail(info.project.name);
     const password = randomPassword();

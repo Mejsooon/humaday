@@ -94,12 +94,20 @@ export const isForModel = (memory: Remembered, sources: readonly SourceKey[], to
   !(memory.kind === "mood" && ageOf(memory, today) > MOOD_DAYS) && (!memory.area || sources.includes(GOAL_AREAS[memory.area].source));
 
 // What an AI of the person may hear. Notes from conversations can be about health, so without a module with health data it
-// gets only the answers from the start, which never ask about it.
+// gets only what was given where nobody asks about it.
 const HEALTH_SOURCES: readonly SourceKey[] = ["sport", "sleep", "food"];
 // Stands among the sources of an answer made of the memory, so that the answer goes away together with the consent
 export const ABOUT_PERSON = "about_person";
 export type UsedSource = SourceKey | typeof ABOUT_PERSON;
-const isFromStart = ({ origin, kind }: Remembered) => origin === "onboarding" && kind !== "mood";
+// Answers from the start and things typed in Settings: both places ask not to write about health. A goal from Settings is
+// older than that request, so it does not count.
+const isFromStart = ({ origin, kind = "plain" }: Remembered) => (origin === "onboarding" && kind !== "mood") || (origin === "settings" && kind === "plain");
+// The source with health data that a connected AI needs before it hears this; "any" = one of them; null = none
+export function healthSourceOf(memory: Remembered): SourceKey | "any" | null {
+  const source = memory.area ? GOAL_AREAS[memory.area].source : null;
+  if (source && HEALTH_SOURCES.includes(source)) return source;
+  return isFromStart(memory) ? null : "any";
+}
 // Whose consent let it in
 export const sourcesOf = (memory: Remembered, allowed: readonly SourceKey[]): SourceKey[] => [
   ...(memory.area ? [GOAL_AREAS[memory.area].source] : []),
