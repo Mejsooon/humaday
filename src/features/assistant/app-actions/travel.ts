@@ -5,18 +5,19 @@ import { z } from "zod";
 import type { IsoDate } from "@/components/controls/calendar-math";
 import { isoDateSchema } from "@/features/calendar/schemas";
 import { addDays } from "@/features/calendar/view-range";
-import { plain, sameWord, words } from "@/features/food/library";
+import { plain } from "@/features/food/library";
 import { hhmm, plPlural } from "@/features/sport/model";
 import {
   addItem,
+  addPlannedExpense,
   addTripExpense,
   createTrip,
   deleteBooking,
+  deletePlannedExpense,
   deletePoint,
   deleteTrip,
   deleteTripExpense,
-  findPlaces,
-  lookupCity,
+  payPlannedExpense,
   refundBooking,
   restoreSkipped,
   saveBooking,
@@ -27,10 +28,11 @@ import {
   updateTrip,
 } from "@/features/travel/actions";
 import { loadSnapshot, loadTravel } from "@/features/travel/load-travel";
+import { locatePlaces, type Missing } from "@/features/travel/locate";
 import {
   bookingMoney,
   bookingName,
-  distanceKm,
+  expenseMoney,
   lostPoints,
   nights,
   otherExpenses,
@@ -120,35 +122,50 @@ function dayOf(trip: Pick<Trip, "start" | "end">, on: string): number {
   return found.day;
 }
 
-const FAR_KM = 200;
-type Located = Pick<PointInput, "place" | "address" | "at"> & { kind: PointInput["kind"] | null };
-// The map always answers something, so only a place of this whole name near the trip counts. Without one, or without
-// the position of the trip, there is no marker: a wrong one is worse than none. The name stays as it was asked for, because
-// anybody can write the names on the map, and the model reads this one.
-async function locate(place: string, trip: Pick<Trip, "title" | "at">): Promise<Located> {
-  const { at } = trip;
-  const own = words(place).filter((w) => !words(trip.title).some((t) => sameWord(w, t)));
-  const isIt = (name: string) => own.length > 0 && own.every((w) => words(name).some((n) => sameWord(w, n)));
-  const found = at && (await findPlaces(`${place}, ${trip.title}`.slice(0, 120), at)).find((p) => isIt(p.title) && distanceKm(p, at) < FAR_KM);
-  return found ? { place, address: found.address, at: { lat: found.lat, lon: found.lon }, kind: found.kind } : { place, address: "", at: null, kind: null };
+const WHY: Record<Missing, string> = {
+  unknown: "nie znaleziono takiej nazwy",
+  ambiguous: "jest kilka miejsc o tej nazwie",
+  noArea: "nie wiadomo, gdzie jest wyjazd, brakuje kraju",
+  noAnswer: "mapa nie odpowiada, spróbuj później",
+  notChecked: "za dużo miejsc naraz, spróbuj za kilka minut",
+};
+type Where = Parameters<typeof locatePlaces>[1];
+type OnMap = Pick<PointInput, "place" | "address" | "at"> & { kind?: PointInput["kind"] };
+// The names stay as they were asked for, because anybody can write the names on the map, and the model reads these.
+// missing: for the card, by the reason
+async function putOnMap(places: string[], trip: Where, { userId, searchUntil }: Env): Promise<{ found: OnMap[]; missing: string }> {
+  const located = await locatePlaces(userId, trip, places, searchUntil);
+  const reasons = (Object.keys(WHY) as Missing[]).flatMap((why) => {
+    const names = places.filter((_, i) => { const l = located[i]; return l.at === null && l.why === why; });
+    return names.length > 0 ? [`${names.map((n) => clean(n)).join(", ")} (${WHY[why]})`] : [];
+  });
+  return {
+    found: located.map((l, i) => (l.at ? { place: places[i], ...l } : { place: places[i], address: "", at: null })),
+    missing: reasons.length > 0 ? `bez znacznika na mapie: ${reasons.join("; ")}` : "",
+  };
 }
 
-async function toPoint(p: z.infer<typeof newPoint>, trip: Pick<Trip, "title" | "start" | "end" | "at">): Promise<PointInput> {
-  if (p.in_calendar && !p.start) throw new Refusal(`${NEEDS_START} Brakuje jej w „${clean(p.title)}”.`);
-  const day = dayOf(trip, p.date);
-  const { kind, ...where } = p.place ? await locate(p.place, trip) : { place: "", address: "", at: null, kind: null };
-  return check(pointSchema, {
-    id: crypto.randomUUID(),
-    day,
-    startMin: p.start ? minutesOf(p.start) : null,
-    endMin: p.end ? minutesOf(p.end) : null,
-    title: p.title,
-    cost: cents(p.cost ?? 0),
-    inCalendar: p.in_calendar ?? false,
-    ...where,
-    kind: p.kind ?? kind ?? "see",
-    atStay: false,
+async function toPoints(points: z.infer<typeof newPoint>[], trip: Where & Pick<Trip, "start" | "end">, env: Env): Promise<{ made: PointInput[]; missing: string }> {
+  // Everything that can be refused comes before the questions to the map
+  const drafts = points.map((p) => {
+    if (p.in_calendar && !p.start) throw new Refusal(`${NEEDS_START} Brakuje jej w „${clean(p.title)}”.`);
+    return check(pointSchema, {
+      id: crypto.randomUUID(),
+      day: dayOf(trip, p.date),
+      startMin: p.start ? minutesOf(p.start) : null,
+      endMin: p.end ? minutesOf(p.end) : null,
+      title: p.title,
+      cost: cents(p.cost ?? 0),
+      inCalendar: p.in_calendar ?? false,
+      place: p.place ?? "",
+      address: "",
+      at: null,
+      kind: p.kind ?? "see",
+      atStay: false,
+    });
   });
+  const { found, missing } = await putOnMap(points.flatMap((p) => p.place ?? []), trip, env);
+  return { made: drafts.map((d, i) => (d.place ? { ...d, ...found.shift()!, ...(points[i].kind && { kind: points[i].kind! }) } : d)), missing };
 }
 const TEMPLATE = { city: "miasto", mountain: "góry", beach: "plaża", none: "żadna" };
 const POINT_KIND: Record<TripPoint["kind"], string> = { see: "zwiedzanie", food: "jedzenie", transit: "dojazd", air: "lot", bed: "nocleg" };
@@ -160,16 +177,16 @@ const pointText = (p: Pick<TripPoint, "day" | "startMin" | "endMin" | "cost" | "
 const newPointText = (p: PointInput, trip: Pick<Trip, "start">, data: TravelData) => `${clean(p.title)} (${[pointText(p, trip, data), p.kind !== "see" && POINT_KIND[p.kind], p.inCalendar && "w kalendarzu"].filter(Boolean).join(", ")})`;
 
 const addPoints = action({
-  signature: `add_trip_points { trip: "#…", points: [${POINT}], ${CURRENCY} } dodaje punkty planu do istniejącego wyjazdu`,
+  signature: `add_trip_points { trip: "#…", points: [${POINT}], ${CURRENCY} } dodaje punkty planu do istniejącego wyjazdu. Punkt to miejsce albo zajęcie. Lot, auto i nocleg zapisz przez save_booking, a koszt całej trasy, na przykład paliwo, autostrady i jedzenie, przez add_trip_expense z planned. W nazwach punktów i rezerwacji nie pisz cen, kaucji ani „do kupienia”`,
   schema: z.object({ trip: refSchema, points: z.array(newPoint).min(1).max(MAX_POINTS) }),
   async plan({ trip: ref, points }, env) {
     const data = await load(env);
     const { trip } = findTrip(data, ref);
-    const made = await Promise.all(points.map((p) => toPoint(p, trip)));
+    const { made, missing } = await toPoints(points, trip, env);
     return {
       input: { tripId: trip.id, points: made },
       name: clean(trip.title),
-      after: made.map((p) => newPointText(p, trip, data)).join("; "),
+      after: [made.map((p) => newPointText(p, trip, data)).join("; "), missing].filter(Boolean).join(" · "),
       title: "Plan wyjazdu uzupełniony",
       openTitle: "Dodać do planu wyjazdu?",
       link: linkTo(trip),
@@ -182,7 +199,7 @@ const addPoints = action({
 const NONE = "brak";
 const editPoint = action({
   signature:
-    `edit_trip_point { id: "#…", title?, date?: "RRRR-MM-DD" przenosi na inny dzień, start?: "GG:MM" albo "brak", end?: "GG:MM" albo "brak", cost?: kwota, planowany koszt, ${CURRENCY}, paid?: kwota zapłacona, która zastępuje planowaną w budżecie (0 cofa zapłatę), paid_on?: "RRRR-MM-DD" (domyślnie dziś), kind?: see|food|transit|air|bed, place?: nazwa miejsca, at_stay?: true|false (punkt w noclegu), in_calendar?: true|false, travel?: walk|car|straight|auto (dojazd do punktu) } zmienia punkt planu`,
+    `edit_trip_point { id: "#…", title?, date?: "RRRR-MM-DD" przenosi na inny dzień, start?: "GG:MM" albo "brak", end?: "GG:MM" albo "brak", cost?: kwota, planowany koszt, ${CURRENCY}, paid?: kwota zapłacona, która zastępuje planowaną w budżecie (0 cofa zapłatę), paid_on?: "RRRR-MM-DD" (domyślnie dziś), kind?: see|food|transit|air|bed, place?: nazwa miejsca na mapie, at_stay?: true|false (punkt w noclegu), in_calendar?: true|false, travel?: walk|car|straight|auto (dojazd do punktu) } zmienia punkt planu. Gdy wynik akcji albo read mówi, że miejsca nie ma na mapie, powiedz o tym tej osobie i popraw place: pełna nazwa własna, także miejscowa, a gdy jest kilka takich miejsc, „nazwa, miejscowość”`,
   schema: z.object({
     ...pointFields,
     id: refSchema,
@@ -206,8 +223,9 @@ const editPoint = action({
     const length = p.startMin !== null && p.endMin !== null ? p.endMin - p.startMin : null;
     const moved = startMin !== null && length !== null ? Math.min(1440, startMin + length) : null;
     const endMin = input.end ? timeOf(input.end) : input.start ? moved : p.endMin;
-    const located = input.place ? await locate(input.place, trip) : null;
-    const atStay = input.at_stay ?? (located ? false : p.atStay);
+    const atStay = input.at_stay ?? (input.place ? false : p.atStay);
+    const onMap = input.place && !atStay ? await putOnMap([input.place], trip, env) : null;
+    const located = onMap?.found[0];
     const { place, address, at } = atStay ? { place: "", address: "", at: null } : (located ?? p);
     const next = check(pointSchema, {
       id: p.id,
@@ -238,6 +256,7 @@ const editPoint = action({
       name: clean(p.title),
       before: [pointText(p, trip, data), paidSoFar && `zapłacone ${tripMoney(paidSoFar.amount, data.currency)}`].filter(Boolean).join(" · "),
       after: [next.title !== p.title && clean(next.title), pointText(next, trip, data), next.kind !== p.kind && POINT_KIND[next.kind], next.atStay !== p.atStay && yesNo("w noclegu", next.atStay), next.inCalendar !== p.inCalendar && yesNo("w kalendarzu", next.inCalendar), input.travel && `dojazd ${TRAVEL[input.travel]}`, pay && `zapłacone ${tripMoney(pay.amount, data.currency)}, ${dayText(pay.date, data.today)}`, pay === null && paidSoFar && "bez zapłaty"]
+        .concat(onMap?.missing || [])
         .filter(Boolean)
         .join(" · "),
       needsClick: pay === null && paidSoFar !== null,
@@ -402,8 +421,7 @@ const saveTrip = action({
     if (dropped.length > 0 && !input.drop_points) throw new Refusal(`Krótszy wyjazd usunie punkty planu: ${listed(dropped.map((p) => `„${clean(p.title)}”`), 10)}. Zapytaj o zgodę i podaj drop_points: true albo najpierw je przenieś.`);
 
     const isPlaced = old !== undefined && old.title === title && old.country === shape.country;
-    const at = isPlaced ? old.at : input.points?.some((p) => p.place) ? await lookupCity([title, shape.country].filter(Boolean).join(", ")) : null;
-    const points = await Promise.all((input.points ?? []).map((p) => toPoint(p, { ...shape, at })));
+    const { made: points, missing } = await toPoints(input.points ?? [], { ...shape, at: isPlaced ? old.at : null, before: old }, env);
     // A new template replaces a part of the list, so what is on it then is checked in run()
     const items = toItems(input.packing ?? [], !found || input.template ? [] : found.items.map((i) => i.title));
     const skipped = skipPreview(data.schedule, { from: shape.start, to: shape.end, today: data.today, keep: shape.keep, ...(found && { bookings: found.bookings, tripId: found.trip.id, restored: found.trip.restored }) }).items.length;
@@ -423,6 +441,7 @@ const saveTrip = action({
         input.template && `lista pakowania: ${TEMPLATE[input.template]}`,
         shape.inCalendar !== (old?.inCalendar ?? true) && yesNo("w kalendarzu", shape.inCalendar),
         points.length > 0 && `plan: ${points.map((p) => newPointText(p, shape, data)).join("; ")}`,
+        missing,
         items.length > 0 && `do spakowania: ${items.map((i) => clean(i.title)).join(", ")}`,
         dropped.length > 0 && `usunięte z planu: ${listed(dropped.map((p) => clean(p.title)), 10)}`,
         skipped > 0 && `pominięte w kalendarzu: ${plPlural(skipped, "zajęcie", "zajęcia", "zajęć")}`,
@@ -437,7 +456,7 @@ const saveTrip = action({
   // them again from the row of the trip. Written back as rows they would stop belonging to it (block_exception_taken_over).
   scope: (t, id) =>
     t.id === null
-      ? [{ table: "trips", column: "id", values: [id] }, ...(["trip_bookings", "trip_points", "trip_items", "money_transactions"] as const).map((table): Part => ({ table, column: "trip_id", values: [id] }))]
+      ? [{ table: "trips", column: "id", values: [id] }, ...(["trip_bookings", "trip_points", "trip_items", "trip_expenses", "money_transactions"] as const).map((table): Part => ({ table, column: "trip_id", values: [id] }))]
       : [
           { table: "trips", column: "id", values: [t.id] },
           { table: "trip_points", column: "id", values: [...t.dropped, ...t.points.map((p) => p.id)] },
@@ -531,7 +550,7 @@ const whenOf = (b: Pick<TripBooking, "kind" | "date" | "startMin" | "date2" | "s
 
 const saveBookingAction = action({
   signature:
-    `save_booking { id?: "#…", trip?: "#…" (dla nowej), kind?: flight|stay|ticket|other, title?: nazwa, details?: tekst, code?: kod rezerwacji, date?: "RRRR-MM-DD", start?: "GG:MM", end?: "GG:MM", return_date?, return_start?, return_end? (powrót przy flight; przy stay return_date to dzień wymeldowania, a return_end jego godzina), price?: kwota, ${CURRENCY}, per?: person|group (cena za osobę albo za wszystkich), payment?: paid|deposit|due (opłacone, zaliczka, do zapłaty), deposit?: kwota, paid_on?: "RRRR-MM-DD", due_date?: "RRRR-MM-DD" termin zapłaty, in_calendar?: true|false } dodaje rezerwację albo zmienia istniejącą. Nazwę i adres noclegu zapisz też w wyjeździe przez save_trip (stay, stay_address). Z ceną podaj payment, a przy deposit i due także due_date. payment: paid przy istniejącej dopłaca brakującą resztę, a due usuwa zapisane wpłaty`,
+    `save_booking { id?: "#…", trip?: "#…" (dla nowej), kind?: flight|stay|ticket|other, title?: nazwa, details?: tekst, code?: kod rezerwacji, date?: "RRRR-MM-DD", start?: "GG:MM", end?: "GG:MM", return_date?, return_start?, return_end? (powrót przy flight; przy stay return_date to dzień wymeldowania, a return_end jego godzina), price?: kwota, ${CURRENCY}, per?: person|group (cena za osobę albo za wszystkich), payment?: paid|deposit|due (opłacone, zaliczka, do zapłaty), deposit?: kwota, paid_on?: "RRRR-MM-DD", due_date?: "RRRR-MM-DD" termin zapłaty, gdy jest znany, security_deposit?: kaucja zwrotna, czyli blokada na karcie poza ceną i budżetem (0 usuwa), in_calendar?: true|false } dodaje rezerwację albo zmienia istniejącą. Nazwę i adres noclegu zapisz też w wyjeździe przez save_trip (stay, stay_address). Z ceną podaj payment. payment: paid przy istniejącej dopłaca brakującą resztę, a due usuwa zapisane wpłaty`,
   schema: z.object({
     id: refSchema.nullish(),
     trip: refSchema.nullish(),
@@ -551,6 +570,7 @@ const saveBookingAction = action({
     deposit: amount.nullish(),
     paid_on: date.nullish(),
     due_date: date.nullish(),
+    security_deposit: amount.nullish(),
     in_calendar: z.boolean().nullish(),
   }),
   async plan(input, env) {
@@ -590,6 +610,7 @@ const saveBookingAction = action({
       ...back,
       inCalendar: input.in_calendar ?? old?.inCalendar ?? true,
       dueDate: input.due_date ?? old?.dueDate ?? null,
+      securityDeposit: input.security_deposit == null ? (old?.securityDeposit ?? 0) : cents(input.security_deposit),
       pay: { mode, date: input.paid_on ?? last?.date ?? data.today, deposit },
     };
     const problem = bookingProblem({ ...booking, details: "", code: "" }, t.trip, data.today, old?.dueDate, soFar?.refunded);
@@ -611,6 +632,7 @@ const saveBookingAction = action({
         input.return_end && `powrót do ${input.return_end}`,
         payText(mode, gross, deposit, booking.dueDate),
         gross > 0 && input.paid_on && mode !== "due" && `zapłata ${booking.pay.date}`,
+        booking.securityDeposit !== (old?.securityDeposit ?? 0) && `kaucja zwrotna ${tripMoney(booking.securityDeposit, data.currency)}`,
         input.code != null && onCard("kod", input.code.toUpperCase()),
         input.details != null && onCard("szczegóły", input.details),
         booking.inCalendar !== (old?.inCalendar ?? true) && yesNo("w kalendarzu", booking.inCalendar),
@@ -682,16 +704,28 @@ const refund = action({
 });
 
 const addExpense = action({
-  signature: `add_trip_expense { trip: "#…", name: tekst, amount: kwota, ${CURRENCY}, date?: "RRRR-MM-DD" najpóźniej dziś } dodaje wydatek na wyjeździe. Zapłatę za rezerwację zapisz przez save_booking, a za punkt planu przez edit_trip_point, bo inaczej policzy się dwa razy`,
-  schema: z.object({ trip: refSchema, name: z.string().trim().min(1).max(200), amount: amount.min(0.01), date: date.nullish() }),
+  signature: `add_trip_expense { trip: "#…", name: tekst, amount: kwota, ${CURRENCY}, date?: "RRRR-MM-DD" najpóźniej dziś, planned?: true } dodaje wydatek na wyjeździe: zapłacony albo, z planned i bez date, planowany koszt całej trasy, na przykład paliwo, autostrady i jedzenie. Zapłatę planowanego zapisz przez pay_trip_expense. Zapłatę za rezerwację zapisz przez save_booking, a za punkt planu przez edit_trip_point, bo inaczej policzy się dwa razy`,
+  schema: z.object({ trip: refSchema, name: z.string().trim().min(1).max(200), amount: amount.min(0.01), date: date.nullish(), planned: z.boolean().nullish() }),
   async plan(input, env) {
     const data = await load(env);
     const { trip } = findTrip(data, input.trip);
+    if (input.planned) {
+      if (input.date) throw new Refusal("Planowany wydatek nie ma daty. Zapłacony podaj bez planned.");
+      const expense = { id: crypto.randomUUID(), description: input.name, amount: cents(input.amount) };
+      return {
+        input: { tripId: trip.id, planned: true, expense },
+        name: clean(input.name),
+        after: `${tripMoney(expense.amount, data.currency)} · zaplanowane · ${clean(trip.title)}`,
+        title: "Planowany wydatek dodany",
+        openTitle: "Dodać planowany wydatek?",
+        link: linkTo(trip),
+      };
+    }
     const on = input.date ?? data.today;
-    if (on > data.today) throw new Refusal("Wydatek może mieć datę najpóźniej dziś. Planowany koszt to cost punktu planu albo rezerwacja z payment: due.");
+    if (on > data.today) throw new Refusal("Wydatek może mieć datę najpóźniej dziś. Planowany koszt całej trasy podaj z planned, a miejsca jako cost punktu planu.");
     const value = cents(input.amount);
     return {
-      input: { tripId: trip.id, expense: { id: crypto.randomUUID(), description: input.name, amount: value, date: on } satisfies ExpenseInput },
+      input: { tripId: trip.id, planned: false, expense: { id: crypto.randomUUID(), description: input.name, amount: value, date: on } satisfies ExpenseInput },
       name: clean(input.name),
       after: `${tripMoney(value, data.currency)} · ${dayText(on, data.today)} · ${clean(trip.title)}`,
       title: "Wydatek dodany",
@@ -699,26 +733,62 @@ const addExpense = action({
       link: linkTo(trip),
     };
   },
-  scope: ({ expense }) => [{ table: "money_transactions", column: "id", values: [expense.id] }],
-  run: ({ tripId, expense }) => addTripExpense(tripId, expense),
+  scope: ({ planned, expense }) => [{ table: planned ? "trip_expenses" : "money_transactions", column: "id", values: [expense.id] }],
+  run: ({ tripId, planned, expense }) => (planned ? addPlannedExpense(tripId, { id: expense.id, name: expense.description, amount: expense.amount }) : addTripExpense(tripId, expense)),
+});
+
+const linkedTo = (id: string, { payments }: Pick<TripSummary, "payments">) => payments.filter((p) => p.expenseId === id).map((p) => p.id);
+// Payments by their ids: deleting the plan unlinks them, so its id would not find them any more
+const plannedScope = (id: string, payments: string[]): Part[] => [
+  { table: "trip_expenses", column: "id", values: [id] },
+  { table: "money_transactions", column: "id", values: payments },
+];
+
+const payExpense = action({
+  signature: `pay_trip_expense { id: "#…" planowanego wydatku, amount: zapłacona kwota, ${CURRENCY}, date?: "RRRR-MM-DD" najpóźniej dziś, more_to_come?: true } wpisuje zapłatę za planowany wydatek wyjazdu. Ta kwota zastępuje planowaną, a z more_to_come jest częścią, na przykład jednym tankowaniem, i reszta zostaje w planie`,
+  schema: z.object({ id: refSchema, amount: amount.min(0.01), date: date.nullish(), more_to_come: z.boolean().nullish() }),
+  async plan(input, env) {
+    const data = await load(env);
+    const { trip: t, found: e } = findIn(data, input.id, (x) => x.expenses, "planowany wydatek");
+    const on = input.date ?? data.today;
+    if (on > data.today) throw new Refusal(BAD_PAID_DAY);
+    const pay = { id: crypto.randomUUID(), amount: cents(input.amount), date: on, isAll: !input.more_to_come };
+    const { left } = expenseMoney(e, t.payments);
+    return {
+      input: { tripId: t.trip.id, id: e.id, pay, payments: linkedTo(e.id, t) },
+      name: clean(e.name),
+      before: `${tripMoney(left, data.currency)} w planie`,
+      after: `zapłacone ${tripMoney(pay.amount, data.currency)} · ${dayText(on, data.today)} · ${pay.isAll ? "to już całość" : `w planie zostaje ${tripMoney(Math.max(0, left - pay.amount), data.currency)}`}`,
+      title: "Zapłata zapisana",
+      openTitle: "Zapisać zapłatę?",
+      link: linkTo(t.trip),
+    };
+  },
+  scope: ({ id, pay, payments }) => plannedScope(id, [...payments, pay.id]),
+  run: ({ tripId, id, pay }) => payPlannedExpense(tripId, id, pay),
 });
 
 const deleteExpense = action({
-  signature: 'delete_trip_expense { id: "#…" } usuwa wydatek wyjazdu',
+  signature: 'delete_trip_expense { id: "#…" } usuwa wydatek wyjazdu, zapłacony albo planowany (zapłacone części zostają)',
   schema: z.object({ id: refSchema }),
   isRemoval: true,
   async plan({ id }, env) {
     const data = await load(env);
+    const planned = data.trips.flatMap((t) => t.expenses.filter((e) => hasRef(e.id, id)).map((e) => ({ t, e })))[0];
+    if (planned) {
+      const { t, e } = planned;
+      return { input: { tripId: t.trip.id, id: e.id, payments: linkedTo(e.id, t) as string[] | null }, name: clean(e.name), before: `${tripMoney(expenseMoney(e, t.payments).left, data.currency)} w planie`, title: "Planowany wydatek usunięty", openTitle: "Usunąć planowany wydatek?", link: linkTo(t.trip) };
+    }
     const { trip: t, found: p } = findIn(data, id, (x) => otherExpenses(x.payments), "wydatek");
-    return { input: { tripId: t.trip.id, id: p.id }, name: label(p.description), before: `${tripMoney(p.amount, data.currency)} · ${dayText(p.date, data.today)}`, title: "Wydatek usunięty", openTitle: "Usunąć wydatek?", link: linkTo(t.trip) };
+    return { input: { tripId: t.trip.id, id: p.id, payments: null as string[] | null }, name: label(p.description), before: `${tripMoney(p.amount, data.currency)} · ${dayText(p.date, data.today)}`, title: "Wydatek usunięty", openTitle: "Usunąć wydatek?", link: linkTo(t.trip) };
   },
-  scope: ({ id }) => [{ table: "money_transactions", column: "id", values: [id] }],
-  run: ({ tripId, id }) => deleteTripExpense(tripId, id),
+  scope: ({ id, payments }) => (payments ? plannedScope(id, payments) : [{ table: "money_transactions", column: "id", values: [id] }]),
+  run: ({ tripId, id, payments }) => (payments ? deletePlannedExpense(tripId, id) : deleteTripExpense(tripId, id)),
 });
 
 // Everything of one trip; the details and code of a booking are never shown
 function rowsOf(t: TripSummary, currency: string): string[] {
-  const { trip, points, bookings, items, payments } = t;
+  const { trip, points, bookings, items, expenses, payments } = t;
   const money = (value: number) => tripMoney(value, currency);
   const facts = [trip.country && clean(trip.country), `${trip.people} os.`, `budżet ${money(trip.budget)}`, trip.stay && `nocleg: ${clean(trip.stay)}${trip.stayAt ? "" : trip.stayAddress ? " (adresu nie ma na mapie)" : " (bez adresu)"}`, trip.keep.length > 0 && `zostają zajęcia: ${trip.keep.map((k) => clean(k)).join(", ")}`, !trip.inCalendar && "poza kalendarzem"];
   const costOf = (p: TripPoint) => {
@@ -730,12 +800,16 @@ function rowsOf(t: TripSummary, currency: string): string[] {
     `${refOf(trip.id)} wyjazd „${clean(trip.title)}” ${trip.start} – ${trip.end}, ${facts.filter(Boolean).join(", ")}`,
     ...[...points]
       .sort((a, b) => a.day - b.day || (a.startMin ?? -1) - (b.startMin ?? -1))
-      .map((p) => `${refOf(p.id)} punkt planu ${[addDays(trip.start, p.day - 1), hoursOf(p), `„${clean(p.title)}”`].filter(Boolean).join(" ")}${p.place ? `, miejsce: ${clean(p.place)}` : ""}${costOf(p)}${p.inCalendar ? ", w kalendarzu" : ""}`),
+      .map((p) => `${refOf(p.id)} punkt planu ${[addDays(trip.start, p.day - 1), hoursOf(p), `„${clean(p.title)}”`].filter(Boolean).join(" ")}${p.place ? `, miejsce: ${clean(p.place)}${p.at ? "" : " (nie ma go na mapie)"}` : ""}${costOf(p)}${p.inCalendar ? ", w kalendarzu" : ""}`),
     ...bookings.map((b) => {
       const { left } = bookingMoney(b, trip.people, payments);
-      return `${refOf(b.id)} rezerwacja (${KIND_LABEL[b.kind]}) ${[`„${clean(b.title)}”`, whenOf(b)].filter(Boolean).join(" ")}${left > 0 ? `, do zapłaty ${money(left)}${b.dueDate ? ` do ${b.dueDate}` : ""}` : ""}`;
+      return `${refOf(b.id)} rezerwacja (${KIND_LABEL[b.kind]}) ${[`„${clean(b.title)}”`, whenOf(b)].filter(Boolean).join(" ")}${left > 0 ? `, do zapłaty ${money(left)}${b.dueDate ? ` do ${b.dueDate}` : ""}` : ""}${b.securityDeposit > 0 ? `, kaucja zwrotna ${money(b.securityDeposit)}` : ""}`;
     }),
-    ...otherExpenses(payments).map((p) => `${refOf(p.id)} wydatek ${p.date} „${label(p.description)}” ${money(p.amount)}`),
+    ...expenses.map((e) => {
+      const { paid, left } = expenseMoney(e, payments);
+      return `${refOf(e.id)} planowany wydatek „${clean(e.name)}”, zostało ${money(left)}${paid ? `, zapłacone ${money(paid)}` : ""}`;
+    }),
+    ...otherExpenses(payments).map((p) => `${refOf(p.id)} wydatek ${p.date} „${label(p.description)}” ${money(p.amount)}${p.expenseId ? ", część planowanego" : ""}`),
     ...(items.length > 0 ? [`Pakowanie „${clean(trip.title)}”: spakowane: ${things(true)}; niespakowane: ${things(false)}`] : []),
   ];
 }
@@ -756,6 +830,7 @@ export const travel: AppModule = {
     delete_booking: deleteBookingAction,
     refund_booking: refund,
     add_trip_expense: addExpense,
+    pay_trip_expense: payExpense,
     delete_trip_expense: deleteExpense,
   },
   always: async (env) => [await currencyLine(env)],

@@ -6,7 +6,7 @@ import { type Account } from "./test-actions";
 // One account at a time
 let db: Account;
 export type Row = Record<string, unknown>;
-export const TRAVEL = ["trips", "trip_points", "trip_bookings", "trip_items", "money_transactions"];
+export const TRAVEL = ["trips", "trip_points", "trip_bookings", "trip_items", "trip_expenses", "money_transactions"];
 export const CREATED = "2026-11-10T10:00:00+00:00";
 export const LISBON = { lat: 38.72, lon: -9.14, country: "Portugalia", tz: "Europe/Lisbon" };
 export const [TRIP, POINT, LATE, FLIGHT, STAY, PAID, SIM] = ["Lizbona", "Muzeum", "Zakupy", "Samolot", "Hotel", "Oplata", "Karta sim"].map(uid);
@@ -16,8 +16,9 @@ export const tripRow = (o: Row = {}): Row => ({
   stay_lat: null, stay_lon: null, template: null, color: "#c2410c", in_calendar: true, in_money: true, keep: [], restored: [], packing_seen: false, created_at: CREATED, deleted_at: null, ...o,
 });
 export const pointRow = (o: Row): Row => ({ user_id: USER, trip_id: TRIP, day: 1, start_min: null, end_min: null, cost: 0, in_calendar: false, place: "", address: "", lat: null, lon: null, kind: "see", at_stay: false, created_at: CREATED, deleted_at: null, travel: null, route: null, ...o });
-export const bookingRow = (o: Row): Row => ({ user_id: USER, trip_id: TRIP, kind: "other", details: "", code: "", price: 0, per: "group", date: null, start_min: null, end_min: null, date2: null, start2: null, end2: null, in_calendar: true, due_date: null, created_at: CREATED, deleted_at: null, ...o });
-export const paymentRow = (o: Row): Row => ({ id: crypto.randomUUID(), user_id: USER, kind: "expense", date: TODAY, description: "", category_id: uid("travel"), income_other: false, account_id: uid("card"), to_account_id: null, trip_id: TRIP, booking_id: null, point_id: null, outside: false, created_at: CREATED, deleted_at: null, ...o });
+export const bookingRow = (o: Row): Row => ({ user_id: USER, trip_id: TRIP, kind: "other", details: "", code: "", price: 0, per: "group", date: null, start_min: null, end_min: null, date2: null, start2: null, end2: null, in_calendar: true, due_date: null, security_deposit: null, created_at: CREATED, deleted_at: null, ...o });
+export const paymentRow = (o: Row): Row => ({ id: crypto.randomUUID(), user_id: USER, kind: "expense", date: TODAY, description: "", category_id: uid("travel"), income_other: false, account_id: uid("card"), to_account_id: null, trip_id: TRIP, booking_id: null, point_id: null, expense_id: null, outside: false, created_at: CREATED, deleted_at: null, ...o });
+export const expenseRow = (o: Row): Row => ({ user_id: USER, trip_id: TRIP, created_at: CREATED, ...o });
 export const itemRow = (title: string, position: number, o: Row = {}): Row => ({ id: uid(title), user_id: USER, trip_id: TRIP, grp: "Ubrania", title, done: false, from_template: false, position, ...o });
 
 // Short ports of the SQL of the travel migration; pgTAP tests the originals
@@ -34,7 +35,7 @@ export function travelDatabase(db: Account) {
     ensure_money: () => null,
     trip_snapshot: ({ p_id }: Row) => {
       const found = db.all("trips").find((t) => t.id === p_id);
-      return found ? { trip: found, points: of("trip_points", p_id), bookings: of("trip_bookings", p_id), items: of("trip_items", p_id), payments: of("money_transactions", p_id) } : null;
+      return found ? { trip: found, points: of("trip_points", p_id), bookings: of("trip_bookings", p_id), items: of("trip_items", p_id), expenses: of("trip_expenses", p_id), payments: of("money_transactions", p_id) } : null;
     },
     create_trip: ({ p }: { p: Row & { items: Row[] } }) => {
       const { items } = p;
@@ -90,7 +91,7 @@ export function travelDatabase(db: Account) {
     },
   };
   const { from, rpc } = db.client;
-  const DEFAULTS: Record<string, () => Row> = { trip_points: () => pointRow({ created_at: now() }), trip_items: () => itemRow("x", 0), money_transactions: () => paymentRow({}) };
+  const DEFAULTS: Record<string, () => Row> = { trip_points: () => pointRow({ created_at: now() }), trip_items: () => itemRow("x", 0), trip_expenses: () => expenseRow({ created_at: now() }), money_transactions: () => paymentRow({}) };
   return {
     ...db.client,
     rpc: async (name: string, args: object) => {
@@ -123,6 +124,7 @@ export function seedTravelAccount(target: Account): void {
       bookingRow({ id: STAY, kind: "stay", title: "Hostel", price: 900, due_date: "2027-01-10" }),
     ],
     trip_items: [itemRow("Sweter", 1), itemRow("Paszport", 2, { grp: "Dokumenty", done: true })],
+    trip_expenses: [],
     money_transactions: [paymentRow({ id: PAID, booking_id: FLIGHT, amount: 1000, description: "Lot do Lizbony" }), paymentRow({ id: SIM, amount: 39, description: "Karta SIM" })],
     money_accounts: ["card", "savings"].map((id, position) => ({ id: uid(id), user_id: USER, name: id === "card" ? "Karta" : "Oszczędności", kind: "own", position, created_at: CREATED, archived_at: null, deleted_at: null })),
     money_settings: [{ user_id: USER, default_account_id: uid("card") }],

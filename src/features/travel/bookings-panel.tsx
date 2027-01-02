@@ -63,7 +63,7 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
               const details = [when(b.date, b.startMin, b.endMin), b.kind === "stay" ? when(b.date2, b.end2, null) : when(b.date2, b.start2, b.end2), b.details].filter(Boolean).join(" · ") || "bez szczegółów";
               const status =
                 m.left > 0
-                  ? `${money(m.left)} ${b.dueDate === null ? "do opłacenia" : `do ${dm(b.dueDate)}`}`
+                  ? `${money(m.left)} ${b.dueDate === null ? "do zapłaty" : `do ${dm(b.dueDate)}`}`
                   : m.last
                     ? `opłacone ${dm(m.last.date)}${m.refunded ? ` · zwrot ${money(m.refunded)}` : ""}`
                     : "";
@@ -113,6 +113,7 @@ export function BookingsPanel({ page, save, onBooking, onRefund, onDelete }: Pic
                           {status}
                         </span>
                       )}
+                      {b.securityDeposit > 0 && <span className="self-start rounded-[6px] bg-[#f4f4f5] px-[9px] text-xs leading-6 font-medium text-[#3f3f46]">{`kaucja ${money(b.securityDeposit)}`}</span>}
                     </div>
                   </td>
                   <td className={cn(TD, "text-right font-mono text-[13px]")}>

@@ -23,6 +23,8 @@ export type Env = {
   hasNoCard?: true;
   // The model is about to read text that somebody else has written
   onOutsideText?: () => void;
+  // Until when the actions of one call may ask other servers, in milliseconds like Date.now()
+  searchUntil?: number;
   // What this answer has accepted so far. It is saved only after the answer, so the database does not have it yet.
   plannedOps?: readonly ResolvedOp[];
 };
@@ -242,9 +244,10 @@ const REFERENCES: Partial<Record<Table, [table: Table, column: string, key?: str
   learn_genres: [["learn_books", "genre_id"]],
   food_recipes: [["food_entries", "recipe_id"], ["food_recipe_items", "recipe_id"]],
   food_products: [["food_entries", "product_id"], ["food_recipe_items", "product_id"]],
-  trips: [["trip_points", "trip_id"], ["trip_items", "trip_id"], ["trip_bookings", "trip_id"], ["money_transactions", "trip_id"]],
+  trips: [["trip_points", "trip_id"], ["trip_items", "trip_id"], ["trip_bookings", "trip_id"], ["trip_expenses", "trip_id"], ["money_transactions", "trip_id"]],
   trip_bookings: [["money_transactions", "booking_id"]],
   trip_points: [["money_transactions", "point_id"]],
+  trip_expenses: [["money_transactions", "expense_id"]],
 };
 const at = (table: string, key: string[] | undefined, row: Row) => `${table} ${(key ?? ["id"]).map((column) => String(row[column])).join(" ")}`;
 

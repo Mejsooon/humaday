@@ -14,8 +14,9 @@ import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import type { Database, Json } from "@/types/database";
 import { cityCode, isKnownCity, samePlaceName } from "./airports";
-import { findAddress, findCity, findRoute, searchPlaces, type FoundCity, type Place } from "./geo";
+import { findAddress, findRoute, searchPlaces, type FoundCity, type Place } from "./geo";
 import { loadSnapshot, loadTripProfile } from "./load-travel";
+import { findDestination, isVaguer, tooOften } from "./locate";
 import { bookingMoney, bookingName, dayRoute, HOME, nextPayments, nights, otherExpenses, samePlace, tripHome, type LatLon, type Trip, type TripData, type TripPayment } from "./model";
 import { templateItems, type Template } from "./packing";
 import type { SavedRoute, Travel } from "./routes";
@@ -25,7 +26,9 @@ import {
   bookingSchema,
   createUndoSchema,
   editTripSchema,
+  expensePaySchema,
   expenseSchema,
+  plannedExpenseSchema,
   idSchema,
   itemSchema,
   moveSchema,
@@ -35,12 +38,15 @@ import {
   pointPaySchema,
   pointSchema,
   travelSchema,
+  countrySchema,
   querySchema,
   refundSchema,
   skipKeySchema,
   type BookingInput,
   type EditTripInput,
   type ExpenseInput,
+  type ExpensePayInput,
+  type PlannedExpenseInput,
   type MoveInput,
   type NewTripInput,
   type PointInput,
@@ -58,6 +64,7 @@ type Change = { supabase: Db; userId: string; state: TripData; inTrash: (rows: T
 
 const NO_TRIP = "Nie ma już takiego wyjazdu.";
 const NO_POINT = "Nie ma już takiego punktu planu.";
+const NO_EXPENSE = "Nie ma już takiego wydatku.";
 const NO_BOOKING = "Nie ma już takiej rezerwacji.";
 const MESSAGES: Record<string, string> = {
   trip_not_found: NO_TRIP,
@@ -126,15 +133,6 @@ const tripColumns = (t: Omit<NewTripInput, "oneOff" | "route" | "stay" | "stayAd
   in_calendar: t.inCalendar,
   keep: t.keep,
 });
-// "Tatry, Polska": the country tells places of one name apart; when it does not fit the destination, the name alone
-// counts
-async function findDestination(userId: string, title: string, country: string) {
-  // As when the map does not answer
-  if (tooOften(userId)) return undefined;
-  const city = country ? await findCity(`${title}, ${country}`) : null;
-  return city === null ? findCity(title) : city;
-}
-
 // create_trip deletes blocks for good, so they go to the Trash separately, with the same conditions: one-off and within
 // the trip. false = some block stayed
 async function trashOneOff(supabase: Db, userId: string, ids: string[], from: IsoDate, to: IsoDate): Promise<boolean> {
@@ -160,7 +158,8 @@ export async function createTrip(input: NewTripInput): Promise<TripResult> {
     // Accounts and the travel category have to exist before the first payment
     const moneySetup = await supabase.rpc("ensure_money", { p_month: `${today.slice(0, 7)}-01` });
     if (moneySetup.error) return fromDbError(moneySetup.error);
-    const city = await findDestination(userId, t.title, t.country);
+    // Too many requests are as when the map does not answer
+    const city = tooOften(userId) ? undefined : await findDestination(t.title, t.country);
     const stayAt = t.stayAt ?? (t.stayAddress && !tooOften(userId) ? await findAddress(`${t.stayAddress}, ${t.title}`, city ?? null) : null);
     const { data, error } = await supabase.rpc("create_trip", {
       p: {
@@ -207,7 +206,8 @@ export async function updateTrip(tripId: string, input: EditTripInput, before?: 
     const previous = state.trip;
     const sameDestination = samePlaceName(t.title, previous.title);
     const destinationChanged = t.title !== previous.title || t.country !== previous.country || previous.at === null;
-    const city = destinationChanged ? await findDestination(userId, t.title, t.country) : undefined;
+    const found = destinationChanged && !tooOften(userId) ? await findDestination(t.title, t.country) : undefined;
+    const city = isVaguer(found, t, previous) ? undefined : found;
     const newDestination = city || (city === null && !sameDestination) ? { at: city, tz: city?.tz ?? null } : null;
     const at: LatLon | null = newDestination ? newDestination.at : previous.at;
 
@@ -500,6 +500,7 @@ export async function saveBooking(tripId: string, input: BookingInput): Promise<
         in_calendar: b.inCalendar,
         // A paid booking remembers its due date: when its payment is deleted in money, it is due again, with a reminder
         due_date: b.pay.mode === "paid" || gross === 0 ? (existing?.dueDate ?? null) : b.dueDate,
+        security_deposit: b.securityDeposit ? b.securityDeposit / 100 : null,
         payments: paymentsAfter.map((p) => toDbPayment(p, payments)),
       },
     });
@@ -550,14 +551,45 @@ export async function setBookingCalendar(tripId: string, bookingId: string, on: 
 
 // Without a date: today. A repeated id updates the same entry.
 export async function addTripExpense(tripId: string, input: ExpenseInput): Promise<TripResult> {
-  return changeTrip(tripId, expenseSchema, input, async ({ supabase, userId, data: expense, state, getToday }) => {
-    const today = await getToday();
-    if (expense.date !== undefined && expense.date > today) return { ok: false, message: "Data zapłaty: dd.mm.rrrr, najpóźniej dziś." };
-    const { account, category } = await accountAndCategory(supabase, userId, today);
-    if (!account || !category) return { ok: false, message: SAVE_ERROR };
-    const { error } = await supabase.from("money_transactions").upsert({
-      id: expense.id, user_id: userId, kind: "expense", date: expense.date ?? today, description: expense.description, amount: expense.amount / 100, category_id: category, account_id: account, trip_id: tripId, outside: !state.trip.inMoney,
-    });
+  return changeTrip(tripId, expenseSchema, input, (change) => writeExpense(change, change.data));
+}
+
+async function writeExpense({ supabase, userId, state, getToday }: Change, expense: ExpenseInput, plannedId?: string): Promise<Failure | null> {
+  const today = await getToday();
+  if (expense.date !== undefined && expense.date > today) return { ok: false, message: "Data zapłaty: dd.mm.rrrr, najpóźniej dziś." };
+  const { account, category } = await accountAndCategory(supabase, userId, today);
+  if (!account || !category) return { ok: false, message: SAVE_ERROR };
+  const { error } = await supabase.from("money_transactions").upsert({
+    id: expense.id, user_id: userId, kind: "expense", date: expense.date ?? today, description: expense.description, amount: expense.amount / 100, category_id: category, account_id: account, trip_id: state.trip.id, outside: !state.trip.inMoney,
+    ...(plannedId && { expense_id: plannedId }),
+  });
+  return error && fromDbError(error);
+}
+
+export async function addPlannedExpense(tripId: string, input: PlannedExpenseInput): Promise<TripResult> {
+  return changeTrip(tripId, plannedExpenseSchema, input, async ({ supabase, data, state }) => {
+    // The first try did save it
+    if (state.expenses.some((e) => e.id === data.id)) return null;
+    const { error } = await supabase.from("trip_expenses").insert({ id: data.id, trip_id: tripId, name: data.name, amount: data.amount / 100 });
+    return error && fromDbError(error);
+  });
+}
+
+// The payment goes first: when deleting the plan fails, a retry saves the same payment again
+export async function payPlannedExpense(tripId: string, expenseId: string, input: ExpensePayInput): Promise<TripResult> {
+  return changeTrip(tripId, expensePaySchema, input, async (change) => {
+    const { data: pay, state, supabase } = change;
+    const planned = state.expenses.find((e) => e.id === expenseId);
+    if (!planned) return state.payments.some((p) => p.id === pay.id) ? null : { ok: false, message: NO_EXPENSE };
+    const failure = await writeExpense(change, { id: pay.id, description: planned.name, amount: pay.amount, date: pay.date }, planned.id);
+    return failure ?? (pay.isAll ? check(supabase.from("trip_expenses").delete().eq("id", planned.id).eq("trip_id", tripId).select("id"), NO_EXPENSE) : null);
+  });
+}
+
+// What was already paid stays among other expenses
+export async function deletePlannedExpense(tripId: string, expenseId: string): Promise<TripResult> {
+  return changeTrip(tripId, idSchema, expenseId, async ({ supabase, data }) => {
+    const { error } = await supabase.from("trip_expenses").delete().eq("id", data).eq("trip_id", tripId);
     return error && fromDbError(error);
   });
 }
@@ -565,9 +597,8 @@ export async function addTripExpense(tripId: string, input: ExpenseInput): Promi
 export async function deleteTripExpense(tripId: string, paymentId: string): Promise<TripResult> {
   return changeTrip(tripId, idSchema, paymentId, async ({ supabase, data, state, inTrash }) => {
     if (inTrash("payments", data)) return null;
-    const missing = "Nie ma już takiego wydatku.";
-    if (!otherExpenses(state.payments).some((p) => p.id === data)) return { ok: false, message: missing };
-    return check(supabase.from("money_transactions").update({ deleted_at: new Date().toISOString() }).eq("id", data).eq("trip_id", tripId).is("deleted_at", null).select("id"), missing);
+    if (!otherExpenses(state.payments).some((p) => p.id === data)) return { ok: false, message: NO_EXPENSE };
+    return check(supabase.from("money_transactions").update({ deleted_at: new Date().toISOString() }).eq("id", data).eq("trip_id", tripId).is("deleted_at", null).select("id"), NO_EXPENSE);
   });
 }
 
@@ -603,21 +634,7 @@ export async function markPackingSeen(tripId: string): Promise<TripResult> {
   return changeTrip(tripId, idSchema, tripId, ({ supabase }) => check(supabase.from("trips").update({ packing_seen: true }).eq("id", tripId).select("id"), NO_TRIP));
 }
 
-// Public map servers cut off our whole server for asking too often, so each account has a limit. shortcut: the counter
-// lives in the memory of one process, so each server instance counts on its own; move it to a table or Redis when the
-// map servers start to object
-const PER_MINUTE = 30;
 const ROUTES_PER_MINUTE = 60;
-const requests = new Map<string, number[]>();
-function tooOften(userId: string, limit = PER_MINUTE): boolean {
-  const minuteAgo = Date.now() - 60_000;
-  // Accounts without recent requests go, so the map does not grow
-  for (const [id, times] of requests) if (times[times.length - 1] <= minuteAgo) requests.delete(id);
-  const own = (requests.get(userId) ?? []).filter((t) => t > minuteAgo);
-  if (own.length >= limit) return true;
-  requests.set(userId, [...own, Date.now()]);
-  return false;
-}
 
 // An empty list when nothing is found, the map does not answer or there are too many requests. exact: Enter in the
 // search box, asks the more precise server too
@@ -627,11 +644,11 @@ export async function findPlaces(q: string, near: LatLon | null, exact = false):
   return parsedQuery.success && parsedNear.success && !tooOften(userId) ? searchPlaces(parsedQuery.data, parsedNear.data, exact === true) : [];
 }
 
-// Call it when the field loses focus, not while typing
-export async function lookupCity(q: string): Promise<FoundCity | null> {
+// Where the marker of a new trip will be. Call it when the field loses focus, not while typing
+export async function lookupCity(title: string, country: string): Promise<FoundCity | null> {
   const { userId } = await authenticate();
-  const parsedQuery = querySchema.safeParse(q);
-  return parsedQuery.success && !tooOften(userId) ? ((await findCity(parsedQuery.data)) ?? null) : null;
+  const [parsedTitle, parsedCountry] = [querySchema.safeParse(title), countrySchema.safeParse(country)];
+  return parsedTitle.success && parsedCountry.success && !tooOften(userId) ? ((await findDestination(parsedTitle.data, parsedCountry.data)) ?? null) : null;
 }
 
 // Positions come from the database, not from the client. null = no road, the route server does not answer or there are

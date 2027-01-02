@@ -115,6 +115,7 @@ export const bookingSchema = z
     end2: endMinuteSchema,
     inCalendar: z.boolean(),
     dueDate: isoDateSchema.nullable(),
+    securityDeposit: z.number(BAD_AMOUNT).int(BAD_AMOUNT).min(0, BAD_AMOUNT).max(MAX_AMOUNT, "Za duża kwota."),
     pay: z.object({ mode: z.enum(["paid", "deposit", "due"]), date: isoDateSchema, deposit: z.number().int().min(0).max(MAX_AMOUNT) }),
   })
   .transform((b) => ({
@@ -134,10 +135,17 @@ export const expenseSchema = z.object({
   date: isoDateSchema.refine((d) => d >= FIRST_DAY && d <= LAST_DAY, "Nieprawidłowa data.").optional(),
 }) satisfies z.ZodType<ExpenseInput>;
 
+export type PlannedExpenseInput = { id: string; name: string; amount: number };
+export const plannedExpenseSchema = expenseSchema.omit({ description: true, date: true }).extend({ name: expenseSchema.shape.description }) satisfies z.ZodType<PlannedExpenseInput>;
+// isAll: the real amount takes the place of the plan; otherwise it is a part, and the rest stays planned
+export type ExpensePayInput = { id: string; amount: number; date?: IsoDate; isAll: boolean };
+export const expensePaySchema = expenseSchema.omit({ description: true }).extend({ isAll: z.boolean() }) satisfies z.ZodType<ExpensePayInput>;
+
 export const itemSchema = z.object({ id: idSchema, grp: z.enum(PACK_GROUPS), title: z.string().trim().min(1, "Wpisz nazwę rzeczy.").max(80, "Nazwa może mieć maksymalnie 80 znaków.") });
 export const skipKeySchema = z.string().regex(/^[bt]:[0-9a-f-]{36}:\d{4}-\d{2}-\d{2}$/);
 
 export const querySchema = z.string().trim().min(2).max(120);
+export const countrySchema = textSchema(60);
 export const nearSchema = latLonSchema;
 
 // The undo state comes back from the browser; the database checks the ownership and links of its rows

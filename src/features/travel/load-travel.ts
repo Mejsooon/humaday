@@ -19,6 +19,7 @@ import {
   tripSkips,
   tripSummary,
   tzShift,
+  type PlannedExpense,
   type Schedule,
   type SkipItem,
   type TodayTrip,
@@ -110,13 +111,16 @@ const toBooking = (b: Row<"trip_bookings">): TripBooking => ({
   end2: b.end2,
   inCalendar: b.in_calendar,
   dueDate: b.due_date,
+  securityDeposit: toCents(b.security_deposit ?? 0),
   createdAt: b.created_at,
 });
 const toItem = (i: Row<"trip_items">): TripItem => ({ id: i.id, grp: i.grp as TripItem["grp"], title: i.title, done: i.done, fromTemplate: i.from_template, position: i.position });
-const toPayment = (m: Row<"money_transactions">, bookingLive: boolean, pointLive: boolean): TripPayment => ({
+const toExpense = (e: Row<"trip_expenses">): PlannedExpense => ({ id: e.id, name: e.name, amount: toCents(e.amount), createdAt: e.created_at });
+const toPayment = (m: Row<"money_transactions">, bookingLive: boolean, pointLive: boolean, expenseLive: boolean): TripPayment => ({
   id: m.id,
   ...paymentBooking(m.booking_id, bookingLive),
   pointId: pointLive ? m.point_id : null,
+  expenseId: expenseLive ? m.expense_id : null,
   amount: toCents(m.amount),
   date: m.date,
   description: m.description,
@@ -128,14 +132,15 @@ const withoutRoute = (p: Row<"trip_points">) => ({ ...p, route: null });
 // The length and the time stay; the phone's plan of the day shows them without a map
 const withoutLine = (p: Row<"trip_points">) => ({ ...p, route: p.route && typeof p.route === "object" ? { ...p.route, line: "" } : null });
 
-type SnapshotRows = { trip: Row<"trips">; points: Row<"trip_points">[]; bookings: Row<"trip_bookings">[]; items: Row<"trip_items">[]; payments: Row<"money_transactions">[] };
+type SnapshotRows = { trip: Row<"trips">; points: Row<"trip_points">[]; bookings: Row<"trip_bookings">[]; items: Row<"trip_items">[]; expenses: Row<"trip_expenses">[]; payments: Row<"money_transactions">[] };
 const live = <T extends { deleted_at: string | null }>(rows: T[]) => rows.filter((x) => x.deleted_at === null);
 const toData = (rows: SnapshotRows): TripData => ({
   trip: toTrip(rows.trip),
   points: live(rows.points).map(toPoint),
   bookings: live(rows.bookings).map(toBooking),
   items: rows.items.map(toItem),
-  payments: live(rows.payments).filter((m) => m.kind === "expense").map((m) => toPayment(m, live(rows.bookings).some((b) => b.id === m.booking_id), live(rows.points).some((p) => p.id === m.point_id))),
+  expenses: rows.expenses.map(toExpense),
+  payments: live(rows.payments).filter((m) => m.kind === "expense").map((m) => toPayment(m, live(rows.bookings).some((b) => b.id === m.booking_id), live(rows.points).some((p) => p.id === m.point_id), rows.expenses.some((e) => e.id === m.expense_id))),
 });
 
 // null = the trip does not exist or is in the trash
@@ -149,7 +154,7 @@ export async function loadSnapshot(supabase: Db, tripId: string): Promise<{ snap
 // ids null = all trips outside the trash
 async function loadTrips(supabase: Db, userId: string, ids: string[] | null, withRoutes = false): Promise<TripData[]> {
   if (ids?.length === 0) return [];
-  const [trips, points, bookings, items, payments] = await Promise.all([
+  const [trips, points, bookings, items, expenses, payments] = await Promise.all([
     fetchAll((first, last) => {
       const q = supabase.from("trips").select("*").eq("user_id", userId).is("deleted_at", null);
       return (ids ? q.in("id", ids) : q).order("start_date").order("id").range(first, last);
@@ -167,13 +172,17 @@ async function loadTrips(supabase: Db, userId: string, ids: string[] | null, wit
       return (ids ? q.in("trip_id", ids) : q).order("position").order("id").range(first, last);
     }),
     fetchAll((first, last) => {
+      const q = supabase.from("trip_expenses").select("*").eq("user_id", userId);
+      return (ids ? q.in("trip_id", ids) : q).order("created_at").order("id").range(first, last);
+    }),
+    fetchAll((first, last) => {
       const q = supabase.from("money_transactions").select("*").eq("user_id", userId).is("deleted_at", null);
       return (ids ? q.in("trip_id", ids) : q.not("trip_id", "is", null)).order("date").order("created_at").order("id").range(first, last);
     }),
   ]);
   const ofTrip = <T extends { trip_id: string | null }>(rows: T[], id: string) => rows.filter((x) => x.trip_id === id);
   return trips.map((trip) =>
-    toData({ trip, points: ofTrip(points, trip.id).map(withRoutes ? withoutLine : withoutRoute), bookings: ofTrip(bookings, trip.id), items: ofTrip(items, trip.id), payments: ofTrip(payments, trip.id) }),
+    toData({ trip, points: ofTrip(points, trip.id).map(withRoutes ? withoutLine : withoutRoute), bookings: ofTrip(bookings, trip.id), items: ofTrip(items, trip.id), expenses: ofTrip(expenses, trip.id), payments: ofTrip(payments, trip.id) }),
   );
 }
 
