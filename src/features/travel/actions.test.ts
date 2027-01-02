@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("./geo", () => ({ findCity, findAddress, findRoute, searchPlaces }));
 
-import { addItem, addPlannedExpense, addTripExpense, createTrip, deleteBooking, deleteItem, deletePoint, deleteTrip, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, payPlannedExpense, payPoint, refundBooking, restoreBooking, restorePoint, restoreSkipped, restoreTrip, saveBooking, savePoint, setTripCalendar, updateTrip } from "./actions";
+import { addItem, addPlannedExpense, addTripExpense, createTrip, deleteBooking, deleteItem, deletePoint, deleteTrip, deleteTripExpense, deleteTripForever, fillPackingList, findPlaces, loadRoute, lookupCity, movePoint, payBooking, payPlannedExpense, payPoint, refundBooking, restoreBooking, restorePoint, restoreSkipped, restoreTrip, saveBooking, savePoint, setTravel, setTripCalendar, updateTrip } from "./actions";
 import type { BookingInput, EditTripInput, NewTripInput, PointInput } from "./schemas";
 
 const uuid = (n: number) => `d1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -27,7 +27,7 @@ const snapshot = () => ({
     stay: "Casa Alfama", stay_address: "Rua de São Miguel", stay_lat: 38.71, stay_lon: -9.13, template: "city", color: "#c2410c", in_calendar: true, in_money: true, keep: [], restored: ["b:old"], packing_seen: false, created_at: "2026-11-10T10:00:00Z", deleted_at: null as string | null,
   },
   points: [{ id: POINT, trip_id: TRIP, day: 5, start_min: 720, end_min: null, title: "Wymeldowanie", cost: 0, in_calendar: false, place: "", address: "", lat: null, lon: null, kind: "bed", at_stay: true, created_at: "2026-11-10T10:00:00Z", deleted_at: null }],
-  bookings: [{ id: STAY, trip_id: TRIP, kind: "stay", title: "Casa Alfama · 4 noce", details: "", code: "", price: 920, per: "group", date: null, start_min: null, end_min: null, date2: null, start2: null, end2: null, in_calendar: false, due_date: "2027-02-12", created_at: "2026-11-10T10:00:00Z", deleted_at: null }],
+  bookings: [{ id: STAY, trip_id: TRIP, kind: "stay", title: "Casa Alfama · 4 noce", details: "", code: "", price: 920, per: "group", date: null, start_min: null, end_min: null, date2: null, start2: null, end2: null, in_calendar: false, due_date: "2027-02-12", address: "", lat: null, lon: null, created_at: "2026-11-10T10:00:00Z", deleted_at: null }],
   items: [],
   expenses: [{ id: PLANNED, trip_id: TRIP, name: "Paliwo", amount: 260, created_at: "2026-11-10T10:00:00Z" }],
   payments: [{ id: PAYMENT, trip_id: TRIP, booking_id: STAY as string | null, kind: "expense", amount: 300, date: "2026-11-14", account_id: CARD, description: "Casa Alfama, zaliczka", created_at: "2026-11-14T10:00:00Z", deleted_at: null }],
@@ -51,6 +51,7 @@ beforeEach(() => {
     trip_points: fakeTable({ data: [{ id: POINT }] }),
     trip_items: fakeTable({ data: [] }),
     trip_expenses: fakeTable({ data: [{ id: PLANNED }] }),
+    trip_stay_legs: fakeTable({ data: [] }),
   });
   from.mockImplementation((t: string) => tables[t]);
   rpc.mockImplementation(async (n: string) => ({ data: n === "trip_snapshot" ? state : n === "create_trip" ? { id: TRIP, undo: { id: TRIP, blocks: [] } } : null, error: null }));
@@ -59,7 +60,7 @@ beforeEach(() => {
 const newTrip: NewTripInput = { title: " Lizbona ", country: "", start: "2027-02-12", end: "2027-02-16", people: 2, budget: 300000, template: "city", color: "#c2410c", inCalendar: true, keep: ["Czytanie"], oneOff: [] };
 const edit: EditTripInput = { ...newTrip, title: "Lizbona", country: "Portugalia", route: "WAW → LIS", stay: "Casa Alfama", stayAddress: "Rua de São Miguel", dropPoints: false };
 const booking: BookingInput = {
-  id: STAY, kind: "stay", title: "Casa Alfama · 4 noce", details: "", code: "", price: 92000, per: "group", date: null, startMin: null, endMin: null, date2: null, start2: null, end2: null, inCalendar: false, dueDate: "2027-02-12", securityDeposit: 0,
+  id: STAY, kind: "stay", title: "Casa Alfama · 4 noce", details: "", code: "", price: 92000, per: "group", date: null, startMin: null, endMin: null, date2: null, start2: null, end2: null, inCalendar: false, dueDate: "2027-02-12", securityDeposit: 0, address: "", at: null,
   pay: { mode: "paid", date: "2026-11-17", deposit: 0 },
 };
 const point: PointInput = { id: NEW_ID, day: 2, startMin: 540, endMin: null, title: "Belém", cost: 3600, inCalendar: true, place: "", address: "", at: null, kind: "see", atStay: false };
@@ -473,6 +474,15 @@ describe("trash", () => {
   });
 });
 
+it("a stay keeps its place, and another kind of booking has none", async () => {
+  const place = { address: "Rua Nova 1, Lizbona", at: { lat: 38.7, lon: -9.1 } };
+  expect(await saveBooking(TRIP, { ...booking, ...place })).toEqual({ ok: true });
+  expect(argsOf("save_trip_booking").p).toMatchObject({ address: "Rua Nova 1, Lizbona", lat: 38.7, lon: -9.1 });
+  rpc.mockClear();
+  await saveBooking(TRIP, { ...booking, ...place, kind: "ticket" });
+  expect(argsOf("save_trip_booking").p).toMatchObject({ address: "", lat: null, lon: null });
+});
+
 describe("routes", () => {
   // The database snapshot also has fields that the short version at the top of the file lacks
   const belem = (change: object = {}) => ({ ...state.points[0], id: NEW_ID, day: 2, start_min: 540, title: "Belém", at_stay: false, lat: 38.6979, lon: -9.2068, travel: null, route: null, ...change }) as unknown as (typeof state.points)[number];
@@ -480,23 +490,36 @@ describe("routes", () => {
   it("takes positions from the database and saves the route with the point", async () => {
     state.points.push(belem());
     findRoute.mockResolvedValue({ km: 7.4, min: 11, line: "abc" });
-    const route = await loadRoute(TRIP, NEW_ID);
+    const route = await loadRoute(TRIP, 2, NEW_ID);
     expect(findRoute).toHaveBeenCalledWith("car", { lat: 38.71, lon: -9.13 }, { lat: 38.6979, lon: -9.2068 });
     expect(route).toEqual({ key: "car:38.71000,-9.13000:38.69790,-9.20680", km: 7.4, min: 11, line: "abc" });
     expect(tables.trip_points.update).toHaveBeenCalledWith({ route });
     state.points[1] = belem({ route });
-    expect(await loadRoute(TRIP, NEW_ID)).toEqual(route);
+    expect(await loadRoute(TRIP, 2, NEW_ID)).toEqual(route);
     expect(findRoute).toHaveBeenCalledTimes(1);
+  });
+
+  it("the way to the stay is saved by the day, and a chosen mode only with the place of that stay", async () => {
+    state.points.push(belem());
+    findRoute.mockResolvedValue({ km: 7.5, min: 12, line: "abc" });
+    const route = await loadRoute(TRIP, 2, null);
+    expect(findRoute).toHaveBeenCalledWith("car", { lat: 38.6979, lon: -9.2068 }, { lat: 38.71, lon: -9.13 });
+    const row = { trip_id: TRIP, day: 2, spot: "38.71000,-9.13000" };
+    expect(tables.trip_stay_legs.upsert).toHaveBeenLastCalledWith({ ...row, route }, { onConflict: "trip_id,day" });
+    expect(await setTravel(TRIP, [NEW_ID], "walk", [2, 4])).toEqual({ ok: true });
+    // Day 4 is empty, so it has no way to the stay
+    expect(tables.trip_stay_legs.upsert).toHaveBeenLastCalledWith([{ ...row, travel: "walk" }], { onConflict: "trip_id,day" });
+    expect(await setTravel(TRIP, [], "walk")).toMatchObject({ ok: false });
   });
 
   it("a straight line, a point without a leg and a silent server write nothing", async () => {
     state.points.push(belem({ travel: "straight" }));
-    expect(await loadRoute(TRIP, NEW_ID)).toBeNull();
-    expect(await loadRoute(TRIP, uuid(77))).toBeNull();
+    expect(await loadRoute(TRIP, 2, NEW_ID)).toBeNull();
+    expect(await loadRoute(TRIP, 2, uuid(77))).toBeNull();
     expect(findRoute).not.toHaveBeenCalled();
     state.points[1] = belem();
     findRoute.mockResolvedValue(null);
-    expect(await loadRoute(TRIP, NEW_ID)).toBeNull();
+    expect(await loadRoute(TRIP, 2, NEW_ID)).toBeNull();
     expect(tables.trip_points.update).not.toHaveBeenCalled();
   });
 });

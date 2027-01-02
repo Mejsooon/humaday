@@ -90,7 +90,10 @@ export const pointPaySchema = z.object({
   amount: z.number(BAD_PAID).int(BAD_PAID).min(1, BAD_PAID).max(MAX_AMOUNT, "Za duża kwota."),
   date: isoDateSchema.refine((d) => d >= FIRST_DAY, BAD_PAID_DAY),
 }) satisfies z.ZodType<PointPayInput>;
-export const travelSchema = z.object({ pointIds: z.array(idSchema).min(1).max(500), travel: z.enum(TRAVELS).nullable() });
+// nights: days whose way to the stay changes
+export const travelSchema = z
+  .object({ pointIds: z.array(idSchema).max(500), nights: z.array(z.number().int().min(1).max(MAX_NIGHTS)).max(MAX_NIGHTS), travel: z.enum(TRAVELS).nullable() })
+  .refine((t) => t.pointIds.length + t.nights.length > 0);
 export type MoveInput = Pick<TripPoint, "day" | "startMin" | "endMin">;
 export const moveSchema = z
   .object({ day: z.number().int().min(1).max(MAX_NIGHTS + 1), startMin: z.number().int().min(0).max(1439), endMin: endMinuteSchema })
@@ -116,11 +119,14 @@ export const bookingSchema = z
     inCalendar: z.boolean(),
     dueDate: isoDateSchema.nullable(),
     securityDeposit: z.number(BAD_AMOUNT).int(BAD_AMOUNT).min(0, BAD_AMOUNT).max(MAX_AMOUNT, "Za duża kwota."),
+    address: textSchema(200),
+    at: latLonSchema,
     pay: z.object({ mode: z.enum(["paid", "deposit", "due"]), date: isoDateSchema, deposit: z.number().int().min(0).max(MAX_AMOUNT) }),
   })
   .transform((b) => ({
     ...b,
     ...(b.kind !== "flight" && { start2: null, ...((b.kind !== "stay" || b.date2 === null) && { date2: null, end2: null }) }),
+    ...((b.kind !== "stay" || b.at === null) && { address: "", at: null }),
     inCalendar: b.inCalendar && b.date !== null && (b.startMin !== null || (b.kind === "stay" && b.date2 !== null && b.end2 !== null)),
   })) satisfies z.ZodType<BookingInput>;
 

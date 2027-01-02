@@ -6,9 +6,9 @@ export type Travel = (typeof TRAVELS)[number];
 // line: an "encoded polyline" (5 decimal places), over ten times shorter than a list of numbers
 export type SavedRoute = { key: string; km: number; min: number; line: string };
 
-const coords = (p: LatLon) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+export const spotOf = (p: LatLon) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
 // A route fits until the start, the end or the mode changes
-export const routeKey = (travel: Travel, from: LatLon, to: LatLon) => `${travel}:${coords(from)}:${coords(to)}`;
+export const routeKey = (travel: Travel, from: LatLon, to: LatLon) => `${travel}:${spotOf(from)}:${spotOf(to)}`;
 
 export function decodeLine(s: string): [lon: number, lat: number][] {
   const result: [number, number][] = [];

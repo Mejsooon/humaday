@@ -1,7 +1,8 @@
 "use client";
 
 // Dates, times and payments are validated by bookingProblem, the same as on the server
-import { useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { MapPin } from "lucide-react";
 
 import { formatDatePl, type IsoDate } from "@/components/controls/calendar-math";
 import { StepDialog } from "@/components/step-dialog";
@@ -10,8 +11,9 @@ import { parseAmount } from "@/features/money/model";
 import { plPlural } from "@/features/sport/model";
 import { FERR, FLD, LBL, SportDialog, SwitchRow } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
-import { blockEnd, bookingMoney, dm, nextPayments, parseDay, parseTime, timeText, tripBudget, tripMoney, type BookingKind, type PayForm, type TripBooking, type TripPage } from "./model";
+import { blockEnd, bookingMoney, dm, nextPayments, parseDay, parseTime, timeText, tripBudget, tripMoney, tripStays, type BookingKind, type PayForm, type TripBooking, type TripPage } from "./model";
 import { stayEnd } from "./booking-check";
+import { PlacePicker, placeText, type PickedPlace } from "./place-picker";
 import { bookingProblem, type BookingInput } from "./schemas";
 import { Field, PREVIEW, Segment } from "./trip-ui";
 import { applyBooking, type useTripSave } from "./use-trip-save";
@@ -72,6 +74,30 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
   // A new booking is added in steps; editing shows everything at once
   const [step, setStep] = useState(1);
 
+  const [place, setPlace] = useState<Pick<TripBooking, "address" | "at">>({ address: existing?.address ?? "", at: existing?.at ?? null });
+  // The place chosen before confirming, and the text the search starts with
+  const [placeStep, setPlaceStep] = useState<{ value: PickedPlace | null; query: string } | null>(null);
+  // After the map the focus returns to the place button
+  const placeButton = useRef<HTMLButtonElement>(null);
+  const wasPickingPlace = useRef(false);
+  useEffect(() => {
+    const isBack = !placeStep && wasPickingPlace.current;
+    wasPickingPlace.current = placeStep !== null;
+    if (!isBack) return;
+    // The form of a new booking opens again and takes the focus first
+    const timer = setTimeout(() => placeButton.current?.focus());
+    return () => clearTimeout(timer);
+  }, [placeStep]);
+  function confirmPlace(m: PickedPlace | null) {
+    if (!m) return;
+    const { title, sub } = m.atStay ? { title: trip.stayAddress || trip.stay || "Nocleg", sub: "" } : { title: m.place, sub: m.address };
+    // A street found without a name is its own title
+    setPlace({ address: (sub.startsWith(title) ? sub : [title, sub].filter(Boolean).join(", ")).slice(0, 200), at: m.atStay ? trip.stayAt : m.at });
+    setPlaceStep(null);
+  }
+  // The stay of the trip keeps the address of the trip
+  const ofTrip = trip.stayAt !== null && existing !== null && tripStays(d).some((s) => s.at === trip.stayAt && s.booking?.id === existing.id);
+
   const isFlight = f.kind === "flight";
   const price = f.price.trim() ? parseAmount(f.price) : 0;
   const badPrice = price === null || price < 0;
@@ -116,6 +142,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
     inCalendar: f.cal,
     dueDate: dueDate === undefined ? "0000-01-01" : dueDate,
     securityDeposit: badDeposit ? 0 : securityDeposit,
+    ...(f.kind === "stay" ? place : { address: "", at: null }),
     // At price zero we do not ask about the payment, so earlier ones stay (an overpayment)
     pay: gross === 0 ? { mode: "paid", date: today, deposit: 0 } : { mode: f.mode, date: f.mode === "due" ? today : (paymentDay ?? "9999-12-31"), deposit: f.mode === "deposit" ? depositAmount : 0 },
   };
@@ -193,6 +220,36 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
         )}
       </div>
       <Field id="nb-d" label="Szczegóły" maxLength={200} placeholder="np. adres, numer lotu, bagaż" {...fieldProps("details")} />
+      {f.kind === "stay" && (
+        <div className={FLD}>
+          <span className={LBL}>Miejsce</span>
+          <div className="flex items-center gap-2.5 rounded-[8px] border border-black/10 py-3 pr-3 pl-4">
+            <MapPin aria-hidden="true" className="size-4 flex-none text-muted-foreground" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <b className="truncate font-medium">{ofTrip ? trip.stayAddress || trip.stay : place.at ? place.address || "Miejsce na mapie" : "Bez adresu"}</b>
+              <small className="truncate text-[12.5px] leading-[17px] text-muted-foreground">
+                {ofTrip ? "adres z okna „Edytuj wyjazd”" : place.at ? "nocleg jest na mapie i w trasie dnia" : "bez miejsca nie będzie go na mapie"}
+              </small>
+            </span>
+            {!ofTrip && (
+              <Button
+                ref={placeButton}
+                type="button"
+                variant="outline"
+                className="border-black/10 bg-white px-3.5"
+                onClick={() => setPlaceStep(place.at ? { value: { place: place.address, address: "", at: place.at, kind: "bed", atStay: false }, query: "" } : { value: null, query: f.title.trim() })}
+              >
+                {place.at ? "Zmień" : "Dodaj miejsce"}
+              </Button>
+            )}
+            {!ofTrip && place.at && (
+              <Button type="button" variant="ghost" aria-label="Usuń miejsce" className="px-3.5" onClick={() => setPlace({ address: "", at: null })}>
+                Usuń
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
   const when = (
@@ -322,6 +379,34 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
     </Button>
   );
 
+  if (placeStep) {
+    const t = placeStep.value ? placeText(d, placeStep.value) : { title: "Nic nie wybrano", sub: "Wybierz z listy albo kliknij mapę." };
+    return (
+      <SportDialog
+        key="dialog"
+        kk=":: rezerwacja · miejsce noclegu"
+        title="Wybierz miejsce"
+        description=""
+        className="w-[min(840px,calc(100vw-32px))]"
+        cancelLabel="Wróć"
+        onClose={() => setPlaceStep(null)}
+        info={
+          <span aria-live="polite" className="mr-auto flex min-w-0 flex-1 flex-col">
+            <b className="truncate font-medium">{t.title}</b>
+            <small className="truncate text-[12.5px] leading-[17px] text-muted-foreground">{t.sub}</small>
+          </span>
+        }
+        actions={
+          <Button aria-disabled={!placeStep.value} className="shadow-none" onClick={() => confirmPlace(placeStep.value)}>
+            Wybierz miejsce
+          </Button>
+        }
+      >
+        <PlacePicker data={d} pointTitle={f.title.trim()} query={placeStep.query} value={placeStep.value} onChange={(value) => setPlaceStep((x) => x && { ...x, value })} onConfirm={confirmPlace} />
+      </SportDialog>
+    );
+  }
+
   if (!existing) {
     return (
       <StepDialog
@@ -355,6 +440,7 @@ export function BookingDialog({ page, save, bookingId, preset, onClose }: Bookin
   }
   return (
     <SportDialog
+      key="dialog"
       kk={`:: podróże · ${trip.title} · rezerwacja`}
       title="Edytuj rezerwację"
       description="Zapłacone liczy się jako wydane, reszta jako zaplanowane."

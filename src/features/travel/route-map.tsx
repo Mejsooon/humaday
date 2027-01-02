@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { BaseMap, MapMarker, useMapSize, useMapView } from "./base-map";
 import { KIND_ICON } from "./day-plan";
 import { boundsOf, project, type MapSize } from "./map-math";
-import { dayColor, dayRoute, dayText, hasMap, kmText, mapMarks, nights, placeKey, rangeText, routeCodes, routeLines, timeText, tripDays, tripMoney, type LatLon, type PointKind, type TripPage } from "./model";
+import { dayColor, dayText, hasMap, kmText, mapMarks, nights, placeKey, rangeText, routeCodes, routeLines, stayMarks, timeText, tripDays, tripMoney, tripRoutes, type LatLon, type PointKind, type RouteLeg, type TripPage } from "./model";
 import type { Travel } from "./routes";
 import { ENTRANCE, FOOT } from "./trip-ui";
 
@@ -60,7 +60,7 @@ export function RouteMap({
   onSelect: (key: string | null) => void;
   onHover: (key: string | null) => void;
   // null = the default mode
-  onTravel: (pointIds: string[], travel: Travel | null) => void;
+  onTravel: (legs: RouteLeg[], travel: Travel | null) => void;
 }) {
   const { data, currency, clock } = page;
   const { trip, points, bookings } = data;
@@ -68,7 +68,7 @@ export function RouteMap({
   const allDays = days.map((d) => d.day);
   const visibleDays = day === null ? allDays : [day];
   const dayLabel = (n: number) => `Dzień ${n} · ${dayText(days[n - 1].date)}`;
-  const routes = new Map(allDays.map((n) => [n, dayRoute(data, n)]));
+  const routes = tripRoutes(data);
 
   const markers = mapMarks(data, visibleDays).map((m): Marker => {
     const p = points.find((x) => x.id === m.pointId)!;
@@ -85,31 +85,33 @@ export function RouteMap({
       lines: [[dayLabel(m.day), time].filter(Boolean).join(" · "), p.cost ? `koszt ${tripMoney(p.cost, currency)}` : "bez kosztu"],
     };
   });
-  // The stay is last: its label has the lowest priority
-  if (trip.stayAt) {
-    const [term, name] = [rangeText(trip.start, trip.end), trip.stay || "Nocleg"];
+  // Stays are last: their labels have the lowest priority
+  for (const s of stayMarks(data, visibleDays)) {
+    const isWhole = s.from !== null && s.from <= trip.start && s.until >= trip.end;
+    const term = isWhole ? { start: trip.start, end: trip.end } : s.from && { start: s.from, end: s.until };
+    const termText = term ? rangeText(term.start, term.end) : "";
     markers.push({
-      key: "bed",
-      at: trip.stayAt,
+      key: s.place!,
+      at: s.at!,
       number: null,
       kind: "bed",
       color: "#18181b",
-      label: trip.stay ? `${name} · nocleg` : name,
-      aria: `Nocleg ${trip.stay}, ${term}`,
-      lines: [[term, plPlural(nights(trip), "noc", "noce", "nocy"), trip.stayAddress].filter(Boolean).join(" · "), "nocleg na cały wyjazd"],
+      label: s.name === "Nocleg" ? s.name : `${s.name} · nocleg`,
+      aria: [`Nocleg ${s.name === "Nocleg" ? "" : s.name}`, termText].filter(Boolean).join(", "),
+      lines: [[termText, term && plPlural(nights(term), "noc", "noce", "nocy"), s.address].filter(Boolean).join(" · "), isWhole ? "nocleg na cały wyjazd" : s.booking ? "nocleg z rezerwacji" : ""].filter(Boolean),
     });
   }
 
-  const legs = visibleDays.flatMap((n) => routes.get(n)!.legs);
+  const legs = visibleDays.flatMap((n) => routes[n - 1].legs);
   // The mode shared by all visible legs; with mixed ones no button is pressed
   const commonTravel = legs.length && legs.every((l) => l.travel === legs[0].travel) ? legs[0].travel : "";
   const scopeText = day === null ? "cały wyjazd" : `dzień ${day}`;
 
   // A day without places and without a stay shows the whole trip
   const hasPoints = hasMap(data);
-  const bounds = boundsOf([...markers.map((marker) => marker.at), ...(markers.length ? legs.flatMap((l) => l.line ?? []).map(([lon, lat]) => ({ lat, lon })) : [])]) ?? boundsOf(mapMarks(data, allDays).map((m) => m.at));
+  const bounds = boundsOf([...markers.map((marker) => marker.at), ...legs.flatMap((l) => [l.from, l.to, ...(l.line ?? []).map(([lon, lat]) => ({ lat, lon }))])]) ?? boundsOf(mapMarks(data, allDays).map((m) => m.at));
 
-  const km = day === null ? [...routes.values()].reduce((a, t) => a + t.km, 0) : routes.get(day)!.km;
+  const km = day === null ? routes.reduce((a, t) => a + t.km, 0) : routes[day - 1].km;
   const flight = bookings.find((b) => b.kind === "flight");
   const codes = flight && (routeCodes(flight.title) ?? routeCodes(trip.route));
   const noFlightNote = flight ? ` · bez lotu${codes ? ` ${codes.join(" ⇄ ")}` : ""}` : "";
@@ -152,7 +154,7 @@ export function RouteMap({
               aria-label={`Jak się poruszasz: ${scopeText}`}
               value={commonTravel}
               // A second click returns to the default: near on foot, farther by car
-              onValueChange={(v) => onTravel(legs.map((l) => l.pointId), (v || null) as Travel | null)}
+              onValueChange={(v) => onTravel(legs, (v || null) as Travel | null)}
               className={cn(SEG, "absolute top-2.5 left-2.5 z-10 bg-white shadow-[0_1px_2px_rgba(0,0,0,.1)]")}
             >
               {([["walk", "Pieszo", Footprints], ["car", "Samochodem", CarFront]] as const).map(([v, name, Icon]) => (

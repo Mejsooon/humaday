@@ -10,7 +10,7 @@ import { formatAmount } from "@/features/money/model";
 import { FERR, FLD, LBL, INPUT, SportDialog, SwitchRow } from "@/features/sport/sport-dialog";
 import { cn } from "@/lib/utils";
 import { checkPoint, SUFFIX, type PointCheck, type PointDraft } from "./day-plan";
-import { blockEnd, dayPoints, dayText, placeKey, pointPaid, timeText, tripDays, type TripPage, type TripPoint } from "./model";
+import { blockEnd, dayPoints, dayText, placeKey, pointPaid, stayNear, timeText, tripDays, type TripPage, type TripPoint } from "./model";
 import { PlacePicker, placeText, type PickedPlace } from "./place-picker";
 import { Field } from "./trip-ui";
 import { checkPay, payFields, type PayFields } from "./point-payment";
@@ -131,7 +131,7 @@ export function PointDialog({
   });
 
   if (placeStep) {
-    const t = placeStep.value ? placeText(trip, placeStep.value) : { title: "Nic nie wybrano", sub: "Wybierz z listy albo kliknij mapę." };
+    const t = placeStep.value ? placeText(data, placeStep.value) : { title: "Nic nie wybrano", sub: "Wybierz z listy albo kliknij mapę." };
     return (
       <SportDialog
         key="dialog"
@@ -274,9 +274,9 @@ export function PointDialog({
           <div className="flex items-center gap-2.5 rounded-[8px] border border-black/10 py-3 pr-3 pl-4">
             <MapPin aria-hidden="true" className="size-4 flex-none text-muted-foreground" />
             <span className="flex min-w-0 flex-1 flex-col">
-              <b className="truncate font-medium">{hasPlace ? placeText(trip, chosen).title : "Bez adresu"}</b>
+              <b className="truncate font-medium">{hasPlace ? placeText(data, chosen).title : "Bez adresu"}</b>
               <small className="truncate text-[12.5px] leading-[17px] text-muted-foreground">
-                {hasPlace ? placeText(trip, chosen).sub : trip.stayAt ? "na mapie stanie przy noclegu" : "bez miejsca nie będzie go na mapie"}
+                {hasPlace ? placeText(data, chosen).sub : stayNear(data, day) ? "na mapie stanie przy noclegu" : "bez miejsca nie będzie go na mapie"}
               </small>
             </span>
             <Button ref={placeButton} type="button" variant="outline" className="border-black/10 bg-white px-3.5" onClick={() => setPlaceStep({ value: hasPlace ? chosen : null, query: hasPlace ? "" : fields.title.trim() })}>

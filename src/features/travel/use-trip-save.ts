@@ -28,7 +28,7 @@ import {
   updateTrip,
   type TripResult,
 } from "./actions";
-import { bookingMoney, bookingName, lostPoints, nextPayments, nights, samePlace, tripSummary, type PlannedExpense, type TravelData, type TripData, type TripPage, type TripPayment, type TripPoint, type TripSummary } from "./model";
+import { bookingMoney, bookingName, lostPoints, nextPayments, nights, samePlace, tripSummary, withStayLegs, type PlannedExpense, type RouteLeg, type TravelData, type TripData, type TripPage, type TripPayment, type TripPoint, type TripSummary } from "./model";
 import { templateItems, type PackGroup } from "./packing";
 import type { Travel } from "./routes";
 import type { BookingInput, EditTripInput, ExpenseInput, ExpensePayInput, MoveInput, PlannedExpenseInput, PointInput, PointPayInput, RefundInput } from "./schemas";
@@ -157,8 +157,11 @@ export function useTripSave(page: Pick<TripPage, "data" | "today">) {
     movePoint: (pointId: string, to: MoveInput) => run(["move", pointId, to], patchPoint(pointId, to), () => movePoint(id, pointId, to)),
     setPointCalendar: (pointId: string, on: boolean) => run(["cal", pointId, on], patchPoint(pointId, { inCalendar: on }), () => setPointCalendar(id, pointId, on)),
 
-    setTravel: (pointIds: string[], travel: Travel | null) =>
-      run(["travel", pointIds, travel], (d) => ({ ...d, points: d.points.map((p) => (pointIds.includes(p.id) ? { ...p, travel } : p)) }), () => setTravel(id, pointIds, travel)),
+    setTravel: (legs: RouteLeg[], travel: Travel | null) => {
+      const toStays = legs.filter((l) => l.pointId === null);
+      const pointIds = legs.flatMap((l) => l.pointId ?? []);
+      run(["travel", pointIds, toStays.map((l) => l.day), travel], (d) => withStayLegs({ ...d, points: d.points.map((p) => (pointIds.includes(p.id) ? { ...p, travel } : p)) }, toStays, (l) => ({ ...l, travel })), () => setTravel(id, pointIds, travel, toStays.map((l) => l.day)));
+    },
 
     saveBooking: (input: BookingInput) =>
       run(["booking", input], (d) => applyBooking(d, input), () => saveBooking(id, input)),

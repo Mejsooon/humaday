@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { CURRENCY_SYMBOLS } from "@/features/money/model";
 import { cityCode } from "./airports";
 import {
-  awayTimezone, blockEnd, bookingMoney, bookingsOutside, calendarCount, dayPoints, dayRoute, emptyDays, flightLegs, hasMap, kmText, legText, lostPoints, mapMarks, missingRoutes, nearestTrip, nextPayments, otherExpenses, parseDay, parseTime, placeKey, pointNumbers, pointPaid, rangeLong,
-  rangeText, skipPreview, stayRows, todayTrip, tripBudget, tripCard, tripEvents, tripHome, tripMode, tripMoney, tripSkips, tripSummary, tzShift, whenText, withStays, type PayForm, type TripBooking, type TripData, type TripPayment,
+  awayTimezone, blockEnd, bookingMoney, bookingsOutside, calendarCount, dayPoints, dayRoute, distanceKm, emptyDays, flightLegs, hasMap, kmText, legText, lostPoints, mapMarks, missingRoutes, nearestTrip, nextPayments, nightStay, otherExpenses, parseDay, parseTime, placeKey, pointNumbers, pointPaid, rangeLong,
+  rangeText, skipPreview, stayMarks, stayRows, todayTrip, tripBudget, tripCard, tripEvents, tripHome, tripMode, tripMoney, tripRoutes, tripSkips, tripStays, tripSummary, tzShift, whenText, withStayLegs, withStays, type PayForm, type TripBooking, type TripData, type TripPayment,
 } from "./model";
 import { itemNote, TEMPLATES, templateItems } from "./packing";
 import { gdansk, copenhagen, lisbon, newYork, schedule, tatras, TODAY, travelBase, travelData } from "./test-data";
@@ -234,10 +234,10 @@ describe("day plan and map", () => {
     expect(placeKey(trip, { ...points[0], at: null })).toBe("lis-p1");
   });
 
-  it("the route starts at the stay from day 2 and skips points without a place", () => {
+  it("the route starts at the stay from day 2, goes back to it and skips points without a place", () => {
     const d = lisbon();
     expect(dayRoute(d, 1).legs[0].from).toEqual({ lat: 38.7742, lon: -9.1342 });
-    expect(dayRoute(d, 2).legs.map((l) => [l.from === d.trip.stayAt, l.travel])).toEqual([[true, "car"], [false, "walk"], [false, "car"]]);
+    expect(dayRoute(d, 2).legs.map((l) => [l.from === d.trip.stayAt, l.travel])).toEqual([[true, "car"], [false, "walk"], [false, "car"], [false, "walk"]]);
     const km = dayRoute(d, 2).km;
     d.points.push({ ...d.points[4], id: "x", at: null, startMin: h("21:00"), endMin: null });
     expect(dayRoute(d, 2).km).toBe(km);
@@ -269,6 +269,86 @@ describe("day plan and map", () => {
     d.trip.stayAt = null;
     expect([mapMarks(d, [2]), hasMap(d)]).toEqual([[], false]);
     expect(mapMarks(lisbon(), [1, 2, 3, 4, 5])).toHaveLength(7);
+  });
+});
+
+describe("a tour", () => {
+  const [PORTO, COIMBRA, BRIDGE, BEACH] = [{ lat: 41.15, lon: -8.61 }, { lat: 40.21, lon: -8.43 }, { lat: 41.14, lon: -8.609 }, { lat: 40.15, lon: -8.87 }];
+  // Two nights in Porto, then Coimbra without its last day; the trip itself has no stay
+  function tour(): TripData {
+    const d = lisbon();
+    const [stay, point] = [d.bookings.find((b) => b.kind === "stay")!, d.points[3]];
+    return {
+      ...d,
+      trip: { ...d.trip, stay: "", stayAddress: "", stayAt: null },
+      bookings: [
+        { ...stay, id: "porto", title: "Hostel w Porto", date: "2027-02-12", startMin: 900, date2: "2027-02-14", address: "Porto", at: PORTO },
+        { ...stay, id: "coimbra", title: "Pensjonat", date: "2027-02-14", address: "Coimbra", at: COIMBRA },
+      ],
+      points: [{ ...point, id: "bridge", day: 1, place: "Most", at: BRIDGE }, { ...point, id: "beach", day: 4, place: "Plaża", at: BEACH }],
+    };
+  }
+  const path = (d: TripData) => tripRoutes(d).map((r) => r.legs.map((l) => [l.start, l.from, l.to, l.pointId]));
+
+  it("every day begins where the night was and ends at the stay, also an empty day with another stay", () => {
+    expect(path(tour())).toEqual([[["", BRIDGE, PORTO, null]], [], [["Hostel w Porto", PORTO, COIMBRA, null]], [["Pensjonat", COIMBRA, BEACH, "beach"], ["", BEACH, COIMBRA, null]], []]);
+    expect([0, 1, 2, 3, 4, 5].map((day) => nightStay(tour(), day)?.name ?? null)).toEqual([null, "Hostel w Porto", "Hostel w Porto", "Pensjonat", "Pensjonat", null]);
+  });
+
+  it("without places of stays a day begins at the last place, also from before empty days", () => {
+    const d = tour();
+    d.bookings = d.bookings.map((b) => ({ ...b, address: "", at: null }));
+    expect(path(d)).toEqual([[], [], [], [["Most", BRIDGE, BEACH, "beach"]], []]);
+  });
+
+  it("the way to the stay has its own mode and route, which go away with another stay", () => {
+    const d = tour();
+    const evening = (data: TripData) => tripRoutes(data)[3].legs.at(-1)!;
+    const byTrain = withStayLegs(d, [evening(d)], (l) => ({ ...l, travel: "straight" }));
+    expect([evening(d).travel, evening(byTrain).travel, tripRoutes(byTrain)[2].legs[0].travel]).toEqual(["car", "straight", "car"]);
+    const { key } = evening(d);
+    expect(evening(withStayLegs(d, [evening(d)], (l) => ({ ...l, route: { key, km: 50, min: 40, line: "_p~iF~ps|U_ulLnnqC" } })))).toMatchObject({ km: 50, min: 40 });
+    byTrain.bookings[1] = { ...byTrain.bookings[1], at: { lat: 40.3, lon: -8.4 } };
+    expect(evening(byTrain).travel).toBe("car");
+  });
+
+  it("the way stands at the check-in that ends the day, otherwise at its own row", () => {
+    const rows = (day: number) => stayRows(tour(), day, tripRoutes(tour())[day - 1].legs.find((l) => l.pointId === null)).map((r) => [r.kind, r.stay.name, Boolean(r.leg)]);
+    expect([1, 2, 3, 4, 5].map(rows)).toEqual([
+      [["in", "Hostel w Porto", true]],
+      [],
+      [["out", "Hostel w Porto", false], ["in", "Pensjonat", true]],
+      [["night", "Pensjonat", true]],
+      [],
+    ]);
+  });
+
+  it("a timed check-in in the middle of the day does not end it", () => {
+    const d = tour();
+    d.points[0].startMin = h("20:00");
+    expect(stayRows(d, 1, tripRoutes(d)[0].legs.at(-1)).map((r) => [r.kind, Boolean(r.leg)])).toEqual([["in", false], ["night", true]]);
+  });
+
+  it("the place of a booking wins with the stay of the trip, which has the other nights", () => {
+    const d = tour();
+    d.trip = { ...d.trip, stay: "Hostel", stayAddress: "Aveiro", stayAt: BEACH };
+    expect(tripStays(d).map((s) => s.at)).toEqual([PORTO, COIMBRA]);
+    d.bookings.pop();
+    d.trip.stay = "Apartament";
+    expect([1, 2, 3, 4].map((day) => nightStay(d, day)?.name)).toEqual(["Hostel w Porto", "Hostel w Porto", "Apartament", "Apartament"]);
+    // The same house found twice is one place, and a moved trip keeps its stay
+    d.bookings[0] = { ...d.bookings[0], title: "Apartament", date: "2027-05-01", date2: "2027-05-05", at: { ...BEACH, lat: BEACH.lat + 0.001 } };
+    expect(nightStay(d, 2)).toMatchObject({ at: BEACH, booking: { id: "porto" } });
+  });
+
+  it("the map of a day has the stays around it, and a point without an address stands near them", () => {
+    const d = tour();
+    const names = (days: number[]) => stayMarks(d, days).map((s) => s.name);
+    expect([names([2]), names([3]), names([4]), names([1, 2, 3, 4, 5])]).toEqual([["Hostel w Porto"], ["Hostel w Porto", "Pensjonat"], ["Pensjonat"], ["Hostel w Porto", "Pensjonat"]]);
+    d.points.push({ ...d.points[0], id: "x", day: 4, at: null });
+    expect(distanceKm(mapMarks(d, [4]).find((m) => m.noAddress)!.at, COIMBRA)).toBeLessThan(2);
+    d.points = [{ ...d.points[0], at: PORTO }];
+    expect([pointNumbers(d, 1).size, hasMap({ ...d, points: [] })]).toEqual([0, true]);
   });
 });
 
@@ -427,16 +507,16 @@ it("shows the check-in and the check-out of a long stay in the calendar", () => 
 
 describe("stay in the plan of the day", () => {
   const trip = () => ({ ...lisbon(), points: [] });
-  const texts = (d: TripData) => [1, 2, 3, 4, 5].map((day) => stayRows(d, day).map((r) => `${r.out ? "out" : "in"} ${r.name}`));
+  const texts = (d: TripData) => [1, 2, 3, 4, 5].map((day) => stayRows(d, day).map((r) => `${r.kind} ${r.stay.name}`));
 
   it("the only booking without dates covers the whole trip", () => {
     expect(texts(trip())).toEqual([["in Casa Alfama"], [], [], [], ["out Casa Alfama"]]);
-    expect(stayRows(trip(), 1)[0]).toMatchObject({ isMain: true, startMin: null, booking: { id: "lis-casa" } });
+    expect(stayRows(trip(), 1)[0]).toMatchObject({ startMin: null, stay: { isMain: true, booking: { id: "lis-casa" } } });
   });
   it("the name from the trip is enough, without a booking", () => {
     const d = { ...trip(), bookings: [] };
     expect(texts(d)[0]).toEqual(["in Casa Alfama"]);
-    expect(texts({ ...d, trip: { ...d.trip, stay: "", stayAddress: "" } }).flat()).toEqual([]);
+    expect(texts({ ...d, trip: { ...d.trip, stay: "", stayAddress: "", stayAt: null } }).flat()).toEqual([]);
   });
   it("own points for checking in and out are not doubled", () => {
     expect(texts(lisbon()).flat()).toEqual([]);
@@ -449,13 +529,13 @@ describe("stay in the plan of the day", () => {
       { ...stay, id: "porto", title: "Hostel w Porto", date: "2027-02-14", startMin: 960, date2: "2027-02-16", end2: 600 },
     ];
     expect(texts(d)).toEqual([["in Casa Alfama"], [], ["out Casa Alfama", "in Hostel w Porto"], [], ["out Hostel w Porto"]]);
-    expect(stayRows(d, 3).map((r) => [r.startMin, r.isMain])).toEqual([[660, true], [960, false]]);
+    expect(stayRows(d, 3).map((r) => [r.startMin, r.stay.isMain])).toEqual([[660, true], [960, false]]);
   });
   it("a stay that starts later than the trip does not get a guessed last day", () => {
     const d = trip();
     d.bookings = [{ ...d.bookings.find((b) => b.kind === "stay")!, title: "Hostel w Porto", date: "2027-02-14" }];
     expect(texts(d)).toEqual([[], [], ["in Hostel w Porto"], [], []]);
-    expect(stayRows(d, 3)[0].isMain).toBe(false);
+    expect(stayRows(d, 3)[0].stay.isMain).toBe(false);
   });
   it("without a time the check-out opens the day and the check-in ends it", () => {
     const d = trip();

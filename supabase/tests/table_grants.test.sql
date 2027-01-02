@@ -54,12 +54,12 @@ select ok(has_table_privilege('service_role', 'public.page_rows', 'SELECT, INSER
 
 -- Podróże
 select ok((select bool_and(has_table_privilege('authenticated', 'public.' || n.tabela, 'SELECT'))
-  from unnest(array['trips', 'trip_points', 'trip_bookings', 'trip_items', 'trip_expenses']) as n (tabela)),
+  from unnest(array['trips', 'trip_points', 'trip_bookings', 'trip_items', 'trip_expenses', 'trip_stay_legs']) as n (tabela)),
   'authenticated czyta Podróże');
 select ok((select bool_and(has_table_privilege('service_role', 'public.' || n.tabela, 'SELECT'))
-  from unnest(array['trips', 'trip_points', 'trip_bookings', 'trip_items', 'trip_expenses']) as n (tabela)) and (
+  from unnest(array['trips', 'trip_points', 'trip_bookings', 'trip_items', 'trip_expenses', 'trip_stay_legs']) as n (tabela)) and (
   select bool_and(has_table_privilege('service_role', 'public.' || n.tabela, 'DELETE'))
-  from unnest(array['trips', 'trip_points', 'trip_bookings', 'trip_items', 'trip_expenses']) as n (tabela)),
+  from unnest(array['trips', 'trip_points', 'trip_bookings', 'trip_items', 'trip_expenses', 'trip_stay_legs']) as n (tabela)),
   'service_role ma dostęp do Podróży');
 select ok(not has_table_privilege('anon', 'public.trips', 'SELECT'), 'anon nie czyta wyjazdów');
 

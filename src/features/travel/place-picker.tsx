@@ -7,15 +7,17 @@ import { cn } from "@/lib/utils";
 import { findPlaces } from "./actions";
 import { BaseMap, MapMarker } from "./base-map";
 import type { MapBounds } from "./map-math";
-import { distanceKm, kmText, placeKey, type LatLon, type Trip, type TripData, type TripPoint } from "./model";
+import { distanceKm, kmText, placeKey, sameSpot, tripStays, type LatLon, type Trip, type TripData, type TripPoint } from "./model";
 
 export type PickedPlace = Pick<TripPoint, "place" | "address" | "at" | "kind" | "atStay">;
 
 const DEBOUNCE_MS = 350;
 const positionOf = (trip: Trip, m: PickedPlace): LatLon | null => (m.atStay ? trip.stayAt : m.at);
-export function placeText(trip: Trip, m: PickedPlace): { title: string; sub: string } {
+const isStay = (d: TripData, m: PickedPlace) => m.atStay || tripStays(d).some((s) => sameSpot(s.at, m.at));
+export function placeText(d: TripData, m: PickedPlace): { title: string; sub: string } {
+  const { trip } = d;
   if (m.atStay) return { title: trip.stay || "Nocleg", sub: [trip.stayAddress, "nocleg"].filter(Boolean).join(" · ") };
-  return { title: m.place || "Miejsce na mapie", sub: [m.address, trip.stayAt && m.at && `${kmText(distanceKm(trip.stayAt, m.at))} od noclegu`].filter(Boolean).join(" · ") };
+  return { title: m.place || "Miejsce na mapie", sub: [m.address, isStay(d, m) ? "nocleg" : trip.stayAt && m.at && `${kmText(distanceKm(trip.stayAt, m.at))} od noclegu`].filter(Boolean).join(" · ") };
 }
 const around = ({ lat, lon }: LatLon, margin: number): MapBounds => [
   [lon - margin, lat - margin],
@@ -93,9 +95,10 @@ export function PlacePicker({
     setResults((shown) => (shown?.q === trimmed ? { q: trimmed, list, exact: true } : shown));
   }
 
-  // Without typed text: the stay and places already in the plan
+  // Without typed text: stays and places already in the plan
   const used = new Map<string, PickedPlace>();
   if (trip.stayAt) used.set("bed", { place: "", address: "", at: null, kind: "bed", atStay: true });
+  for (const s of tripStays(data)) if (s.at && !used.has(s.place!)) used.set(s.place!, { place: s.name, address: s.address, at: s.at, kind: "bed", atStay: false });
   for (const p of points) if (p.at && !used.has(placeKey(trip, p))) used.set(placeKey(trip, p), { place: p.place, address: p.address, at: p.at, kind: p.kind, atStay: false });
 
   // Results of an earlier text vanish at once, so they cannot be confirmed instead of the new place
@@ -171,8 +174,8 @@ export function PlacePicker({
         </div>
         <div id="pp-list" role="listbox" aria-label="Miejsca" className="min-h-0 overflow-y-auto">
           {list.map((m, i) => {
-            const t = placeText(trip, m);
-            const Icon = m.atStay ? Bed : MapPin;
+            const t = placeText(data, m);
+            const Icon = isStay(data, m) ? Bed : MapPin;
             return (
               <button
                 key={`${m.place}:${m.at?.lat}:${m.at?.lon}:${i}`}

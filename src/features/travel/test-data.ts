@@ -11,7 +11,7 @@ const trip = (over: Partial<Trip> & Pick<Trip, "id" | "title" | "start" | "end" 
   keep: ["Czytanie"], restored: [], packingSeen: false, createdAt: "2026-11-10T10:00:00Z", ...over,
 });
 const booking = (r: Partial<TripBooking> & Pick<TripBooking, "id" | "kind" | "title">): TripBooking => ({
-  details: "", code: "", price: 0, per: "group", date: null, startMin: null, endMin: null, date2: null, start2: null, end2: null, inCalendar: false, dueDate: null, securityDeposit: 0, createdAt: "2026-11-14T10:00:00Z", ...r,
+  details: "", code: "", price: 0, per: "group", date: null, startMin: null, endMin: null, date2: null, start2: null, end2: null, inCalendar: false, dueDate: null, securityDeposit: 0, address: "", at: null, createdAt: "2026-11-14T10:00:00Z", ...r,
 });
 const payment = (id: string, bookingId: string | null, zloty: number, date: string, description: string): TripPayment => ({
   id, bookingId, amount: zloty * 100, date, description, createdAt: `${date}T12:00:00Z`,
