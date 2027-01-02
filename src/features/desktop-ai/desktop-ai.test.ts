@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { memorySupabase, type Hook } from "@/test-utils/memory-supabase";
 
@@ -9,10 +9,10 @@ vi.mock("@/lib/supabase/server", () => ({ createClient }));
 
 import { disconnectApp } from "@/features/mcp/disconnect-action";
 import { loadConnections } from "@/features/mcp/load-connections";
-import { connectProgram } from "./connect-action";
+import { changeProgramAccess, connectProgram } from "./connect-action";
 import { PROGRAM_CLIENT_ID } from "./consent";
 import { greetingFor } from "./greeting";
-import { loadDesktopAi } from "./load-desktop-ai";
+import { loadDesktopAi, loadProgramSettings } from "./load-desktop-ai";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const revokeGrant = vi.fn();
@@ -85,6 +85,53 @@ it("tells the screen what is open now", async () => {
   // Withdrawn on the account
   tables.profiles[0].health_consent = false;
   expect(await loadDesktopAi(db, USER)).toMatchObject({ connected: true, read: ["calendar"] });
+});
+
+describe("another choice of data", () => {
+  const change = (o: object = {}) => changeProgramAccess({ read: ["calendar", "sport"], change: [], agreed: [], ...o });
+
+  it("ends the consent before and keeps it in the history, without asking again about the same health data", async () => {
+    await connect();
+    expect((await change({ read: ["calendar", "sport", "projects"], change: ["projects"] })).ok).toBe(true);
+    expect(tables.mcp_connections).toHaveLength(2);
+    expect(open()).toMatchObject([{ read_modules: ["calendar", "projects", "sport"], change_modules: ["projects"], consent_version: 2 }]);
+  });
+
+  it("new health data need the consent to that module", async () => {
+    await connect({ read: ["calendar"], change: [], health: false });
+    for (const agreed of [[], ["habits"]]) expect((await change({ agreed })).ok).toBe(false);
+    expect(open()).toMatchObject([{ read_modules: ["calendar"] }]);
+    expect((await change({ agreed: ["sport"] })).ok).toBe(true);
+    expect(open()).toMatchObject([{ read_modules: ["calendar", "sport"] }]);
+  });
+
+  it("a later consent on the account does not open health data by itself", async () => {
+    await connect({ read: ["calendar", "habits"], change: [] });
+    Object.assign(tables.profiles[0], { health_consent_at: "2026-11-12T10:00:00Z" });
+    const { access } = await loadProgramSettings(db, USER, { timezone: "Europe/Warsaw", today: "2026-11-17" });
+    expect(access).toMatchObject({ read: ["calendar", "habits"], health: [] });
+    expect((await change({ read: ["habits"] })).ok).toBe(false);
+  });
+
+  it.each([["nothing to read", { read: [] }], ["a module that is off", { read: ["food"], agreed: ["food"] }], ["not a list", { read: "calendar" }]])("%s: the access stays", async (_, input) => {
+    await connect();
+    expect((await change(input)).ok).toBe(false);
+    expect(open()).toMatchObject([{ read_modules: ["calendar", "sport"] }]);
+  });
+
+  it("does not connect again after disconnecting, and does nothing while switched off", async () => {
+    expect((await change({ read: ["calendar"] })).ok).toBe(false);
+    await connect();
+    vi.stubEnv("DESKTOP_AI_ENABLED", "");
+    expect((await change({ read: ["calendar"] })).ok).toBe(false);
+    expect(tables.mcp_connections).toHaveLength(1);
+  });
+
+  it("the date is of connecting, not of the last change of modules", async () => {
+    const row = (created_at: string, ended_at: string | null) => ({ id: created_at, user_id: USER, client_id: PROGRAM_CLIENT_ID, client_name: "Program", read_modules: ["calendar"], change_modules: [], consent_version: 2, created_at, ended_at });
+    tables.mcp_connections = [row("2026-10-01T10:00:00Z", "2026-10-05T10:00:00Z"), row("2026-11-02T10:00:00Z", "2026-11-09T10:00:00Z"), row("2026-11-09T10:00:01Z", null)];
+    expect((await loadProgramSettings(db, USER, { timezone: "Europe/Warsaw", today: "2026-11-17" })).access?.since).toBe("02.11.2026");
+  });
 });
 
 it("Settings show the program and disconnect it without the sign-in server", async () => {

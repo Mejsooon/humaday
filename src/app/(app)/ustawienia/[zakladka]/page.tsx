@@ -22,7 +22,11 @@ import { AccountCard } from "@/features/settings/account-card";
 import { loadCalendarSettings } from "@/features/calendar/settings";
 import { CalendarSettingsCard } from "@/features/settings/calendar-card";
 import { ConnectionsTab } from "@/features/settings/connections-tab";
+import { PROGRAM_NAME } from "@/features/desktop-ai/consent";
+import { loadProgramSettings } from "@/features/desktop-ai/load-desktop-ai";
 import { isDesktopAiFor } from "@/features/desktop-ai/switch";
+import { ProgramAiTab } from "@/features/settings/program-ai-tab";
+import { isAiApp } from "@/lib/user-agent";
 import { MCP_PATH, mcpOriginFor } from "@/features/mcp/config";
 import { loadConnections } from "@/features/mcp/load-connections";
 import { CategoriesCard } from "@/features/settings/categories-card";
@@ -270,7 +274,7 @@ async function Assistant() {
   );
 }
 
-async function Connections() {
+async function Connections({ searchParams }: { searchParams: Promise<{ widok?: string | string[] }> }) {
   await connection();
   if (!(await hasConnections())) notFound();
   const origin = await mcpHere();
@@ -281,8 +285,11 @@ async function Connections() {
   if (!user) redirect("/logowanie");
 
   const { timezone, today, clock } = await loadTripProfile(supabase, user.id);
-  const [connections, changes] = await Promise.all([loadConnections(supabase, user.id, { timezone, today }), loadAppChanges(supabase, user.id)]);
-  return <ConnectionsTab {...connections} address={origin && `${origin}${MCP_PATH}`} changes={changes} clock={{ timezone, today, clock }} />;
+  // In the desktop app the person's own AI comes first, and the connected apps are a view of their own
+  const isProgram = isDesktopAiFor(user.id) && isAiApp((await headers()).get("user-agent"));
+  if (isProgram && (await searchParams).widok !== "aplikacje") return <ProgramAiTab {...await loadProgramSettings(supabase, user.id, { timezone, today })} />;
+  const [{ apps, ...limit }, changes] = await Promise.all([loadConnections(supabase, user.id, { timezone, today }), loadAppChanges(supabase, user.id)]);
+  return <ConnectionsTab {...limit} apps={isProgram ? apps.filter(({ name }) => name !== PROGRAM_NAME) : apps} address={origin && `${origin}${MCP_PATH}`} changes={changes} clock={{ timezone, today, clock }} />;
 }
 
 async function PlanAndBilling() {
@@ -320,13 +327,13 @@ export default async function SettingsTabPage({
   searchParams,
 }: {
   params: Promise<{ zakladka: string }>;
-  searchParams: Promise<{ email?: string | string[] }>;
+  searchParams: Promise<{ email?: string | string[]; widok?: string | string[] }>;
 }) {
   const { zakladka: slug } = await params;
   const tab = SETTINGS_TABS.find((t) => t.slug === slug);
   if (!tab) notFound();
 
-  const tabContent = { ogolne: General, plan: PlanAndBilling, kalendarz: Calendar, sejf: Vault, powiadomienia: Notifications, asystent: Assistant, polaczenia: Connections };
+  const tabContent = { ogolne: General, plan: PlanAndBilling, kalendarz: Calendar, sejf: Vault, powiadomienia: Notifications, asystent: Assistant };
   return (
     <AutosaveProvider>
       <ModuleHeader title={tab.label} webParent="Ustawienia" webBefore={<AutosaveBadge />} />
@@ -345,7 +352,7 @@ export default async function SettingsTabPage({
           <TabsWithPlan active={tab.slug} />
         </Suspense>
         <div className="flex min-w-0 flex-col">
-          <Suspense fallback={null}>{tab.slug === "konto" ? <Account searchParams={searchParams} /> : createElement(tabContent[tab.slug])}</Suspense>
+          <Suspense fallback={null}>{tab.slug === "konto" ? <Account searchParams={searchParams} /> : tab.slug === "polaczenia" ? <Connections searchParams={searchParams} /> : createElement(tabContent[tab.slug])}</Suspense>
         </div>
       </div>
     </AutosaveProvider>

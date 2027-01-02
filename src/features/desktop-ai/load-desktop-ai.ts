@@ -2,17 +2,56 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { IsoDate } from "@/components/controls/calendar-math";
 import type { ChatConversation } from "@/features/assistant/chat-core";
 import type { ChatClock } from "@/features/assistant/conversation-groups";
 import { loadConversation, loadConversations, type ConversationSummary } from "@/features/assistant/load-conversations";
 import { changeableModules, type ChangeModule, type ReadModule } from "@/features/assistant/sources";
-import { connectModules, healthForApp } from "@/features/mcp/consent";
+import { connectModules, healthForApp, type ConnectModule } from "@/features/mcp/consent";
+import { sinceText } from "@/features/mcp/load-connections";
 import { loadTripProfile } from "@/features/travel/load-travel";
 import type { Database } from "@/types/database";
 import { firstName, openProgram } from "./connection";
+import { PROGRAM_CLIENT_ID } from "./consent";
 import { isDesktopAiFor } from "./switch";
 
 type Db = SupabaseClient<Database>;
+
+type Connection = { read_modules: string[]; change_modules: string[]; created_at: string };
+type Profile = { modules: string[]; health_consent: boolean | null; health_consent_at: string | null };
+// What the connection opens now
+export function openModules(connection: Connection | null, profile: Profile): ConnectModule[] {
+  if (!connection) return [];
+  return connectModules({ modules: profile.modules, health_consent: healthForApp(profile, connection.created_at) }).filter(({ key, closed }) => !closed && connection.read_modules.includes(key));
+}
+
+// What Settings show in the desktop app. health: the open modules with health data, which the person has agreed to.
+export type ProgramAccess = { id: string; since: string; read: ReadModule[]; change: ChangeModule[]; health: ReadModule[] };
+export type ProgramSettings = { modules: ConnectModule[]; access: ProgramAccess | null };
+
+// A change of the modules ends the connection and opens the next one in the same request
+const SAME_MS = 60_000;
+
+// Throws on a read error
+export async function loadProgramSettings(supabase: Db, userId: string, clock: { timezone: string; today: IsoDate }): Promise<ProgramSettings> {
+  const [row, profile, ended] = await Promise.all([
+    openProgram(supabase, userId),
+    supabase.from("profiles").select("modules, health_consent, health_consent_at").eq("user_id", userId).maybeSingle(),
+    supabase.from("mcp_connections").select("created_at, ended_at").eq("user_id", userId).eq("client_id", PROGRAM_CLIENT_ID).not("ended_at", "is", null).order("created_at", { ascending: false }),
+  ]);
+  if (row.error || !profile.data || !ended.data) throw new Error(`Desktop AI settings: ${(row.error ?? profile.error ?? ended.error)?.code}`);
+  const modules = connectModules(profile.data);
+  if (!row.data) return { modules, access: null };
+  let since = row.data.created_at;
+  for (const before of ended.data) {
+    if (Math.abs(Date.parse(since) - Date.parse(before.ended_at!)) > SAME_MS) break;
+    since = before.created_at;
+  }
+  const open = openModules(row.data, profile.data);
+  const read = open.map(({ key }) => key);
+  const change = changeableModules(read).filter((key) => row.data!.change_modules.includes(key));
+  return { modules, access: { id: row.data.id, since: sinceText(since, clock), read, change, health: open.filter(({ health }) => health).map(({ key }) => key) } };
+}
 
 export type DesktopAi = {
   // There is an open "Program" connection with the current version of the consent
@@ -40,8 +79,7 @@ export async function loadDesktopAi(supabase: Db, userId: string): Promise<Deskt
   ]);
   if (row.error || !profile.data) throw new Error(`Desktop AI: ${(row.error ?? profile.error)?.code}`);
   const connection = row.data;
-  const open = connection ? connectModules({ modules: profile.data.modules, health_consent: healthForApp(profile.data, connection.created_at) }).filter(({ key, closed }) => !closed && connection.read_modules.includes(key)) : [];
-  const read = open.map(({ key }) => key);
+  const read = openModules(connection, profile.data).map(({ key }) => key);
   return {
     connected: connection !== null,
     isAdult: profile.data.adult_confirmed_at !== null,

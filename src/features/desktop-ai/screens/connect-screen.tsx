@@ -12,7 +12,7 @@ import type { ConnectModule } from "@/features/mcp/consent";
 import type { AiBridge } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
 import { connectProgram } from "../connect-action";
-import { PROGRAM_HOME } from "../program-host";
+import { PROGRAM_HOME, SETTINGS_HREF } from "../program-host";
 import { ACCESS_FORM, AccessForm, type Access } from "./access-form";
 import { CLAUDE, type AiInfo } from "./ai-info";
 import { useAiBridgeOrLeave } from "./use-ai-bridge";
@@ -34,20 +34,23 @@ const ASSISTANT: Record<Step, AssistantTarget> = {
 };
 
 const HELP = "m-0 text-[12.5px] leading-[18px] text-[#62626a]";
-const BACK = "Wróć do Asystenta";
+// Where the person has come from, and goes back to
+const FROM = { assistant: { back: "Wróć do Asystenta", href: PROGRAM_HOME, done: "Zacznij rozmowę" }, settings: { back: "Wróć do Ustawień", href: SETTINGS_HREF, done: "Wróć do Ustawień" } };
+export type From = keyof typeof FROM;
 const AGAIN = "Sprawdź ponownie";
 const MAIN = "disabled:border-[#e4e4e7] disabled:bg-[#f4f4f5] disabled:text-[#6b6b73] disabled:opacity-100";
 
-export function ConnectScreen({ data }: { data: ConnectData }) {
+export function ConnectScreen({ data, from = "assistant" }: { data: ConnectData; from?: From }) {
   const bridge = useAiBridgeOrLeave();
   // <Activity> keeps the left screen, and the next visit has to start from the beginning
   const [visit, setVisit] = useState(0);
   useLayoutEffect(() => () => setVisit((n) => n + 1), []);
-  return bridge && <Connect key={visit} data={data} bridge={bridge} ai={CLAUDE} />;
+  return bridge && <Connect key={visit} from={from} data={data} bridge={bridge} ai={CLAUDE} />;
 }
 
-function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai: AiInfo }) {
+function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; bridge: AiBridge; ai: AiInfo }) {
   const router = useRouter();
+  const home = FROM[from];
   // "ready": the AI answers. Read with the data of now, which may be newer than those the check began with
   const [found, setStep] = useState<Step | "ready">(data.isAdult ? "wait" : "age");
   const step = found !== "ready" ? found : data.connected && data.isAdult ? "done" : "access";
@@ -218,7 +221,7 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
     ),
     under: (
       <Button asChild>
-        <Link href={PROGRAM_HOME}>{BACK}</Link>
+        <Link href={home.href}>{home.back}</Link>
       </Button>
     ),
     wait: (
@@ -233,7 +236,7 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
     ),
     done: (
       <Button asChild>
-        <Link href={PROGRAM_HOME}>Zacznij rozmowę</Link>
+        <Link href={home.href}>{home.done}</Link>
       </Button>
     ),
   }[step as string] ?? (
@@ -256,9 +259,9 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
         <div className={cn("flex flex-none items-center justify-between gap-2", step !== "access" && "border-t border-black/[.07] pt-4")}>
           {step !== "done" ? (
             <Button asChild variant="ghost">
-              <Link href={PROGRAM_HOME}>
+              <Link href={home.href}>
                 <ArrowLeft aria-hidden="true" />
-                {BACK}
+                {home.back}
               </Link>
             </Button>
           ) : found === "ready" ? (

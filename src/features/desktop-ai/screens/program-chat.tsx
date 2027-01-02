@@ -20,7 +20,7 @@ import { useAssistantChat, windowAddress, type AssistantChat } from "@/features/
 import type { AiBridge } from "@/lib/desktop";
 import { kindOfName, splitNames } from "../attachments";
 import { FIRST_TITLE } from "../greeting";
-import { areFilesGone, CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, settled } from "../program-host";
+import { areFilesGone, CONNECT_HREF, NO_USAGE, PROGRAM_HOME, programHost, SETTINGS_HREF, settled } from "../program-host";
 import { CLAUDE } from "./ai-info";
 import { AiTile } from "./ai-tile";
 import { ConversationsPopover } from "./conversations-popover";
@@ -32,7 +32,6 @@ import { useDraftFiles } from "./use-draft-files";
 
 const TITLE = "Asystent";
 // The program is listed there with the connected apps
-const SETTINGS_HREF = "/ustawienia/polaczenia";
 const READY_ANSWERS = ["Brak czasu", "Brak energii", "Nie wiem, co dalej", "Nic, chcę tylko planować"];
 const SUGGESTIONS = ["Co mam dziś w planie?", "Kiedy mam wolny czas w tym tygodniu?", "Pomóż mi zaplanować jutro", "Co przełożyć, żeby mieć luźniej?"];
 // Closer to the bottom than this counts as being there

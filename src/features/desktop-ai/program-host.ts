@@ -10,6 +10,9 @@ import { PROGRAM_HEADER, type AnswerBody, type AnswerReply, type QuestionBody, t
 
 export const PROGRAM_HOME = "/asystent";
 export const CONNECT_HREF = "/asystent/polacz";
+export const SETTINGS_HREF = "/ustawienia/polaczenia";
+// Connecting leads back to Settings
+export const CONNECT_FROM_SETTINGS = `${CONNECT_HREF}?skad=ustawienia`;
 const API = "/api/program/rozmowy";
 // The questions are counted by the plan of the person, not by the app
 export const NO_USAGE: AssistantUsage = { question: 0, plan: 0, spent: 0, resetsOn: "2000-01-01" };

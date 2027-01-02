@@ -406,3 +406,4 @@ Reszta:
 - Lekcja kliknięta w starym oknie, gdy inne okno policzyło ich więcej, zapisuje się bez zmiany liczby. To cena tego, że „Ponów” nie liczy lekcji dwa razy.
 - Nieudane odhaczenie w Nawykach i nowszy wybór na Dziś: „Ponów” starego komunikatu nadpisze nowszy.
 - Przeniesienie i kopia treningu w Kalendarzu nadal czekają na serwer. Kopia nie wysyła numeru, więc po zgubionej odpowiedzi druga próba może dodać drugi trening.
+- Dostęp do danych w Ustawieniach programu: każdy zapis modułów to nowy wiersz w `mcp_connections`, a limit to 500 wierszy na konto. Po jego wyczerpaniu nie da się połączyć żadnego AI ani aplikacji. Poprawka: większy limit albo usuwanie najstarszych zakończonych.

@@ -123,13 +123,17 @@ test("connects Claude, changes the plan in a conversation and deletes only with 
   const lastId = last.data!.id as string;
   expect(await readWith(lastId)).toContain("Ta odpowiedź została już zakończona. Niczego nie odczytano.");
 
-  // Disconnecting in Settings ends the access
+  // Settings change the data it may use, and disconnecting ends the access
   await page.goto("/ustawienia/polaczenia");
-  await page.getByRole("button", { name: /^Rozłącz Program/ }).click();
+  const openModules = async () => (await admin.from("mcp_connections").select("read_modules").eq("user_id", userId).is("ended_at", null)).data?.map((c) => c.read_modules);
+  expect(await openModules()).toEqual([["calendar"]]);
+  await page.getByRole("checkbox", { name: "Projekty: odczyt" }).click();
+  await expect.poll(openModules, { timeout: 20_000 }).toEqual([["calendar", "projects"]]);
+  await page.getByRole("button", { name: "Rozłącz Claude" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Rozłącz" }).click();
   // The open dialog hides the page behind it, so the button below counts as hidden before the access has ended
   await expect(page.getByRole("alertdialog")).toBeHidden();
-  await expect(page.getByRole("button", { name: /^Rozłącz Program/ })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Połącz Claude" })).toBeVisible();
   expect(await readWith(lastId)).toBe('403 {"code":"not-connected"}');
   await page.goto("/asystent");
   await expect(page.getByRole("heading", { name: "Połącz AI, żeby tu rozmawiać" })).toBeVisible();
