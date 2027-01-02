@@ -411,3 +411,4 @@ Reszta:
 - „Zapytaj AI” po rozłączeniu w innym oknie: wysłane pytanie ginie, zostaje „Najpierw połącz AI”.
 - Pytanie z dymka zatrzymuje odpowiedź, która jeszcze powstaje w Asystencie, i nic o tym nie mówi.
 - Pierwsze uruchomienie wieczorem: drugi krok nazywa się „Twoje jutro”, a na ekranie łączenia AI „Twój dzień”.
+- Test programu „goes back to the page that did not load” (`desktop/e2e/app.spec.ts`) pada losowo na Macu z procesorem Intel: po 0,5 s sprawdza raz, czy jest ekran „Nie ma internetu”, a tam pojawia się on później. Poprawka: czekać na jeden z dwóch ekranów.
