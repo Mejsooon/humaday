@@ -5,6 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { ChangeModule, ReadModule } from "@/features/assistant/sources";
 import { connectModules, pickModules } from "@/features/mcp/consent";
 import type { ActionResult } from "@/lib/action-result";
+import { refreshApp } from "@/lib/refresh-app";
 import { createClient } from "@/lib/supabase/server";
 import { openProgram } from "./connection";
 import { PROGRAM_CLIENT_ID, PROGRAM_CONSENT_VERSION, PROGRAM_NAME } from "./consent";
@@ -69,8 +70,9 @@ export async function connectProgram(input: { read: ReadModule[]; change: Change
 }
 
 // Another choice of modules for an AI that is already connected. agreed: the modules with health data that the person
-// has just agreed to in the dialog of Settings; those open until now need no new consent.
-export async function changeProgramAccess(input: { read: ReadModule[]; change: ChangeModule[]; agreed: ReadModule[] }): Promise<ActionResult> {
+// has just agreed to in the dialog of Settings; those open until now need no new consent. from: the connection that the
+// screen shows, so that an old screen does not open again what was withdrawn on another one.
+export async function changeProgramAccess(input: { read: ReadModule[]; change: ChangeModule[]; agreed: ReadModule[]; from: string }): Promise<ActionResult> {
   if (!input || !Array.isArray(input.read) || !Array.isArray(input.agreed)) return NOT_SAVED;
   try {
     const supabase = await createClient();
@@ -80,7 +82,10 @@ export async function changeProgramAccess(input: { read: ReadModule[]; change: C
     if (!user || !isDesktopAiFor(user.id)) return NOT_SAVED;
     const [row, profile] = await Promise.all([openProgram(supabase, user.id), supabase.from("profiles").select("modules, health_consent, health_consent_at").eq("user_id", user.id).maybeSingle()]);
     if (row.error || !profile.data) return NOT_SAVED;
+    // Whatever the result, the screen has to show what is open now, also after going back to it
+    refreshApp();
     if (!row.data) return NOT_CONNECTED;
+    if (row.data.id !== input.from) return LIST_CHANGED;
     const agreed = new Set<string>([...input.agreed, ...openModules(row.data, profile.data).flatMap(({ key, health }) => (health ? key : []))]);
     const modules = connectModules(profile.data);
     const health = modules.every((m) => !m.health || !input.read.includes(m.key) || agreed.has(m.key));

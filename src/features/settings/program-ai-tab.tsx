@@ -2,7 +2,7 @@
 
 // The connections tab in the desktop app: the person's own AI and the data it may use. The texts about the data are a
 // part of the consent: a change needs a new PROGRAM_CONSENT_VERSION.
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -91,9 +91,17 @@ const quoted = (modules: ConnectModule[]) => modules.map(({ label }) => `„${la
 function Access({ modules, access, savingRef }: { modules: ConnectModule[]; access: ProgramAccess; savingRef: Waiting }) {
   const { confirm, confirmDialog } = useConfirm();
   const [isEmpty, setIsEmpty] = useState(false);
+  // The connection this screen shows; every save makes a new one
+  const fromRef = useRef(access.id);
+  useLayoutEffect(() => {
+    fromRef.current = access.id;
+  }, [access.id]);
   // agreed: the modules with health data agreed to here, on top of those open before
   const { value: { choice: value }, set, error } = useAutosave<{ choice: Choice & { agreed: ReadModule[] } }>({ choice: { read: access.read, change: access.change, agreed: [] } }, ({ choice }) => {
-    const save = changeProgramAccess(choice!);
+    const save = changeProgramAccess({ ...choice!, from: fromRef.current }).then((result) => {
+      if (result.ok && result.id) fromRef.current = result.id;
+      return result;
+    });
     savingRef.current = save.catch(() => null);
     return save;
   });

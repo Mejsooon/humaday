@@ -8,7 +8,7 @@ import type { AssistantChat } from "../use-assistant-chat";
 // of its conversation.
 export function usePlaceChat(chat: AssistantChat, key: string | null, fieldRef: RefObject<HTMLTextAreaElement | null>): { askedFrom: string | null; askFrom: () => void } {
   const { refresh } = useRouter();
-  const { open, openNew, openId, running, subscribe, getState } = chat;
+  const { open, openNew, openId, running, subscribe, getState, setDraft } = chat;
   const conversationOf = useRef(new Map<string, string>());
   // The ref for the store, the state for the screen
   const askedFromRef = useRef<string | null>(null);
@@ -38,10 +38,13 @@ export function usePlaceChat(chat: AssistantChat, key: string | null, fieldRef: 
         conversationOf.current.set(from, now.conversationId);
         // The list of conversations has to show it
         refresh();
-        // The chat opens a new conversation where it was asked, which is now the other place
-        if (shownKey.current !== from) openNew();
+        // The chat opens a new conversation where it was asked, which is now the other place. What is typed there stays.
+        if (shownKey.current === from || getState().openId !== now.conversationId) return;
+        const typed = getState().drafts[now.conversationId]?.text;
+        openNew();
+        if (typed) setDraft(typed);
       }),
-    [subscribe, getState, refresh, openNew],
+    [subscribe, getState, refresh, openNew, setDraft],
   );
 
   return {

@@ -407,3 +407,7 @@ Reszta:
 - Nieudane odhaczenie w Nawykach i nowszy wybór na Dziś: „Ponów” starego komunikatu nadpisze nowszy.
 - Przeniesienie i kopia treningu w Kalendarzu nadal czekają na serwer. Kopia nie wysyła numeru, więc po zgubionej odpowiedzi druga próba może dodać drugi trening.
 - Dostęp do danych w Ustawieniach programu: każdy zapis modułów to nowy wiersz w `mcp_connections`, a limit to 500 wierszy na konto. Po jego wyczerpaniu nie da się połączyć żadnego AI ani aplikacji. Poprawka: większy limit albo usuwanie najstarszych zakończonych.
+- Rozłączenie AI na drugim komputerze dokładnie w chwili zapisu modułów na pierwszym: może pokazać sukces, a AI zostaje połączone. Zapis kończy starą zgodę i dodaje nową dwoma zapytaniami. Poprawka: jedna funkcja w bazie z blokadą na osobę (migracja).
+- „Zapytaj AI” po rozłączeniu w innym oknie: wysłane pytanie ginie, zostaje „Najpierw połącz AI”.
+- Pytanie z dymka zatrzymuje odpowiedź, która jeszcze powstaje w Asystencie, i nic o tym nie mówi.
+- Pierwsze uruchomienie wieczorem: drugi krok nazywa się „Twoje jutro”, a na ekranie łączenia AI „Twój dzień”.

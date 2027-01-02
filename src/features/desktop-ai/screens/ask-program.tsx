@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import { toast } from "sonner";
@@ -64,11 +64,19 @@ function Session({ data: { clock }, opened, onClose, onChange, bridge, onLost }:
     onChange,
     makeHost: (refresh) => programHost({ bridge, ai: AI, refresh, openConnect: onLost, address: null, showError: (text) => void toast.error(text), showNote: (text) => void toast(text) }),
   });
-  const { openId, running, draft } = chat;
+  const { openId, running, draft, stop, getState } = chat;
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const internet = useInternet();
   const key = opened?.key ?? null;
   const { askedFrom, askFrom } = usePlaceChat(chat, key, fieldRef);
+  // Leaving the place ends its answer, so that nothing changes the plan out of sight. Opened in Asystent, it goes on there.
+  const goesOnRef = useRef(false);
+  useEffect(() => {
+    goesOnRef.current = false;
+    return () => {
+      if (!goesOnRef.current && getState().running) stop();
+    };
+  }, [key, stop, getState]);
   if (!opened) return null;
 
   // Another place's first question is still on its way and is not this place's conversation
@@ -168,7 +176,7 @@ function Session({ data: { clock }, opened, onClose, onChange, bridge, onLost }:
       </div>
       <div className="flex min-h-3 flex-none items-center justify-center px-3.5 pt-2 pb-2.5 text-xs">
         {shown && openId && (
-          <Link href={`${PROGRAM_HOME}/${openId}`} className="font-medium text-[#2f5239] no-underline hover:underline">
+          <Link href={`${PROGRAM_HOME}/${openId}`} onClick={() => void (goesOnRef.current = true)} className="font-medium text-[#2f5239] no-underline hover:underline">
             Otwórz w Asystencie
           </Link>
         )}

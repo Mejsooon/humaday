@@ -88,7 +88,7 @@ it("tells the screen what is open now", async () => {
 });
 
 describe("another choice of data", () => {
-  const change = (o: object = {}) => changeProgramAccess({ read: ["calendar", "sport"], change: [], agreed: [], ...o });
+  const change = (o: object = {}) => changeProgramAccess({ read: ["calendar", "sport"], change: [], agreed: [], from: open()[0]?.id as string, ...o });
 
   it("ends the consent before and keeps it in the history, without asking again about the same health data", async () => {
     await connect();
@@ -103,6 +103,14 @@ describe("another choice of data", () => {
     expect(open()).toMatchObject([{ read_modules: ["calendar"] }]);
     expect((await change({ agreed: ["sport"] })).ok).toBe(true);
     expect(open()).toMatchObject([{ read_modules: ["calendar", "sport"] }]);
+  });
+
+  it("a screen from before another change does not open again what was withdrawn", async () => {
+    await connect();
+    const from = open()[0].id;
+    await change({ read: ["calendar"] });
+    expect((await change({ read: ["calendar", "sport", "projects"], agreed: ["sport"], from })).ok).toBe(false);
+    expect(open()).toMatchObject([{ read_modules: ["calendar"] }]);
   });
 
   it("a later consent on the account does not open health data by itself", async () => {

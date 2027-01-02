@@ -19,7 +19,7 @@ const dialog = () => within(screen.getByRole("alertdialog"));
 
 beforeEach(() => {
   vi.resetAllMocks();
-  changeProgramAccess.mockResolvedValue({ ok: true });
+  changeProgramAccess.mockResolvedValue({ ok: true, id: "b" });
 });
 
 it("new health data wait for the consent, and only then are saved", async () => {
@@ -31,7 +31,10 @@ it("new health data wait for the consent, and only then are saved", async () => 
   await user.click(box("Sport: modyfikacja"));
   await user.click(dialog().getByRole("button", { name: "Udostępnij" }));
   expect(box("Sport: odczyt")).toBeChecked();
-  await vi.waitFor(() => expect(changeProgramAccess).toHaveBeenCalledExactlyOnceWith({ read: ["calendar", "habits", "sport"], change: ["calendar", "sport"], agreed: ["sport"] }));
+  await vi.waitFor(() => expect(changeProgramAccess).toHaveBeenCalledExactlyOnceWith({ read: ["calendar", "habits", "sport"], change: ["calendar", "sport"], agreed: ["sport"], from: "a" }));
+  // The next save starts from what this one has made
+  await user.click(box("Nawyki i sen: odczyt"));
+  await vi.waitFor(() => expect(changeProgramAccess).toHaveBeenLastCalledWith({ read: ["calendar", "sport"], change: ["calendar", "sport"], agreed: ["sport"], from: "b" }));
 });
 
 it("taking away the reading takes away the changing, and the last module stays", async () => {
@@ -41,7 +44,7 @@ it("taking away the reading takes away the changing, and the last module stays",
   expect(box("Kalendarz i Dziś: modyfikacja")).not.toBeChecked();
   await user.click(box("Nawyki i sen: odczyt"));
   expect(screen.getByRole("alert")).toHaveTextContent("Zostaw co najmniej jeden moduł");
-  await vi.waitFor(() => expect(changeProgramAccess).toHaveBeenCalledExactlyOnceWith({ read: ["habits"], change: [], agreed: [] }));
+  await vi.waitFor(() => expect(changeProgramAccess).toHaveBeenCalledExactlyOnceWith({ read: ["habits"], change: [], agreed: [], from: "a" }));
 });
 
 it("disconnects after a confirmation, and only when the save on its way has ended", async () => {

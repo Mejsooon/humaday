@@ -86,6 +86,49 @@ it("an answer on its way can be stopped", async () => {
   expect(await bubble.findByText("Zostały…")).toBeInTheDocument();
 });
 
+it("closing the bubble ends the answer, and opening it in Asystent does not", async () => {
+  const stop = vi.mocked((globalThis as unknown as { rhytmDesktop: { ai: { stop: () => Promise<void> } } }).rhytmDesktop.ai.stop);
+  ask.mockReturnValue(new Promise((resolve) => stop.mockImplementation(async () => resolve({ ok: false, reason: "stopped", text: "" }))));
+  const { unmount } = render(page());
+  let bubble = await openBubble("Drony");
+  await userEvent.click(bubble.getByRole("button", { name: "Zdążę w terminie?" }));
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+  expect(stop).not.toHaveBeenCalled();
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(stop).toHaveBeenCalledTimes(1));
+
+  let end = (_: AiEnd) => {};
+  ask.mockReturnValue(new Promise((resolve) => (end = resolve)));
+  bubble = await openBubble("Strona");
+  await userEvent.type(bubble.getByRole("textbox"), "Co dalej?{Enter}");
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+  const link = await bubble.findByRole("link", { name: "Otwórz w Asystencie" });
+  link.addEventListener("click", (e) => e.preventDefault());
+  await userEvent.click(link);
+  unmount();
+  expect(stop).toHaveBeenCalledTimes(1);
+  await act(async () => end({ ok: true, text: "Gotowe." }));
+});
+
+it("text typed at another place stays when the first conversation gets its number", async () => {
+  const fetched = globalThis.fetch;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (init?.method === "POST" && !url.endsWith("/odpowiedz")) await held;
+    return fetched(url, init);
+  });
+  render(page());
+  let bubble = await openBubble("Drony");
+  await userEvent.click(bubble.getByRole("button", { name: "Zdążę w terminie?" }));
+  bubble = await openBubble("Strona");
+  await userEvent.type(bubble.getByRole("textbox"), "Co dalej?");
+  await act(async () => release());
+  await waitFor(() => expect(post).toHaveBeenCalled());
+  await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+  expect(bubble.getByRole("textbox")).toHaveValue("Co dalej?");
+});
+
 it("without a connection leads to connecting, also when it has ended meanwhile", async () => {
   const { unmount } = render(page(false));
   let bubble = await openBubble("Drony");
