@@ -19,6 +19,12 @@ export const BODY_CHANGED = "Ta treść zmieniła się w innej karcie. Skopiuj s
 export const PAGE_GONE = "Tej strony już nie ma. Odśwież ekran.";
 export const PAGE_CHANGED = "Ta strona zmieniła się w innej karcie. Skopiuj swój tekst i odśwież stronę.";
 
+// Moving a database or rows: it starts only when everything it concerns is saved
+export const MOVE_UNSAVED = "Nie przeniesiono. Najpierw muszą się zapisać zmiany na tej stronie.";
+export const MOVE_FAILED = "Nie udało się przenieść. Spróbuj ponownie.";
+export const MOVE_CHANGED = "Nie przeniesiono, bo strona zmieniła się w innej karcie. Odśwież ją i spróbuj ponownie.";
+export const DATABASE_GONE = "Tej bazy już nie ma. Odśwież stronę.";
+
 export const TOO_MANY_OPTIONS = "Kolumna może mieć najwyżej 100 opcji.";
 
 export const TOO_MANY_ROWS = "Zaznacz najwyżej 500 wierszy naraz.";

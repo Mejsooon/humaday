@@ -8,19 +8,25 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { showLimit, type LimitKind } from "@/features/plan/limits";
-import { createDatabaseStore, type DatabaseEngine, type DatabaseStore } from "./database-store";
-import { cloneDatabase, createDatabase, createSubpage, openRowContent } from "./doc-actions";
+import { createDatabaseStore, whenOnline, type DatabaseEngine, type DatabaseStore } from "./database-store";
+import { cloneDatabase, createDatabase, createSubpage, moveDatabaseToPage, moveRowsToDatabase, openRowContent } from "./doc-actions";
 import { createDocStore, type DocStore } from "./doc-store";
 import { hasContent, type DocBlock } from "./doc-model";
 import type { LoadedDatabase, LoadedPage, SubpageInfo } from "./load-page";
-import { SAVE_ERROR } from "./messages";
+import { MOVE_FAILED, MOVE_UNSAVED, SAVE_ERROR, TOO_MANY_ROWS } from "./messages";
 import { DATABASE_FAILED, PAGE_EVENT, type PageEventDetail } from "./page-event";
-import { newView, type ViewLayout } from "./page-model";
+import { newView, rowsLabel, type ViewLayout } from "./page-model";
+import type { MissingColumn } from "./schemas";
 
 // `focusName`: a new row, the cursor goes straight to the name
 export type OpenRow = { databaseId: string; rowId: string; focusName?: boolean };
 // Where the document is: rowId null = the page content
 export type Place = { rowId: string | null };
+
+// The move dialog: where to put a database or rows. `missing`: the target was chosen, but it has no such columns.
+export type MoveRequest =
+  | { kind: "database"; id: string }
+  | { kind: "rows"; from: string; ids: string[]; to?: { id: string; title: string }; missing?: MissingColumn[] };
 
 type PageContextValue = {
   pageId: string;
@@ -41,6 +47,14 @@ type PageContextValue = {
   loadRow(rowId: string): Promise<{ databases: string[]; pages: string[] } | null>;
   // Saves everything waiting on this screen: before copying the page and moving it to the trash
   saveAll(): Promise<void>;
+  moveRequest: MoveRequest | null;
+  askMove(request: MoveRequest | null): void;
+  // In the content of the page, not of a row
+  isOnPage(id: string): boolean;
+  // false = not moved (the message was already shown)
+  moveDatabase(id: string, page: { id: string; title: string }): Promise<boolean>;
+  // Asks (moveRequest) when the target has no columns for some data
+  moveRows(from: string, to: { id: string; title: string }, ids: string[], choice?: { add: boolean; missing: MissingColumn[] }): Promise<boolean>;
   // A stack: the last one is on top, the earlier ones are the way back
   panel: OpenRow[];
   // A row of a database on the page replaces the stack, one from a database inside a row goes on top
@@ -72,6 +86,7 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
   const refresh = useEffectEvent(() => startTransition(() => router.refresh()));
   const [subpages, setSubpages] = useState(() => new Map(data.subpages.map((s) => [s.id, s])));
   const [panel, setPanel] = useState<OpenRow[]>([]);
+  const [moveRequest, setMoveRequest] = useState<MoveRequest | null>(null);
   const [orders, setOrders] = useState<ReadonlyMap<string, readonly string[]>>(new Map());
 
   const [registry] = useState(() => {
@@ -107,7 +122,12 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
 
     function add(db: LoadedDatabase, rowId: string | null, ready?: Promise<boolean>) {
       if (rowId) rows.set(db.id, rowId);
-      const reload = rowId ? () => void loadRow(rowId) : () => refreshPage();
+      // Read each time: a database can move from a row to the page
+      const reload = () => {
+        const holder = rows.get(db.id);
+        if (holder) void loadRow(holder);
+        else refreshPage();
+      };
       engines.set(db.id, createDatabaseStore(db, data.today, reload, ready));
     }
     // Set after the render, because the router lives in the component
@@ -156,8 +176,89 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
       return ready;
     }
 
+    // This database and the loaded ones inside its rows, at every level
+    function databasesIn(rowIds: Iterable<string>): string[] {
+      const wanted = new Set(rowIds);
+      const inside = [...rows].filter(([id, rowId]) => wanted.has(rowId) && engines.has(id)).map(([id]) => id);
+      return inside.flatMap((id) => [id, ...databasesIn(engines.get(id)!.get().rows.map((r) => r.id))]);
+    }
+    const withNested = (id: string) => [id, ...databasesIn(engines.get(id)?.get().rows.map((r) => r.id) ?? [])];
+    async function saved(ids: string[]): Promise<boolean> {
+      await Promise.allSettled([...creating]);
+      const concerned = ids.flatMap((id) => engines.get(id) ?? []);
+      for (const s of concerned) s.actions.flushBody();
+      await Promise.all(concerned.map((s) => s.idle()));
+      return !concerned.some((s) => s.unsaved());
+    }
+    // They are on another page now
+    function forget(ids: string[]) {
+      for (const id of ids) {
+        void engines.get(id)?.leave();
+        engines.delete(id);
+        rows.delete(id);
+      }
+      registry.bump();
+    }
+    // One at a time; without an answer, or with only a general error, it is unknown whether it moved, so fresh data decides
+    let moving = false;
+    async function moveOnce(action: () => Promise<{ ok: boolean; message?: string; limit?: LimitKind } | null>): Promise<boolean> {
+      if (moving) return false;
+      moving = true;
+      const result = await action().catch(() => null);
+      moving = false;
+      if (result?.ok) return true;
+      if (!result || result.message === MOVE_FAILED)
+        void whenOnline().then(() => {
+          refreshPage();
+          for (const rowId of new Set(rows.values())) void loadRow(rowId);
+        });
+      // An empty message: the dialog asks about columns
+      if (result?.message !== "") showError({ message: MOVE_FAILED, ...result });
+      return false;
+    }
+
     return {
       doc,
+      moveDatabase: (id: string, pageId: string) =>
+        moveOnce(async () => {
+          const moved = withNested(id);
+          const rowId = rows.get(id) ?? null;
+          const toThisPage = pageId === data.page.id;
+          if (!(await saved(moved))) return { ok: false, message: MOVE_UNSAVED };
+          const holder = [...engines.values()].find((s) => s.get().rows.some((r) => r.id === rowId));
+          const detach = async (targetVersion?: number) => {
+            const send = (version: number) => moveDatabaseToPage(id, pageId, version, targetVersion);
+            return rowId ? ((await holder?.detach(rowId, id, send)) ?? null) : doc.detach(id, send);
+          };
+          // Its own page gets the block too, next to what is being typed there
+          const result = rowId && toThisPage ? await doc.attach(detach) : await detach();
+          if (!result?.ok) return result;
+          if (toThisPage) {
+            rows.delete(id);
+            registry.bump();
+            refreshPage();
+          } else forget(moved);
+          return result;
+        }),
+      moveRows: (from: string, to: string, ids: string[], choice: { add: boolean; missing: MissingColumn[] } | undefined, onMissing: (missing: MissingColumn[]) => void) =>
+        moveOnce(async () => {
+          const source = engines.get(from);
+          const target = engines.get(to);
+          const children = source?.get().rows.filter((r) => r.parentId && ids.includes(r.parentId)) ?? [];
+          const all = [...new Set([...ids, ...children.map((r) => r.id)])];
+          const nested = databasesIn(all);
+          if (!(await saved([from, to, ...nested]))) return { ok: false, message: MOVE_UNSAVED };
+          target?.expectRows(all);
+          const result = await moveRowsToDatabase(from, to, ids, choice);
+          if (!result.ok) {
+            if (result.missing) onMissing(result.missing);
+            return result;
+          }
+          source?.dropRows(all);
+          if (!target) forget(nested);
+          else if (rows.has(to)) void loadRow(rows.get(to)!);
+          return result;
+        }),
       refresh: () => refreshPage(),
       setRefresh(f: () => void) {
         refreshPage = f;
@@ -260,7 +361,13 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
       onLeave();
     };
   }, [registry, stable]);
-  useLayoutEffect(() => () => setPanel([]), []);
+  useLayoutEffect(
+    () => () => {
+      setPanel([]);
+      setMoveRequest(null);
+    },
+    [],
+  );
 
   const pageId = data.page.id;
   const value = useMemo(
@@ -292,6 +399,27 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
         for (const s of registry.engines.values()) s.actions.flushBody();
         await Promise.all([stable.doc.idle(), ...[...registry.engines.values()].map((s) => s.idle())]);
       },
+      moveRequest,
+      askMove: setMoveRequest,
+      isOnPage: (id) => !registry.rows.has(id),
+      async moveDatabase(id, target) {
+        // Its rows cannot be edited while it moves
+        setPanel((stack) => cutStack(stack, (r) => r.databaseId === id));
+        if (!(await stable.moveDatabase(id, target.id))) return false;
+        toast(`Przeniesiono bazę na stronę „${target.title || "Nowa strona"}”`);
+        return true;
+      },
+      async moveRows(from, to, ids, choice) {
+        if (ids.length > 500) {
+          toast.error(TOO_MANY_ROWS, { id: "pages-error" });
+          return false;
+        }
+        const parentOf = new Map(registry.engines.get(from)?.get().rows.map((r) => [r.id, r.parentId]));
+        setPanel((stack) => cutStack(stack, (r) => r.databaseId === from && (ids.includes(r.rowId) || ids.includes(parentOf.get(r.rowId) ?? ""))));
+        const moved = await stable.moveRows(from, to.id, ids, choice, (missing) => setMoveRequest({ kind: "rows", from, ids, to, missing }));
+        if (moved) toast(`Przeniesiono ${rowsLabel(ids.length)} do bazy „${to.title || "Baza danych"}”`);
+        return moved;
+      },
       panel,
       openRow: (row) => setPanel((stack) => (registry.rows.get(row.databaseId) === stack.at(-1)?.rowId && stack.length ? [...stack, row] : [row])),
       async openPath(rows) {
@@ -304,9 +432,14 @@ export function PageProvider({ data, children }: { data: LoadedPage; children: R
       order: (id) => orders.get(id) ?? [],
       reportOrder: (id, ids) => setOrders((current) => (current.get(id)?.join() === ids.join() ? current : new Map(current).set(id, ids))),
     }),
-    [pageId, data.today, stable, registry, subpages, panel, orders, engineVersion],
+    [pageId, data.today, stable, registry, subpages, moveRequest, panel, orders, engineVersion],
   );
   return <PageContext value={value}>{children}</PageContext>;
+}
+
+function cutStack(stack: OpenRow[], isMoved: (row: OpenRow) => boolean): OpenRow[] {
+  const at = stack.findIndex(isMoved);
+  return at < 0 ? stack : stack.slice(0, at);
 }
 
 const noop = () => () => {};

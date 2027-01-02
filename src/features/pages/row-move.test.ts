@@ -65,15 +65,15 @@ describe("planMove", () => {
     const ctx = shopping({ sort: [{ field_id: "name", dir: "asc" }] });
     expect(ctx.nodes.map((n) => n.row.id).join(" ")).toBe("c a d b e");
     expect(result(ctx, ["e"], { parentId: null, ref: "a", at: "before" })).toBe("c e a(a1 a2 a3 a4) d b(b1 b2 b3)");
-    expect(planMove(["e"], { parentId: null, ref: "a", at: "before" }, ctx)).toMatchObject({ unsort: true, toast: "„Zegarek do biegania” przeniesione. Sortowanie wyłączone" });
-    expect(planMove(["a2"], { parentId: "a", ref: "a1", at: "before" }, ctx)).toMatchObject({ unsort: false, toast: "„Łazienka” przeniesione" });
+    expect(planMove(["e"], { parentId: null, ref: "a", at: "before" }, ctx)).toMatchObject({ unsort: true });
+    expect(planMove(["a2"], { parentId: "a", ref: "a1", at: "before" }, ctx)).toMatchObject({ unsort: false });
   });
 
   it("a row takes the value of the target group, and one that already has it does not", () => {
     const ctx = shopping({ group: "st" });
-    expect(planMove(["c", "e"], { parentId: null, ref: "e", at: "before" }, ctx)).toMatchObject({ values: { c: { st: "st-kupione" } }, toast: "Przeniesiono 2 wiersze do grupy „Kupione”" });
-    expect(planMove(["c"], { parentId: "a", ref: "a", at: "last" }, ctx)).toMatchObject({ values: {}, toast: "„Aparat” jest teraz w „Remont mieszkania”" });
-    expect(planMove(["a1"], { parentId: null, ref: "a", at: "after" }, ctx)).toMatchObject({ values: {}, toast: "„Kuchnia” jest teraz zwykłym wierszem" });
+    expect(planMove(["c", "e"], { parentId: null, ref: "e", at: "before" }, ctx)).toMatchObject({ values: { c: { st: "st-kupione" } } });
+    expect(planMove(["c"], { parentId: "a", ref: "a", at: "last" }, ctx)).toMatchObject({ values: {} });
+    expect(planMove(["a1"], { parentId: null, ref: "a", at: "after" }, ctx)).toMatchObject({ values: {} });
   });
 });
 

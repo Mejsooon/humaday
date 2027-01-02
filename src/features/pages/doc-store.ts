@@ -8,9 +8,9 @@ import { showLimit } from "@/features/plan/limits";
 
 import { setFavorite } from "./actions";
 import { savePageBody, updatePage } from "./doc-actions";
-import { refTracker, stamp, type DocBlock } from "./doc-model";
+import { docWith, docWithout, refTracker, stamp, type DocBlock, type MoveAnswer } from "./doc-model";
 import type { LoadedPage } from "./load-page";
-import { SAVE_ERROR } from "./messages";
+import { MOVE_UNSAVED, SAVE_ERROR } from "./messages";
 import { PAGE_EVENT, type PageEventDetail } from "./page-event";
 
 type Header = LoadedPage["page"];
@@ -57,6 +57,8 @@ export function createDocStore(data: LoadedPage, beforeSave: () => Promise<unkno
   let paused = false;
   // The dialog opens once: every later edit retries the save and must not interrupt typing again
   let limitShown = false;
+  // A database is being moved out or in: a save now would write its block back or lose to the new version
+  let held = false;
 
   const showError = (message: string) => void toast.error(message, { id: "page-error" });
   function schedule(ms = SAVE_DELAY) {
@@ -93,7 +95,7 @@ export function createDocStore(data: LoadedPage, beforeSave: () => Promise<unkno
         return false;
       });
     }
-    if (!draft || conflict || paused) return;
+    if (!draft || conflict || paused || held) return;
     const doc = draft;
     draft = null;
     const { removed, restored } = trackRefs(doc);
@@ -130,6 +132,23 @@ export function createDocStore(data: LoadedPage, beforeSave: () => Promise<unkno
       else paused = true;
       return true;
     });
+  }
+
+  async function whileHeld(move: (version: number) => Promise<MoveAnswer>): Promise<MoveAnswer> {
+    flush();
+    held = true;
+    const job = queue.then(() => (conflict || paused || uncertain ? { ok: false as const, message: MOVE_UNSAVED } : move(version).catch(() => null)));
+    queue = job;
+    const result = await job;
+    held = false;
+    return result;
+  }
+  function change(newVersion: number, edit: (doc: DocBlock[]) => DocBlock[]) {
+    version = Math.max(version, newVersion);
+    if (draft) draft = edit(draft);
+    const doc = edit(state.doc);
+    // A new editor: Ctrl+Z in the old one would bring back the content from before the move
+    if (doc !== state.doc) setState({ doc, start: { revision: state.start.revision + 1, doc } });
   }
 
   return {
@@ -172,6 +191,20 @@ export function createDocStore(data: LoadedPage, beforeSave: () => Promise<unkno
     },
     flush,
     idle: () => queue,
+    // Takes a database out of the content, or `attach` puts one in. `move` gets the saved version and returns the new one.
+    // What is typed meanwhile stays and is saved on top of it.
+    async detach(ref: string, move: (version: number) => Promise<MoveAnswer>): Promise<MoveAnswer> {
+      const result = await whileHeld(move);
+      if (result?.ok) change(result.version, (doc) => docWithout(doc, ref));
+      if (draft) schedule();
+      return result;
+    },
+    async attach(move: (version: number) => Promise<MoveAnswer>): Promise<MoveAnswer> {
+      const result = await whileHeld(move);
+      if (result?.ok) change(result.target.version, (doc) => docWith(doc, result.target.block));
+      if (draft) schedule();
+      return result;
+    },
     // The editor is created again only when nothing waits to be saved and the content differs
     adopt(next: LoadedPage) {
       if (next === source) return;

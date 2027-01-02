@@ -14,6 +14,7 @@ type Input = {
   store: DatabaseStore;
   context: MoveContext;
   selected: ReadonlySet<string>;
+  moveAway: (ids: string[], to: { id: string; title: string }) => void;
   // Shows the children of the row
   expand: (id: string) => void;
 };
@@ -67,7 +68,20 @@ export function useRowMove(table: RefObject<HTMLElement | null>, input: Input): 
       label.current.hidden = false;
       Object.assign(label.current.style, { left: `${x - frame.left + 12}px`, top: `${y - frame.top + 8}px` });
     }
+    // Another database on the screen: of the page or of a row open in the panel
+    function otherDatabase(x: number, y: number): HTMLElement | null {
+      const el = document.elementFromPoint?.(x, y)?.closest<HTMLElement>("[data-database]");
+      return el && el.dataset.database !== latest.current.store.id ? el : null;
+    }
+    let marked: HTMLElement | null = null;
+    const mark = (el: HTMLElement | null) => {
+      if (el === marked) return;
+      marked?.removeAttribute("data-drop-over");
+      el?.setAttribute("data-drop-over", "");
+      marked = el;
+    };
     function clear() {
+      mark(null);
       if (style.current) style.current.textContent = "";
       if (line.current) line.current.hidden = true;
       if (label.current) label.current.hidden = true;
@@ -94,6 +108,9 @@ export function useRowMove(table: RefObject<HTMLElement | null>, input: Input): 
           threshold: 5,
           vertical: table.current ? { area: scrollArea(table.current), edge: 48 } : undefined,
           onMove(x, y) {
+            const other = otherDatabase(x, y);
+            mark(other);
+            if (other) return draw(ids, "stay", x, y);
             // A large table draws only a part of its rows, and scrolling changes which
             const lines = [...(table.current?.querySelectorAll<HTMLElement>("[data-row], [data-add-child]") ?? [])].map((tr): Line => {
               const { top, bottom } = tr.getBoundingClientRect();
@@ -104,7 +121,12 @@ export function useRowMove(table: RefObject<HTMLElement | null>, input: Input): 
             draw(ids, drop, x, y);
           },
           onEnd(cancelled) {
+            const other = marked;
             clear();
+            if (other) {
+              if (!cancelled) latest.current.moveAway(ids, { id: other.dataset.database!, title: other.dataset.title ?? "" });
+              return;
+            }
             if (!cancelled && drop && drop !== "stay") apply(ids, drop.target);
           },
         });

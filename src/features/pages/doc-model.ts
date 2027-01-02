@@ -1,3 +1,4 @@
+import type { LimitKind } from "@/features/plan/limits";
 
 // Block types and their props (besides textColor, backgroundColor and textAlignment from BlockNote): paragraph,
 // bulletListItem, numberedListItem, toggleListItem, quote, divider, codeBlock; heading { level: 1 | 2 | 3 };
@@ -99,6 +100,24 @@ export function docRefs(doc: DocBlock[]): Set<string> {
   for (const b of eachBlock(doc)) if ((b.type === "database" || b.type === "page") && typeof b.props?.ref === "string" && b.props.ref) result.add(b.props.ref);
   return result;
 }
+
+// The document without the blocks of this database; blocks nested in them take their place (as in page_doc_without)
+export function docWithout(doc: DocBlock[], ref: string): DocBlock[] {
+  if (!docRefs(doc).has(ref)) return doc;
+  return doc.flatMap((b) => {
+    const children = b.children && docWithout(b.children, ref);
+    if (b.type === "database" && b.props?.ref === ref) return children ?? [];
+    return [children ? { ...b, children } : b];
+  });
+}
+
+export const docWith = (doc: DocBlock[], added: DocBlock): DocBlock[] => (docRefs(doc).has(String(added.props?.ref)) ? doc : [...doc, added]);
+
+// `version` of the document the database left; `target`: the page it went to, with the block added at its end
+export type MoveAnswer =
+  | { ok: true; version: number; target: { version: number; block: DocBlock } }
+  | { ok: false; message: string; limit?: LimitKind }
+  | null;
 
 function blockText(b: DocBlock): string {
   if (typeof b.content === "string") return b.content;

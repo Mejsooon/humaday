@@ -373,7 +373,11 @@ export function AppSidebar({
     return (
       <SidebarMenuItem
         key={page.id}
+        // A database dragged from a page (watchPageDrop) marks the page under it
+        data-page-drop={page.id}
+        data-title={page.title}
         className={cn(
+          "data-drop-over:bg-[#ecf5ee] data-drop-over:ring-2 data-drop-over:ring-[#3f7350] data-drop-over:ring-inset",
           // A named group: the sidebar itself has the group class, so hovering it would show every menu button
           "group/page relative rounded-[8px]",
           dropTarget?.kind === "row" &&

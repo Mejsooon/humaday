@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 
+import { ConfirmDialog } from "@/components/controls";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -56,6 +57,7 @@ export function ViewTabs({ store, onOpen, onAdd, onSettings }: { store: Database
   const [menu, setMenu] = useState(false);
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const tabs = useRef<HTMLDivElement>(null);
   // The menu opens the next popover, so focus does not return to the tab
   const afterMenu = useRef<(() => void) | null>(null);
@@ -64,9 +66,11 @@ export function ViewTabs({ store, onOpen, onAdd, onSettings }: { store: Database
       setMenu(false);
       setAdding(false);
       setRenaming(null);
+      setDeleting(null);
     },
     [],
   );
+  const deleted = views.find((v) => v.id === deleting);
   const saveName = () => {
     if (renaming && renaming.text.trim() !== views.find((v) => v.id === renaming.id)?.name) store.setSettings(renameView(settings, renaming.id, renaming.text));
     setRenaming(null);
@@ -125,7 +129,7 @@ export function ViewTabs({ store, onOpen, onAdd, onSettings }: { store: Database
                     {views.length > 1 && (
                       <>
                         <DropdownMenuSeparator className="mx-0 my-1.5 bg-black/[.07]" />
-                        <DropdownMenuItem className={cn(MENU, MENU_DELETE)} onSelect={() => store.setSettings(removeView(settings, v.id), `Usunięto widok „${v.name}”, wiersze zostają`)}>
+                        <DropdownMenuItem className={cn(MENU, MENU_DELETE)} onSelect={() => setDeleting(v.id)}>
                           <Trash2 aria-hidden="true" />
                           Usuń widok
                         </DropdownMenuItem>
@@ -188,6 +192,17 @@ export function ViewTabs({ store, onOpen, onAdd, onSettings }: { store: Database
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      <ConfirmDialog
+        open={deleted !== undefined}
+        onOpenChange={() => setDeleting(null)}
+        title={`Usunąć widok „${deleted?.name}”?`}
+        description="Wiersze zostaną. Ustawień tego widoku nie przywrócisz."
+        confirmLabel="Usuń widok"
+        onConfirm={() => {
+          setDeleting(null);
+          if (deleted) store.setSettings(removeView(settings, deleted.id));
+        }}
+      />
     </div>
   );
 }

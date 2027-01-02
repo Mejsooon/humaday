@@ -31,7 +31,6 @@ import type { CellValue, FieldConfig, FieldOption, FieldType, PageField } from "
 import {
   columnDraftSchema,
   columnOptionSchema,
-  columnUndoSchema,
   fieldConfigSchema,
   fieldNameSchema,
   idSchema,
@@ -1090,36 +1089,6 @@ export async function deletePageRows(ids: string[]): Promise<{ ok: true } | Fail
   return error ? { ok: false, message: SAVE_ERROR } : { ok: true };
 }
 
-// A parent returns with the children deleted together with it
-export async function restorePageRows(ids: string[]): Promise<{ ok: true } | Failure> {
-  const { supabase } = await signedIn();
-  const parsedIds = rowIdsSchema.safeParse(ids);
-  if (!parsedIds.success) return { ok: false, message: parsedIds.error.issues[0].message };
-  const { error } = await supabase.rpc("restore_page_rows", { p_ids: parsedIds.data });
-  return error ? restoreError(error) : { ok: true };
-}
-
-// Undo of adding, copying and importing: rows and columns disappear for good, and existing columns lose the options
-// from the import
-export async function purgePageRows(blockId: string, rowIds: string[], fieldIds: string[] = [], options: Record<string, string[]> = {}): Promise<{ ok: true } | Failure> {
-  const { supabase, user } = await signedIn();
-  const parsed = z
-    .object({ blockId: idSchema, rowIds: z.array(idSchema).max(5000), fieldIds: z.array(idSchema).max(100), options: z.record(idSchema, z.array(z.string().max(64)).max(100)) })
-    .safeParse({ blockId, rowIds, fieldIds, options });
-  if (!parsed.success) return { ok: false, message: SAVE_ERROR };
-  const d = parsed.data;
-  const { error } = await supabase.rpc("purge_page_rows", { p_block_id: d.blockId, p_ids: d.rowIds, p_field_ids: d.fieldIds });
-  if (error) return { ok: false, message: SAVE_ERROR };
-  if (Object.keys(d.options).length === 0) return { ok: true };
-  for (const p of (await blockFields(supabase, d.blockId)) ?? []) {
-    if (!d.options[p.id]) continue;
-    const config = { ...p.config, options: p.config.options?.filter((o) => !d.options[p.id].includes(o.id)) };
-    const { error: optionsError } = await supabase.from("page_fields").update({ config: config as Json }).eq("id", p.id).eq("user_id", user.id);
-    if (optionsError) return { ok: false, message: SAVE_ERROR };
-  }
-  return { ok: true };
-}
-
 // A save with an old version returns the code conflict. removed / restored: databases and subpages that left the body
 // or returned to it (to the trash and back).
 export async function saveRowBody(rowId: string, body: DocBlock[], version: number, removed: string[], restored: string[]): Promise<{ ok: true; version: number } | Failure> {
@@ -1142,12 +1111,6 @@ export async function saveRowBody(rowId: string, body: DocBlock[], version: numb
   return { ok: true, version: data };
 }
 
-// The column before the change: values (also of trashed rows) and table settings, null = the settings did not change
-export type ColumnUndo = {
-  field: Pick<PageField, "id" | "name" | "type" | "config" | "position">;
-  values: Record<string, unknown>;
-  settings: Record<string, unknown> | null;
-};
 const fieldRecord = ({ id, name, type, config, position }: PageField) => ({ id, name, type, config, position });
 
 // A Status column sets its first option in every row at once
@@ -1185,7 +1148,7 @@ async function columnState(supabase: Client, blockId: string, fieldId: string) {
 }
 
 // The name, type, settings and values change in one database command
-export async function saveColumn(blockId: string, fieldId: string, draft: ColumnDraft): Promise<{ ok: true; undo: ColumnUndo } | Failure> {
+export async function saveColumn(blockId: string, fieldId: string, draft: ColumnDraft): Promise<{ ok: true } | Failure> {
   const { supabase } = await signedIn();
   const d = columnDraftSchema.safeParse(draft);
   if (!d.success) return { ok: false, message: d.error.issues[0].message };
@@ -1204,35 +1167,15 @@ export async function saveColumn(blockId: string, fieldId: string, draft: Column
     p_values: plan.values as Json,
     p_settings: changedSettings && ({ ...state.settings, ...storedSettings(changedSettings) } as unknown as Json),
   });
-  if (error) return { ok: false, message: SAVE_ERROR };
-  const changed = state.rows.filter((row) => row.id in plan.values);
-  return {
-    ok: true,
-    undo: { field: fieldRecord(state.field), values: Object.fromEntries(changed.map((row) => [row.id, row.values[fieldId] ?? null])), settings: changedSettings && state.settings },
-  };
+  return error ? { ok: false, message: SAVE_ERROR } : { ok: true };
 }
 
-// undo holds the values of every row, also from the trash
-export async function deleteColumn(blockId: string, fieldId: string): Promise<{ ok: true; undo: ColumnUndo } | Failure> {
+export async function deleteColumn(blockId: string, fieldId: string): Promise<{ ok: true } | Failure> {
   const { supabase } = await signedIn();
   const state = await columnState(supabase, blockId, fieldId);
   if (!state.ok) return state;
   if (state.field.isTitle) return { ok: false, message: "Kolumny z nazwą wiersza nie da się usunąć." };
   const { error } = await supabase.rpc("delete_field", { p_field_id: fieldId });
-  if (error) return { ok: false, message: SAVE_ERROR };
-  const filled = state.rows.filter((row) => fieldId in row.values);
-  return { ok: true, undo: { field: fieldRecord(state.field), values: Object.fromEntries(filled.map((row) => [row.id, row.values[fieldId]])), settings: state.settings } };
-}
-
-// Undo of changing or deleting a column. shortcut: the column values travel through the browser, so a column with over
-// 4 MB of text cannot be undone (action limit); keep them in the database when that happens
-export async function restoreColumn(blockId: string, undo: ColumnUndo): Promise<{ ok: true } | Failure> {
-  const { supabase } = await signedIn();
-  const id = idSchema.safeParse(blockId);
-  const parsed = columnUndoSchema.safeParse(undo);
-  if (!id.success || !parsed.success) return { ok: false, message: SAVE_ERROR };
-  const { field, values, settings } = parsed.data;
-  const { error } = await supabase.rpc("restore_field", { p_block_id: id.data, p_field: field as Json, p_values: values, p_settings: settings as Json | null });
   return error ? { ok: false, message: SAVE_ERROR } : { ok: true };
 }
 

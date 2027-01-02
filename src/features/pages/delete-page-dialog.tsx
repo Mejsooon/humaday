@@ -4,23 +4,24 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/controls";
-import { countPageRows, deletePage, restorePage } from "./actions";
+import { countPageRows, deletePage } from "./actions";
 import { rowsForm, rowsLabel } from "./rows-label";
-import { SAVE_ERROR, MODULE_EXISTS } from "./messages";
+import { SAVE_ERROR } from "./messages";
 import type { PageSummary } from "./load-pages";
-import { showLimit } from "@/features/plan/limits";
 
-// The dialog waits for the server. `onDeleteStart` runs right after the deletion is sent, before the server responds.
+// The dialog waits for the server. `beforeDelete` saves what the page screen has not sent yet. `onDeleteStart` runs right after the deletion is sent, before the server responds.
 export function DeletePageDialog({
   page,
   open,
   onOpenChange,
+  beforeDelete,
   onDeleteStart,
   onDeleted,
 }: {
-  page: PageSummary;
+  page: Pick<PageSummary, "id" | "title" | "rowCount">;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  beforeDelete?: () => Promise<void>;
   onDeleteStart?: () => void;
   onDeleted: () => void;
 }) {
@@ -58,6 +59,7 @@ export function DeletePageDialog({
     setPending(true);
     let succeeded = false;
     try {
+      await beforeDelete?.();
       const request = deletePage(page.id);
       onDeleteStart?.();
       succeeded = (await request).ok;
@@ -71,20 +73,6 @@ export function DeletePageDialog({
     }
     onOpenChange(false);
     onDeleted();
-    toast("Usunięto", {
-      action: {
-        label: "Cofnij",
-        onClick: async () => {
-          try {
-            const result = await restorePage(page.id);
-            if (result.ok || showLimit(result)) return;
-            toast.error(result.message === MODULE_EXISTS ? MODULE_EXISTS : SAVE_ERROR);
-          } catch {
-            toast.error(SAVE_ERROR);
-          }
-        },
-      },
-    });
   }
 
   return (

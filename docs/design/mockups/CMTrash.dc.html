@@ -1408,7 +1408,7 @@ dt.sx-kk{letter-spacing:.01em}.tp-ct small{letter-spacing:-.01em}
   </sc-if>
 
   <sc-if value="{{toastOn}}" hint-placeholder-val="{{false}}">
-    <div class="toast" role="status"><span>{{toast}}</span><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}">Cofnij</button></sc-if></div>
+    <div class="toast" role="status"><span>{{toast}}</span></div>
   </sc-if>
 </div>
 </x-dc>
@@ -1451,19 +1451,19 @@ class Component extends DCLogic {
     const vis = L.filter((b) => (mod === 'all' || b[2] === mod) && (!q || b[1].toLowerCase().includes(q) || b[4].toLowerCase().includes(q)));
     const icS = (b) => 'background:' + M[b[2]][2] + ';color:' + M[b[2]][1];
     const item = (b) => ({ t: b[1], mod: M[b[2]][0], icC: 'ti ti-' + b[3], icS: icS(b) });
-    const restore = (b) => set({ gone: Object.assign({}, gone, { [b[0]]: 'back' }), back: back.concat([b[1]]), toast: 'Przywrócono „' + b[1] + '” do modułu ' + M[b[2]][0], canUndo: b[3] !== 'trip', last: { gone, back } });
+    const restore = (b) => set({ gone: Object.assign({}, gone, { [b[0]]: 'back' }), back: back.concat([b[1]]), toast: 'Przywrócono „' + b[1] + '” do modułu ' + M[b[2]][0] });
     // usuwanie na zawsze
     const ad = st.ad || null;
     // co znika razem z elementem (zależnie od rodzaju)
     const EFF = { habit: 'razem z odhaczeniami i notatkami', cal: 'razem z zadaniami', pass: 'razem z hasłem i notatką', row: 'razem z podwierszami i treścią', recipe: 'a zjedzone posiłki zostaną' };
     const adB = ad ? BASE.find((b) => b[0] === ad) : null;
     const A = adB ? { t: 'Usunąć na zawsze?', d: '„' + adB[1] + '” zniknie ze wszystkich urządzeń' + (EFF[adB[3]] ? ', ' + EFF[adB[3]] : '') + '. Tego nie da się cofnąć.',
-      yes: () => set({ ad: null, gone: Object.assign({}, gone, { [adB[0]]: 'del' }), toast: 'Usunięto na zawsze: „' + adB[1] + '”', canUndo: false }) } : {};
+      yes: () => set({ ad: null, gone: Object.assign({}, gone, { [adB[0]]: 'del' }), toast: 'Usunięto na zawsze: „' + adB[1] + '”' }) } : {};
     // opróżnianie: potwierdzenie słowem
     const em = st.em || null;
     const inside = L.reduce((s, b) => s + b[7], 0);
     const wOk = em ? em.w.trim().toUpperCase() === 'OPRÓŻNIJ' : false;
-    const doEmpty = () => { if (!wOk) { set({ em: Object.assign({}, em, { err: true }) }); return; } set({ em: null, gone: Object.assign({}, gone, Object.fromEntries(L.map((b) => [b[0], 'del']))), mod: 'all', q: '', toast: 'Kosz opróżniony: ' + elT(L.length) + ' usunięto na zawsze', canUndo: false }); };
+    const doEmpty = () => { if (!wOk) { set({ em: Object.assign({}, em, { err: true }) }); return; } set({ em: null, gone: Object.assign({}, gone, Object.fromEntries(L.map((b) => [b[0], 'del']))), mod: 'all', q: '', toast: 'Kosz opróżniony: ' + elT(L.length) + ' usunięto na zawsze' }); };
     const E = em ? { d: L.length + ' ' + plural(L.length, ['element zniknie', 'elementy znikną', 'elementów zniknie']) + ' na zawsze' + (inside ? ', razem z ' + inside + ' ' + plural(inside, ['wpisem', 'wpisami', 'wpisami']) + ' w środku' : '') + '. Tego nie da się cofnąć.', items: L.slice(0, 3).map(item), more: L.length > 3, moreT: 'i jeszcze ' + elT(L.length - 3),
       w: em.w, inv: em.err && !wOk ? 'true' : 'false', err: !!em.err && !wOk, dis: wOk ? 'false' : 'true', onW: (e) => set({ em: { w: e.target.value, err: false } }), key: (e) => { if (e && e.key === 'Enter') doEmpty(); }, yes: doEmpty } : {};
     // odczyt
@@ -1494,8 +1494,7 @@ class Component extends DCLogic {
       adOn: !!adB, A, adClose: () => set({ ad: null }), adKey: (e) => { if (e && e.key === 'Escape') set({ ad: null, em: null }); },
       emOn: !!em, E, emClose: () => set({ em: null }),
       escKey: (e) => { if (e && e.key === 'Escape') set({ ad: null, em: null }); },
-      toastOn: !!st.toast, toast: st.toast || '', canUndo: !!st.canUndo,
-      undo: () => { const l = st.last || {}; set({ gone: l.gone || {}, back: l.back || [], toast: null, last: null, canUndo: false }); }
+      toastOn: !!st.toast, toast: st.toast || ''
     };
   }
 }

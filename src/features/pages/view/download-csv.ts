@@ -15,6 +15,5 @@ export function saveFile(blob: Blob, name: string) {
 
 export function downloadCsv({ name, text, count }: ReturnType<typeof exportCsv>) {
   saveFile(new Blob([text], { type: "text/csv;charset=utf-8" }), name);
-  // A notice with undo stays on top, and the browser shows the download itself
-  if (!toast.getToasts().some((t) => "action" in t && t.action)) toast(`Pobrano ${name} · ${rowsLabel(count)}`);
+  toast(`Pobrano ${name} · ${rowsLabel(count)}`);
 }

@@ -7,6 +7,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import { BlockNoteViewRaw, FormattingToolbarController, SideMenuController, SuggestionMenuController } from "@blocknote/react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/controls";
 import { blocksLabel } from "../blocks-label";
 import { eachBlock, IMG, type DocBlock } from "../doc-model";
 import { DATABASE_FAILED } from "../page-event";
@@ -15,6 +16,7 @@ import { BlockHandle } from "./block-handle";
 import { BlockMenu } from "./block-menu";
 import { duplicate, insertItem, isEmptyText, remove, setColor, turnInto } from "./commands";
 import { ACTIONS, createEditor } from "./create-editor";
+import { askBeforeDeleting, deleteQuestion, type Removed } from "./delete-question";
 import { FormatToolbar } from "./format-toolbar";
 import { BlockContext, type EditorApi, type EditorHost } from "./host";
 import { isTextBlock, searchMenu } from "./menu";
@@ -56,11 +58,28 @@ export function DocEditor({ initial, small, host, onChange, onTop, apiRef, ariaL
     const removeFailedDatabase = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
       const blocks = [...eachBlock(editor.document as DocBlock[])].filter((b) => b.type === "database" && b.props?.ref === id);
-      if (blocks.length) editor.removeBlocks(blocks.map((b) => b.id));
+      if (!blocks.length) return;
+      editor.transact((tr) => {
+        // Outside undo, which would bring back a block without a database; also skips the question
+        tr.setMeta("addToHistory", false);
+        editor.removeBlocks(blocks.map((b) => b.id));
+      });
     };
     window.addEventListener(DATABASE_FAILED, removeFailedDatabase);
     return () => window.removeEventListener(DATABASE_FAILED, removeFailedDatabase);
   }, [editor]);
+
+  const [question, setQuestion] = useState<{ removed: Removed; cut: boolean; remove: () => void } | null>(null);
+  const cutting = useRef(false);
+  useEffect(
+    () =>
+      askBeforeDeleting(
+        editor,
+        (removed, remove) => setQuestion({ removed, cut: cutting.current, remove }),
+        () => toast.error("Tu nie można upuścić bazy ani podstrony. Bazę przeniesiesz przez „Przenieś do…” w menu bloku.", { id: "pages-block" }),
+      ),
+    [editor],
+  );
 
   const firstTextBlock = () => {
     for (const b of eachBlock(editor.document as DocBlock[])) if (isTextBlock(b.type)) return b.id;
@@ -91,7 +110,13 @@ export function DocEditor({ initial, small, host, onChange, onTop, apiRef, ariaL
   });
 
   // A hidden screen (Activity) does not unmount, and the menu renders in body
-  useLayoutEffect(() => () => setMenu(null), []);
+  useLayoutEffect(
+    () => () => {
+      setMenu(null);
+      setQuestion(null);
+    },
+    [],
+  );
 
   const focusStart = () => {
     editor.setTextCursorPosition(firstTextBlock() ?? editor.document[0].id, "start");
@@ -196,6 +221,9 @@ export function DocEditor({ initial, small, host, onChange, onTop, apiRef, ariaL
   const selected = menu && editor.getBlock(menu.id);
   // The menu of one of the selected blocks works for all of them
   const several = !!menu?.several;
+  // After the menu has closed and returned focus: a dialog opened earlier would lose it
+  const afterMenu = useRef<(() => void) | null>(null);
+  const asked = question && deleteQuestion(question.removed, { database: host.databaseInfo, page: host.pageInfo }, question.cut);
   const menuIds = several ? selection.all : menu ? [menu.id] : [];
 
   return (
@@ -204,6 +232,11 @@ export function DocEditor({ initial, small, host, onChange, onTop, apiRef, ariaL
         ref={container}
         className={`dx${small ? " sm" : ""}${selection.selected.length ? " bsm" : ""}`}
         {...selection.props}
+        onCutCapture={(e) => {
+          cutting.current = true;
+          setTimeout(() => (cutting.current = false));
+          selection.props.onCutCapture(e);
+        }}
         onDragOverCapture={aim}
         onDropCapture={drop}
         onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
@@ -266,7 +299,12 @@ export function DocEditor({ initial, small, host, onChange, onTop, apiRef, ariaL
             x={menu.x}
             y={menu.y}
             onClose={() => setMenu(null)}
-            onClosed={() => (several ? container.current?.focus({ preventScroll: true }) : editor.focus())}
+            onClosed={() => {
+              if (several) container.current?.focus({ preventScroll: true });
+              else editor.focus();
+              afterMenu.current?.();
+              afterMenu.current = null;
+            }}
             onTurn={(item) => {
               turnInto(editor, menuIds, item);
               if (!several) editor.setTextCursorPosition(menu.id, "end");
@@ -279,7 +317,22 @@ export function DocEditor({ initial, small, host, onChange, onTop, apiRef, ariaL
                 () => toast.error("Nie udało się skopiować linku."),
               )
             }
-            onRemove={() => (several ? selection.removeSelected() : remove(editor, menuIds))}
+            onMove={!several && selected.type === "database" && selected.props.ref ? () => (afterMenu.current = () => host.askMoveDatabase(String(selected.props.ref))) : undefined}
+            onRemove={() => (afterMenu.current = () => (several ? selection.removeSelected() : remove(editor, menuIds)))}
+          />
+        )}
+        {question && asked && (
+          <ConfirmDialog
+            open
+            onOpenChange={() => setQuestion(null)}
+            title={asked.title}
+            description={asked.text}
+            confirmLabel={asked.confirm}
+            onConfirm={() => {
+              setQuestion(null);
+              question.remove();
+              selection.select([]);
+            }}
           />
         )}
       </div>
