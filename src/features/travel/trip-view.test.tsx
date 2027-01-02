@@ -370,6 +370,16 @@ it("the day ends with the way to the stay, which has its own mode", async () => 
   expect(day.getByRole("button", { name: "Nocleg: Casa Alfama" })).toHaveAttribute("aria-pressed", "true");
 });
 
+it("a place, a way and a chosen day open in Google Maps, and the whole trip does not", async () => {
+  const { user } = renderTrip();
+  const link = (name: string) => screen.getByRole("link", { name });
+  expect(screen.queryByRole("link", { name: "Otwórz w Google Maps" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("radio", { name: "Dzień 2" }));
+  expect(link("Otwórz w Google Maps")).toHaveAttribute("href", expect.stringContaining("waypoints="));
+  expect(link("Otwórz w Google Maps dojazd do: Pastéis de Belém")).toHaveAttribute("href", expect.stringContaining("travelmode=walking"));
+  expect(link("Otwórz w Google Maps: Pastéis de Belém")).toHaveAttribute("target", "_blank");
+});
+
 it("a stay from a booking gets its place in the booking, and then a marker on the map", async () => {
   const d = lisbon();
   d.trip = { ...d.trip, stay: "", stayAddress: "", stayAt: null };

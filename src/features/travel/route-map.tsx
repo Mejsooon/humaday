@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import { Bed, CarFront, Footprints, MapPin } from "lucide-react";
+import { Bed, CarFront, ExternalLink, Footprints, MapPin } from "lucide-react";
 
 import { SectionCard } from "@/components/section-card";
+import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { plPlural } from "@/features/sport/model";
 import { SEG, SEG_ITEM } from "@/features/sport/sport-filters";
 import { cn } from "@/lib/utils";
 import { BaseMap, MapMarker, useMapSize, useMapView } from "./base-map";
 import { KIND_ICON } from "./day-plan";
+import { dayLink } from "./google-maps";
 import { boundsOf, project, type MapSize } from "./map-math";
 import { dayColor, dayText, hasMap, kmText, mapMarks, nights, placeKey, rangeText, routeCodes, routeLines, stayMarks, timeText, tripDays, tripMoney, tripRoutes, type LatLon, type PointKind, type RouteLeg, type TripPage } from "./model";
 import type { Travel } from "./routes";
@@ -105,6 +107,7 @@ export function RouteMap({
   const legs = visibleDays.flatMap((n) => routes[n - 1].legs);
   // The mode shared by all visible legs; with mixed ones no button is pressed
   const commonTravel = legs.length && legs.every((l) => l.travel === legs[0].travel) ? legs[0].travel : "";
+  const googleLink = day === null ? null : dayLink(legs);
   const scopeText = day === null ? "cały wyjazd" : `dzień ${day}`;
 
   // A day without places and without a stay shows the whole trip
@@ -149,21 +152,31 @@ export function RouteMap({
             <Markers items={markers} selected={selected} hovered={hovered} onSelect={onSelect} onHover={onHover} />
           </BaseMap>
           {legs.length > 0 && (
-            <ToggleGroup
-              type="single"
-              aria-label={`Jak się poruszasz: ${scopeText}`}
-              value={commonTravel}
-              // A second click returns to the default: near on foot, farther by car
-              onValueChange={(v) => onTravel(legs, (v || null) as Travel | null)}
-              className={cn(SEG, "absolute top-2.5 left-2.5 z-10 bg-white shadow-[0_1px_2px_rgba(0,0,0,.1)]")}
-            >
-              {([["walk", "Pieszo", Footprints], ["car", "Samochodem", CarFront]] as const).map(([v, name, Icon]) => (
-                <ToggleGroupItem key={v} value={v} className={cn(SEG_ITEM, "h-[30px] gap-1.5")}>
-                  <Icon aria-hidden="true" className="size-3.5" />
-                  {name}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+            <div className="absolute top-2.5 left-2.5 z-10 flex gap-2">
+              <ToggleGroup
+                type="single"
+                aria-label={`Jak się poruszasz: ${scopeText}`}
+                value={commonTravel}
+                // A second click returns to the default: near on foot, farther by car
+                onValueChange={(v) => onTravel(legs, (v || null) as Travel | null)}
+                className={cn(SEG, "bg-white shadow-[0_1px_2px_rgba(0,0,0,.1)]")}
+              >
+                {([["walk", "Pieszo", Footprints], ["car", "Samochodem", CarFront]] as const).map(([v, name, Icon]) => (
+                  <ToggleGroupItem key={v} value={v} className={cn(SEG_ITEM, "h-[30px] gap-1.5")}>
+                    <Icon aria-hidden="true" className="size-3.5" />
+                    {name}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              {googleLink && (
+                <Button asChild variant="outline" className="h-8 gap-[7px] border-black/10 bg-white px-3.5 shadow-[0_1px_2px_rgba(0,0,0,.1)]">
+                  <a href={googleLink} target="_blank" rel="noreferrer">
+                    Otwórz w Google Maps
+                    <ExternalLink aria-hidden="true" className="size-3.5" />
+                  </a>
+                </Button>
+              )}
+            </div>
           )}
         </div>
       ) : (
