@@ -5,6 +5,8 @@ import { z } from "zod";
 
 import { todayIso } from "@/components/controls/calendar-math";
 import { addDays } from "@/features/calendar/view-range";
+import { CONNECT_FROM_START } from "@/features/desktop-ai/program-host";
+import { hasProgramAi } from "@/features/desktop-ai/screens/require-program";
 import { createHabit } from "@/features/habits/actions";
 import { pathAfterStart } from "@/features/mcp/after-start";
 import { limitResult } from "@/features/plan/limits";
@@ -206,7 +208,8 @@ export async function saveOnboardingStep(requestedStep: Step, payload: unknown):
     if (profileSaveError) return failure;
     const { error: finishError } = await supabase.rpc("complete_onboarding", { p_categories: [] });
     if (finishError) return failure;
-    redirect(await pathAfterStart());
+    const next = await pathAfterStart();
+    redirect(next === "/dzis" && (await hasProgramAi(user.id)) ? CONNECT_FROM_START : next);
   }
 
   // Progress: onboarding_step = step + 1, only when the current one is lower (never back)

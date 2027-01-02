@@ -76,8 +76,9 @@ for (const id of ["sign-in", "sign-in-form"]) test(`signs in with Google in the 
   await page.evaluate(() => Object.assign(window, { stale: true }));
   await clickBlocked(app, [id]);
   await expect.poll(() => opened(app)).toEqual([LINKS["sign-in"]]);
-  // Next.js waits for the page to unload after such a redirect, so without a reload the password form would stay dead
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript("window.stale === undefined && document.title === 'Home'") as Promise<boolean>)).toBe(true);
+  // Next.js waits for the page to unload after such a redirect, so without a reload the password form would stay dead.
+  // A question asked in the middle of the reload fails, so it is asked again.
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript("window.stale === undefined && document.title === 'Home'") as Promise<boolean>).catch(() => false)).toBe(true);
 
   await startAgain(userData, site, "rhytm://auth/callback?code=abc-1");
   await expect.poll(() => site.callbacks).toEqual(["/auth/callback?code=abc-1"]);

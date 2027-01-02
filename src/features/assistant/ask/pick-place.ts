@@ -1,4 +1,4 @@
-import type { AskAbout } from "../store-question";
+import type { AskAbout } from "../ask-about";
 import { SOURCES, type SourceKey } from "../sources";
 
 export type PlaceKind = "block" | "free" | "task" | "habit" | "project" | "row" | "section";

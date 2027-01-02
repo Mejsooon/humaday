@@ -392,7 +392,6 @@ Reszta:
 ## AI w programie na komputer (29.12)
 
 - Rozmowy z AI zapisują się na koncie i są widoczne na innych urządzeniach (decyzja Mejsona). Przed wydaniem trzeba to dopisać do polityki prywatności.
-- AI może samo zapisać w projekcie adres repozytorium, także przez MCP. Ukryte polecenie w danych mogłoby wstawić tam obcy adres z danymi w środku, ale wychodzi on dopiero po kliknięciu linku. Poprawka: nowy albo zmieniony adres czeka na kliknięcie.
 - Notatka całej serii bloków i opis projektu zmieniają się bez pytania. Da się to cofnąć.
 - `save_trip` wysyła nazwy miejsc do wyszukiwarki map, tak samo jak aplikacja. Dopisać to do polityki prywatności.
 - Gdy Claude skończy bez tekstu i bez zmiany, widać samą nazwę, bez „Spróbuj ponownie”. Rzadkie.
@@ -407,3 +406,8 @@ Reszta:
 - Lekcja kliknięta w starym oknie, gdy inne okno policzyło ich więcej, zapisuje się bez zmiany liczby. To cena tego, że „Ponów” nie liczy lekcji dwa razy.
 - Nieudane odhaczenie w Nawykach i nowszy wybór na Dziś: „Ponów” starego komunikatu nadpisze nowszy.
 - Przeniesienie i kopia treningu w Kalendarzu nadal czekają na serwer. Kopia nie wysyła numeru, więc po zgubionej odpowiedzi druga próba może dodać drugi trening.
+- Dostęp do danych w Ustawieniach programu: każdy zapis modułów to nowy wiersz w `mcp_connections`, a limit to 500 wierszy na konto. Po jego wyczerpaniu nie da się połączyć żadnego AI ani aplikacji. Poprawka: większy limit albo usuwanie najstarszych zakończonych.
+- Rozłączenie AI na drugim komputerze dokładnie w chwili zapisu modułów na pierwszym: może pokazać sukces, a AI zostaje połączone. Zapis kończy starą zgodę i dodaje nową dwoma zapytaniami. Poprawka: jedna funkcja w bazie z blokadą na osobę (migracja).
+- „Zapytaj AI” po rozłączeniu w innym oknie: wysłane pytanie ginie, zostaje „Najpierw połącz AI”.
+- Pytanie z dymka zatrzymuje odpowiedź, która jeszcze powstaje w Asystencie, i nic o tym nie mówi.
+- Pierwsze uruchomienie wieczorem: drugi krok nazywa się „Twoje jutro”, a na ekranie łączenia AI „Twój dzień”.

@@ -8,20 +8,25 @@ import { ArrowLeft, Check, ExternalLink } from "lucide-react";
 import { AssistantScene, SCENE_COLORS, type AssistantTarget } from "@/components/brand/assistant/assistant-scene";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { SignOutForm } from "@/features/auth/sign-out-form";
 import type { ConnectModule } from "@/features/mcp/consent";
+import { AI_STEP_NAME, STEP_NAMES } from "@/features/onboarding/model";
+import { StepBar } from "@/features/onboarding/step-bar";
 import type { AiBridge } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
 import { connectProgram } from "../connect-action";
-import { PROGRAM_HOME } from "../program-host";
+import { PROGRAM_HOME, SETTINGS_HREF } from "../program-host";
 import { ACCESS_FORM, AccessForm, type Access } from "./access-form";
 import { CLAUDE, type AiInfo } from "./ai-info";
+import { AiTile } from "./ai-tile";
 import { useAiBridgeOrLeave } from "./use-ai-bridge";
 
 export type ConnectData = { connected: boolean; isAdult: boolean; modules: ConnectModule[] } & Omit<Access, "agreed">;
-type Step = "age" | "under" | "wait" | "missing" | "offline" | "failed" | "signed-out" | "access" | "done";
+type Step = "pick" | "age" | "under" | "wait" | "missing" | "offline" | "failed" | "signed-out" | "access" | "done";
 
 const TROUBLE: AssistantTarget = { color: SCENE_COLORS.peach, pose: "think" };
 const ASSISTANT: Record<Step, AssistantTarget> = {
+  pick: { color: SCENE_COLORS.blue },
   age: { color: SCENE_COLORS.purple },
   under: { color: SCENE_COLORS.red, pose: "sad" },
   wait: { color: SCENE_COLORS.purple, pose: "think" },
@@ -34,22 +39,27 @@ const ASSISTANT: Record<Step, AssistantTarget> = {
 };
 
 const HELP = "m-0 text-[12.5px] leading-[18px] text-[#62626a]";
-const BACK = "Wróć do Asystenta";
+// Where the person has come from, and goes back to
+const START = "/dzis";
+const FROM = { start: { back: "Zacznij dzień", href: START, done: "Zacznij rozmowę" }, assistant: { back: "Wróć do Asystenta", href: PROGRAM_HOME, done: "Zacznij rozmowę" }, settings: { back: "Wróć do Ustawień", href: SETTINGS_HREF, done: "Wróć do Ustawień" } };
+export type From = keyof typeof FROM;
 const AGAIN = "Sprawdź ponownie";
 const MAIN = "disabled:border-[#e4e4e7] disabled:bg-[#f4f4f5] disabled:text-[#6b6b73] disabled:opacity-100";
 
-export function ConnectScreen({ data }: { data: ConnectData }) {
+export function ConnectScreen({ data, from = "assistant" }: { data: ConnectData; from?: From }) {
   const bridge = useAiBridgeOrLeave();
   // <Activity> keeps the left screen, and the next visit has to start from the beginning
   const [visit, setVisit] = useState(0);
   useLayoutEffect(() => () => setVisit((n) => n + 1), []);
-  return bridge && <Connect key={visit} data={data} bridge={bridge} ai={CLAUDE} />;
+  return bridge && <Connect key={visit} from={from} data={data} bridge={bridge} ai={CLAUDE} />;
 }
 
-function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai: AiInfo }) {
+function Connect({ data, from, bridge, ai }: { data: ConnectData; from: From; bridge: AiBridge; ai: AiInfo }) {
   const router = useRouter();
+  const home = FROM[from];
+  const isStart = from === "start";
   // "ready": the AI answers. Read with the data of now, which may be newer than those the check began with
-  const [found, setStep] = useState<Step | "ready">(data.isAdult ? "wait" : "age");
+  const [found, setStep] = useState<Step | "ready">(isStart ? "pick" : data.isAdult ? "wait" : "age");
   const step = found !== "ready" ? found : data.connected && data.isAdult ? "done" : "access";
   const [isAdult, setIsAdult] = useState<boolean | null>(null);
   const [isFound, setIsFound] = useState(false);
@@ -81,9 +91,9 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
   }
 
   useEffect(() => {
-    // With an adult the first step is already the wait
+    // With an adult the first step is already the wait, and the start screens ask first
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sets the state only after the program has answered
-    if (data.isAdult) void look();
+    if (data.isAdult && !isStart) void look();
     return () => {
       tries.current++;
     };
@@ -119,6 +129,29 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
   };
 
   const screens: Record<Step, ReactNode> = {
+    pick: (
+      <>
+        <Head title="Połącz AI, którego używasz">Zapytasz o swój dzień i zmienisz go w rozmowie, bez wychodzenia z programu.</Head>
+        <div role="radiogroup" aria-label="AI do połączenia">
+          <label className="flex cursor-pointer items-center gap-3.5 rounded-lg border border-brand bg-white p-4 shadow-[0_0_0_1px_var(--brand)] has-focus-visible:shadow-focus">
+            <input type="radio" name="ai" checked readOnly className="sr-only" />
+            <AiTile ai={ai} />
+            <span className="min-w-0 flex-1">
+              <b className="block font-medium">{ai.name}</b>
+              <small className="block text-[13px] leading-[18px] text-[#52525b]">{ai.plan}</small>
+            </span>
+            <i aria-hidden="true" className="size-4 flex-none rounded-full border-[5px] border-brand bg-white" />
+          </label>
+        </div>
+        <Rules
+          rows={[
+            ["AI działa na Twoim koncie", "Pytania liczą się w Twoim planie. Humaday nic za nie nie pobiera."],
+            ["Ty wybierasz dane", "Zaraz zaznaczysz, co AI może czytać, a co też zmieniać."],
+            ["AI nie jest konieczne", "Wszystko w Humaday zrobisz też ręcznie."],
+          ]}
+        />
+      </>
+    ),
     age: (
       <>
         <Head title="Ile masz lat?">{`${ai.name} jest od 18 lat. To zasada firmy ${ai.company}.`}</Head>
@@ -211,6 +244,11 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
   };
 
   const main = {
+    pick: (
+      <Button type="button" onClick={() => (data.isAdult ? start() : setStep("age"))}>
+        Dalej
+      </Button>
+    ),
     age: (
       <Button type="button" className={MAIN} disabled={isAdult === null} onClick={() => (isAdult ? start() : setStep("under"))}>
         Dalej
@@ -218,7 +256,7 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
     ),
     under: (
       <Button asChild>
-        <Link href={PROGRAM_HOME}>{BACK}</Link>
+        <Link href={home.href}>{home.back}</Link>
       </Button>
     ),
     wait: (
@@ -233,7 +271,7 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
     ),
     done: (
       <Button asChild>
-        <Link href={PROGRAM_HOME}>Zacznij rozmowę</Link>
+        <Link href={isStart ? PROGRAM_HOME : home.href}>{home.done}</Link>
       </Button>
     ),
   }[step as string] ?? (
@@ -245,28 +283,52 @@ function Connect({ data, bridge, ai }: { data: ConnectData; bridge: AiBridge; ai
   return (
     <div className="grid h-dvh min-h-[600px] w-full flex-none grid-cols-[660px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden bg-white text-sm leading-5 text-[#18181b] max-[1100px]:grid-cols-1">
       <main className="flex min-h-0 flex-col gap-5 border-r border-black/[.07] px-11 py-6">
-        <div className="flex h-8 flex-none items-center">
+        <div className="flex h-8 flex-none items-center justify-between">
           <Logo size={26} withWordmark />
+          {isStart && (
+            <SignOutForm>
+              <Button type="submit" variant="ghost" size="sm" className="h-8 px-3 text-[13px]">
+                Wyloguj
+              </Button>
+            </SignOutForm>
+          )}
         </div>
+        {isStart && <StepBar names={[...STEP_NAMES, AI_STEP_NAME]} current={STEP_NAMES.length + 1} />}
         <div ref={bodyRef} tabIndex={-1} role="region" aria-label="Połącz AI" aria-live="polite" className={cn("-mx-2 flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-2 py-1 outline-none [scrollbar-width:thin]", step === "access" && "scroll-pb-[300px] pb-0")}>
           <div key={step} className={cn("flex animate-[rh-rise_.45s_cubic-bezier(.16,1,.3,1)_both] flex-col motion-reduce:animate-none", step === "access" ? "gap-6" : "gap-[18px]")}>
             {screens[step]}
           </div>
         </div>
-        <div className={cn("flex flex-none items-center justify-between gap-2", step !== "access" && "border-t border-black/[.07] pt-4")}>
-          {step !== "done" ? (
+        <div className={cn("flex flex-none items-center gap-2", step !== "access" && "border-t border-black/[.07] pt-4")}>
+          {step === "pick" ? null : step !== "done" && isStart ? (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                tries.current++;
+                setStep("pick");
+              }}
+            >
+              <ArrowLeft aria-hidden="true" />
+              Wstecz
+            </Button>
+          ) : step !== "done" ? (
             <Button asChild variant="ghost">
-              <Link href={PROGRAM_HOME}>
+              <Link href={home.href}>
                 <ArrowLeft aria-hidden="true" />
-                {BACK}
+                {home.back}
               </Link>
             </Button>
-          ) : found === "ready" ? (
-            <span />
-          ) : (
+          ) : found === "ready" ? null : (
             <Button type="button" variant="ghost" onClick={() => setStep("access")}>
               <ArrowLeft aria-hidden="true" />
               Wstecz
+            </Button>
+          )}
+          <span className="flex-1" />
+          {isStart && step !== "under" && (
+            <Button asChild variant={step === "done" ? "outline" : "ghost"}>
+              <Link href={START}>{step === "done" ? home.back : "Pomiń na razie"}</Link>
             </Button>
           )}
           {main}

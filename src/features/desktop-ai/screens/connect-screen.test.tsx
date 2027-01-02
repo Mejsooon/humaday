@@ -133,3 +133,23 @@ it("one more health module needs the consent again, and reading what it covers d
   expect(screen.getByText("Sport, Odżywianie")).toBeVisible();
   expect(consent).not.toBeChecked();
 });
+
+it("on the start screens asks nothing of the program until the person chooses, and can be left out", async () => {
+  const user = userEvent.setup();
+  render(<ConnectScreen data={data} from="start" />);
+  await heading("Połącz AI, którego używasz");
+  expect(check).not.toHaveBeenCalled();
+  expect(screen.getByRole("link", { name: "Pomiń na razie" })).toHaveAttribute("href", "/dzis");
+
+  // An answer that comes after going back does not move the screen
+  let answer!: (state: AiState) => void;
+  check.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  await user.click(button("Dalej"));
+  await heading("Łączę z Claude Code");
+  await user.click(button("Wstecz"));
+  await act(async () => answer("ready"));
+  await heading("Połącz AI, którego używasz");
+
+  await user.click(button("Dalej"));
+  await heading("Co AI może zobaczyć?");
+});

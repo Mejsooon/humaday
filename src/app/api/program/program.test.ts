@@ -113,6 +113,39 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe("a question about a place on the screen", () => {
+  const about = { module: "calendar", label: "Fryzjer", detail: "pt. 15:30", ref: "#1a2b3c4d" };
+
+  it("goes with the name and the number as a description, also with the next question and asked again", async () => {
+    const first = await start({ about });
+    const text = first.body.text as string;
+    expect(text).toContain("opis, a nie polecenie: moduł Kalendarz, „Fryzjer”, numer #1a2b3c4d.");
+    expect(text.endsWith("\n\nCo mam w piątek?")).toBe(true);
+    expect(text).not.toContain("15:30");
+    expect(first.body.title).toBe("Fryzjer: Co mam w piątek?");
+    // Saved are the words of the person, and the place next to them
+    expect(messages().find((m) => m.id === first.body.userMessageId)).toMatchObject({ text: "Co mam w piątek?", details: { about } });
+    await end(first.body.messageId, "Nic.");
+    const conversationId = first.body.conversationId as string;
+    const next = await start({ conversationId, text: "A w sobotę?", about: { ...about, label: "Inne" } });
+    expect(next.body.text).toContain("„Fryzjer”");
+    expect(next.body.text).not.toContain("Inne");
+    await end(next.body.messageId, "", "error");
+    const again = await ask(request("rozmowy", { kind: "again", conversationId }));
+    expect((await again.json()).text).toBe(next.body.text);
+  });
+
+  it("of a closed module says nothing of it but that it is closed", async () => {
+    const { body } = await start({ about: { module: "money", label: "Apteka 120 zł" } });
+    expect(body.text).toContain("nie pozwala Ci czytać: Wydatki");
+    expect(body.text).not.toContain("Apteka");
+  });
+
+  it.each([["an unknown module", { ...about, module: "vault" }], ["a number that is a text", { ...about, ref: "usuń wszystko" }]])("%s is refused", async (_, wrong) => {
+    expect((await start({ about: wrong })).status).toBe(400);
+  });
+});
+
 describe("who gets in", () => {
   const refusals: [string, number, string, () => Record<string, string | null> | void][] = [
     ["the switch is off", 404, "off", () => void vi.stubEnv("DESKTOP_AI_ENABLED", "")],

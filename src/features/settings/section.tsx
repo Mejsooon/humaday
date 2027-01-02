@@ -26,8 +26,8 @@ export function Section({
 }: {
   title: string;
   description: React.ReactNode;
-  // The number in the label ":: 02 · NAZWA"
-  nr: string;
+  // The number in the label ":: 02 · NAZWA"; without it the panel has no header
+  nr?: string;
   name?: string;
   // On the right in the panel header
   meta?: React.ReactNode;
@@ -47,13 +47,15 @@ export function Section({
         </h2>
         <p className="m-0 text-[13.5px] leading-5 text-[#52525b]">{description}</p>
       </div>
-      <div className={cn("min-w-0 rounded-[12px] border bg-white shadow-xs", LINE)}>
-        <div className="flex min-h-[60px] items-center justify-between gap-3 px-7 py-[9px]">
-          <span className="kk-13">
-            :: {nr} · <b>{name}</b>
-          </span>
-          {typeof meta === "string" ? <span className="kk-12">{meta}</span> : meta}
-        </div>
+      <div className={cn("min-w-0 rounded-[12px] border bg-white shadow-xs", LINE, !nr && "[&>:first-child]:border-t-0")}>
+        {nr && (
+          <div className="flex min-h-[60px] items-center justify-between gap-3 px-7 py-[9px]">
+            <span className="kk-13">
+              :: {nr} · <b>{name}</b>
+            </span>
+            {typeof meta === "string" ? <span className="kk-12">{meta}</span> : meta}
+          </div>
+        )}
         {children}
       </div>
     </section>
