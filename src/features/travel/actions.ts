@@ -14,8 +14,9 @@ import type { ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import type { Database, Json } from "@/types/database";
 import { cityCode, isKnownCity, samePlaceName } from "./airports";
-import { findAddress, findCity, findRoute, searchPlaces, type FoundCity, type Place } from "./geo";
+import { findAddress, findRoute, searchPlaces, type FoundCity, type Place } from "./geo";
 import { loadSnapshot, loadTripProfile } from "./load-travel";
+import { findDestination, isVaguer, tooOften } from "./locate";
 import { bookingMoney, bookingName, dayRoute, HOME, nextPayments, nights, otherExpenses, samePlace, tripHome, type LatLon, type Trip, type TripData, type TripPayment } from "./model";
 import { templateItems, type Template } from "./packing";
 import type { SavedRoute, Travel } from "./routes";
@@ -35,6 +36,7 @@ import {
   pointPaySchema,
   pointSchema,
   travelSchema,
+  countrySchema,
   querySchema,
   refundSchema,
   skipKeySchema,
@@ -126,15 +128,6 @@ const tripColumns = (t: Omit<NewTripInput, "oneOff" | "route" | "stay" | "stayAd
   in_calendar: t.inCalendar,
   keep: t.keep,
 });
-// "Tatry, Polska": the country tells places of one name apart; when it does not fit the destination, the name alone
-// counts
-async function findDestination(userId: string, title: string, country: string) {
-  // As when the map does not answer
-  if (tooOften(userId)) return undefined;
-  const city = country ? await findCity(`${title}, ${country}`) : null;
-  return city === null ? findCity(title) : city;
-}
-
 // create_trip deletes blocks for good, so they go to the Trash separately, with the same conditions: one-off and within
 // the trip. false = some block stayed
 async function trashOneOff(supabase: Db, userId: string, ids: string[], from: IsoDate, to: IsoDate): Promise<boolean> {
@@ -160,7 +153,8 @@ export async function createTrip(input: NewTripInput): Promise<TripResult> {
     // Accounts and the travel category have to exist before the first payment
     const moneySetup = await supabase.rpc("ensure_money", { p_month: `${today.slice(0, 7)}-01` });
     if (moneySetup.error) return fromDbError(moneySetup.error);
-    const city = await findDestination(userId, t.title, t.country);
+    // Too many requests are as when the map does not answer
+    const city = tooOften(userId) ? undefined : await findDestination(t.title, t.country);
     const stayAt = t.stayAt ?? (t.stayAddress && !tooOften(userId) ? await findAddress(`${t.stayAddress}, ${t.title}`, city ?? null) : null);
     const { data, error } = await supabase.rpc("create_trip", {
       p: {
@@ -207,7 +201,8 @@ export async function updateTrip(tripId: string, input: EditTripInput, before?: 
     const previous = state.trip;
     const sameDestination = samePlaceName(t.title, previous.title);
     const destinationChanged = t.title !== previous.title || t.country !== previous.country || previous.at === null;
-    const city = destinationChanged ? await findDestination(userId, t.title, t.country) : undefined;
+    const found = destinationChanged && !tooOften(userId) ? await findDestination(t.title, t.country) : undefined;
+    const city = isVaguer(found, t, previous) ? undefined : found;
     const newDestination = city || (city === null && !sameDestination) ? { at: city, tz: city?.tz ?? null } : null;
     const at: LatLon | null = newDestination ? newDestination.at : previous.at;
 
@@ -603,21 +598,7 @@ export async function markPackingSeen(tripId: string): Promise<TripResult> {
   return changeTrip(tripId, idSchema, tripId, ({ supabase }) => check(supabase.from("trips").update({ packing_seen: true }).eq("id", tripId).select("id"), NO_TRIP));
 }
 
-// Public map servers cut off our whole server for asking too often, so each account has a limit. shortcut: the counter
-// lives in the memory of one process, so each server instance counts on its own; move it to a table or Redis when the
-// map servers start to object
-const PER_MINUTE = 30;
 const ROUTES_PER_MINUTE = 60;
-const requests = new Map<string, number[]>();
-function tooOften(userId: string, limit = PER_MINUTE): boolean {
-  const minuteAgo = Date.now() - 60_000;
-  // Accounts without recent requests go, so the map does not grow
-  for (const [id, times] of requests) if (times[times.length - 1] <= minuteAgo) requests.delete(id);
-  const own = (requests.get(userId) ?? []).filter((t) => t > minuteAgo);
-  if (own.length >= limit) return true;
-  requests.set(userId, [...own, Date.now()]);
-  return false;
-}
 
 // An empty list when nothing is found, the map does not answer or there are too many requests. exact: Enter in the
 // search box, asks the more precise server too
@@ -627,11 +608,11 @@ export async function findPlaces(q: string, near: LatLon | null, exact = false):
   return parsedQuery.success && parsedNear.success && !tooOften(userId) ? searchPlaces(parsedQuery.data, parsedNear.data, exact === true) : [];
 }
 
-// Call it when the field loses focus, not while typing
-export async function lookupCity(q: string): Promise<FoundCity | null> {
+// Where the marker of a new trip will be. Call it when the field loses focus, not while typing
+export async function lookupCity(title: string, country: string): Promise<FoundCity | null> {
   const { userId } = await authenticate();
-  const parsedQuery = querySchema.safeParse(q);
-  return parsedQuery.success && !tooOften(userId) ? ((await findCity(parsedQuery.data)) ?? null) : null;
+  const [parsedTitle, parsedCountry] = [querySchema.safeParse(title), countrySchema.safeParse(country)];
+  return parsedTitle.success && parsedCountry.success && !tooOften(userId) ? ((await findDestination(parsedTitle.data, parsedCountry.data)) ?? null) : null;
 }
 
 // Positions come from the database, not from the client. null = no road, the route server does not answer or there are

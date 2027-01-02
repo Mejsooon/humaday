@@ -130,7 +130,7 @@ describe("trip", () => {
     findCity.mockResolvedValueOnce(null).mockResolvedValueOnce({ lat: 41.15, lon: -8.62, country: "Portugalia", tz: "Europe/Lisbon" });
     findAddress.mockResolvedValue(null);
     await updateTrip(TRIP, { ...edit, title: "Porto", template: "beach" });
-    expect(findCity.mock.calls).toEqual([["Porto, Portugalia"], ["Porto"]]);
+    expect(findCity.mock.calls).toEqual([["Porto, Portugalia", true], ["Porto", true]]);
     expect(findAddress).toHaveBeenCalledWith("Rua de São Miguel, Porto", expect.objectContaining({ lat: 41.15 }));
     expect(argsOf("update_trip")).toMatchObject({ p: { lat: 41.15, route: "WAW → OPO", stay_lat: null, stay_lon: null } });
     expect(argsOf("update_trip").p_items).toHaveLength(10);
@@ -374,6 +374,16 @@ describe("a save repeated after a lost answer", () => {
     expect(await savePoint(TRIP, { ...point, id: POINT })).toEqual({ ok: false, message: "Nie ma już takiego punktu planu." });
   });
 
+  it("a title that is no place leaves the middle of the country, but not instead of a known city", async () => {
+    const portugal = { lat: 39.6, lon: -8, country: "Portugalia", tz: "Europe/Lisbon" };
+    findCity.mockImplementation(async (q: string) => (q === "Portugalia" ? portugal : null));
+    const saved = () => (rpc.mock.calls.filter(([name]) => name === "update_trip").at(-1)![1] as { p: object }).p;
+    await updateTrip(TRIP, { ...edit, title: "Lizbona z Olą" });
+    expect(saved()).not.toHaveProperty("lat");
+    await updateTrip(TRIP, { ...edit, title: "Objazd autem" });
+    expect(saved()).toMatchObject({ lat: 39.6, lon: -8 });
+  });
+
   it("an edited destination keeps its new route", async () => {
     findCity.mockResolvedValue({ lat: 41.15, lon: -8.62, country: "Portugalia", tz: "Europe/Lisbon" });
     Object.assign(state.trip, { title: "Porto", route: "WAW → OPO" });
@@ -405,7 +415,7 @@ it("deletes only an item that is still on the list of this trip", async () => {
 it("place search takes only short queries", async () => {
   searchPlaces.mockResolvedValue([]);
   await findPlaces("x".repeat(121), null);
-  await lookupCity("a");
+  await lookupCity("a", "");
   expect([searchPlaces.mock.calls.length, findCity.mock.calls.length]).toEqual([0, 0]);
   await findPlaces(" fado ", { lat: 38.7, lon: -9.1 });
   expect(searchPlaces).toHaveBeenCalledWith("fado", { lat: 38.7, lon: -9.1 }, false);
@@ -415,16 +425,16 @@ it("place search has a limit per minute, separate for every account", async () =
   searchPlaces.mockResolvedValue([]);
   getUser.mockResolvedValue({ data: { user: { id: "busy" } } });
   for (let i = 0; i < 29; i++) await findPlaces("fado", null);
-  await lookupCity("Lizbona");
+  await lookupCity("Lizbona", "");
   await findPlaces("fado", null, true);
-  await lookupCity("Porto");
+  await lookupCity("Porto", "");
   expect([searchPlaces.mock.calls.length, findCity.mock.calls.length]).toEqual([29, 1]);
   getUser.mockResolvedValue({ data: { user: { id: "other" } } });
   await findPlaces("fado", null, true);
   expect(searchPlaces).toHaveBeenLastCalledWith("fado", null, true);
   getUser.mockResolvedValue({ data: { user: { id: "busy" } } });
   vi.setSystemTime(Date.now() + 60_001);
-  await lookupCity("Porto");
+  await lookupCity("Porto", "");
   expect([searchPlaces.mock.calls.length, findCity.mock.calls.length]).toEqual([30, 2]);
 });
 

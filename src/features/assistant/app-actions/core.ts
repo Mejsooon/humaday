@@ -23,6 +23,8 @@ export type Env = {
   hasNoCard?: true;
   // The model is about to read text that somebody else has written
   onOutsideText?: () => void;
+  // Until when the actions of one call may ask other servers, in milliseconds like Date.now()
+  searchUntil?: number;
   // What this answer has accepted so far. It is saved only after the answer, so the database does not have it yet.
   plannedOps?: readonly ResolvedOp[];
 };

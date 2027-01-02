@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createClient, findCity, findAddress, searchPlaces } = vi.hoisted(() => ({ createClient: vi.fn(), findCity: vi.fn(), findAddress: vi.fn(), searchPlaces: vi.fn() }));
+const { createClient, findCity, findAddress, findNear, findNamed } = vi.hoisted(() => ({ createClient: vi.fn(), findCity: vi.fn(), findAddress: vi.fn(), findNear: vi.fn(), findNamed: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/features/travel/geo", () => ({ findCity, findAddress, searchPlaces, findRoute: vi.fn() }));
+vi.mock("@/features/travel/geo", () => ({ findCity, findAddress, findNear, findNamed, searchPlaces: vi.fn(), findRoute: vi.fn() }));
 
 import { NOW, TODAY, uid, USER } from "../changes/test-plan";
 import { refOf } from "./core";
@@ -20,7 +20,8 @@ beforeEach(() => {
   quiet();
   findCity.mockResolvedValue(LISBON);
   findAddress.mockResolvedValue({ lat: 38.71, lon: -9.13 });
-  searchPlaces.mockResolvedValue([]);
+  findNear.mockResolvedValue([]);
+  findNamed.mockResolvedValue([]);
   db = openAccount();
   seedTravelAccount(db);
   createClient.mockImplementation(async () => db.client);
@@ -43,7 +44,7 @@ const find = (table: string, test: (r: Row) => boolean) => db.all(table).find(te
 describe("travel for the agent", () => {
   it("makes a trip with its stay, points and packing list in one action", async () => {
     findCity.mockResolvedValue({ ...LISBON, lat: 41.15, lon: -8.61 });
-    searchPlaces.mockResolvedValue([{ title: "Inne miejsce", address: "", lat: 41, lon: -8, kind: "see" }, { title: "Livraria Lello", address: "Rua das Carmelitas", lat: 41.15, lon: -8.61, kind: "see" }]);
+    findNear.mockResolvedValue([{ title: "Inne miejsce", address: "", lat: 41, lon: -8, kind: "see" }, { title: "Livraria Lello", address: "Rua das Carmelitas", lat: 41.15, lon: -8.61, kind: "see" }]);
     const input = {
       ...NEW_TRIP, template: "city", stay: "Hostel", stay_address: "Rua Nova 1", keep: ["nauka"],
       points: [{ title: "Księgarnia", date: "2027-03-06", start: "10:00", cost: 8.5, place: "Livraria Lello", in_calendar: true }, { title: "Plaża", date: "2027-03-08" }],
@@ -110,6 +111,32 @@ describe("travel for the agent", () => {
     await thereAndBack("edit_trip_point", { id: refOf(POINT), start: "brak", title: "Muzeum azulejos", at_stay: true }, () => expect(find("trip_points", (p) => p.id === POINT)).toMatchObject({ title: "Muzeum azulejos", day: 2, start_min: null, end_min: null, at_stay: true }));
     const planned = await thereAndBack("delete_trip_points", { ids: [refOf(POINT), refOf(LATE)] }, () => expect(db.all("trip_points").every((p) => p.deleted_at !== null)).toBe(true));
     expect(planned.needsClick).toBe(true);
+  });
+
+  it("says which places have no marker, and why", async () => {
+    const spot = (title: string, lat: number, lon: number) => ({ title, address: "", lat, lon, kind: "see", names: [title], importance: 0.3, box: [lon, lat, lon, lat] });
+    findCity.mockImplementation(async (q: string) => (q === "Norwegia" ? { lat: 64.5, lon: 11.5, country: "Norwegia", tz: "Europe/Oslo", reach: { country: "no" } } : null));
+    findNamed.mockImplementation(async (q: string) => ({ "North Cape": [spot("North Cape", 71.17, 25.78)], Sandvika: [spot("Sandvika", 59.9, 10.5), spot("Sandvika", 64.5, 13.6)], Molde: null })[q] ?? (q === "Molde" ? null : []));
+    const points = ["North Cape", "Sandvika", "Zmyślone", "Molde"].map((place) => ({ title: `Punkt ${place}`, date: "2027-03-06", place }));
+    const planned = await thereAndBack("save_trip", { ...NEW_TRIP, title: "Fiordy autem", country: "Norwegia", points }, () => {
+      const trip = find("trips", (t) => t.title === "Fiordy autem")!;
+      expect(trip).toMatchObject({ lat: 64.5, tz: "Europe/Oslo" });
+      expect(db.all("trip_points").filter((p) => p.trip_id === trip.id).map((p) => [p.place, p.lat])).toEqual([["North Cape", 71.17], ["Sandvika", null], ["Zmyślone", null], ["Molde", null]]);
+    });
+    expect(planned.card.rows[0][2]).toContain("bez znacznika na mapie: Zmyślone (nie znaleziono takiej nazwy); Sandvika (jest kilka miejsc o tej nazwie); Molde (mapa nie odpowiada, spróbuj później)");
+  });
+
+  it("a saved trip without a position gets its markers through its points", async () => {
+    findCity.mockImplementation(async (q: string) => (q === "Norwegia" ? { lat: 64.5, lon: 11.5, country: "Norwegia", tz: "Europe/Oslo", reach: { country: "no" } } : null));
+    findNamed.mockResolvedValue([{ title: "Nordkapp", address: "Magerøya", lat: 71.17, lon: 25.78, kind: "see", names: ["Nordkapp", "North Cape"], importance: 0.5, box: [25.78, 71.17, 25.78, 71.17] }]);
+    Object.assign(find("trips", (t) => t.id === TRIP)!, { title: "Fiordy autem", country: "Norwegia", lat: null, lon: null });
+    Object.assign(find("trip_points", (p) => p.id === POINT)!, { place: "North Cape" });
+    expect((await travel.list(envOf(db), {})).join("\n")).toContain("miejsce: North Cape (nie ma go na mapie)");
+    await thereAndBack("edit_trip_point", { id: refOf(POINT), place: "North Cape" }, () =>
+      // The name on the map is somebody else's text
+      expect(find("trip_points", (p) => p.id === POINT)).toMatchObject({ title: "Muzeum", day: 2, start_min: 600, cost: 36, place: "North Cape", lat: 71.17, kind: "see" }),
+    );
+    expect((await thereAndBack("save_trip", { id: ref }, () => expect(find("trips", (t) => t.id === TRIP)).toMatchObject({ title: "Fiordy autem", lat: 64.5 }))).card.rows[0][2]).not.toContain("mapie");
   });
 
   it("changes the packing list by names", async () => {
