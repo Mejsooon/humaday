@@ -68,7 +68,7 @@ Zmienia się tylko sposób mówienia. Fakty, uprawnienia, potwierdzanie usunię�
 
 ## Jak to trafia do AI
 
-- **Program:** ton i pamięć dokleja serwer w `instructionsFor` (`src/features/mcp/server.ts`). Instrukcje wczytują się przy starcie rozmowy, więc zmiana działa od następnej. Nowe wydanie programu nie jest do tego potrzebne. Karta „Zapamiętać?” i pierwsza rozmowa są częścią strony; przed kodem trzeba sprawdzić, czy most programu przepuści tę kartę.
+- **Program:** ton dokleja serwer na początku `instructionsFor` (`src/features/mcp/server.ts`), a pamięć AI czyta narzędziem `about_person` (zmiana przy budowie: długie instrukcje są ucinane). Ton działa od następnej rozmowy, zmiana pamięci od następnego odczytu. Nowe wydanie programu nie jest do tego potrzebne. Karta „Zapamiętać?” i pierwsza rozmowa są częścią strony; przed kodem trzeba sprawdzić, czy most programu przepuści tę kartę.
 - **Aplikacje Claude i ChatGPT:** te same instrukcje z serwera, ale aplikacja może je stosować słabiej. Mówimy o tym wprost i nie obiecujemy takiego samego tonu.
 - **Pierwsza rozmowa** nawiązuje do jednej odpowiedzi i zadaje jedno pytanie. Gdy ktoś wszystko pominął, zostaje pytanie zatwierdzone 29.12.
 - **Bez AI i w przeglądarce:** odpowiedzi i tak pomagają ułożyć pierwszy dzień. Ekran tonu mówi, że usłyszysz go po połączeniu AI.

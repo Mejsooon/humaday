@@ -28,6 +28,7 @@ beforeEach(() => {
     before: ({ table, op, values }) => {
       if (op !== "insert" || !["assistant_conversations", "assistant_messages"].includes(table)) return;
       const row = values as unknown as Record<string, unknown>;
+      row.sources ??= [];
       if (db.tables[table].some((r) => r.id === row.id)) return "23505";
       row.created_at ??= new Date().toISOString();
     },

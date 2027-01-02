@@ -21,6 +21,8 @@ export const GOAL_AREAS = {
   habits: { label: "Nawyki i sen", source: "habits", link: "habit", linkLabel: "Nawyk" },
   travel: { label: "Podróże", source: "travel", link: "trip", linkLabel: "Wyjazd" },
   food: { label: "Odżywianie", source: "food", link: null, linkLabel: null },
+  // Apart from habits, because it needs the consent to health data
+  sleep: { label: "Sen", source: "sleep", link: null, linkLabel: null },
 } as const satisfies Record<string, { label: string; source: SourceKey; link: string | null; linkLabel: string | null }>;
 export type GoalArea = keyof typeof GOAL_AREAS;
 export type LinkKind = NonNullable<(typeof GOAL_AREAS)[GoalArea]["link"]>;
@@ -90,6 +92,21 @@ export function isStale(memory: Remembered, today: IsoDate): boolean {
 // What may stand in a question at all. A goal of a module that is switched off does not, not even its name.
 export const isForModel = (memory: Remembered, sources: readonly SourceKey[], today: IsoDate): boolean =>
   !(memory.kind === "mood" && ageOf(memory, today) > MOOD_DAYS) && (!memory.area || sources.includes(GOAL_AREAS[memory.area].source));
+
+// What an AI of the person may hear. Notes from conversations can be about health, so without a module with health data it
+// gets only the answers from the start, which never ask about it.
+const HEALTH_SOURCES: readonly SourceKey[] = ["sport", "sleep", "food"];
+// Stands among the sources of an answer made of the memory, so that the answer goes away together with the consent
+export const ABOUT_PERSON = "about_person";
+export type UsedSource = SourceKey | typeof ABOUT_PERSON;
+const isFromStart = ({ origin, kind }: Remembered) => origin === "onboarding" && kind !== "mood";
+// Whose consent let it in
+export const sourcesOf = (memory: Remembered, allowed: readonly SourceKey[]): SourceKey[] => [
+  ...(memory.area ? [GOAL_AREAS[memory.area].source] : []),
+  ...(isFromStart(memory) ? [] : allowed.filter((source) => HEALTH_SOURCES.includes(source))),
+];
+export const isForConnectedAi = (memory: Remembered, sources: readonly SourceKey[], today: IsoDate): boolean =>
+  isForModel(memory, sources, today) && (sources.some((source) => HEALTH_SOURCES.includes(source)) || isFromStart(memory));
 
 // perMonth: over the calendar months that are left, at least one
 export function goalNumbers({ amount, balance, on, today }: { amount: number; balance: number; on: IsoDate | null; today: IsoDate }): { missing: number; perMonth: number | null } {

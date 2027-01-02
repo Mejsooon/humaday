@@ -25,7 +25,7 @@ export const firstName = (displayName: string | null | undefined): string | null
 export const openProgram = (supabase: SupabaseClient<Database>, userId: string) =>
   supabase
     .from("mcp_connections")
-    .select("id, read_modules, change_modules, created_at")
+    .select("id, read_modules, change_modules, created_at, about_person")
     .eq("user_id", userId)
     .eq("client_id", PROGRAM_CLIENT_ID)
     .is("ended_at", null)
